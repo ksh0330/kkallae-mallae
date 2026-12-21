@@ -1,0 +1,56 @@
+# ===== 비밀값 / 환경 변수 =====
+# 실제 키는 절대 커밋하지 않는다. 템플릿(.env.example)만 커밋한다.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# ===== Python / Django =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ===== Node / Vue (Vite) =====
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== 로그 =====
+logs/
+*.log
+
+# ===== IDE / OS =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 에이전트 개인 설정 (공용 지침은 AGENTS.md / CLAUDE.md만 커밋) =====
+.claude/settings.local.json
+CLAUDE.local.md
+
+# 참고: 수집 데이터 fixture(명세서 F1204)는 커밋 대상이다.
+# 원본 응답 캐시 등 대용량 파일의 제외 경로는 데이터 수집 구조 확정 후 추가한다.
