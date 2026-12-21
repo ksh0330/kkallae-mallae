@@ -11,7 +11,7 @@ Python 프로젝트의 의존성(requirements.txt)을 등록·분석하고, PyPI
 - 알려진 취약점이 없다는 결과는 안전 보증이 아니며, 수정 버전은 호환성이 보장되지 않은 **후보**입니다.
 - 외부 API 조회 실패는 "취약점 없음"이 아니라 "조회 실패/미확인"으로 표시합니다.
 
-> 현재 상태: 저장소 초기 구성 단계입니다. 애플리케이션 코드는 아직 없습니다.
+> 현재 상태: Backend(Django 5.2 + DRF) 및 Frontend(Vue 3 + Vite) 초기 프로젝트 뼈대 구성 완료. API 계약 및 ERD 확정 후 기능 구현을 진행합니다.
 
 ## 팀 구성 및 역할
 
@@ -44,8 +44,8 @@ final-pjt/
 ├── .env.example       # Backend 환경 변수 템플릿
 ├── .gitignore
 ├── .gitattributes     # 줄바꿈 LF 통일
-├── backend/           # Django 프로젝트 (생성 예정)
-├── frontend/          # Vue 3 프로젝트 (생성 예정)
+├── backend/           # Django 5.2 + DRF 프로젝트 (config + 7개 앱 뼈대)
+├── frontend/          # Vue 3 + Vite SPA (공통 레이아웃 + 도메인별 라우터)
 └── docs/              # 기획·설계 산출물, 데이터 조사 기록
 ```
 
@@ -67,7 +67,31 @@ cp frontend/.env.example frontend/.env  # Frontend
 - `.env`는 절대 커밋하지 않습니다(`.gitignore`에 포함).
 - API Key(GMS 등)는 Backend `.env`에만 둡니다. Vite의 `VITE_` 변수는 브라우저에 그대로 노출되므로 비밀값을 넣지 않습니다.
 
-Backend/Frontend 실행 방법은 프로젝트 뼈대를 만든 뒤 이 섹션에 추가합니다.
+### Backend 실행 (Django 5.2 + DRF)
+
+```bash
+python -m venv .venv
+# Windows (PowerShell): .venv\Scripts\Activate.ps1
+# macOS / Linux: source .venv/bin/activate
+pip install -r backend/requirements.txt
+
+cd backend
+python manage.py migrate
+python manage.py test
+python manage.py runserver 8000
+```
+
+- 헬스체크: `GET http://localhost:8000/api/health/`
+
+### Frontend 실행 (Vue 3 + Vite)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- 기본 개발 서버: `http://localhost:5173` (Backend CORS 허용 기본값과 일치)
 
 ## Git 협업 규칙 (NF1201)
 
