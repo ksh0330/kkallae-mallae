@@ -4,9 +4,13 @@ Django 5.2 + Django REST Framework 기반 백엔드 프로젝트입니다.
 
 ## 앱 구성 및 담당
 
-- 공통 설정: `config/` (`settings.py`, `urls.py`, `/api/health/`)
-- 김승현 담당: `accounts` (`AUTH_USER_MODEL = 'accounts.User'`), `projects`, `community`
-- 하연주 담당: `packages`, `vulnerabilities`, `analysis`, `recommendations`
+- 공통 설정: `config/` (`settings.py`, `urls.py`, `exceptions.py`, `/api/health/`)
+  - 인증: `DRF TokenAuthentication` (`rest_framework.authtoken`)
+  - 기본 권한: `IsAuthenticated` (공개 API만 개별 `AllowAny` 지정)
+  - 공통 오류 포맷: `{"error": {"code", "message", "details"}}` (`config.exceptions.AppAPIException` 상속 가능)
+  - 공통 권한 클래스: `accounts.permissions` (`IsOwner`, `IsOwnerOrReadOnly`, `IsProjectOwner`)
+- 김승현 담당: `accounts` (`AUTH_USER_MODEL = 'accounts.User'`, email 필수·unique), `projects` (`<project_id>/analyses/`, `<project_id>/recommendations/` include 연결 완료), `community`
+- 하연주 담당: `packages`, `vulnerabilities`, `analysis` (`project_urls.py`), `recommendations` (`project_urls.py`, `ai_urls.py`)
 
 공통 설정(`config/settings.py`, `config/urls.py`, `requirements.txt`)과 공통 모델 변경은 사전 합의 후 진행합니다.
 

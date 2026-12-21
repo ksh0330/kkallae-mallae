@@ -1,7 +1,8 @@
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 
 
 class User(AbstractUser):
-    """커스텀 사용자 모델 뼈대 (상세 필드는 ERD 합의 후 확정)."""
+    """커스텀 사용자 모델 (이메일 필수 및 중복 불가)."""
 
-    pass
+    email = models.EmailField('email address', unique=True)

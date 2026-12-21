@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     # Third-party
     'corsheaders',
     'rest_framework',
+    'rest_framework.authtoken',
     # Local apps — 김승현 담당
     'accounts',
     'projects',
@@ -115,11 +116,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = _get_list('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')
 CORS_ALLOW_CREDENTIALS = True
 
-# DRF 기본 설정 (인증 방식 및 공통 예외 응답은 팀 합의 후 반영)
+# DRF 공통 설정 (DRF TokenAuthentication + 기본 IsAuthenticated + 표준 오류 포맷)
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
     ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'EXCEPTION_HANDLER': 'config.exceptions.custom_exception_handler',
 }
 
 # 외부 API / GMS 설정 (서버 전용, .env 관리)
