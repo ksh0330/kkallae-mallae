@@ -15,4 +15,5 @@ urlpatterns = [
     path('api/vulnerabilities/', include('vulnerabilities.urls')),
     path('api/analyses/', include('analysis.urls')),
     path('api/recommendations/', include('recommendations.urls')),
+    path('api/ai/', include('recommendations.ai_urls')),
 ]

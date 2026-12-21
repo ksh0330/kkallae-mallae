@@ -103,6 +103,7 @@ npm run dev
 | `develop` | 통합 브랜치. feature 브랜치의 MR 대상 |
 | `feature/<이슈번호>-<이름>` | 기능 개발 (예: `feature/18-osv-parser`) |
 | `fix/<이슈번호>-<이름>` | 버그 수정 |
+| `chore/<이름>` | 설정·환경·프로젝트 뼈대 작업 (예: `chore/project-scaffold`) |
 | `docs/<이름>` | 문서 작업 |
 | `test/<이름>` | 테스트 작업 |
 
