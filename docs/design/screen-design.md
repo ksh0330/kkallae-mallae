@@ -48,7 +48,7 @@ flowchart TD
     analysis -->|"돌아가기"| project
     project -->|"대체 후보"| package
     packages --> package
-    package -->|"추가 요청 쓰기"| project
+    package -->|"추가 요청"| project
     package -->|"비회원"| login
     community --> post
     community -->|"글쓰기"| edit

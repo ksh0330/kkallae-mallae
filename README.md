@@ -69,6 +69,15 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 - 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
 - 같은 근거의 설명은 저장한 것을 다시 쓰고, 하루 호출 횟수를 제한합니다.
 
+## 설계 문서
+
+| 문서 | 내용 |
+|---|---|
+| [기획서](docs/design/service-plan.md) | 문제, 대상 사용자, 핵심 기능, 차별점, 범위 밖 항목 |
+| [Use Case Diagram](docs/design/use-case.md) | 사용자별 기능과 승인 규칙 |
+| [화면 설계](docs/design/screen-design.md) | 화면별 요소, API, 권한, 이동 동선 |
+| [WBS·Gantt Chart](docs/design/wbs-gantt.md) | 작업 분해, 담당, 실제 기록과 남은 일정 |
+
 ## 데이터 모델
 
 모델 18개의 ERD와 컬럼 설명은 [`docs/design/data-model-erd.md`](docs/design/data-model-erd.md)에 있습니다.
@@ -108,7 +117,7 @@ final-pjt/
 ├── backend/           # Django 5.2 + DRF (config와 앱 8개)
 ├── frontend/          # Vue 3 + Vite SPA
 ├── data/              # 데이터 수집 스크립트, 출처와 검증 기록
-└── docs/              # 팀 작업 기준, ERD, 측정 기록
+└── docs/              # 팀 작업 기준, 설계 문서, 측정 기록
 ```
 
 ## 시작하기
@@ -227,7 +236,7 @@ chore: set up development environment
 
 <!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
 
-2026-12-22까지 `develop`에 MR 35개(!1~!35)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-22까지 `develop`에 MR 39개(!1~!39)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|
