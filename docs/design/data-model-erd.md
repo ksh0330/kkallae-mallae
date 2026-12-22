@@ -1,0 +1,543 @@
+# 최종 컬럼 및 ERD 확정안 (F1205)
+
+- 상태: **v2.** `packages`·`vulnerabilities`는 구현됨(3~6절의 카탈로그 테이블과 판정 함수). `analysis` 이후와 사용자 영역은 **설계만 있으며 하연주·김승현 합의 필요**
+- 근거: 2026-12-22 PyPI·OSV 실제 응답과 수집 데이터(`data/processed/`) 전수 실측
+- 검증: 임시 Django 5.2 + SQLite 프로젝트에 모델을 만들어 전체 데이터를 적재하고 27개 시험을 실행. 저장소의 모델과 마이그레이션은 변경하지 않음
+
+## 1. 결정 사항
+
+| # | 결정 | 확정안 | 합의 대상 |
+|---|---|---|---|
+| 1 | 취약점 레코드 단위 | OSV 레코드를 그대로 저장. `alias_group_id`는 표시용이며 바뀔 수 있음 | - |
+| 2 | 대표 레코드 | 저장하지 않고 조회할 때 선택. 판정에는 그룹의 모든 레코드를 사용 | - |
+| 3 | 분석 시 조회 | PyPI 존재 확인 + OSV 패키지 단위 조회 + OSV 버전 지정 조회 (6절) | - |
+| 4 | 심각도 | GHSA 라벨 사용, 없으면 `미확인`. CVSS 점수 계산은 하지 않음 | - |
+| 5 | 의존성 저장 범위 | 최신 버전만(10,998건). 수집 여부는 `dependency_status`로 구분 | - |
+| 6 | 분석 항목 상태 | `input_status` / `query_status` / `security_status` 3개로 분리 | API 응답이므로 김승현 |
+| 7 | 대응 상태 | `open` / `in_progress` / `action_taken` / `ignored`. 재분석 때 자동 승계하지 않음 | 김승현 |
+| 8 | 커뮤니티 연결 | `Post`에 `package`, `vulnerability`를 nullable FK로 | 김승현 |
+| 9 | 적재 방식 | 관리 명령으로 적재하고, 제출용 fixture는 적재된 DB에서 생성 | - |
+
+## 2. 실측이 바꾼 설계
+
+| 실측 결과 | 설계 반영 |
+|---|---|
+| 활성 OSV 레코드 5,332건이 실제로는 2,831개 취약점(GHSA·PYSEC 중복 등록) | `alias_group_id` 컬럼. 개수와 화면은 그룹 기준 |
+| 같은 패키지·그룹 안에서 수정 버전이 서로 다른 경우 306건 | 레코드를 합쳐 저장하지 않음. 수정 버전은 연결 테이블에 레코드별로 보존 |
+| 한 레코드가 최대 3개 패키지에 연결(85건) | 패키지-취약점은 M:N |
+| 한 연결에 버전 구간이 여러 개인 경우 1,411건(최대 9개) | `introduced`/`fixed` 단일 컬럼 불가. `affected` JSON 보존 |
+| 버전 목록 없이 범위만 있는 연결 99건, 목록과 범위의 결과가 다른 버전 566건 | 판정은 **목록 또는 범위** 중 하나라도 해당하면 영향 |
+| 판정 근거가 없거나 버전 값을 해석할 수 없는 연결 17건 (예: torch `2.6.0-cu124`) | 판정 상태에 `unknown` 필수 |
+| OSV는 없는 패키지·없는 버전에도 빈 결과를 반환 | PyPI 존재 확인 없이는 `취약점 없음`으로 저장하지 않음 |
+| OSV 버전 지정 조회는 판정 불가 취약점을 반환하지 않음(5건 모두) | 패키지 단위 조회를 함께 실행해 `unknown`을 찾음 |
+| OSV에 `>=4.2`나 `abc`를 버전으로 보내도 91건을 반환 | 정확히 고정된 유효 버전만 조회 |
+| PyPI에 있는 수정 버전 1,875종 중 1,500종이 다른 레코드 기준으로 여전히 취약 | 수정 버전을 그대로 추천하지 않고 전체 취약점으로 재판정 |
+| 같은 그룹인데 레코드별 판정이 갈리는 버전이 있는 경우 432/2,480 | 대표 레코드 하나로 판정하지 않음 |
+| 이벤트가 버전순이 아닌 범위 41건 | 판정 전에 이벤트를 정렬 |
+| 활성 연결 5,426건 중 243건은 수정 버전 없음 | 수정 후보 없음을 정상 상태로 표현 |
+| 수정 버전 1,931종 중 56종이 PyPI에 없음 | 후보를 보여주기 전에 `PackageVersion`으로 존재 확인 |
+| `1.19`와 `1.19.0`처럼 표기만 다른 동일 버전 | `normalized_version`은 후행 0까지 제거하는 `canonicalize_version`으로 생성 |
+| 동등 버전이 실제로 따로 등록된 8쌍 (예: requests `0.12.1`, `0.12.01`) | `normalized_version`에는 UNIQUE를 걸지 않음 |
+| boto3 월간 다운로드 24.4억 | `download_count`는 `BigIntegerField` (int 범위 초과) |
+| `license` 원문 최대 74,656자 | 원문은 `TextField`, 화면 표시는 `license_expression` 우선 |
+| CVSS는 벡터 문자열만 제공되고 점수는 없음 | 점수 컬럼을 두지 않음 |
+| 심각도 라벨은 GHSA에만 있음. 그룹 기준 2,742/2,831개 보유 | 같은 패키지에 연결된 그룹 구성원의 라벨을 쓰고 출처 ID를 기록 |
+| 패키지별 심각도(`affected[].severity`)는 전체 데이터에 0건 | 컬럼을 두지 않음. JSON 원문에는 남으므로 생기면 읽을 수 있음 |
+| SQLite는 JSONField의 `contains` 검색을 지원하지 않음(실제 오류 확인) | CVE 검색을 위해 별칭을 별도 테이블로 분리 |
+| 수집 직후 Pillow 신규 취약점(GHSA-rr9w-vmjp-9cg9)이 OSV에 추가됨 | 저장 데이터만으로 분석하지 않음(결정 3) |
+
+## 3. ERD
+
+**[실측]** 은 데이터로 검증한 테이블, **[합의]** 는 D-009에서 합의한 테이블, **[제안]** 은 아직 근거가 요구사항뿐인 테이블입니다.
+
+| 구분 | 테이블 |
+|---|---|
+| [실측] | Package, PackageVersion, PackageDependency, Vulnerability, VulnerabilityAlias, PackageVulnerability |
+| [합의] | User, Project, DependencyFile, AnalysisRun |
+| [제안] | AnalysisItem, Finding, AIExplanation, Post, Comment, PostLike |
+
+```mermaid
+erDiagram
+    User ||--o{ Project : owns
+    Project ||--o{ DependencyFile : uploads
+    Project ||--o{ AnalysisRun : analyzed_by
+    DependencyFile |o--o{ AnalysisRun : source_of
+    AnalysisRun |o--o{ AnalysisRun : previous_run
+    AnalysisRun ||--o{ AnalysisItem : contains
+    Package |o--o{ AnalysisItem : identified_as
+    AnalysisItem ||--o{ Finding : has
+    Vulnerability ||--o{ Finding : reported_as
+    Finding ||--o{ AIExplanation : explained_by
+
+    Package ||--o{ PackageVersion : releases
+    PackageVersion ||--o{ PackageDependency : declares
+    Package ||--o{ PackageVulnerability : affected_by
+    Vulnerability ||--o{ PackageVulnerability : affects
+    Vulnerability ||--o{ VulnerabilityAlias : also_known_as
+
+    User ||--o{ Post : writes
+    Package |o--o{ Post : tagged_in
+    Vulnerability |o--o{ Post : tagged_in
+    Post ||--o{ Comment : has
+    User ||--o{ Comment : writes
+    Post ||--o{ PostLike : has
+    User ||--o{ PostLike : gives
+
+    Package {
+        bigint id PK
+        varchar name
+        varchar normalized_name UK
+        text summary
+        varchar latest_version
+        datetime latest_released_at "nullable"
+        varchar requires_python
+        varchar license_expression
+        text license_text
+        varchar license_status
+        text keywords
+        json classifiers
+        json project_urls
+        varchar repository_url
+        int download_rank "nullable"
+        bigint download_count "nullable"
+        varchar osv_status
+        datetime osv_checked_at "nullable"
+        varchar source_url
+        datetime collected_at
+    }
+    PackageVersion {
+        bigint id PK
+        bigint package_id FK
+        varchar version "UK with package"
+        varchar normalized_version
+        bool is_prerelease "nullable"
+        datetime released_at "nullable"
+        varchar requires_python
+        varchar yanked_status
+        text yanked_reason
+        varchar dependency_status
+    }
+    PackageDependency {
+        bigint id PK
+        bigint package_version_id FK
+        varchar requirement "UK with package_version"
+        varchar name
+        varchar specifier
+        varchar marker
+        bool is_extra "nullable"
+    }
+    Vulnerability {
+        varchar osv_id PK
+        varchar record_type
+        varchar alias_group_id
+        text summary
+        text details
+        varchar severity
+        json cvss
+        json cwe_ids
+        json references
+        datetime published_at
+        datetime modified_at
+        datetime withdrawn_at "nullable"
+        varchar source_url
+        datetime collected_at
+    }
+    VulnerabilityAlias {
+        bigint id PK
+        varchar vulnerability_id FK
+        varchar alias "UK with vulnerability"
+    }
+    PackageVulnerability {
+        bigint id PK
+        bigint package_id FK
+        varchar vulnerability_id FK "UK with package"
+        json affected
+        json fixed_versions
+    }
+    User {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+    }
+    Project {
+        bigint id PK
+        bigint owner_id FK
+        varchar name
+        datetime created_at
+    }
+    DependencyFile {
+        bigint id PK
+        bigint project_id FK
+        text raw_content
+        char content_sha256
+        datetime created_at
+    }
+    AnalysisRun {
+        bigint id PK
+        bigint project_id FK
+        bigint dependency_file_id FK "nullable SET_NULL"
+        bigint previous_run_id FK "nullable SET_NULL"
+        text snapshot_content
+        varchar status
+        varchar judgement_version
+        varchar error_code
+        datetime created_at
+        datetime completed_at "nullable"
+    }
+    AnalysisItem {
+        bigint id PK
+        bigint analysis_run_id FK
+        int line_number "UK with analysis_run"
+        text raw_line
+        varchar package_name
+        varchar normalized_name
+        bigint package_id FK "nullable SET_NULL"
+        varchar specifier
+        varchar environment_marker
+        varchar pinned_version
+        varchar input_status
+        varchar query_status
+        varchar security_status
+        varchar error_code
+        datetime checked_at "nullable"
+    }
+    Finding {
+        bigint id PK
+        bigint analysis_item_id FK
+        varchar vulnerability_id FK "UK with analysis_item, PROTECT"
+        varchar judgement
+        varchar severity
+        json evidence
+        varchar response_status
+        datetime response_updated_at "nullable"
+        datetime created_at
+    }
+    AIExplanation {
+        bigint id PK
+        bigint finding_id FK
+        json content
+        varchar prompt_version
+        varchar status
+        varchar error_code
+        datetime created_at
+    }
+    Post {
+        bigint id PK
+        bigint author_id FK
+        bigint package_id FK "nullable"
+        varchar vulnerability_id FK "nullable"
+        varchar title
+        text body
+        datetime created_at
+        datetime updated_at
+    }
+    Comment {
+        bigint id PK
+        bigint post_id FK
+        bigint author_id FK
+        text body
+        datetime created_at
+    }
+    PostLike {
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK "UK with post"
+    }
+```
+
+## 4. 컬럼 상세 (실측 테이블)
+
+"최대"는 실제 데이터의 최대 길이입니다. 문자열은 빈 값을 `""`로, 날짜·숫자·불리언은 `null`로 저장합니다.
+
+### Package — 645건, `packages` 앱
+
+| 컬럼 | 타입 | 누락 | 최대 | 출처 필드 / 비고 |
+|---|---|---|---|---|
+| `name` | Char(200) | 0 | 40 | `info.name` 표시용 원문 |
+| `normalized_name` | Char(200) UNIQUE | 0 | 40 | PEP 503. 조회와 URL에 사용 |
+| `summary` | Text | 6 | 433 | `info.summary` |
+| `latest_version` | Char(100) | 0 | 15 | `info.version` |
+| `latest_released_at` | DateTime null | 0 | | 최신 버전 파일의 최초 업로드 시각 |
+| `requires_python` | Char(255) | 35 | 77 | `info.requires_python` |
+| `license_expression` | Char(255) | 332 | 116 | `info.license_expression` (SPDX) |
+| `license_text` | Text | 370 | 74,656 | `info.license` |
+| `license_status` | Char(20) | 0 | 15 | `expression` 313 / `free_text` 275 / `classifier_only` 49 / `unknown` 8 |
+| `keywords` | Text | 367 | 2,100 | `info.keywords` |
+| `classifiers` | JSON | 16 | | `info.classifiers`. 추천·분류용. Topic 분류는 427개 패키지만 있음 |
+| `project_urls` | JSON | 4 | | `info.project_urls` |
+| `repository_url` | URL(500) | 36 | 93 | `project_urls`·`home_page`에서 추출 |
+| `download_rank` | PositiveInt null, index | 0 | | Top PyPI Packages. 목록 밖 패키지 추가에 대비해 null 허용 |
+| `download_count` | BigInt null | 0 | | 2026-11 한 달 기준 |
+| `osv_status` | Char(30) | 0 | 24 | `vulnerabilities_found` 348 / `no_known_vulnerabilities` 297 / `query_failed` 0 / `not_queried` 0 |
+| `osv_checked_at` | DateTime null | 0 | | 조회 상태와 1:1이므로 별도 테이블로 나누지 않음 |
+| `source_url`, `collected_at` | URL(500), DateTime | 0 | 67 | 출처·수집 시점 |
+
+### PackageVersion — 79,770건, `packages` 앱
+
+| 컬럼 | 타입 | 누락 | 최대 | 비고 |
+|---|---|---|---|---|
+| `package` | FK CASCADE | 0 | | |
+| `version` | Char(100) | 0 | 22 | PyPI 원문. UNIQUE(`package`, `version`) |
+| `normalized_version` | Char(100) | 103 | 22 | `canonicalize_version`. 빈 값은 PEP 440 해석 불가. INDEX(`package`, `normalized_version`) |
+| `is_prerelease` | Boolean null | 103 | | 수정 후보에서 사전 릴리스를 구분 |
+| `released_at` | DateTime null | 452 | | 배포 파일이 없는 버전은 날짜 없음 |
+| `requires_python` | Char(255) | 24,228 | 77 | |
+| `yanked_status` | Char(10) | 0 | 8 | `none` 78,499 / `all` 819 / `no_files` 452 / `partial` 0 |
+| `yanked_reason` | Text | 79,086 | | yanked 819건 중 684건만 사유 제공 |
+| `dependency_status` | Char(20), 기본 `not_collected` | 0 | | `collected` / `not_provided` / `not_collected` / `query_failed`. 최신 버전은 503 / 142 |
+
+`normalized_version`이 빈 값인 버전끼리는 같은 버전으로 보지 않습니다. 조회는 원문 일치를 먼저 확인하고, 정규화 결과가 여러 행이면 임의로 고르지 않고 모두 확인합니다.
+
+버전 순서는 DB에서 정렬할 수 없습니다. Python `packaging.Version`으로 비교합니다.
+
+### PackageDependency — 최신 버전 10,998건, `packages` 앱
+
+| 컬럼 | 타입 | 최대 | 비고 |
+|---|---|---|---|
+| `package_version` | FK CASCADE | | |
+| `requirement` | Char(1000) | 413 | 원문. UNIQUE(`package_version`, `requirement`) |
+| `name` | Char(200), index | 46 | 정규화 이름. 데이터셋 밖 패키지가 많아 FK로 두지 않음 |
+| `specifier` / `marker` | Char(500) | 349 / 263 | |
+| `is_extra` | Boolean null | | `extra` 조건이 있는지만 표시. Python 버전·OS 조건은 `marker`로 구분. extras 조건이 없는 선언은 2,095건 |
+
+`requires_dist`가 null인 패키지 142개(`dependency_status=not_provided`)는 "의존성 없음"과 "정보 없음"이 구분되지 않으므로 화면에 `미확인`으로 표시합니다.
+
+### Vulnerability — 5,521건, `vulnerabilities` 앱
+
+| 컬럼 | 타입 | 누락 | 최대 | 비고 |
+|---|---|---|---|---|
+| `osv_id` | Char(64) PK | 0 | 19 | API 경로에 그대로 사용 |
+| `record_type` | Char(20) | 0 | 17 | `vulnerability` 5,515 / `malicious_package` 6 |
+| `alias_group_id` | Char(64) index | 0 | 19 | 별칭으로 계산한 표시용 값. 새 레코드가 들어오면 바뀔 수 있어 이력 비교나 외부 식별자로 쓰지 않음 |
+| `summary` | Text | 1,572 | 186 | PYSEC에 누락이 많아 그룹의 다른 레코드 값으로 보완 표시 |
+| `details` | Text | 0 | 42,591 | Markdown. 화면에서 HTML 살균 필요 |
+| `severity` | Char(10) | 2,661 | 8 | `LOW`/`MODERATE`/`HIGH`/`CRITICAL`. 빈 값은 미확인 |
+| `cvss` | JSON | 1,046 | | V3·V4 벡터 원문. 한 레코드에 둘 다 있을 수 있음 |
+| `cwe_ids` | JSON | 2,714 | | |
+| `references` | JSON | 0 | URL 204 | 레코드당 최대 147개 |
+| `published_at`, `modified_at` | DateTime | 0 | | `modified_at`은 갱신 여부 판단에 사용 |
+| `withdrawn_at` | DateTime null | 5,332 | | 값이 있으면 철회(189건). 별도 status 컬럼 불필요 |
+| `source_url`, `collected_at` | URL(500), DateTime | 0 | 63 | |
+
+### VulnerabilityAlias — 14,410건, `vulnerabilities` 앱
+
+`vulnerability` FK CASCADE, `alias` Char(64) index, UNIQUE(`vulnerability`, `alias`). CVE 하나가 활성 레코드 여러 건에 걸친 경우가 2,399개라 `alias` 단독 UNIQUE는 불가능합니다.
+
+### PackageVulnerability — 5,616건, `vulnerabilities` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `package`, `vulnerability` | FK CASCADE | UNIQUE(`package`, `vulnerability`) |
+| `affected` | JSON | 해당 패키지의 OSV `affected` 객체 전체를 배열로 원문 보존. 로컬 판정의 근거 |
+| `fixed_versions` | JSON | 표시용 파생값. `fixed` 이벤트만 포함하고 `last_affected`, `limit`, GIT 커밋은 제외 |
+
+구간을 별도 테이블로 나누지 않은 이유: 버전 크기 비교는 SQL로 할 수 없어 어차피 Python으로 읽어야 하므로, 정규화해도 조회 이점이 없습니다.
+
+## 5. 원본에 있지만 저장하지 않는 필드
+
+| 필드 | 이유 |
+|---|---|
+| PyPI `downloads`, `has_sig`, `bugtrack_url` | 공식 문서상 의미 없는 고정값 |
+| PyPI `author_email`, `maintainer_email` 등 작성자 정보 | 기능에 불필요한 개인 정보 |
+| PyPI `vulnerabilities` | 취약점 출처를 OSV로 통일 |
+| PyPI `description` | 용량이 크고 콘텐츠별 재배포 조건이 다름. PyPI 링크로 대체 |
+| OSV `related`, `schema_version`, `credits` | 값이 드물거나 기능에 사용하지 않음 |
+| 정제 데이터의 `release_count`, `is_latest`, `file_count`, `affected_version_count` 등 | 다른 컬럼에서 계산 가능 |
+
+## 6. 분석과 영향 판정
+
+### 분석 절차
+
+1. `requirements.txt`를 파싱합니다. 와일드카드 없이 `==`로 고정된 유효 버전만 조회합니다.
+2. PyPI에서 패키지와 버전이 있는지 확인합니다. 없어도 OSV는 조회합니다. 악성 코드로 삭제된 패키지가 OSV에 남아 있을 수 있기 때문입니다.
+3. OSV를 패키지 단위와 버전 지정 단위로 조회합니다. `querybatch` 한 번에 함께 보낼 수 있고, `next_page_token`이 없어질 때까지 반복합니다.
+4. 상세 레코드는 `modified` 시각이 같으면 DB 값을 쓰고, 다르면 새로 받습니다.
+5. 패키지 단위 결과를 아래 규칙으로 판정하고, 버전 지정 결과와 합칩니다.
+   - OSV가 버전 지정 조회로 반환한 레코드는 로컬 판정과 달라도 `affected`로 두고, 불일치를 `evidence`에 남깁니다.
+   - 로컬에서만 `affected`이면 그대로 유지하고 근거를 남깁니다.
+
+### 판정 규칙 (OSV 공식 Evaluation 알고리즘 기준)
+
+1. 철회된 레코드는 제외합니다. 원본은 삭제하지 않습니다.
+2. `versions` 목록과 `ranges`는 OR 관계이며, 같은 패키지의 모든 `affected` 객체를 평가합니다.
+3. `ECOSYSTEM` 범위는 이벤트를 버전순으로 정렬한 뒤 차례로 적용합니다.
+   - `introduced`: `v ≥ 값`이면 영향 시작. `"0"`은 모든 버전보다 앞선 값
+   - `fixed`: `v ≥ 값`이면 영향 끝 / `last_affected`: `v > 값`이면 영향 끝
+   - `limit`: 하나 이상 있으면 그중 하나보다 작아야 평가. 종료 이벤트가 없으면 열린 구간
+4. `SEMVER` 범위와 해석할 수 없는 버전은 비교하지 않고 미평가로 기록합니다.
+5. `GIT` 범위는 **그것이 유일한 근거일 때만** 미평가로 봅니다. 버전 목록이나 `ECOSYSTEM` 범위가 함께 있으면 그 근거로 판정합니다.
+6. 하나라도 해당하면 `affected`, 아니면서 미평가 근거가 있으면 `unknown`, 모두 평가했으면 `not_affected`입니다.
+
+현재 데이터에는 `SEMVER` 범위와 `limit` 이벤트가 0건이지만, 실시간 조회로 들어올 수 있어 규칙에 포함합니다.
+
+### 수정 버전 후보
+
+후보는 다음을 모두 만족하는 가장 낮은 버전입니다: 현재 버전보다 높음, PyPI에 배포 파일이 있음, yanked·사전 릴리스가 아님, **그 패키지의 모든 알려진 취약점에 대해 `affected`가 아님**.
+
+- 무작위로 고른 취약 버전 264개 중 258개는 조건에 맞는 상위 버전이 있었고, 6개는 없었습니다. 없으면 후보 없음으로 표시합니다.
+- OSV의 `fixed` 값은 별도로 보여주되 "이 취약점의 수정 버전"이라고 표시합니다.
+- `unknown` 취약점이 남아 있으면 함께 표시하고, Python 버전 조건과 호환성은 검증하지 않았음을 밝힙니다.
+
+### 표시용 대표 레코드
+
+같은 그룹이면서 현재 패키지에 연결된 레코드 중에서 활성 > `affected` > 심각도·요약 있음 > `osv_id` 순으로 고릅니다. 화면 표시에만 사용합니다.
+
+## 7. 사용자 영역 테이블
+
+문자열은 `blank=True, default=""`이고, 표에 null이라고 적은 컬럼만 null을 허용합니다.
+
+### AnalysisRun — `analysis` 앱 (D-009 합의 + 추가 3개)
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `project` | FK CASCADE | 합의됨 |
+| `dependency_file` | FK SET_NULL null | 합의됨. 같은 프로젝트인지 서비스에서 검증 |
+| `snapshot_content` | Text | 합의됨 |
+| `previous_run` | Self FK SET_NULL null | **추가.** 재분석 비교 기준. 같은 프로젝트인지 서비스에서 검증 |
+| `status` | Char(20), 기본 `pending` | `pending` / `completed` / `partial` / `failed` |
+| `judgement_version` | Char(20) | **추가.** 판정 규칙이 바뀐 분석을 구분 |
+| `error_code` | Char(50) | **추가.** `failed`의 원인 |
+| `created_at`, `completed_at` | DateTime, null은 `completed_at`만 | |
+
+`security_status`가 `unknown` 또는 `not_evaluated`인 항목이 하나라도 있으면 `partial`입니다. `completed`는 분석이 끝났다는 뜻이지 취약점이 없다는 뜻이 아닙니다.
+
+### AnalysisItem — `analysis` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `analysis_run` | FK CASCADE | UNIQUE(`analysis_run`, `line_number`) |
+| `line_number` | PositiveInt | 주석과 빈 줄은 행을 만들지 않음 |
+| `raw_line` | Text | URL의 인증 정보는 가린 뒤 저장 |
+| `package_name`, `normalized_name` | Char(200) | 파싱 실패 시 빈 값 |
+| `package` | FK SET_NULL null | 목록에 없는 패키지는 null |
+| `specifier`, `environment_marker` | Char(500) | 조건은 평가하지 않고 표시만 함 |
+| `pinned_version` | Char(100) | `==`로 고정된 버전만. 최신 버전으로 대신 채우지 않음 |
+| `input_status` | Char(20) | `valid` / `version_not_pinned` / `unsupported` / `parse_error` |
+| `query_status` | Char(20) | `not_queried` / `success` / `partial` / `failed` |
+| `security_status` | Char(30) | `not_evaluated` / `affected` / `unknown` / `no_known_vulnerabilities` |
+| `error_code` | Char(50) | `package_not_found`, `version_not_found`, `pypi_check_failed`, `osv_timeout` 등 |
+| `checked_at` | DateTime null | |
+
+허용하는 상태 조합입니다. 나머지는 DB `CheckConstraint`로 막습니다.
+
+| 상황 | input | query | security |
+|---|---|---|---|
+| 조회 전 | valid | not_queried | not_evaluated |
+| 취약점 발견 | valid | success | affected |
+| 알려진 취약점 없음 | valid | success | no_known_vulnerabilities (`error_code`가 비어 있어야 함) |
+| 판정 불가 취약점만 있음, 또는 PyPI에서 존재를 확인하지 못했고 OSV 결과도 없음 | valid | success | unknown |
+| 조회 실패 | valid | failed | unknown |
+| 일부 조회 실패 | valid | partial | affected 또는 unknown |
+| 버전 미고정·미지원·파싱 실패 | 해당 값 | not_queried | not_evaluated |
+
+### Finding — `analysis` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `analysis_item` | FK CASCADE | UNIQUE(`analysis_item`, `vulnerability`) |
+| `vulnerability` | FK PROTECT | 이력이 있는 취약점은 삭제 불가 |
+| `judgement` | Char(10) | `affected` / `unknown` |
+| `severity` | Char(10) | 분석 당시 값 |
+| `evidence` | JSON | 아래 구조. 저장 후 수정하지 않음 |
+| `response_status` | Char(20), 기본 `open` | `open` / `in_progress` / `action_taken` / `ignored` |
+| `response_updated_at`, `created_at` | DateTime, null은 전자만 | |
+
+```json
+{
+  "schema_version": 1,
+  "osv_id": "", "aliases": [], "summary": "", "osv_modified_at": null, "queried_at": null,
+  "severity_source": "", "matched_by": [], "unevaluated_reasons": [], "api_local_mismatch": false,
+  "affected": [], "fixed_versions": [],
+  "candidate_checks": [{"version": "", "pypi_exists": true, "yanked_status": "", "requires_python": "", "remaining_osv_ids": [], "unknown_osv_ids": []}],
+  "references": []
+}
+```
+
+- 패키지명, 버전, 판정, 심각도는 이미 컬럼에 있으므로 JSON에 중복하지 않습니다. `affected`에는 판정에 쓴 범위만 넣고 긴 `versions` 목록은 일치한 값만 남깁니다.
+- API 조회가 실패해 취약점 ID를 모르면 Finding을 만들지 않고 AnalysisItem 상태로 남깁니다.
+- 과거 분석 화면은 `Vulnerability`의 현재 값이 아니라 이 스냅샷으로 구성합니다.
+
+### 재분석 비교 (저장하지 않고 계산)
+
+같은 프로젝트에서 `normalized_name`이 같고 `{osv_id + aliases}` 집합이 겹치면 같은 취약점으로 봅니다. 버전과 `alias_group_id`는 기준으로 쓰지 않습니다.
+
+| 이전 | 신규 | 결과 |
+|---|---|---|
+| affected | affected | `persistent` |
+| affected | 정상 조회했고 해당 취약점 없음 | `no_longer_detected` (철회된 경우 사유를 함께 표시) |
+| affected | 조회 실패·버전 미고정·`unknown` | `unverified` |
+| affected | 입력에서 패키지가 빠짐 | `dependency_removed` (실제 환경에서 제거됐다는 뜻은 아님) |
+| 없음 | affected | `new` |
+
+### 김승현 담당 테이블 (협의 필요)
+
+| 테이블 | 컬럼 | 제안 |
+|---|---|---|
+| Project | `owner` FK, `name`, `created_at` | `updated_at`, `description`은 선택 |
+| DependencyFile | `project` FK, `raw_content`, `content_sha256`, `created_at` | 수정하지 않고 새 행으로 추가. `content_sha256`에 UNIQUE를 걸지 않음. `original_filename`은 선택 |
+| Post | `author` FK, `package` FK null, `vulnerability` FK null, `title`, `body`, 시각 2개 | 카탈로그 FK는 SET_NULL |
+| Comment / PostLike | `post` FK, 작성자 FK, `body` / UNIQUE(`post`, `user`) | |
+
+AIExplanation은 `finding` FK CASCADE, `content` JSON, `prompt_version`, `status`, `error_code`, `created_at`으로 구성하며 판정·심각도·수정 버전·대응 상태를 바꾸지 않습니다.
+
+### 갱신과 삭제 규칙
+
+- 갱신 키: `normalized_name` / `package`+`version` / `osv_id` / `vulnerability`+`alias` / `package`+`vulnerability`
+- 기존보다 `modified_at`이 오래된 응답은 무시합니다.
+- 별칭과 연결은 레코드 전체를 받았을 때만 맞춥니다. 버전 지정 조회 결과에 없다는 이유로 삭제하지 않습니다.
+- 별칭이 바뀌면 이전·이후에 연결된 레코드의 `alias_group_id`를 다시 계산합니다.
+- 철회되면 삭제하지 않고 `withdrawn_at`을 갱신합니다.
+- 외부 API를 모두 호출한 뒤 짧은 트랜잭션으로 저장합니다.
+- 카탈로그를 지우고 다시 적재하지 않습니다.
+
+적재와 검사 명령입니다(`backend/`에서 실행). 적재는 여러 번 실행해도 결과가 같고, 실패하면 전체가 취소됩니다.
+
+```bash
+python manage.py migrate
+python manage.py import_security_data
+python manage.py validate_security_data --data-dir ../data/processed
+```
+
+## 8. 검증 결과
+
+| 확인 | 결과 |
+|---|---|
+| 전체 적재, 길이·UNIQUE·FK 제약 | 위반 0건, 원본 건수와 일치. DB 약 44MB, 적재 약 8초 |
+| 판정 규칙을 OSV API와 비교 | 취약 이력이 있는 348개 패키지에서 버전을 1개씩 무작위 선택. 영향 2,482건이 모두 일치. 수집 이후 추가된 1건은 비교에서 제외 |
+| 판정 단위 시험 | 10/10 (특수값 `0`, 경계, `limit`, 열린·복수 구간, 미지원 범위 등) |
+| 별칭 그룹 재현·병합·분리 | 3/3 |
+| 상태 조합 | 64개 중 허용한 10개 외 모두 DB에서 차단 |
+| 재분석 비교 | 별도 계산한 기댓값과 일치 (persistent 42, 해소 42, 미확인 12, 제거 10) |
+| 이력 보존 | 카탈로그 변경·철회·패키지 삭제 후에도 스냅샷 유지, 오래된 응답 무시, PROTECT 동작 |
+| fixture | 전체 54.6MB, 패키지만 1.1MB. 새 DB에 27초에 복원되고 건수 일치 |
+
+fixture를 만들 때 한글 Windows에서는 `PYTHONUTF8=1`을 설정해야 합니다. 설정하지 않으면 `dumpdata`가 cp949 인코딩 오류로 실패합니다.
+
+**검증하지 않은 것:** 위 표는 임시 프로젝트의 모델과 참조 코드로 확인한 결과입니다. 저장소에는 카탈로그 모델, 판정 함수, 적재 명령만 구현했습니다(`python manage.py test packages vulnerabilities`). 외부 API 실시간 조회와 수정 버전 후보 선정은 아직 구현하지 않았습니다. 권한(404), API 타임아웃·일부 페이지 실패, `requirements.txt` 파싱, `previous_run`의 프로젝트 일치 검증, 커뮤니티·AI 테이블은 구현 후 시험해야 합니다. SQLite 외 DB는 확인하지 않았습니다.
+
+## 9. 나중에 추가할 수 있는 테이블
+
+P0 완료 후 필요할 때 추가합니다. 별도 취약점 범위·수정 버전·추천·그룹 이력·대응 이력 테이블은 만들지 않습니다. 데이터는 이미 수집되어 있습니다.
+
+- `CveRisk`(`cve_id` PK, EPSS 점수·백분위·기준일, KEV 등재일): CVE 2,778건. `VulnerabilityAlias.alias`와 연결
+- 해석된 의존성 그래프: 최신 버전 483개 패키지
+
+## 10. 외부 검수 의견 반영 현황
+
+| 의견 | 분류 | 처리와 근거 |
+|---|---|---|
+| P0-1 판정 규칙 | 필수, 일부 수정 | 공식 알고리즘으로 교체. **GIT 범위를 항상 미평가로 두는 안은 채택하지 않음:** 최신 버전 기준 `unknown`이 17건에서 499건(97개 패키지)으로 늘고, 늘어난 482건은 모두 다른 근거로 판정 가능 |
+| P0-1 OSV 버전 지정 조회 우선 | 필수, 보완 | 단독 사용 시 판정 불가 취약점이 빠지므로 패키지 단위 조회와 병행 |
+| P0-2 버전·수정 후보 | 필수 | 정규화 규칙 반영. 후보를 전체 취약점으로 재판정 |
+| P0-3 별칭 그룹 | 필수 | `is_representative` 제거, 그룹 재계산 규칙 추가 |
+| P0-4 연결·심각도 | 필수 | `affected` 전체 보존, 심각도 출처를 `evidence`에 기록 |
+| P0-5 갱신·삭제 | 필수 | 7절 규칙으로 반영 |
+| P0-6 상태 분리 | 필수, 보완 | 3개로 분리하고 DB 제약 추가. 검수안에서 빠진 **존재하지 않는 패키지** 처리를 추가 |
+| P0-6 추가 필드 | 일부 채택 | `previous_run`, `judgement_version`, `error_code`만 채택. 동기 실행이라 `running`과 `started_at`은 불필요하고, 해시는 `snapshot_content`로 계산 가능하며, 환경 조건을 평가하지 않아 `analysis_context`도 불필요 |
+| P0-7 Finding 스냅샷 | 필수 | 단일 후보 컬럼 제거, `evidence` 구조화. 컬럼과 겹치는 값은 제외 |
+| P0-8 재분석·대응 상태 | 필수, 팀 합의 | 비교 5종과 자동 승계 없음 반영. `resolved`를 `action_taken`으로 변경 |
+| P1-1 의존성 상태 | 채택 | `dependency_status` 추가, `is_optional`을 `is_extra`로 변경 |
+| P1-2 Project·DependencyFile | 팀 합의 | 선택 항목으로 전달 |
+| P1-3 대응 변경 이력 | 제외 | 요구사항은 재분석 이력과 현재 상태까지로 판단 |
+| P1-4 AI 설명 | 채택 | `error_code` 추가 |
+| P2 제외 목록 | 동의 | 모두 이번 범위에서 제외 |

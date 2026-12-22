@@ -1,0 +1,96 @@
+{
+  "checked_at": "2026-12-22",
+  "note": "각 공식 페이지에서 직접 확인한 내용만 적었다. 명시가 없는 항목은 '명시 없음'으로 둔다. 법률 자문이 아니다.",
+  "sources": [
+    {
+      "id": "pypi",
+      "name": "PyPI JSON API",
+      "used_for": ["packages.json", "package_versions.json", "dependencies.json", "fixed_version_metadata.json"],
+      "endpoints": ["GET https://pypi.org/pypi/{package_name}/json", "GET https://pypi.org/pypi/{package_name}/{version}/json"],
+      "docs": ["https://docs.pypi.org/api/", "https://docs.pypi.org/api/json/"],
+      "terms": ["https://policies.python.org/pypi.org/Terms-of-Service/", "https://policies.python.org/pypi.org/Acceptable-Use-Policy/"],
+      "authentication": "불필요(키 없이 실제 호출 확인)",
+      "free": true,
+      "rate_limit": "엣지 단 호출 제한 없음. 단, 수 분 내 수천 건 요청을 피하고 직렬 요청을 권장하며 식별 가능한 User-Agent를 요청함. 과도한 사용은 차단될 수 있음",
+      "license": "메타데이터 전체에 적용되는 단일 데이터 라이선스 명시 없음. 개별 콘텐츠의 권리는 업로더에게 있음",
+      "redistribution": "원본 응답의 설명문·작성자 정보는 재배포 조건이 개별 콘텐츠마다 다를 수 있어 raw/는 공유하지 않고, 사실 정보 위주의 정제 필드만 저장",
+      "attribution": "형식 명시 없음. 레코드별 source_url로 표기",
+      "caveats": [
+        "releases 키는 공식 문서에서 사용 중단(deprecated) 예정으로 안내됨. 향후 Index API로 대체 필요",
+        "사용자 개인 정보 판매·스팸 목적 사용 금지. 작성자 이메일은 정제 데이터에 포함하지 않음",
+        "robots.txt는 크롤러에 /pypi/*/json을 허용하지 않지만, 이용 정책은 API를 통한 수집을 스크레이핑과 구분하고 API 약관으로 다룸"
+      ]
+    },
+    {
+      "id": "osv",
+      "name": "OSV.dev",
+      "used_for": ["vulnerabilities.json", "package_vulnerabilities.json", "vulnerability_query_status.json", "fixed_version_metadata.json", "package_targets.json"],
+      "endpoints": ["POST https://api.osv.dev/v1/querybatch", "GET https://api.osv.dev/v1/vulns/{id}", "GET https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip"],
+      "docs": ["https://google.github.io/osv.dev/api/", "https://google.github.io/osv.dev/data/", "https://google.github.io/osv.dev/post-v1-querybatch/", "https://google.github.io/osv.dev/faq/"],
+      "authentication": "불필요(키 없이 실제 호출 확인)",
+      "free": true,
+      "rate_limit": "현재 API 호출 제한 없음(공식 문서). HTTP/1.1 응답은 32MiB 제한",
+      "license": "원천별로 다름. GHSA-: GitHub Advisory Database CC-BY 4.0 / PYSEC-: PyPI Advisory Database(pypa/advisory-database) CC-BY 4.0 / MAL-: OpenSSF Malicious Packages Apache-2.0 / OSV-: OSS-Fuzz CC-BY 4.0",
+      "redistribution": "CC-BY 4.0 및 Apache-2.0 조건에 따라 출처·라이선스 표기 시 가능. 집계 데이터 자체의 별도 조건은 명시 없음",
+      "attribution": "OSV.dev와 원천 DB(GitHub Advisory Database, PyPI Advisory Database, OpenSSF Malicious Packages, OSS-Fuzz)를 표기하고 record_url로 연결. 정제 과정에서 필드 구조를 변경했음을 함께 표기",
+      "collection_choice": "상세 레코드는 공개 덤프 1회 다운로드로 확보(레코드별 수천 회 호출 불필요, 철회 레코드 포함). 조회 상태는 querybatch 실제 응답을 근거로 기록하고, 덤프와 수정 시각이 다른 ID만 API로 보완"
+    },
+    {
+      "id": "top-pypi-packages",
+      "name": "Top PyPI Packages (hugovk)",
+      "used_for": ["package_targets.json", "package_popularity.json"],
+      "endpoints": ["GET https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json"],
+      "docs": ["https://github.com/hugovk/top-pypi-packages"],
+      "authentication": "불필요",
+      "free": true,
+      "rate_limit": "명시 없음(월 1회 갱신, 1회만 다운로드)",
+      "license": "명시 없음(저장소 라이선스 파일 확인되지 않음)",
+      "redistribution": "명시 없음. 원본 목록은 공유하지 않으며, 대상 패키지의 순위·다운로드 수만 출처와 함께 저장. 공개 배포 전에는 재확인 필요",
+      "attribution": "형식 명시 없음(DOI 배지 제공). 저장소 URL로 표기"
+    },
+    {
+      "id": "deps.dev",
+      "name": "deps.dev API v3 (선택)",
+      "used_for": ["dependency_graphs.json"],
+      "endpoints": ["GET https://api.deps.dev/v3/systems/pypi/packages/{name}/versions/{version}:dependencies"],
+      "docs": ["https://docs.deps.dev/api/v3/", "https://docs.deps.dev/faq/"],
+      "authentication": "불필요(키 없이 실제 호출 확인)",
+      "free": true,
+      "rate_limit": "명시 없음. Google API 서비스 약관 적용, 캐시 허용 명시",
+      "license": "해석된 의존성 등 생성 데이터는 CC-BY 4.0",
+      "redistribution": "CC-BY 4.0 조건에 따라 가능",
+      "attribution": "deps.dev 표기",
+      "caveats": ["GetDependencies는 사용 중단 예정이며 2027-05-20 이후 동작하지 않는다고 안내됨"]
+    },
+    {
+      "id": "epss",
+      "name": "FIRST EPSS (선택)",
+      "used_for": ["vulnerability_risk_metadata.json"],
+      "endpoints": ["GET https://api.first.org/data/v1/epss"],
+      "docs": ["https://www.first.org/epss/", "https://api.first.org/"],
+      "authentication": "불필요",
+      "free": true,
+      "rate_limit": "FIRST 공개 API 기준 분당 1000회(EPSS 엔드포인트 개별 적용 여부는 미확인)",
+      "license": "자유롭게 공개 제공된다고 안내하나 라이선스 문구는 확인하지 못함",
+      "redistribution": "명시 없음",
+      "attribution": "FIRST EPSS 표기, epss_date 함께 저장"
+    },
+    {
+      "id": "cisa-kev",
+      "name": "CISA Known Exploited Vulnerabilities (선택)",
+      "used_for": ["vulnerability_risk_metadata.json"],
+      "endpoints": ["GET https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"],
+      "docs": ["https://www.cisa.gov/known-exploited-vulnerabilities-catalog"],
+      "authentication": "불필요",
+      "free": true,
+      "rate_limit": "명시 없음(파일 1개)",
+      "license": "CC0 1.0 (https://www.cisa.gov/sites/default/files/licenses/kev/license.txt)",
+      "redistribution": "가능. CISA 로고·DHS 문장 사용 및 보증 암시는 불가",
+      "attribution": "의무 없음"
+    }
+  ],
+  "not_used": [
+    {"name": "NVD", "reason": "CVSS가 OSV 레코드에 이미 포함되어 있어 이번 수집에서 제외"},
+    {"name": "GitHub API", "reason": "비인증 호출 한도로 600여 개 저장소 조회가 어렵고, 개인 토큰을 임의로 사용하지 않음"}
+  ]
+}
