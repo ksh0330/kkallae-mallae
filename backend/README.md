@@ -9,7 +9,7 @@ Django 5.2 + Django REST Framework 기반 백엔드 프로젝트입니다.
   - 기본 권한: `IsAuthenticated` (공개 API만 개별 `AllowAny` 지정)
   - 공통 오류 포맷: `{"error": {"code", "message", "details"}}` (`config.exceptions.AppAPIException` 상속 가능)
   - 공통 권한 클래스: `accounts.permissions` (`IsOwner`, `IsOwnerOrReadOnly`, `IsProjectOwner`), 팀원이 아니면 404를 내는 `get_project_or_404()`
-- 김승현 담당: `accounts` (`AUTH_USER_MODEL = 'accounts.User'`, email 필수·unique), `projects` (`<project_id>/analyses/`, `<project_id>/recommendations/` include 연결 완료), `community`, `explanations`(AI 설명. URL은 `recommendations/ai_urls.py`)
+- 김승현 담당: `accounts` (`AUTH_USER_MODEL = 'accounts.User'`, email 필수·unique), `projects` (`<project_id>/analyses/`, `<project_id>/recommendations/` include 연결 완료), `community`, `explanations`(AI 설명과 제안, 사용 한도. URL은 `recommendations/ai_urls.py`)
 - 하연주 담당: `packages`, `vulnerabilities`, `analysis` (`project_urls.py`), `recommendations`
 
 공통 설정(`config/settings.py`, `config/urls.py`, `requirements.txt`)과 공통 모델 변경은 사전 합의 후 진행합니다.
@@ -29,13 +29,15 @@ pip install -r backend/requirements.txt
 cp .env.example .env
 ```
 
+배포 서버에서는 `requirements-prod.txt`를 설치하고 `DATABASE_URL`로 PostgreSQL에 연결합니다. 순서와 환경 변수는 [배포 안내](../docs/deployment.md)에 있습니다.
+
 마이그레이션, 테스트 및 개발 서버 실행:
 
 ```bash
 cd backend
 python manage.py migrate
 python manage.py loaddata catalog    # 비어 있는 DB에만, 약 1분
-python manage.py test
+python manage.py test                # SQLite에서는 PostgreSQL 전용 1개를 건너뜀
 python manage.py runserver 8000
 ```
 
