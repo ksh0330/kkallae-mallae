@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createProject } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import { useProjects } from '@/composables/useProjects'
 import ProjectForm from './ProjectForm.vue'
 import ProjectSummaryList from './ProjectSummaryList.vue'
@@ -45,7 +46,7 @@ watch(isCreating, focusForm, { flush: 'post' })
         type="button"
         @click="router.push({ name: 'project-list', query: { new: '1' } })"
       >
-        새 프로젝트
+        <AppIcon name="plus" />새 프로젝트
       </button>
     </div>
     <section v-else ref="createSection" class="section stack">

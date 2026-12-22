@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import StatusTag from '@/views/packages/StatusTag.vue'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories } from './labels'
 
 const props = defineProps({
@@ -67,9 +69,9 @@ async function copyChanges(plan) {
 </script>
 
 <template>
-  <section class="page-card" aria-labelledby="plans-title">
-    <h2 id="plans-title">버전 변경 두 가지 안</h2>
-    <p class="note">
+  <section class="section stack" aria-labelledby="plans-title">
+    <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
+    <p class="small muted">
       팀 환경에서 함께 설치되는 조합을 계산한 후보입니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.
     </p>
 
@@ -82,9 +84,7 @@ async function copyChanges(plan) {
             <th v-for="plan in plans" :key="plan.strategy" scope="col">
               <span class="plan-name">{{ STRATEGY[plan.strategy].title }}</span>
               <span class="plan-hint">{{ STRATEGY[plan.strategy].hint }}</span>
-              <span class="badge" :class="`badge-${PLAN_STATUS[plan.status].tone}`">
-                {{ PLAN_STATUS[plan.status].text }}
-              </span>
+              <StatusTag :tone="PLAN_STATUS[plan.status].tone">{{ PLAN_STATUS[plan.status].text }}</StatusTag>
             </th>
           </tr>
         </thead>
@@ -124,8 +124,8 @@ async function copyChanges(plan) {
                   {{ PLAN_STATUS[env.status].text }}
                 </li>
               </ul>
-              <button v-if="plan.changes.length && usable(plan)" type="button" @click="copyChanges(plan)">
-                바뀐 버전 복사
+              <button v-if="plan.changes.length && usable(plan)" class="btn" type="button" @click="copyChanges(plan)">
+                <AppIcon name="copy" />바뀐 버전 복사
               </button>
               <span class="sub" role="status">{{ copyState[plan.strategy] }}</span>
             </td>
@@ -133,31 +133,13 @@ async function copyChanges(plan) {
         </tfoot>
       </table>
     </div>
-    <p class="note">권고 수는 OSV 등록 건수이며, 같은 취약점이 출처별로 두 번 등록된 경우도 각각 셉니다.</p>
+    <p class="small muted">권고 수는 OSV 등록 건수이며, 같은 취약점이 출처별로 두 번 등록된 경우도 각각 셉니다.</p>
   </section>
 </template>
 
 <style scoped>
-h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.2rem;
-}
-
-.note {
-  margin: 0 0 1rem;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
 .table-scroll {
   overflow-x: auto;
-  margin-bottom: 0.75rem;
-}
-
-.table-scroll:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
 table {
@@ -169,15 +151,20 @@ table {
 
 th,
 td {
-  padding: 0.75rem;
+  padding: 13px 12px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--line);
 }
 
 thead th {
   vertical-align: bottom;
-  border-bottom: 2px solid var(--color-text);
+  border-bottom-color: var(--line-strong);
+}
+
+/* 좁은 화면에서 패키지 이름이 글자 중간에서 끊기지 않게 한다. */
+tbody th {
+  min-width: 8rem;
 }
 
 tfoot th,
@@ -193,22 +180,24 @@ tfoot td {
 }
 
 .plan-hint,
+.sub,
+.major,
+.environments {
+  font-size: 14px;
+}
+
+.plan-hint,
 .sub {
-  font-size: 0.82rem;
   font-weight: 400;
-  color: var(--color-text-muted);
+  color: var(--ink-2);
 }
 
 .plan-hint {
-  margin-bottom: 0.4rem;
-}
-
-.version {
-  font-size: 1.05rem;
+  margin-bottom: 6px;
 }
 
 .changed {
-  background: #eff6ff;
+  background: var(--brand-tint);
 }
 
 .changed .version {
@@ -216,39 +205,24 @@ tfoot td {
 }
 
 .major {
-  font-size: 0.82rem;
   font-weight: 600;
-  color: var(--color-warning);
+  color: var(--review);
 }
 
 .left {
-  color: var(--color-danger);
+  color: var(--block);
 }
 
 .clear {
-  color: var(--color-success);
+  color: var(--pass);
 }
 
 .empty {
-  padding: 1.5rem 0.75rem;
-  color: var(--color-text-muted);
+  padding-block: 24px;
+  color: var(--ink-2);
 }
 
 .environments {
-  margin: 0 0 0.6rem;
-  padding: 0;
-  list-style: none;
-  font-size: 0.88rem;
-}
-
-button {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-primary);
-  font: inherit;
-  font-size: 0.88rem;
-  cursor: pointer;
+  margin-bottom: 10px;
 }
 </style>

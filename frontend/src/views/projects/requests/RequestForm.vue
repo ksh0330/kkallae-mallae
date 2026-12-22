@@ -8,10 +8,12 @@ import { useSubmit } from '@/composables/useSubmit'
 
 const props = defineProps({
   projectId: { type: String, required: true },
+  // 패키지 화면에서 고른 이름
+  packageName: { type: String, default: '' },
 })
 const emit = defineEmits(['created', 'timeout', 'cancel'])
 
-const form = reactive({ raw_text: '', purpose: '' })
+const form = reactive({ raw_text: props.packageName, purpose: '' })
 const isTimedOut = ref(false)
 const { isPending, message, fields, submit } = useSubmit(async () => {
   isTimedOut.value = false

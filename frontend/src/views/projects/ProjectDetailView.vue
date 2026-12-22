@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
 import { getProject, listMembers, updateProject } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
+import BackLink from '@/components/BackLink.vue'
 import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
@@ -81,7 +83,7 @@ watch(() => props.projectId, load, { immediate: true })
 
 <template>
   <section class="stack">
-    <p><RouterLink :to="{ name: 'project-list' }">프로젝트 목록</RouterLink></p>
+    <BackLink :to="{ name: 'project-list' }">프로젝트 목록</BackLink>
 
     <p v-if="isLoading" class="state" role="status">프로젝트를 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
@@ -146,7 +148,7 @@ watch(() => props.projectId, load, { immediate: true })
                 <dd>{{ formatDateTime(project.created_at) }}</dd>
               </dl>
               <div v-if="isOwner" class="actions">
-                <button class="btn" type="button" @click="isEditing = true">정보 수정</button>
+                <button class="btn" type="button" @click="isEditing = true"><AppIcon name="edit" />정보 수정</button>
               </div>
             </template>
           </section>

@@ -1,0 +1,49 @@
+<script setup>
+import { ref, watch } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import { useProjects } from '@/composables/useProjects'
+
+// 프로젝트를 골라 이 패키지의 추가 요청 양식으로 이동한다. 로그인한 사용자에게만 쓴다.
+defineProps({
+  name: { type: String, required: true },
+})
+
+const { projects, isLoading, errorMessage, load } = useProjects()
+const projectId = ref('')
+
+watch(projects, ([first]) => {
+  projectId.value = first?.id ?? ''
+})
+</script>
+
+<template>
+  <p v-if="isLoading" class="muted" role="status">프로젝트를 불러오는 중…</p>
+  <div v-else-if="errorMessage" class="stack" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button class="btn" type="button" @click="load">다시 시도</button>
+  </div>
+  <p v-else-if="!projects.length">
+    <RouterLink :to="{ name: 'project-list', query: { new: '1' } }">프로젝트를 만들면</RouterLink> 추가 요청을 올릴 수
+    있습니다.
+  </p>
+  <div v-else class="form-row request">
+    <div class="field">
+      <label for="request-project">이 패키지를 요청할 프로젝트</label>
+      <select id="request-project" v-model="projectId" class="input">
+        <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
+      </select>
+    </div>
+    <RouterLink
+      class="btn btn--main"
+      :to="{ name: 'project-detail', params: { projectId }, query: { request: name } }"
+    >
+      <AppIcon name="plus" />추가 요청 쓰기
+    </RouterLink>
+  </div>
+</template>
+
+<style scoped>
+.request {
+  max-width: 480px;
+}
+</style>
