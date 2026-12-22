@@ -1,4 +1,4 @@
-"""제출용 fixture(catalog.json.gz)의 내용 검사. 실제 복원은 약 40초 걸려 여기서는 파일만 확인한다."""
+"""제출용 fixture(catalog.json.gz)의 내용 검사. 실제 복원은 약 1분 걸려 여기서는 파일만 확인한다."""
 
 import gzip
 import json
