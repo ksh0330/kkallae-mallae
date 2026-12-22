@@ -6,13 +6,14 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 from rest_framework import status as http_status
 
 from analysis.requirements_parser import RequirementsFileError
 from analysis.services import evaluate_request
 from config.exceptions import AppAPIException
 from projects.models import DependencyFile, PackageRequest, Project
-from projects.requirements_text import apply_requirement
+from projects.requirements_text import apply_requirement, can_pin, pin_requirement
 from projects.services import add_dependency_file
 from projects.validators import find_content_problem
 
@@ -23,6 +24,7 @@ def _unknown_detail(project, requirement):
     return {
         'schema_version': 1,
         'requirement': requirement,
+        'resolved_version': '',
         'verdict': PackageRequest.Verdict.UNKNOWN.value,
         'reasons': [{
             'code': 'LOOKUP_FAILED',
@@ -62,13 +64,63 @@ def create_request(project, requester, *, raw_text, requirement, purpose):
     )
 
 
+def _is_current(package_request, project, latest):
+    """판정한 뒤로 의존성 파일과 팀 환경이 그대로인지."""
+    judged = [
+        (row['python_version'], row['platform'])
+        for row in package_request.verdict_detail.get('environments', [])
+    ]
+    return (
+        judged == [(project.python_version, platform) for platform in project.platforms]
+        and (latest is None or latest.created_at < package_request.created_at)
+    )
+
+
+def _version_to_record(package_request, latest):
+    """버전 없이 요청한 새 패키지를 파일에 적을 때 쓸 버전. 확인한 버전이 없으면 빈 문자열.
+
+    그사이 파일이나 환경이 바뀌었으면 지금 기준으로 다시 확인한다. 승인자가 보지 못한 이유가 새로
+    나오면 그 버전을 쓰지 않는다.
+    """
+    project, detail = package_request.project, package_request.verdict_detail
+    try:
+        if not can_pin(latest.raw_content if latest else '', package_request.requirement):
+            return ''
+    except RequirementsFileError:
+        return ''
+    if _is_current(package_request, project, latest):
+        return detail.get('resolved_version', '')
+    fresh = evaluate(project, package_request.requirement)
+    seen = {(reason['code'], reason['package']) for reason in detail.get('reasons', [])}
+    name = canonicalize_name(Requirement(package_request.requirement).name)
+    for reason in fresh['reasons']:
+        # 이미 파일에 있는 다른 패키지를 판정하지 못한 것은 이 요청의 새 이유가 아니다.
+        others_unknown = reason['code'] == 'LOOKUP_FAILED' and reason['package'] != name
+        if (reason['code'], reason['package']) not in seen and not others_unknown:
+            return ''
+    return fresh.get('resolved_version', '')
+
+
 def _refuse(message, code, status_code=http_status.HTTP_409_CONFLICT):
     raise AppAPIException(message, code=code, status_code=status_code)
 
 
-@transaction.atomic
 def decide_request(package_request, user, *, status, note=''):
     """승인하거나 거절한다. 승인하면 새 DependencyFile도 함께 만든다."""
+    latest, version = None, ''
+    project = package_request.project
+    if (
+        status == PackageRequest.Status.APPROVED and package_request.status == PackageRequest.Status.PENDING
+        and can_approve(package_request, user, project.members.count())
+    ):
+        # 외부 조회가 필요할 수 있으므로 트랜잭션을 열기 전에 확인한다.
+        latest = project.dependency_files.first()
+        version = _version_to_record(package_request, latest)
+    return _decide(package_request, user, status, note, latest, version)
+
+
+@transaction.atomic
+def _decide(package_request, user, status, note, checked_file, version):
     # 조건부 UPDATE를 먼저 실행해 동시에 들어온 처리 중 하나만 성공하게 한다.
     # 아래에서 거부되면 트랜잭션과 함께 되돌아간다.
     updated = PackageRequest.objects.filter(
@@ -78,12 +130,12 @@ def decide_request(package_request, user, *, status, note=''):
         _refuse('이미 처리된 요청입니다.', 'ALREADY_DECIDED')
 
     if status == PackageRequest.Status.APPROVED:
-        _approve(package_request, user)
+        _approve(package_request, user, checked_file, version)
     package_request.refresh_from_db()
     return package_request
 
 
-def _approve(package_request, user):
+def _approve(package_request, user, checked_file, version):
     if package_request.verdict == PackageRequest.Verdict.BLOCK:
         _refuse('차단된 요청은 승인할 수 없습니다.', 'REQUEST_BLOCKED')
     # 서로 다른 요청이 동시에 승인되어 한쪽 변경이 사라지지 않도록 프로젝트를 잠근다.
@@ -94,8 +146,12 @@ def _approve(package_request, user):
             http_status.HTTP_403_FORBIDDEN,
         )
     latest = project.dependency_files.first()
+    requirement = package_request.requirement
+    # 확인하는 동안 다른 요청이 승인되었으면 그 버전은 확인한 조합이 아니므로 적지 않는다.
+    if version and latest == checked_file:
+        requirement = pin_requirement(requirement, version)
     try:
-        content = apply_requirement(latest.raw_content if latest else '', package_request.requirement)
+        content = apply_requirement(latest.raw_content if latest else '', requirement)
     except RequirementsFileError as exc:
         _refuse(str(exc), 'DEPENDENCY_FILE_INVALID')
     problem = find_content_problem(content)

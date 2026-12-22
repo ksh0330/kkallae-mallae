@@ -23,7 +23,7 @@ from .lookup import LOOKUP_SECONDS, check_lines
 from .models import AnalysisItem, AnalysisRun, Finding
 from .requirements_parser import VALID, VERSION_NOT_PINNED, RequirementsFileError, parse_requirements
 from .resolver import (
-    CONFLICT, UNKNOWN, make_plans, requirement_text, solve_all, usable_lines,
+    CONFLICT, RESOLVED, UNKNOWN, make_plans, requirement_text, solve_all, usable_lines,
 )
 
 PLAN_SECONDS = 45
@@ -177,6 +177,12 @@ def _pins_before(dependency_file, environments, deadline):
     return pins
 
 
+def _resolved_version(name, solutions):
+    """모든 팀 환경의 조합에 똑같이 들어간 버전. 하나로 확인하지 못했으면 빈 문자열."""
+    versions = {solution.pins.get(name, '') for solution in solutions if solution.status == RESOLVED}
+    return versions.pop() if len(versions) == 1 and all(s.status == RESOLVED for s in solutions) else ''
+
+
 def evaluate_request(project, dependency_file, requirement):
     """패키지 추가 요청의 판정 JSON(dict). DB에 저장하지 않는다.
 
@@ -194,6 +200,7 @@ def evaluate_request(project, dependency_file, requirement):
             'code': code, 'package': package, 'message': message, 'evidence_ids': list(evidence_ids)})
 
     environments, version, pins = project_environments(project), line.pinned_version, set()
+    resolved_version = ''
     statuses = [UNKNOWN] * len(environments)
     try:
         found = fetch_project(name, deadline)
@@ -215,6 +222,7 @@ def evaluate_request(project, dependency_file, requirement):
         solutions = solve_all(
             [requirement_text(item) for item in [*others, line]], environments, deadline=deadline)
         statuses = [solution.status for solution in solutions]
+        resolved_version = _resolved_version(name, solutions)
         pins = {pin for solution in solutions for pin in solution.pins.items()}
         version = next((s.pins[name] for s in solutions if name in s.pins), version)
         if CONFLICT in statuses:
@@ -284,6 +292,7 @@ def evaluate_request(project, dependency_file, requirement):
     return {
         'schema_version': 1,
         'requirement': requirement,
+        'resolved_version': resolved_version,
         'verdict': verdict,
         'reasons': reasons,
         'existing_reasons': existing_reasons,

@@ -122,6 +122,10 @@ onMounted(() => heading.value.focus())
       <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.created_at) }}</dd>
       <dt>입력한 내용</dt>
       <dd>{{ request.raw_text }}</dd>
+      <template v-if="detail.resolved_version">
+        <dt>판정에서 확인한 버전</dt>
+        <dd>{{ detail.resolved_version }}</dd>
+      </template>
       <template v-if="detail.checked_at">
         <dt>판정 시각</dt>
         <dd>{{ formatDateTime(detail.checked_at) }}</dd>

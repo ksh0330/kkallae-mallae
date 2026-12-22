@@ -127,15 +127,22 @@ class EvaluateRequestTests(TestCase):
             verdict = self.judge(world, 'new', content)
             self.assertVerdict(verdict, 'pass', [])
             self.assertEqual(set(verdict), {
-                'schema_version', 'requirement', 'verdict', 'reasons', 'existing_reasons', 'environments',
+                'schema_version', 'requirement', 'resolved_version', 'verdict', 'reasons', 'existing_reasons', 'environments',
                 'alternatives', 'checked_at'})
-            self.assertEqual(verdict['existing_reasons'], [])
+            self.assertEqual((verdict['existing_reasons'], verdict['resolved_version']), ([], '1.0'))
             self.assertEqual((verdict['schema_version'], verdict['requirement']), (1, 'new'))
             self.assertEqual(verdict['environments'], [
                 {'python_version': '3.11.9', 'platform': 'windows', 'status': 'resolved'},
                 {'python_version': '3.11.9', 'platform': 'macos', 'status': 'resolved'},
             ])
             self.assertIsNotNone(datetime.fromisoformat(verdict['checked_at']).tzinfo)
+
+    def test_resolved_version_needs_one_version_in_every_environment(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': ['web<2'], '2.0': ['web>=2']}})
+        self.assertEqual(self.judge(world, 'new')['resolved_version'], '1.0')
+        for requirement in ('new==2.0', 'nothing', 'new; sys_platform == "win32"'):
+            with self.subTest(requirement):
+                self.assertEqual(self.judge(world, requirement)['resolved_version'], '')
 
     def test_missing_package_or_version(self):
         world = World({'web': {'1.0': []}, 'new': {'1.0': []}})

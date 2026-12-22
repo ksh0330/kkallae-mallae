@@ -37,14 +37,14 @@ export function uploadDependencyFile(id, file) {
   })
 }
 
-// 분석과 판정은 외부 조회와 조합 계산을 동기로 실행해 공통 제한 시간보다 오래 걸린다.
+// 분석, 판정, 승인은 외부 조회와 조합 계산을 동기로 실행해 공통 제한 시간보다 오래 걸린다.
 const EVALUATION_TIMEOUT = 120000
 
 export const listPackageRequests = (id) => apiClient.get(`${projectUrl(id)}package-requests/`)
 export const createPackageRequest = (id, body) =>
   apiClient.post(`${projectUrl(id)}package-requests/`, body, { timeout: EVALUATION_TIMEOUT })
 export const decidePackageRequest = (id, requestId, body) =>
-  apiClient.patch(`${projectUrl(id)}package-requests/${requestId}/`, body)
+  apiClient.patch(`${projectUrl(id)}package-requests/${requestId}/`, body, { timeout: EVALUATION_TIMEOUT })
 
 export const getBaseline = (id, type) =>
   apiClient.get(`${projectUrl(id)}baseline/`, { params: { type } })

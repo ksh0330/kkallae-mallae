@@ -570,7 +570,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | `decision_note` | Text(1000) | |
 | `created_at`, `decided_at` | DateTime, null은 `decided_at`만 | |
 
-승인하면 `source=request`인 DependencyFile을 새로 만듭니다. 두 테이블을 잇는 FK는 없습니다.
+승인하면 `source=request`인 DependencyFile을 새로 만듭니다. 두 테이블을 잇는 FK는 없습니다. 버전 없이 요청한 새 패키지는 판정에서 확인한 버전(`resolved_version`)을 `==`로 적습니다.
 
 ### Post, Comment, PostLike — `community` 앱
 
