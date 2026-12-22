@@ -175,7 +175,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 | Method | URL | 담당 | 비고 |
 |---|---|---|---|
-| POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204 |
+| POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음 |
 | GET | `/api/accounts/me/` | 김승현 | |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
 | GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |

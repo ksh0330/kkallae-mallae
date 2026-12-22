@@ -21,5 +21,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // 가입 규칙은 서버와 같은 파일을 읽는다. 저장소의 다른 파일은 열지 않는다.
+    fs: {
+      allow: ['.', '../backend/accounts/signup_rules.json'],
+    },
   },
 })

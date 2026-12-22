@@ -71,9 +71,49 @@ class RegisterTest(AccountAPITestCase):
         self.assertEqual(response.data['error']['details']['email'], ['이미 사용 중인 이메일입니다.'])
 
     def test_rejects_weak_password(self):
-        for password in ['short1!', '1234567890', 'password123', 'newbie@example.com']:
+        for password in ['a1!', '1234567890', 'onlyletters', '!!!!????', '가나다라1', 'password123', 'newbie@example.com']:
             with self.subTest(password=password):
                 self.assert_rejected('password', password=password, password_confirm=password)
+        self.assert_rejected('password', password='a1' * 65, password_confirm='a1' * 65)
+
+    def test_password_errors_name_every_broken_rule(self):
+        response = self.client.post(REGISTER, self.register_data(password='xqz', password_confirm='xqz'))
+        self.assertEqual(response.data['error']['details']['password'], [
+            '비밀번호는 4자 이상이어야 합니다.', '영문, 숫자, 특수문자 중 2가지 이상을 섞어 주세요.',
+        ])
+
+    def test_similar_and_common_passwords_are_explained(self):
+        for password, word in [('newbie1', '비슷한'), ('abc123', '추측하기 쉬운')]:
+            with self.subTest(password=password):
+                response = self.client.post(REGISTER, self.register_data(password=password, password_confirm=password))
+                messages = response.data['error']['details']['password']
+                self.assertEqual(len(messages), 1)
+                self.assertIn(word, messages[0])
+
+    def test_accepts_any_two_kinds_at_minimum_length(self):
+        for index, password in enumerate(['xq72', 'xq!?', '72!?', '가 x7']):
+            with self.subTest(password=password):
+                response = self.client.post(REGISTER, self.register_data(
+                    username=f'member{index}', email=f'm{index}@example.com',
+                    password=password, password_confirm=password,
+                ))
+                self.assertEqual(response.status_code, 201, response.data)
+
+    def test_username_length_and_characters(self):
+        for username in ['a', 'a' * 31, 'has space', 'semi;colon']:
+            with self.subTest(username=username):
+                self.assert_rejected('username', username=username)
+        for index, username in enumerate(['연주', 'a' * 30, 'a.b_c-d']):
+            with self.subTest(username=username):
+                response = self.client.post(
+                    REGISTER, self.register_data(username=username, email=f'u{index}@example.com'),
+                )
+                self.assertEqual(response.status_code, 201, response.data)
+
+    def test_rejects_malformed_or_too_long_email(self):
+        for email in ['no-at-sign', 'a@b', f'{"a" * 60}@{"b" * 60}.{"c" * 60}.{"d" * 60}.{"e" * 60}.com']:
+            with self.subTest(email=email):
+                self.assert_rejected('email', email=email)
 
     def test_rejects_password_confirm_mismatch(self):
         self.assert_rejected('password_confirm', password_confirm=PASSWORD + ' ')
@@ -114,6 +154,17 @@ class LoginTest(AccountAPITestCase):
                 bodies.append(response.json())
         self.assertEqual(bodies, [bodies[0]] * 3)
         self.assertFalse(Token.objects.exists())
+
+    def test_accounts_older_than_the_signup_rules_can_still_log_in(self):
+        for username, password in [('b', 'onlyletters'), ('c' * 150, '1')]:
+            with self.subTest(username=username):
+                User.objects.create_user(username=username, email=f'{username[:9]}@old.com', password=password)
+                response = self.client.post(LOGIN, {'username': username, 'password': password})
+                self.assertEqual(response.status_code, 200, response.data)
+
+    def test_too_long_username_returns_400(self):
+        response = self.client.post(LOGIN, {'username': 'a' * 151, 'password': PASSWORD})
+        self.assert_error(response, 400, 'VALIDATION_ERROR')
 
     def test_missing_fields_return_400(self):
         self.assert_error(self.client.post(LOGIN, {}), 400, 'VALIDATION_ERROR')
