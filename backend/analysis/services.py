@@ -152,14 +152,29 @@ def existing_lines(dependency_file, name):
     return [line for line in usable if line.normalized_name != name], len(usable) != len(lines)
 
 
+def _pins_before(dependency_file, environments, deadline):
+    """요청 전 조합의 (패키지, 버전). 조합을 찾지 못하면 파일에 직접 고정한 버전만 안다."""
+    try:
+        lines = usable_lines(parse_requirements(dependency_file.raw_content)) if dependency_file else []
+    except RequirementsFileError:
+        lines = []
+    if not lines:
+        return set()
+    pins = {(line.normalized_name, line.pinned_version) for line in lines if line.pinned_version}
+    for solution in solve_all([requirement_text(line) for line in lines], environments, deadline=deadline):
+        pins.update(solution.pins.items())
+    return pins
+
+
 def evaluate_request(project, dependency_file, requirement):
     """패키지 추가 요청의 판정 JSON(dict). DB에 저장하지 않는다.
 
     dependency_file은 프로젝트에 아직 파일이 없으면 None이다. 같은 패키지가 이미 있으면 요청한 조건으로
     바꾼 조합을 판정한다. requirement를 해석할 수 없으면 ValidationError(400)를 낸다.
+    요청 전 조합에도 있던 취약점은 판정에 넣지 않고 existing_reasons에 담는다.
     """
     _check_file(project, dependency_file)
-    line, reasons = _parse_request(requirement), []
+    line, reasons, existing_reasons = _parse_request(requirement), [], []
     name = line.normalized_name
     deadline = time.monotonic() + REQUEST_SECONDS
 
@@ -221,12 +236,23 @@ def evaluate_request(project, dependency_file, requirement):
         matched, unknown = advisories[package].judge(pinned)
         affected.setdefault(package, set()).update(matched)
         unclear.setdefault(package, set()).update(unknown)
+    existing = {}
+    if any(ids for package, ids in affected.items() if package != name):
+        for package, pinned in _pins_before(dependency_file, environments, deadline):
+            if package != name and affected.get(package):
+                existing.setdefault(package, set()).update(advisories[package].judge(pinned)[0])
     for package, ids in sorted(affected.items(), key=lambda pair: (pair[0] != name, pair[0])):
         malicious = sorted(osv_id for osv_id in ids if osv_id.startswith('MAL-'))
         if malicious:
             add('MALICIOUS', package, '악성 패키지 권고에 해당합니다.', malicious)
-        if ids - set(malicious):
-            add('VULNERABLE', package, '추가한 조합에 알려진 취약점이 남습니다.', sorted(ids - set(malicious)))
+        before = (ids & existing.get(package, set())) - set(malicious)
+        if before:
+            existing_reasons.append({
+                'code': 'VULNERABLE', 'package': package, 'message': '요청 전부터 있던 알려진 취약점입니다.',
+                'evidence_ids': sorted(before)})
+        if ids - set(malicious) - before:
+            add('VULNERABLE', package, '이 요청으로 알려진 취약점이 조합에 들어옵니다.',
+                sorted(ids - set(malicious) - before))
     for package, ids in sorted(unclear.items()):
         if ids:
             add('LOOKUP_FAILED', package, '이 버전에 해당하는지 판정하지 못한 취약점이 있습니다.', sorted(ids))
@@ -245,6 +271,7 @@ def evaluate_request(project, dependency_file, requirement):
         'requirement': requirement,
         'verdict': verdict,
         'reasons': reasons,
+        'existing_reasons': existing_reasons,
         'environments': [
             {'python_version': python_version, 'platform': platform, 'status': status}
             for (python_version, platform), status in zip(environments, statuses)
