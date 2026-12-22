@@ -151,8 +151,9 @@ defineExpose({
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
-    <p v-else-if="!requests.length" class="state">
-      아직 추가 요청이 없습니다. AI가 추천한 패키지를 설치하기 전에 올려 보세요.
+    <p v-else-if="!requests.length" class="lines state">
+      <span>아직 추가 요청이 없습니다. </span>
+      <span>AI가 추천한 패키지를 설치하기 전에 올려 보세요. </span>
     </p>
     <table v-else ref="list" class="table reqs">
       <thead>

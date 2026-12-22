@@ -72,9 +72,10 @@ async function copyChanges(plan) {
 <template>
   <section class="section stack" aria-labelledby="plans-title">
     <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
-    <p class="small muted">
-      취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. 팀이 쓰는 운영체제와 Python에서 같이 설치되는지
-      계산했을 뿐 실제로 설치해 보지는 않았습니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.
+    <p class="lines small muted">
+      <span>취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. </span>
+      <span>팀이 쓰는 운영체제와 Python에서 같이 설치되는지 계산했을 뿐 실제로 설치해 보지는 않았습니다. </span>
+      <span>코드가 그대로 동작하는지는 테스트로 확인하세요. </span>
     </p>
 
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">
@@ -136,7 +137,10 @@ async function copyChanges(plan) {
         </tfoot>
       </table>
     </div>
-    <p class="small muted">기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. 같은 취약점이 두 곳에서 등록되면 2건으로 셉니다.</p>
+    <p class="lines small muted">
+      <span>기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. </span>
+      <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
+    </p>
   </section>
 </template>
 

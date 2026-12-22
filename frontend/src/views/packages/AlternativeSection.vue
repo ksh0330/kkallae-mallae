@@ -71,8 +71,9 @@ watch(
       프로젝트에서 같이 설치되는지 볼 수 있습니다.
     </p>
     <template v-else>
-      <p class="small muted">
-        PyPI의 설명과 분류가 비슷한 패키지입니다. 사용법이 달라 바꾸려면 코드를 고쳐야 할 수 있습니다.
+      <p class="lines small muted">
+        <span>PyPI의 설명과 분류가 비슷한 패키지입니다. </span>
+        <span>사용법이 달라 바꾸려면 코드를 고쳐야 할 수 있습니다. </span>
       </p>
       <div v-if="projects.length" class="field project">
         <label for="alternative-project">같이 설치되는지 확인할 내 프로젝트</label>

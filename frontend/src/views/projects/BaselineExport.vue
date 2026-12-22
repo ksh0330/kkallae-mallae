@@ -54,7 +54,10 @@ function download() {
       <p v-if="isPending" role="status">만드는 중…</p>
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div v-if="baseline" class="panel stack">
-        <p v-if="baseline.type === 'agents'">AI 코딩 도구에 팀 기준을 알려 주는 문구입니다. 프로젝트의 AGENTS.md 파일에 붙여 넣으세요.</p>
+        <p class="lines" v-if="baseline.type === 'agents'">
+          <span>AI 코딩 도구에 팀 기준을 알려 주는 문구입니다. </span>
+          <span>프로젝트의 AGENTS.md 파일에 붙여 넣으세요. </span>
+        </p>
         <p v-else>
           설치할 버전의 범위를 정하는 파일입니다. requirements.txt와 같은 폴더에 두고
           <code>pip install -r requirements.txt -c constraints.txt</code>로 설치하세요.

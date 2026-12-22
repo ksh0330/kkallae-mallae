@@ -53,9 +53,12 @@ body { margin: 0; }
 .pkg { font-variant-numeric: tabular-nums; }
 /* 한글은 코드 안에서도 본문 글꼴로 */
 .app :is(code, pre) { font-family: Consolas, Menlo, "Pretendard Variable", Pretendard, monospace; }
+/* 긴 설명: 의미 단위로 줄을 나눈다. 휴대폰에서는 너비에 맞춰 흐른다. */
+:where(.app) p { text-wrap: pretty; }
+@media (min-width: 768px) { .lines > span { display: block; } }
 .muted { color: var(--ink-2); }
 .small { font-size: 14px; }
-.h1 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+.h1 { font-size: clamp(26px, 2.4vw, 30px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
 .h2 { font-size: 19px; line-height: 1.4; font-weight: 700; letter-spacing: -0.01em; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .section { padding-block: 28px; border-top: 1px solid var(--line); }
@@ -115,7 +118,7 @@ textarea.input { resize: vertical; }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 4px; background: var(--v-bg); color: var(--v); font-size: 14px; line-height: 1.5; font-weight: 700; white-space: nowrap; }
 .tag svg, .scale svg { width: 15px; height: 15px; flex: none; }
 .verdict { background: var(--v-bg); color: var(--v); border-radius: var(--radius); padding: clamp(18px, 3vw, 28px); display: grid; gap: 18px; }
-.verdict__word { font-size: clamp(34px, 6vw, 56px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+.verdict__word { font-size: clamp(34px, 3vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
 .verdict__why { color: var(--ink); font-size: 17px; max-width: 34em; }
 .scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .scale li { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 3px solid rgb(23 33 43 / .2); white-space: nowrap; }
@@ -212,7 +215,7 @@ textarea.input { resize: vertical; }
 /* 비회원 홈: 화면 폭을 다 쓰고 글자를 크게 */
 .page:has(> .home) { max-width: none; padding: 0; }
 .home .btn { min-height: 54px; padding-inline: 28px; border-radius: 27px; font-size: 17px; }
-.home-title { font-size: clamp(36px, 5vw, 76px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }
+.home-title { font-size: clamp(36px, 3.4vw, 50px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }
 .home-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 /* 글자가 스크롤에 맞춰 떠오른다. 올리면 되돌아가고, 지원하지 않는 브라우저에서는 그대로 보인다. */
 @media (prefers-reduced-motion: no-preference) {

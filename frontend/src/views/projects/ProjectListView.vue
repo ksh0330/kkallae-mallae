@@ -66,7 +66,10 @@ watch(isCreating, focusForm, { flush: 'post' })
     </div>
     <section v-else ref="createSection" class="section stack">
       <h2 class="h2" tabindex="-1">새 프로젝트</h2>
-      <p class="muted">예시나 AI의 제안을 고르면 아래 입력란이 채워집니다. 바로 직접 입력해도 됩니다.</p>
+      <p class="lines muted">
+        <span>예시나 AI의 제안을 고르면 아래 입력란이 채워집니다. </span>
+        <span>바로 직접 입력해도 됩니다. </span>
+      </p>
       <ProjectIdeas @choose="choose" />
       <ProjectForm class="create-form" submit-label="만들기" :save="save" :idea="idea" @cancel="cancel" />
     </section>
@@ -77,8 +80,9 @@ watch(isCreating, focusForm, { flush: 'post' })
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
-      <p v-else-if="!projects.length" class="state">
-        아직 프로젝트가 없습니다. 새로 만들거나, 팀원에게 내 사용자명을 알려 추가해 달라고 하세요.
+      <p v-else-if="!projects.length" class="lines state">
+        <span>아직 프로젝트가 없습니다. </span>
+        <span>새로 만들거나, 팀원에게 내 사용자명을 알려 추가해 달라고 하세요. </span>
       </p>
       <ProjectSummaryList v-else :projects="projects" />
     </section>

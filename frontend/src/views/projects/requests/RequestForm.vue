@@ -71,9 +71,13 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       :errors="fields.purpose"
     />
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <p v-if="isPending" class="small muted" role="status">PyPI와 취약점 목록을 확인하고 있습니다. 30초 정도 걸릴 수 있습니다.</p>
-    <p v-if="isTimedOut" role="alert">
-      응답이 늦어지고 있습니다. 요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요.
+    <p v-if="isPending" class="lines small muted" role="status">
+      <span>PyPI와 취약점 목록을 확인하고 있습니다. </span>
+      <span>30초 정도 걸릴 수 있습니다. </span>
+    </p>
+    <p class="lines" v-if="isTimedOut" role="alert">
+      <span>응답이 늦어지고 있습니다. </span>
+      <span>요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요. </span>
     </p>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>

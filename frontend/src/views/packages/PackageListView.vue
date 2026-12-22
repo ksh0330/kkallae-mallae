@@ -63,8 +63,10 @@ watch(
 <template>
   <section class="stack">
     <h1 class="h1">패키지</h1>
-    <p class="muted">패키지는 다른 사람이 만들어 공개한 코드 묶음입니다. Python 공개 저장소(PyPI)에서 많이 쓰는 패키지가 무엇을 하는지,
-      알려진 취약점이 있는지 찾아봅니다.</p>
+    <p class="lines muted">
+      <span>패키지는 다른 사람이 만들어 공개한 코드 묶음입니다. </span>
+      <span>Python 공개 저장소(PyPI)에서 많이 쓰는 패키지가 무엇을 하는지, 알려진 취약점이 있는지 찾아봅니다. </span>
+    </p>
 
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
@@ -120,9 +122,9 @@ watch(
             </tr>
           </tbody>
         </table>
-        <p class="small muted">
-          취약점 이력은 지난 버전까지 모두 합친 수라서, 수가 많아도 최신 버전에는 해당하지 않을 수 있습니다. 패키지 이름을
-          눌러 확인하세요.
+        <p class="lines small muted">
+          <span>취약점 이력은 지난 버전까지 모두 합친 수라서, 수가 많아도 최신 버전에는 해당하지 않을 수 있습니다. </span>
+          <span>패키지 이름을 눌러 확인하세요. </span>
         </p>
         <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
       </template>
