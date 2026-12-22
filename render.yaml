@@ -1,0 +1,37 @@
+# Render에 올리는 Django API. 순서와 이유는 docs/deployment.md에 있다.
+services:
+  - type: web
+    name: depverdict-api
+    runtime: python
+    plan: free # 발표할 때는 더 큰 플랜을 권한다. docs/deployment.md의 "무료 플랜의 한계"
+    region: singapore # DB도 같은 지역에 만든다.
+    # 무료 플랜에는 배포 전 명령과 셸이 없어 DB 준비를 빌드에서 한다. 여러 번 실행해도 된다.
+    buildCommand: >-
+      pip install -r backend/requirements-prod.txt &&
+      cd backend &&
+      python manage.py collectstatic --noinput &&
+      python manage.py migrate --noinput &&
+      python manage.py load_catalog
+    # 분석 한 번이 최대 75초쯤 걸린다. 분석하는 동안에도 다른 요청을 받도록 스레드를 쓴다.
+    startCommand: cd backend && gunicorn config.wsgi --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # 아래 값은 저장소에 적지 않고 Render 화면에서 입력한다.
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: GMS_API_KEY
+        sync: false
+      - key: GMS_MODEL
+        sync: false
+      - key: GMS_API_BASE_URL
+        value: https://gms.ssafy.io/gmsapi/api.openai.com/v1
+      - key: AI_EXPLANATION_ENABLED
+        value: "False"

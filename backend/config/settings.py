@@ -37,6 +37,9 @@ if not SECRET_KEY:
         raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 설정해야 합니다.')
     SECRET_KEY = 'django-insecure-dev-only-change-before-production'
 ALLOWED_HOSTS = _get_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+# Render가 서비스마다 자동으로 넣어 주는 주소
+if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -72,6 +75,10 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if not DEBUG:
+    # 관리자 화면의 CSS를 별도 웹 서버 없이 보낸다. SecurityMiddleware 바로 다음이어야 한다.
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
@@ -92,7 +99,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-# 초기 개발 SQLite 사용 (D-002)
+# 로컬은 SQLite(D-002), 배포는 DATABASE_URL의 PostgreSQL을 쓴다.
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -105,6 +112,15 @@ DATABASES = {
         },
     }
 }
+if os.getenv('DATABASE_URL'):
+    # 배포용 패키지(requirements-prod.txt)라서 로컬에서는 불러오지 않는다.
+    import dj_database_url
+
+    DATABASES['default'] = dj_database_url.config(
+        conn_max_age=60,
+        conn_health_checks=True,  # 쉬는 동안 DB가 끊은 연결을 다시 쓰지 않는다.
+        disable_server_side_cursors=True,  # 연결 풀러(PgBouncer) 주소로도 동작하게 한다.
+    )
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -121,6 +137,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS (Vue 3 Vite 개발 서버)
@@ -152,3 +169,27 @@ AI_EXPLANATION_ENABLED = _get_bool('AI_EXPLANATION_ENABLED', default=False)
 AI_EXPLANATION_TIMEOUT_SECONDS = int(os.getenv('AI_EXPLANATION_TIMEOUT_SECONDS') or 30)
 AI_EXPLANATION_USER_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_USER_DAILY_LIMIT') or 20)
 AI_EXPLANATION_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_DAILY_LIMIT') or 200)
+
+# 배포 설정. 로컬(DJANGO_DEBUG=True)에는 적용하지 않는다.
+if not DEBUG:
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    }
+    # HTTPS는 호스팅의 프록시가 처리하고 원래 프로토콜을 이 헤더로 알려 준다.
+    # 프록시 없이 직접 여는 서버라면 DJANGO_BEHIND_PROXY=False로 바꾼다.
+    if _get_bool('DJANGO_BEHIND_PROXY', default=True):
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = _get_bool('DJANGO_SSL_REDIRECT', default=True)
+    SECURE_REDIRECT_EXEMPT = [r'^api/health/$']  # 호스팅 내부의 상태 확인은 HTTP로 온다.
+    SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_HSTS_SECONDS') or 3600)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = _get_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+    # 기본 설정은 DEBUG=False에서 오류를 출력하지 않아 원인을 알 수 없다.
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {'console': {'class': 'logging.StreamHandler'}},
+        'root': {'handlers': ['console'], 'level': 'WARNING'},
+    }
