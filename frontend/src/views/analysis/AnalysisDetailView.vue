@@ -2,6 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import apiClient from '@/api/client'
+import AiExplanation from '@/components/AiExplanation.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import BackLink from '@/components/BackLink.vue'
+import ErrorText from '@/components/ErrorText.vue'
+import StatusTag from '@/views/packages/StatusTag.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PlanComparison from './PlanComparison.vue'
 import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage } from './labels'
@@ -85,45 +90,32 @@ watch(() => props.analysisId, load, { immediate: true })
 </script>
 
 <template>
-  <section v-if="loading" class="page-card" role="status">분석 결과를 불러오는 중입니다.</section>
+  <p v-if="loading" class="state" role="status">분석 결과를 불러오는 중…</p>
 
-  <section v-else-if="error" class="page-card" role="alert">
-    <h1 class="page-title">분석 결과를 볼 수 없습니다</h1>
-    <p class="page-subtitle">{{ error.text }}</p>
-    <RouterLink v-if="error.login" to="/login">로그인</RouterLink>
-    <button v-if="error.retry" type="button" @click="load">다시 시도</button>
-  </section>
+  <div v-else-if="error" class="state state--error stack" role="alert">
+    <p>{{ error.text }}</p>
+    <p v-if="error.login"><RouterLink to="/login">로그인</RouterLink></p>
+    <p v-if="error.retry"><button class="btn" type="button" @click="load">다시 시도</button></p>
+  </div>
 
   <div v-else-if="run" class="stack">
-    <section class="page-card">
-      <div class="head">
-        <h1 class="page-title">{{ run.project.name }} 분석 결과</h1>
-        <span class="badge" :class="`badge-${RUN_STATUS[run.status].tone}`">{{ RUN_STATUS[run.status].text }}</span>
-      </div>
-      <p class="headline">
-        {{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}
-      </p>
-      <dl>
-        <div>
-          <dt>팀 환경</dt>
-          <dd>{{ environment }}</dd>
-        </div>
-        <div>
-          <dt>분석 시각</dt>
-          <dd>{{ formatTime(run.completed_at || run.created_at) }}</dd>
-        </div>
-      </dl>
-      <div class="actions">
-        <button type="button" :disabled="rerunning" @click="analyseAgain">
-          {{ rerunning ? '분석하는 중' : '최신 파일로 다시 분석' }}
-        </button>
-        <RouterLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">프로젝트로 이동</RouterLink>
-        <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
-          이전 분석 보기
-        </RouterLink>
-      </div>
-      <p v-if="rerunError" class="error" role="alert">{{ rerunError }}</p>
-    </section>
+    <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
+    <h1 class="h1">분석 결과</h1>
+    <p class="status">
+      <StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag>
+      <strong>{{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}</strong>
+    </p>
+    <p class="muted">{{ environment }} · {{ formatTime(run.completed_at || run.created_at) }}</p>
+    <div class="links">
+      <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
+        <AppIcon name="refresh" />{{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
+      </button>
+      <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
+        이전 분석 보기
+      </RouterLink>
+    </div>
+    <ErrorText v-if="rerunError">{{ rerunError }}</ErrorText>
+    <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
     <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" />
     <AnalysisItemList v-if="run.items.length" :items="run.items" />
@@ -131,81 +123,11 @@ watch(() => props.analysisId, load, { immediate: true })
 </template>
 
 <style scoped>
-.stack {
-  display: grid;
-  gap: 1.25rem;
-  /* 넓은 표가 화면 전체를 밀지 않게 한다. */
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.head {
+.status,
+.links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-}
-
-.head .page-title {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.headline {
-  margin: 0.5rem 0 1rem;
-  font-size: 1.1rem;
-  max-width: 60ch;
-}
-
-dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2.5rem;
-  margin: 0 0 1.25rem;
-}
-
-dt {
-  font-size: 0.82rem;
-  color: var(--color-text-muted);
-}
-
-dd {
-  margin: 0;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-}
-
-button {
-  padding: 0.55rem 1rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-button:disabled {
-  opacity: 0.65;
-  cursor: progress;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.error {
-  margin: 0.75rem 0 0;
-  color: var(--color-danger);
+  gap: 8px 16px;
 }
 </style>

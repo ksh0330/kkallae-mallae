@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import AiExplanation from '@/components/AiExplanation.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
@@ -105,7 +106,7 @@ onMounted(() => heading.value.focus())
       :decide="decide"
     />
     <div class="actions">
-      <button class="btn" type="button" @click="emit('close')">닫기</button>
+      <button class="btn" type="button" @click="emit('close')"><AppIcon name="close" />닫기</button>
     </div>
   </article>
 </template>

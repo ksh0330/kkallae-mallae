@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { getBaseline } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
@@ -44,10 +45,10 @@ function download() {
       <p class="muted">가장 최근에 등록한 의존성 파일을 기준으로 만듭니다.</p>
       <div class="actions">
         <button class="btn" type="button" :disabled="isPending" @click="submit('constraints')">
-          constraints.txt
+          <AppIcon name="file" />constraints.txt
         </button>
         <button class="btn" type="button" :disabled="isPending" @click="submit('agents')">
-          AGENTS.md 문구
+          <AppIcon name="file" />AGENTS.md 문구
         </button>
       </div>
       <p v-if="isPending" role="status">만드는 중…</p>
@@ -57,9 +58,9 @@ function download() {
         <p v-else><code>pip install -r requirements.txt -c constraints.txt</code>로 적용합니다.</p>
         <pre class="content" tabindex="0" :aria-label="baseline.filename">{{ baseline.content }}</pre>
         <div class="actions">
-          <button class="btn" type="button" @click="copy">복사</button>
+          <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
           <button v-if="baseline.type === 'constraints'" class="btn" type="button" @click="download">
-            파일로 저장
+            <AppIcon name="download" />파일로 저장
           </button>
         </div>
         <p v-if="copyMessage" role="status">{{ copyMessage }}</p>
