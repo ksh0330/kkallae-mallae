@@ -39,7 +39,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       label="추가할 패키지"
       name="raw_text"
       placeholder="pip install python-jose"
-      hint="AI가 알려준 설치 명령이나 requests>=2.32 같은 요구사항 하나를 입력하세요."
+      hint="AI가 알려준 설치 명령을 붙여 넣거나 패키지 이름을 하나만 입력하세요. requests>=2.32처럼 버전도 적을 수 있습니다."
       maxlength="500"
       autocomplete="off"
       autocapitalize="none"
@@ -58,7 +58,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       :errors="fields.purpose"
     />
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <p v-if="isPending" class="small muted" role="status">판정하고 있습니다. 30초 정도 걸릴 수 있습니다.</p>
+    <p v-if="isPending" class="small muted" role="status">PyPI와 취약점 목록을 확인하고 있습니다. 30초 정도 걸릴 수 있습니다.</p>
     <p v-if="isTimedOut" role="alert">
       응답이 늦어지고 있습니다. 요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요.
     </p>

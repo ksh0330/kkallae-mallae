@@ -7,6 +7,7 @@ import { listProjects } from '@/api/projects'
 import { useAuthStore } from '@/stores/auth'
 import { platformLabels } from '@/views/projects/platforms'
 import { INSTALL, SECURITY, daysAgoIsOld, formatDate } from './labels'
+import { plainSummary } from './plainNames'
 import StatusTag from './StatusTag.vue'
 
 const props = defineProps({
@@ -71,10 +72,10 @@ watch(
     </p>
     <template v-else>
       <p class="small muted">
-        설명과 분류가 비슷한 패키지입니다. 사용법이 달라 코드를 고쳐야 할 수 있습니다.
+        PyPI의 설명과 분류가 비슷한 패키지입니다. 사용법이 달라 바꾸려면 코드를 고쳐야 할 수 있습니다.
       </p>
       <div v-if="projects.length" class="field project">
-        <label for="alternative-project">설치 조건을 확인할 프로젝트</label>
+        <label for="alternative-project">함께 설치되는지 확인할 내 프로젝트</label>
         <select id="alternative-project" v-model="projectId" class="input">
           <option value="">선택 안 함</option>
           <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
@@ -103,7 +104,7 @@ watch(
               {{ SECURITY[item.security_status].text }}
             </StatusTag>
           </p>
-          <p v-if="item.summary">{{ item.summary }}</p>
+          <p v-if="plainSummary(item.package) || item.summary">{{ plainSummary(item.package) || item.summary }}</p>
           <p class="small muted">공통점: {{ shared(item) }}</p>
           <p class="small muted">
             최근 배포: {{ formatDate(item.latest_released_at) }}

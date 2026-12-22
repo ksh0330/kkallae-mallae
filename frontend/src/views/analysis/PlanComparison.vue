@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import { plainSummary } from '@/views/packages/plainNames'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories } from './labels'
 
 const props = defineProps({
@@ -72,7 +73,8 @@ async function copyChanges(plan) {
   <section class="section stack" aria-labelledby="plans-title">
     <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
     <p class="small muted">
-      팀 환경에서 함께 설치되는 조합을 계산한 후보입니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.
+      취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. 팀이 쓰는 운영체제와 Python에서 함께 설치되는지
+      계산했을 뿐 실제로 설치해 보지는 않았습니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.
     </p>
 
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">
@@ -92,7 +94,8 @@ async function copyChanges(plan) {
           <tr v-for="row in rows" :key="row.name">
             <th scope="row">
               {{ row.name }}
-              <span v-if="!row.direct" class="sub">간접 의존성</span>
+              <span v-if="plainSummary(row.name)" class="sub">{{ plainSummary(row.name) }}</span>
+              <span v-if="!row.direct" class="sub">파일에 없지만 함께 설치됨</span>
             </th>
             <td>
               <span class="version">{{ row.from }}</span>
@@ -100,23 +103,23 @@ async function copyChanges(plan) {
             </td>
             <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed }">
               <span class="version">{{ cell.version }}</span>
-              <span v-if="cell.major" class="major">주 버전 변경</span>
-              <span v-if="cell.count" class="sub left">권고 {{ cell.count }}건 남음</span>
-              <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 권고 없음</span>
+              <span v-if="cell.major" class="major">맨 앞 숫자 바뀜(주 버전)</span>
+              <span v-if="cell.count" class="sub left">취약점 기록 {{ cell.count }}건 남음</span>
+              <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 기록 없음</span>
               <span v-else-if="!cell.unclear" class="sub">확인하지 못함</span>
-              <span v-if="cell.unclear" class="sub left">판정하지 못한 권고 {{ cell.unclear }}건</span>
+              <span v-if="cell.unclear" class="sub left">해당하는지 모르는 기록 {{ cell.unclear }}건</span>
             </td>
           </tr>
           <tr v-if="!rows.length">
             <td :colspan="plans.length + 2" class="empty">
               {{ plans.every((plan) => plan.status === 'resolved')
-                ? '바꿀 버전이나 남은 권고가 없습니다.' : '조합을 확인하지 못해 비교할 버전이 없습니다.' }}
+                ? '바꿀 버전이나 남은 취약점 기록이 없습니다.' : '조합을 확인하지 못해 비교할 버전이 없습니다.' }}
             </td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" colspan="2">팀 환경별 계산 결과</th>
+            <th scope="row" colspan="2">운영체제와 Python별 결과</th>
             <td v-for="plan in plans" :key="plan.strategy">
               <ul class="environments">
                 <li v-for="env in plan.environments" :key="env.platform + env.python_version">
@@ -133,7 +136,7 @@ async function copyChanges(plan) {
         </tfoot>
       </table>
     </div>
-    <p class="small muted">권고 수는 OSV 등록 건수이며, 같은 취약점이 출처별로 두 번 등록된 경우도 각각 셉니다.</p>
+    <p class="small muted">기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. 같은 취약점이 두 곳에서 등록되면 2건으로 셉니다.</p>
   </section>
 </template>
 

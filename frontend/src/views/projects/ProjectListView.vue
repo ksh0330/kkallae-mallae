@@ -38,6 +38,7 @@ watch(isCreating, focusForm, { flush: 'post' })
 <template>
   <section class="stack">
     <h1 class="h1">프로젝트</h1>
+    <p class="muted">팀이 쓰는 패키지를 한곳에서 확인하고, 새 패키지를 넣을지 함께 결정합니다.</p>
 
     <div v-if="!isCreating" class="actions">
       <button

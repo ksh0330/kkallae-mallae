@@ -29,12 +29,13 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
 <template>
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
+    <p class="small muted">프로젝트가 쓰는 패키지와 버전을 적은 목록입니다. Python에서는 보통 requirements.txt라고 부릅니다.</p>
     <dl v-if="latest" class="facts">
       <dt>최근 등록</dt>
       <dd>{{ formatDateTime(latest.created_at) }}</dd>
       <dt>등록 방법</dt>
       <dd>{{ latest.source === 'request' ? '추가 요청 승인' : '파일 업로드' }}</dd>
-      <dt>내용 해시</dt>
+      <dt>내용 확인값</dt>
       <dd><code :title="latest.content_sha256">{{ latest.content_sha256.slice(0, 12) }}…</code></dd>
     </dl>
     <p v-else class="state">아직 등록한 파일이 없습니다. requirements.txt를 올려 주세요.</p>
@@ -54,7 +55,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
           @change="file = $event.target.files[0] || null"
         />
         <p :id="`${inputId}-hint`" class="small muted">
-          UTF-8 텍스트, 100KB·100줄 이하. URL에 든 아이디와 비밀번호는 가린 뒤 저장합니다.
+          텍스트 파일(UTF-8), 100KB와 100줄까지 올릴 수 있습니다. 인터넷 주소에 든 아이디와 비밀번호는 가린 뒤 저장합니다.
         </p>
         <ErrorText v-if="fields.file" :id="`${inputId}-error`" class="small">
           {{ fields.file.join(' ') }}

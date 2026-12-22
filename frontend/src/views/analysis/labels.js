@@ -14,14 +14,14 @@ export const SECURITY_STATUS = {
 }
 
 export const PLAN_STATUS = {
-  resolved: { text: '설치 조건 성립', tone: 'pass' },
-  conflict: { text: '조합 없음', tone: 'block' },
+  resolved: { text: '함께 설치 가능', tone: 'pass' },
+  conflict: { text: '맞는 조합 없음', tone: 'block' },
   unknown: { text: '확인하지 못함', tone: 'unknown' },
 }
 
 export const STRATEGY = {
-  keep_major: { title: '주 버전 유지', hint: '코드 수정 부담을 줄이고 싶을 때' },
-  resolve_all: { title: '취약점 최소화', hint: '주 버전이 바뀌어도 될 때' },
+  keep_major: { title: '주 버전 유지', hint: '파일에 적은 패키지는 버전 맨 앞 숫자를 그대로 둡니다. 코드 수정 부담을 줄이고 싶을 때' },
+  resolve_all: { title: '취약점 최소화', hint: '버전 맨 앞 숫자가 바뀌는 것도 허용합니다. 사용법이 달라질 수 있습니다' },
 }
 
 export const PLATFORM = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
@@ -35,13 +35,13 @@ export const SEVERITY = {
 const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', '']
 
 const INPUT_REASON = {
-  version_not_pinned: '버전이 정해지지 않아 조회하지 않았습니다. ==로 버전을 고정하면 확인할 수 있습니다.',
-  unsupported: '옵션, URL, 로컬 경로는 분석하지 않습니다.',
-  parse_error: '해석할 수 없는 줄입니다. 패키지 이름과 버전 형식을 확인하세요.',
+  version_not_pinned: '버전이 정해지지 않아 조회하지 않았습니다. requests==2.32.3처럼 ==로 버전을 정하면 확인할 수 있습니다.',
+  unsupported: '설치 옵션, 인터넷 주소, 내 컴퓨터의 폴더로 적은 줄은 분석하지 않습니다.',
+  parse_error: '읽을 수 없는 줄입니다. requests==2.32.3 같은 형식인지 확인하세요.',
 }
 
 const ERROR_REASON = {
-  package_not_found: 'PyPI에 없는 패키지입니다. 이름을 확인하세요.',
+  package_not_found: '공개 저장소 PyPI에 없는 패키지입니다. 이름을 확인하세요.',
   version_not_found: 'PyPI에 없는 버전입니다. 버전을 확인하세요.',
   pypi_check_failed: 'PyPI 조회에 실패했습니다. 잠시 후 다시 분석하세요.',
   osv_timeout: '취약점 조회 시간이 초과되었습니다. 잠시 후 다시 분석하세요.',
@@ -58,14 +58,14 @@ export function itemReason(item) {
   return INPUT_REASON[item.input_status] || ERROR_REASON[item.error_code] || ''
 }
 
-// 현재 버전의 권고 수. 조회나 판정이 끝나지 않았으면 0건이라고 쓰지 않는다. 버전이 고정되지 않았으면 빈 문자열.
+// 현재 버전의 취약점 기록 수. 조회나 판정이 끝나지 않았으면 0건이라고 쓰지 않는다. 버전이 고정되지 않았으면 빈 문자열.
 export function currentAdvisories(item) {
   if (!item?.pinned_version) return ''
   const count = item.findings.filter((finding) => finding.judgement === 'affected').length
   const incomplete =
     item.query_status !== 'success' || item.findings.some((finding) => finding.judgement === 'unknown')
-  if (!incomplete) return `권고 ${count}건`
-  return count ? `권고 ${count}건, 일부 미확인` : '미확인'
+  if (!incomplete) return `취약점 기록 ${count}건`
+  return count ? `취약점 기록 ${count}건, 일부 미확인` : '미확인'
 }
 
 export function runErrorMessage(code) {

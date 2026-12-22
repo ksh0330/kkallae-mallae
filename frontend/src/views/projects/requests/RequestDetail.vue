@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { plainSummary } from '@/views/packages/plainNames'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
@@ -59,6 +60,7 @@ onMounted(() => heading.value.focus())
       <ul>
         <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
           <strong>{{ reason.package }}</strong>
+          <span v-if="plainSummary(reason.package)" class="small muted">{{ plainSummary(reason.package) }}</span>
           <span>{{ reason.message }}</span>
           <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
         </li>
@@ -67,17 +69,18 @@ onMounted(() => heading.value.focus())
 
     <template v-if="detail.existing_reasons?.length">
       <h4 class="sub">요청 전부터 있던 취약점</h4>
-      <p class="small muted">이번 판정에는 넣지 않았습니다. 프로젝트를 분석해 바꿀 버전을 확인하세요.</p>
+      <p class="small muted">이미 쓰고 있는 패키지의 문제라서 이번 판정에는 넣지 않았습니다. 취약점 분석을 실행해 바꿀 버전을 확인하세요.</p>
       <ul>
         <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
           <strong>{{ reason.package }}</strong>
+          <span v-if="plainSummary(reason.package)" class="small muted">{{ plainSummary(reason.package) }}</span>
           <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
         </li>
       </ul>
     </template>
 
     <template v-if="detail.environments?.length">
-      <h4 class="sub">팀 환경</h4>
+      <h4 class="sub">팀 환경에서 함께 설치되는지</h4>
       <ul>
         <li v-for="(environment, index) in detail.environments" :key="index">
           {{ platformLabels([environment.platform]) || environment.platform }} · Python
@@ -88,13 +91,14 @@ onMounted(() => heading.value.focus())
     </template>
 
     <template v-if="alternatives.length">
-      <h4 class="sub">대체 후보</h4>
+      <h4 class="sub">대신 쓸 만한 후보</h4>
       <ul class="alternatives">
         <li v-for="name in alternatives" :key="name">
           <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
+          <span v-if="plainSummary(name)" class="small muted"> {{ plainSummary(name) }}</span>
         </li>
       </ul>
-      <p class="small muted">후보일 뿐이며, 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
+      <p class="small muted">용도가 비슷한 후보일 뿐입니다. 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
     </template>
 
     <AiExplanation target="package_request" :target-id="request.id" />
@@ -105,7 +109,7 @@ onMounted(() => heading.value.focus())
       <dd class="purpose">{{ request.purpose }}</dd>
       <dt>요청자</dt>
       <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.created_at) }}</dd>
-      <dt>입력</dt>
+      <dt>입력한 내용</dt>
       <dd>{{ request.raw_text }}</dd>
       <template v-if="detail.checked_at">
         <dt>판정 시각</dt>
@@ -153,8 +157,7 @@ onMounted(() => heading.value.focus())
 }
 
 .alternatives {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  display: grid;
+  gap: 4px;
 }
 </style>
