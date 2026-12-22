@@ -72,6 +72,17 @@ export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }
 
+// 분석 한 번의 결과를 한 줄로 줄인다.
+export function runSummary({ status, error_code: errorCode, summary }) {
+  if (status === 'failed') return runErrorMessage(errorCode)
+  const unconfirmed = summary.unknown + summary.not_evaluated
+  return [
+    `패키지 ${summary.items}개`,
+    `취약점 발견 ${summary.affected}개`,
+    ...(unconfirmed ? [`미확인 ${unconfirmed}개`] : []),
+  ].join(' · ')
+}
+
 // 같은 취약점의 GHSA·PYSEC 레코드를 하나로 묶고 심각한 순서로 정렬한다.
 export function groupFindings(findings) {
   const groups = new Map()

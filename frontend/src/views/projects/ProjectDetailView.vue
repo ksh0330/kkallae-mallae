@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
 import { getProject, listMembers, updateProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
@@ -12,6 +12,7 @@ import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
 import ProjectForm from './ProjectForm.vue'
 import ProjectMembers from './ProjectMembers.vue'
+import ProjectSummary from './ProjectSummary.vue'
 import PackageRequests from './requests/PackageRequests.vue'
 
 const props = defineProps({
@@ -27,6 +28,10 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 const isMissing = ref(false)
 const isEditing = ref(false)
+const requests = ref()
+const runs = ref()
+const requestList = useTemplateRef('requestList')
+const settings = useTemplateRef('settings')
 const isOwner = computed(() => project.value?.role === 'owner')
 
 let latestLoad = 0
@@ -78,6 +83,13 @@ async function refreshLatestFile() {
   }
 }
 
+async function openSettings() {
+  settings.value.open = true
+  await nextTick()
+  settings.value.scrollIntoView({ block: 'start' })
+  settings.value.querySelector('summary').focus({ preventScroll: true })
+}
+
 watch(() => props.projectId, load, { immediate: true })
 </script>
 
@@ -93,23 +105,32 @@ watch(() => props.projectId, load, { immediate: true })
 
     <template v-else>
       <h1 class="h1 wrap">{{ project.name }}</h1>
-      <p class="muted">
-        팀원 {{ members.length }}명 · Python {{ project.python_version }} · {{ platformLabels(project.platforms) }}
-      </p>
       <p v-if="project.description" class="wrap description">{{ project.description }}</p>
 
       <div class="split">
+        <ProjectSummary
+          class="side"
+          :project="project"
+          :member-count="members.length"
+          :requests="requests"
+          :runs="runs"
+          @open-request="requestList.open($event)"
+          @open-settings="openSettings"
+        />
         <PackageRequests
+          ref="requestList"
           :key="`requests-${projectId}`"
           :project-id="projectId"
           :member-count="members.length"
           :project="project"
           @approved="refreshLatestFile"
+          @change="requests = $event"
         />
         <AnalysisSection
           :key="`analyses-${projectId}`"
           :project-id="projectId"
           :latest-file-id="project.latest_dependency_file?.id"
+          @change="runs = $event"
         />
         <DependencyFileSection
           :key="`file-${projectId}`"
@@ -123,7 +144,7 @@ watch(() => props.projectId, load, { immediate: true })
           :has-file="Boolean(project.latest_dependency_file)"
         />
 
-        <details class="section side">
+        <details ref="settings" class="section">
           <summary>
             <span class="h2">프로젝트 설정</span>
             <span class="small muted">{{ isOwner ? '정보 수정, 팀원, 삭제' : '정보, 팀원' }}</span>
@@ -183,6 +204,10 @@ summary {
 
 summary .small {
   display: block;
+}
+
+details {
+  scroll-margin-top: 72px;
 }
 
 details[open] > summary {
