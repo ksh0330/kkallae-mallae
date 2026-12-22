@@ -95,7 +95,7 @@ onMounted(() => heading.value.focus())
       <ul class="alternatives">
         <li v-for="name in alternatives" :key="name">
           <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
-          <span v-if="plainSummary(name)" class="small muted"> {{ plainSummary(name) }}</span>
+          <p v-if="plainSummary(name)" class="small muted">{{ plainSummary(name) }}</p>
         </li>
       </ul>
       <p class="small muted">용도가 비슷한 후보일 뿐입니다. 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>

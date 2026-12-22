@@ -43,7 +43,7 @@ function download() {
     <p v-if="!hasFile" class="state">의존성 파일을 올리거나 요청을 승인하면 내보낼 수 있습니다.</p>
     <template v-else>
       <p class="muted">가장 최근 의존성 파일로 팀원과 AI 도구가 따를 버전 기준을 만듭니다.</p>
-      <div class="actions">
+      <div class="actions files">
         <button class="btn" type="button" :disabled="isPending" @click="submit('constraints')">
           <AppIcon name="file" />constraints.txt
         </button>
@@ -73,6 +73,13 @@ function download() {
 </template>
 
 <style scoped>
+/* 좁은 화면에서 파일 이름이 글자 중간에서 끊기지 않게 한다. */
+@media (max-width: 479px) {
+  .files {
+    grid-template-columns: 1fr;
+  }
+}
+
 .content {
   margin: 0;
   white-space: pre-wrap;
