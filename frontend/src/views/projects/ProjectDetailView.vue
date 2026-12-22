@@ -103,6 +103,7 @@ watch(() => props.projectId, load, { immediate: true })
           :key="`requests-${projectId}`"
           :project-id="projectId"
           :member-count="members.length"
+          :project="project"
           @approved="refreshLatestFile"
         />
         <AnalysisSection

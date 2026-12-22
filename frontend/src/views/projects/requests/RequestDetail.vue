@@ -11,6 +11,7 @@ import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verd
 
 const props = defineProps({
   request: { type: Object, required: true },
+  project: { type: Object, required: true },
   decide: { type: Function, required: true },
 })
 const emit = defineEmits(['close'])
@@ -19,6 +20,18 @@ const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
+
+
+// 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 결정하기 전에 알린다.
+const isOutdated = computed(() => {
+  const { latest_dependency_file: file, python_version: python, platforms } = props.project
+  const judged = (detail.value.environments ?? []).map((item) => `${item.python_version} ${item.platform}`)
+  const current = platforms.map((platform) => `${python} ${platform}`)
+  return (
+    (file && new Date(file.created_at) > new Date(props.request.created_at)) ||
+    judged.sort().join() !== current.sort().join()
+  )
+})
 
 onMounted(() => heading.value.focus())
 </script>
@@ -111,6 +124,10 @@ onMounted(() => heading.value.focus())
       </template>
     </dl>
 
+    <p v-if="request.status === 'pending' && isOutdated" class="panel">
+      이 판정을 받은 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. 승인하기 전에 같은 패키지로 다시 요청해 최신
+      기준의 판정을 확인하세요.
+    </p>
     <RequestDecision
       v-if="request.status === 'pending'"
       :request="request"

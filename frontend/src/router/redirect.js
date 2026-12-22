@@ -3,5 +3,5 @@ export function resolveRedirect(router, value) {
   const fallback = { name: 'project-list' }
   if (typeof value !== 'string' || !/^\/(?![/\\])/.test(value)) return fallback
   const route = router.resolve(value)
-  return route.matched.length && !route.meta.guestOnly ? route.fullPath : fallback
+  return route.name !== 'not-found' && !route.meta.guestOnly ? route.fullPath : fallback
 }
