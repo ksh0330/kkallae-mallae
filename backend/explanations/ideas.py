@@ -114,7 +114,7 @@ def _generate(user, evidence, version, prompt, parse, fallback):
 def suggest_projects(user, text):
     content = _generate(
         user, {'text': ' '.join(text.split())}, PROJECT_VERSION, PROJECT_PROMPT, parse_projects,
-        '예시를 고르거나 직접 입력해 계속할 수 있습니다.',
+        '용도로 패키지를 고르거나 직접 입력해 계속할 수 있습니다.',
     )
     known = find_known(item['name'] for idea in content['ideas'] for item in idea['packages'])
     return [{**idea, 'packages': attach_known(idea['packages'], known)} for idea in content['ideas']]

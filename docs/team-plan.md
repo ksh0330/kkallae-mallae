@@ -183,7 +183,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
-| GET | `/api/projects/starters/` | 김승현 | 프로젝트 예시 `projects[]`(`id`, `domain`, `name`, `description`, `features[]`, `packages[]`)와 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
+| GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
 | POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400 |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
@@ -221,7 +221,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - `packages[]`는 `{name, normalized_name, summary, latest_version, reason}`입니다. AI가 말한 이름이 카탈로그에 없으면 응답에서 뺍니다.
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
-- 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 예시와 직접 입력으로 계속할 수 있습니다.
+- 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
 - AI 설명과 제안은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ## 6. 조합 계산의 보안 규칙

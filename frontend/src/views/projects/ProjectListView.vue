@@ -17,7 +17,7 @@ const isCreating = computed(() => route.query.new === '1')
 const createSection = ref(null)
 const createButton = ref(null)
 
-// 같은 예시를 다시 골라도 채우도록 매번 새 객체를 넘긴다.
+// 같은 제안을 다시 골라도 채우도록 매번 새 객체를 넘긴다.
 const idea = ref(null)
 const focusForm = () => createSection.value?.querySelector('h2')?.focus()
 
@@ -66,10 +66,6 @@ watch(isCreating, focusForm, { flush: 'post' })
     </div>
     <section v-else ref="createSection" class="section stack">
       <h2 class="h2" tabindex="-1">새 프로젝트</h2>
-      <p class="lines muted">
-        <span>예시나 AI의 제안을 고르면 아래 입력란이 채워집니다. </span>
-        <span>바로 직접 입력해도 됩니다. </span>
-      </p>
       <ProjectIdeas @choose="choose" />
       <ProjectForm class="create-form" submit-label="만들기" :save="save" :idea="idea" @cancel="cancel" />
     </section>

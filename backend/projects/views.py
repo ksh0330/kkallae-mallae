@@ -45,7 +45,7 @@ class ProjectListView(APIView):
 
 
 class ProjectStarterView(APIView):
-    """프로젝트 예시와 용도별 패키지 목록. AI 사용 횟수를 쓰지 않는다."""
+    """용도별 패키지 목록. AI 사용 횟수를 쓰지 않는다."""
 
     def get(self, request):
         return Response(starters())

@@ -1,17 +1,15 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { isExplanationEnabled, suggestProjects } from '@/api/ai'
-import { getStarters } from '@/api/projects'
 import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
-// 예시나 AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
+// AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
 const emit = defineEmits(['choose'])
 
-const examples = ref([])
 const isEnabled = ref(false)
 const text = ref('')
 const ideas = ref([])
@@ -21,18 +19,17 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
 })
 
 onMounted(async () => {
-  isExplanationEnabled().then((value) => (isEnabled.value = value))
-  try {
-    examples.value = (await getStarters()).projects
-  } catch {
-    // 예시를 받지 못해도 직접 입력할 수 있다.
-  }
+  isEnabled.value = await isExplanationEnabled()
 })
 </script>
 
 <template>
-  <div class="stack ideas">
-    <form v-if="isEnabled" class="ask" @submit.prevent="submit()">
+  <div v-if="isEnabled" class="stack ideas">
+    <p class="lines muted">
+      <span>AI의 제안을 고르면 아래 입력란이 채워집니다. </span>
+      <span>바로 직접 입력해도 됩니다. </span>
+    </p>
+    <form class="ask" @submit.prevent="submit()">
       <FormField
         v-model="text"
         label="만들고 싶은 서비스를 적으면 AI가 제안합니다"
@@ -48,10 +45,10 @@ onMounted(async () => {
         <AppIcon name="spark" />{{ isPending ? '제안을 만드는 중…' : '제안받기' }}
       </button>
     </form>
-    <AiQuota v-if="isEnabled" :refresh-key="isPending" />
+    <AiQuota :refresh-key="isPending" />
     <p v-if="isPending" class="lines small muted" role="status">
       <span>10초 정도 걸립니다. </span>
-      <span>기다리는 동안 아래 예시를 펼쳐 골라도 됩니다. </span>
+      <span>기다리는 동안 아래에 직접 입력해도 됩니다. </span>
     </p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
 
@@ -71,18 +68,6 @@ onMounted(async () => {
         </li>
       </ul>
     </section>
-
-    <details v-if="examples.length">
-      <summary>예시 {{ examples.length }}개에서 고르기</summary>
-      <ul class="cards">
-        <li v-for="example in examples" :key="example.id">
-          <button class="example" type="button" @click="emit('choose', example)">
-            <strong>{{ example.domain }}</strong>
-            <span class="small muted">{{ example.description }}</span>
-          </button>
-        </li>
-      </ul>
-    </details>
   </div>
 </template>
 
@@ -101,20 +86,12 @@ onMounted(async () => {
   font-size: 16px;
 }
 
-summary {
-  padding-block: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 12px;
 }
 
-.card,
-.example {
+.card {
   width: 100%;
   height: 100%;
   padding: 16px;
@@ -132,29 +109,13 @@ summary {
   list-style: disc;
 }
 
-.example {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.example .small {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.example:hover {
-  border-color: var(--brand);
-  background: var(--brand-tint);
-}
-
 @media (min-width: 768px) {
+  /* 제안이 몇 개든 한 줄에 나눠 아래 입력란과 너비를 맞춘다. */
+  .cards {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
   .ask {
     grid-template-columns: minmax(0, 1fr) auto;
   }

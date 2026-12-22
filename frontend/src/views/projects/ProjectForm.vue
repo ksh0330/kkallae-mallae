@@ -12,7 +12,7 @@ const props = defineProps({
   submitLabel: { type: String, required: true },
   // 저장 요청을 보내는 함수. 실패하면 이 폼이 오류를 표시한다.
   save: { type: Function, required: true },
-  // 고른 예시나 AI의 제안. 바뀔 때마다 입력란을 채운다. 새 프로젝트에만 쓴다.
+  // 고른 AI의 제안. 바뀔 때마다 입력란을 채운다. 새 프로젝트에만 쓴다.
   idea: { type: Object, default: null },
 })
 const emit = defineEmits(['cancel'])
