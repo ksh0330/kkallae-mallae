@@ -1,4 +1,4 @@
-# DepVerdict (가칭)
+# 깔래말래
 
 > AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼
 > SSAFY 16기 Python 5반 1팀 최종 관통 프로젝트
@@ -17,14 +17,15 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 | 기능 | 내용 | 상태 |
 |---|---|---|
-| 회원 | 회원가입, 로그인, 로그아웃(토큰 인증) | 구현 |
-| 팀 프로젝트 | 프로젝트와 팀원 관리, `requirements.txt` 업로드. 팀원이 아니면 404 | 구현 |
+| 홈 | 비회원에게는 서비스 소개, 회원에게는 최근 프로젝트 | 구현 |
+| 회원 | 회원가입, 로그인, 로그아웃(토큰 인증). 가입 규칙과 입력 오류 안내 | 구현 |
+| 팀 프로젝트 | 프로젝트 관리, 사용자명이나 이메일로 팀원을 찾아 추가, `requirements.txt` 업로드. 팀원이 아니면 404 | 구현 |
 | 의존성 분석 | PyPI·OSV 실시간 조회, 취약점 판정, 분석 이력 | 구현 |
 | 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교 | 구현 |
 | 추가 요청과 승인 | 패키지 추가 요청을 자동 판정하고 팀원이 승인하거나 거절 | 구현 |
 | 기준 내보내기 | 승인된 의존성을 `constraints.txt`나 `AGENTS.md` 문구로 내보내기 | 구현 |
-| 패키지 탐색과 추천 | 패키지 검색, 상세, 대체 패키지 후보 | 구현 |
-| 커뮤니티 | 설치·대응 경험 글, 댓글, 좋아요 | 구현 |
+| 패키지 탐색과 추천 | 이름이나 용도(한국어)로 검색, 상세, 대체 패키지 후보 | 구현 |
+| 커뮤니티 | 설치·대응 경험 글, 검색, 댓글, 좋아요 | 구현 |
 | 프로젝트 추천 | 도메인별 예시 10개나 AI의 제안(GMS)으로 이름, 설명, 패키지 채우기. 패키지 이름 자동완성과 용도별 목록 | 구현 |
 | AI 사용 한도 | 계정마다 최근 24시간 20회(서버에서 확인). 남은 횟수와 안내 화면 | 구현 |
 | AI 설명 | 분석 결과와 판정을 쉬운 말로 설명(GMS). 기본은 꺼짐 | 구현 |
@@ -33,6 +34,21 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 배포 | 설정과 [안내 문서](docs/deployment.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
 
 남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
+
+### 화면
+
+| 화면 | 주소 | 접근 |
+|---|---|---|
+| 홈 | `/` | 누구나 |
+| 로그인, 회원가입 | `/login`, `/register` | 비회원 |
+| 프로젝트 목록 | `/projects` | 회원 |
+| 프로젝트 상세, 분석 결과 | `/projects/:projectId`, `/analyses/:analysisId` | 팀원 |
+| 패키지 목록과 상세 | `/packages`, `/packages/:name` | 누구나 |
+| 커뮤니티 목록과 글 상세 | `/community`, `/community/:postId` | 누구나 |
+| 글쓰기, 글 수정 | `/community/new`, `/community/:postId/edit` | 회원, 작성자 |
+| AI 사용 한도 | `/ai-usage` | 회원 |
+
+화면별 요소와 API는 [화면 설계](docs/design/screen-design.md)에 있습니다.
 
 ### 추가 요청의 판정
 
@@ -66,10 +82,11 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ## 생성형 AI 활용
 
-- SSAFY GMS를 서버에서만 호출하고, 저장된 판정을 입문자가 읽기 쉬운 말로 설명합니다.
-- 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
-- 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
-- 같은 근거의 설명은 저장한 것을 다시 쓰고, 하루 호출 횟수를 제한합니다.
+- SSAFY GMS를 서버에서만 호출합니다. 저장된 판정을 쉬운 말로 설명하고, 만들 서비스나 기능에 맞는 프로젝트와 패키지를 제안합니다.
+- 설명에는 판정, 이유 코드, 패키지와 버전, 취약점 ID만 보냅니다. 제안에는 사용자가 적은 글과 프로젝트가 이미 쓰는 패키지 이름을 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
+- 제안에서 카탈로그에 없는 패키지 이름은 뺍니다. 고른 패키지는 추가 요청으로 판정과 승인을 거칩니다.
+- 설명에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
+- 같은 내용으로 물으면 저장한 답을 다시 씁니다. 설명과 제안을 합쳐 계정마다 최근 24시간에 20회까지 호출합니다(기본값).
 
 ## 설계 문서
 
@@ -140,7 +157,19 @@ cp frontend/.env.example frontend/.env  # Frontend
 ```
 
 - `.env`는 절대 커밋하지 않습니다(`.gitignore`에 포함).
+- 템플릿의 기본값으로 바로 실행됩니다. 이름별 용도는 아래와 같습니다.
 - API Key(GMS 등)는 Backend `.env`에만 둡니다. Vite의 `VITE_` 변수는 브라우저에 그대로 노출되므로 비밀값을 넣지 않습니다.
+
+| 파일 | 변수 | 용도 |
+|---|---|---|
+| `.env` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | Django 기본 설정. 배포할 때는 `DJANGO_SECRET_KEY` 필수 |
+| `.env` | `CORS_ALLOWED_ORIGINS` | API를 호출할 수 있는 화면 주소 |
+| `.env` | `PYPI_BASE_URL`, `OSV_API_BASE_URL`, `EXTERNAL_API_TIMEOUT_SECONDS` | 외부 조회 |
+| `.env` | `AI_EXPLANATION_ENABLED`, `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL` | AI를 켤 때만 필요 |
+| `.env` | `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT` | AI 대기 시간과 사용 한도. 비우면 기본값 |
+| `frontend/.env` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | API 주소와 대기 시간 |
+
+배포 서버에만 쓰는 변수는 [배포 안내](docs/deployment.md#환경-변수)에 있습니다.
 
 ### Backend 실행 (Django 5.2 + DRF)
 
@@ -158,7 +187,7 @@ python manage.py runserver 8000
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 글 3개가 들어가며, 여러 번 실행해도 늘어나지 않습니다.
-- 테스트: `python manage.py test`
+- 테스트: `python manage.py test` (337개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
@@ -173,10 +202,10 @@ npm run dev
 - 개발 서버: `http://localhost:5173` (Backend CORS 허용 기본값과 일치)
 - 빌드 확인: `npm run build`
 
-### AI 설명 켜기 (선택)
+### AI 켜기 (선택)
 
-저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
-`backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 화면에 버튼이 나오지 않습니다.
+AI 설명과 프로젝트·패키지 제안을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
+`backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 AI 버튼이 나오지 않고, 예시와 용도별 목록은 그대로 쓸 수 있습니다.
 
 ## Git 협업 규칙 (NF1201)
 
@@ -238,17 +267,18 @@ chore: set up development environment
 
 <!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
 
-2026-12-22까지 `develop`에 MR 41개(!1~!42 중 !40 제외)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-22 17시 21분까지 `develop`에 MR 55개(!1~!55)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|
 | 프로젝트 설정 | `chore/project-scaffold`, `chore/common-config`, `chore/add-uv` |
 | 데이터와 분석 | `feature/data-collection`, `feature/live-lookup`, `feature/resolver`, `feature/benchmark`, `feature/submission-fixture` |
-| 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package` |
-| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link` |
-| 커뮤니티와 AI 설명 | `feature/community`, `feature/ai-explanation` |
-| 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images` |
-| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `test/analysis-flow` |
+| 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package`, `feature/keyword-search`, `feature/plain-wording` |
+| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link`, `feature/input-rules`, `feature/form-feedback`, `feature/project-summary` |
+| 커뮤니티와 AI | `feature/community`, `feature/ai-explanation`, `feature/project-ideas`, `feature/ai-usage-page` |
+| 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images`, `feature/home-redesign`, `fix/home-readability` |
+| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `test/analysis-flow` |
+| 문서와 배포 준비 | `docs/design-deliverables`, `docs/home-screen-design`, `feature/deploy-ready` |
 
 커밋·MR 스크린샷은 추가 예정입니다.
 
