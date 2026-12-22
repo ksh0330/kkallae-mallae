@@ -199,8 +199,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
 | POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
 | GET | `/api/ai/status/` | 김승현 | `{enabled}`. `false`이면 화면에서 버튼을 숨김 |
-
-| POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 저장하지 않음 |
+| POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 프로젝트를 만들지 않음. 답은 AI 호출 기록에 저장 |
 | GET, POST | `/api/ai/personal-ideas/` | 김승현 | GET은 추천 근거 `{projects[], interests[]}`(내 최근 프로젝트 이름 5개까지, 고를 수 있는 관심 분야)이며 AI를 부르지 않음. POST는 본문 `interests[]`(프로젝트가 있으면 쓰지 않음). `{ideas: [{name, why, description, features[], packages[]}]}` 최대 5개. 근거가 없으면 400 |
 | POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
 | GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
@@ -224,7 +223,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
-- AI 설명과 제안은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+- AI 설명, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ## 6. 조합 계산의 보안 규칙
 
