@@ -1,0 +1,95 @@
+# 배포 안내
+
+> 2026-12-22 기준입니다. 코드와 설정은 준비했고 **실제로 배포하지는 않았습니다.** 요금과 제한은 그날 공식 문서에서 확인했으며 바뀔 수 있습니다.
+
+## 추천 구성
+
+| 부분 | 서비스 | 설정 파일 |
+|---|---|---|
+| Vue 화면 | Netlify | `netlify.toml` |
+| Django API | Render(싱가포르) | `render.yaml`, `backend/requirements-prod.txt` |
+| PostgreSQL | Neon(싱가포르) | 없음. 연결 주소만 Render에 입력 |
+
+- Netlify에는 화면만 올립니다. Django를 계속 실행하는 서버가 아니기 때문입니다.
+- DB를 Render가 아니라 Neon에 두는 이유: Render 무료 PostgreSQL은 만든 지 30일 뒤 만료됩니다.
+- SQLite 파일은 배포에 쓸 수 없습니다. Render 무료 서버는 다시 시작할 때마다 파일이 사라집니다.
+- 화면은 API를 직접 호출합니다. Netlify를 거치면 26초에 끊기는데 분석은 최대 75초쯤 걸립니다.
+
+## 직접 해야 할 일
+
+가입, 결제, 비밀값 입력은 팀원이 직접 합니다.
+
+1. **저장소 복사본 만들기.** Netlify는 학교 GitLab 같은 자체 호스팅 GitLab 연결을 Enterprise에서만 지원하고, Render 문서에는 지원 여부가 없습니다. GitHub나 gitlab.com에 **비공개** 저장소를 만들어 올립니다. 외부에 올려도 되는지 먼저 학교 규정을 확인하세요.
+2. **Neon.** 프로젝트를 만들 때 지역을 Singapore로 고릅니다(나중에 바꿀 수 없음). 연결 주소(`postgresql://...`)를 복사합니다.
+3. **Render.** New → Blueprint에서 저장소를 고르면 `render.yaml`을 읽습니다. 물어보는 값을 입력합니다.
+   - `DATABASE_URL`: 2번의 주소
+   - `CORS_ALLOWED_ORIGINS`: 화면 주소. 아직 모르면 `https://example.com`을 넣고 5번에서 바꿉니다.
+   - `GMS_API_KEY`, `GMS_MODEL`: AI 설명을 쓸 때만. 안 쓰면 `unused`를 넣고 `AI_EXPLANATION_ENABLED`는 `False`로 둡니다.
+   - 첫 빌드가 테이블을 만들고 카탈로그를 넣습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
+4. **Netlify.** 같은 저장소를 연결하고 환경 변수 `VITE_API_BASE_URL`에 `https://<API 주소>/api`를 넣어 배포합니다. 빠뜨리면 빌드가 멈춥니다.
+5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
+6. **확인.** 가입 → 프로젝트 → 파일 업로드 → 분석을 한 번 실행하고, 프로젝트 화면에서 새로고침해 봅니다.
+
+관리자 계정이나 커뮤니티 예시 글이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
+
+```powershell
+pip install -r backend/requirements-prod.txt
+$env:DATABASE_URL = "Neon 연결 주소"
+cd backend
+python manage.py createsuperuser
+python manage.py loaddata community_examples
+Remove-Item Env:DATABASE_URL
+```
+
+마지막 줄을 빼먹으면 그 터미널에서 실행하는 로컬 서버도 배포 DB를 씁니다.
+
+## 무료 플랜의 한계
+
+| 서비스 | 제한 | 영향 |
+|---|---|---|
+| Render 무료 | 0.1 CPU, 512MB, 월 750시간 | 느리지만 동작함. 아래 측정 참고 |
+| Render 무료 | 15분 동안 요청이 없으면 쉼. 깨어나는 데 약 1분 | 첫 화면이 늦음. 시연 1~2분 전에 `/api/health/`를 열어 둠 |
+| Neon 무료 | 1GB, 월 100 CU시간, 전송 5GB | 카탈로그가 차지하는 용량은 약 70MB |
+| Netlify 무료 | 월 300 크레딧. 운영 배포 1회 15, 전송 1GB 20 | 다른 사용이 없어도 한 달에 운영 배포 20번. 다 쓰면 사이트가 멈춤 |
+
+분석이 제한에 걸리는지 리눅스(WSL)에서 Render와 같은 명령으로 실행하고 CPU와 메모리를 제한해 쟀습니다. 패키지 10개, 플랫폼 3개, 같은 PC의 PostgreSQL 기준입니다.
+
+| CPU 제한 | 첫 분석 | 다시 분석 | 회원가입 | 최대 메모리 |
+|---|---|---|---|---|
+| 0.1 | 25.9초 | 19.4초 | 2.5초 | 233MB |
+| 0.5 | 8.8초 | 4.6초 | 0.5초 | 238MB |
+
+- 각각 한 번씩 잰 값입니다. 실제 서버는 CPU 성능과 DB까지의 거리가 달라 더 느릴 수 있습니다.
+- 패키지가 많으면 조회 30초, 조합 계산 45초 제한에 걸려 일부가 "미확인"으로 나올 수 있습니다.
+- `uv`는 pip로 함께 설치되므로 따로 준비할 것이 없습니다.
+- 발표에서 배포 주소를 쓴다면 그 기간만 Render를 쉬지 않는 유료 플랜으로 올리는 편이 안전합니다. 금액은 결제 전에 요금 페이지에서 확인하세요.
+
+## 환경 변수
+
+로컬은 지금까지와 같습니다. `DATABASE_URL`이 없으면 SQLite, `DJANGO_DEBUG`가 없거나 `True`면 개발 설정입니다.
+
+| 변수 | 배포 값 |
+|---|---|
+| `DJANGO_DEBUG` | `False`. HTTPS 이동, 보안 쿠키, 정적 파일 제공, 오류 로그가 함께 켜짐 |
+| `DJANGO_SECRET_KEY` | Render가 자동으로 만듦. 없으면 서버가 시작하지 않음 |
+| `DATABASE_URL` | PostgreSQL 연결 주소 |
+| `DJANGO_ALLOWED_HOSTS` | Render 주소는 자동으로 추가됨. 다른 도메인을 쓸 때만 입력 |
+| `CORS_ALLOWED_ORIGINS` | 화면 주소 |
+| `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
+
+나머지는 `.env.example`에 있습니다. 비밀값은 저장소가 아니라 각 서비스의 환경 변수 화면에만 넣습니다.
+
+## 데이터
+
+- `python manage.py load_catalog`는 비어 있는 DB에만 카탈로그를 넣고, 이미 있으면 건너뜁니다. 결과는 `loaddata catalog`와 같습니다. `loaddata`는 약 17만 행을 하나씩 보내므로 원격 DB에서는 매우 오래 걸립니다.
+- 로컬 SQLite의 계정과 프로젝트는 옮기지 않습니다. 배포한 곳에서 새로 가입합니다.
+- Neon 무료는 최근 6시간까지만 되돌릴 수 있습니다. 중요한 데이터는 따로 백업하세요.
+
+## 확인한 것과 하지 않은 것
+
+- 확인: PostgreSQL 16에서 백엔드 테스트 통과, 빈 DB 적재와 정합성 검사, 리눅스에서 `gunicorn`으로 가입부터 분석까지 실행, HTTPS 이동, 허용하지 않은 주소 거부, 관리자 화면 CSS.
+- 하지 않음: 실제 Render·Neon·Netlify 배포, `netlify.toml`과 `render.yaml`을 각 서비스가 읽는지, 여러 명이 동시에 쓰는 부하.
+
+## 출처
+
+[Render 무료](https://render.com/docs/free) · [Render Blueprint](https://render.com/docs/blueprint-spec) · [Neon 플랜](https://neon.com/docs/introduction/plans) · [Neon 지역](https://neon.com/docs/introduction/regions) · [Netlify 크레딧](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) · [Netlify 프록시](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) · [Netlify 자체 호스팅 Git](https://docs.netlify.com/build/git-workflows/self-hosted-git/)

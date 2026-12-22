@@ -28,7 +28,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | AI 설명 | 분석 결과와 판정을 쉬운 말로 설명(GMS). 기본은 꺼짐 | 구현 |
 | 재분석 비교 | 이전 분석과 달라진 취약점 표시. 지금은 이전 분석으로 가는 링크만 있음 | 미구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
-| 배포 | 로컬에서만 실행 | 미구현 |
+| 배포 | 설정과 [안내 문서](docs/deployment.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
 
 남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
 
@@ -97,7 +97,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 |---|---|
 | Backend | Python, Django, Django REST Framework |
 | Frontend | Vue 3 SPA (Vite) |
-| DB | SQLite (Django ORM) |
+| DB | SQLite (Django ORM). 배포할 때는 PostgreSQL |
 | 버전 조합 계산 | uv (패키지를 설치하지 않고 계산만 함) |
 | 외부 데이터 | PyPI JSON API, OSV API |
 | 생성형 AI | SSAFY GMS (서버에서만 호출) |

@@ -637,7 +637,7 @@ fixture를 만들 때 한글 Windows에서는 `PYTHONUTF8=1`을 설정해야 합
 
 `develop`에서 `loaddata catalog`로 새 DB를 채운 결과는 174,339건, 약 55초, DB 약 56MB입니다(2026-12-22, Windows, SQLite).
 
-**검증하지 않은 것:** 재분석 비교와 대응 상태 변경은 구현하지 않았습니다. SQLite 외 DB는 확인하지 않았습니다.
+**검증하지 않은 것:** 재분석 비교와 대응 상태 변경은 구현하지 않았습니다. PostgreSQL은 16에서 테스트와 적재만 확인했습니다([`deployment.md`](../deployment.md)).
 
 ## 9. 나중에 추가할 수 있는 테이블
 
