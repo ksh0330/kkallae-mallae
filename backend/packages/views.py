@@ -1,1 +1,35 @@
-# 하연주 담당 — PyPI 패키지 카탈로그 및 검색
+from django.shortcuts import get_object_or_404
+from packaging.utils import canonicalize_name
+from rest_framework.generics import ListAPIView
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .catalog import describe, packages_with_counts, search
+from .serializers import PackageDetailSerializer, PackageListSerializer
+
+
+class PackagePagination(PageNumberPagination):
+    page_size = 20
+
+
+class PackageListView(ListAPIView):
+    """PyPI 패키지 목록과 검색. 로그인 없이 볼 수 있고, 만료된 토큰이 있어도 막지 않는다."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = PackageListSerializer
+    pagination_class = PackagePagination
+
+    def get_queryset(self):
+        return search(self.request.query_params.get('q', ''))
+
+
+class PackageDetailView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request, name):
+        package = get_object_or_404(packages_with_counts(), normalized_name=canonicalize_name(name))
+        return Response({**PackageDetailSerializer(package).data, **describe(package)})

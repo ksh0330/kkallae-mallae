@@ -32,6 +32,9 @@ class PypiProject:
     releases: dict
     source_url: str
     checked_at: datetime
+    summary: str = ''
+    keywords: str = ''
+    classifiers: tuple = ()
 
     def find(self, version):
         """원문이 같은 릴리스, 없으면 PEP 440 동등 버전. 동등 버전이 여럿이면 배포 파일이 있는 쪽."""
@@ -64,6 +67,10 @@ def _release(version, files):
     )
 
 
+def _text(value):
+    return value if isinstance(value, str) else ''
+
+
 def fetch_project(name, deadline=None):
     """PypiProject. PyPI에 없으면 None, 조회하지 못하면 ExternalAPIError."""
     name = canonicalize_name(name)
@@ -77,6 +84,8 @@ def fetch_project(name, deadline=None):
             latest_version=payload['info']['version'],
             releases={version: _release(version, files) for version, files in payload['releases'].items()},
             source_url=url, checked_at=timezone.now(),
+            summary=_text(payload['info'].get('summary')), keywords=_text(payload['info'].get('keywords')),
+            classifiers=tuple(item for item in payload['info'].get('classifiers') or [] if isinstance(item, str)),
         )
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
         raise ExternalAPIError(FAILED, 'unexpected response') from exc

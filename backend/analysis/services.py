@@ -13,6 +13,7 @@ from packages.models import Package
 from packages.popularity import similar_popular_name
 from packages.pypi import fetch_project
 from packages.versions import parse_version
+from recommendations.similarity import suggest
 from vulnerabilities.judgement import JUDGEMENT_VERSION
 from vulnerabilities.models import Vulnerability
 from vulnerabilities.osv import Source
@@ -42,7 +43,7 @@ def _check_file(project, dependency_file):
         raise ValueError('다른 프로젝트의 의존성 파일입니다.')
 
 
-def _environments(project):
+def project_environments(project):
     return [(project.python_version, platform) for platform in project.platforms]
 
 
@@ -117,7 +118,7 @@ def run_analysis(project, dependency_file):
         source = Source(time.monotonic() + LOOKUP_SECONDS)
         checked = check_lines(lines, source)
         source.deadline = time.monotonic() + PLAN_SECONDS
-        run.plans = make_plans(lines, _environments(project), source, source.deadline)
+        run.plans = make_plans(lines, project_environments(project), source, source.deadline)
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
             AnalysisRun.Status.PARTIAL if any(item.security_status in unconfirmed for item in checked)
@@ -141,7 +142,7 @@ def _parse_request(requirement):
     return lines[0]
 
 
-def _existing_lines(dependency_file, name):
+def existing_lines(dependency_file, name):
     """(요청 패키지를 뺀 기존 줄, 해석하지 못한 줄이 있는지)"""
     try:
         lines = parse_requirements(dependency_file.raw_content) if dependency_file else []
@@ -166,7 +167,7 @@ def evaluate_request(project, dependency_file, requirement):
         reasons.append({
             'code': code, 'package': package, 'message': message, 'evidence_ids': list(evidence_ids)})
 
-    environments, version, pins = _environments(project), line.pinned_version, set()
+    environments, version, pins = project_environments(project), line.pinned_version, set()
     statuses = [UNKNOWN] * len(environments)
     try:
         found = fetch_project(name, deadline)
@@ -184,7 +185,7 @@ def evaluate_request(project, dependency_file, requirement):
             version = found.latest_version
 
     if exists:
-        others, skipped = _existing_lines(dependency_file, name)
+        others, skipped = existing_lines(dependency_file, name)
         solutions = solve_all(
             [requirement_text(item) for item in [*others, line]], environments, deadline=deadline)
         statuses = [solution.status for solution in solutions]
@@ -238,15 +239,17 @@ def evaluate_request(project, dependency_file, requirement):
     order = list(VERDICTS)
     reasons.sort(key=lambda reason: order.index(reason['code']))
     results = {VERDICTS[reason['code']] for reason in reasons}
+    verdict = next((v for v in ('block', 'review', 'unknown') if v in results), 'pass')
     return {
         'schema_version': 1,
         'requirement': requirement,
-        'verdict': next((v for v in ('block', 'review', 'unknown') if v in results), 'pass'),
+        'verdict': verdict,
         'reasons': reasons,
         'environments': [
             {'python_version': python_version, 'platform': platform, 'status': status}
             for (python_version, platform), status in zip(environments, statuses)
         ],
-        'alternatives': [],  # 대체 패키지 추천(4번 작업)을 연결할 자리
+        # 통과한 요청에는 바꿀 이유가 없으므로 후보를 내지 않는다.
+        'alternatives': [] if verdict == 'pass' else suggest(name, found),
         'checked_at': timezone.localtime().isoformat(timespec='seconds'),
     }

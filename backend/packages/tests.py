@@ -2,6 +2,7 @@ import gzip
 import json
 import tempfile
 import time
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -9,9 +10,12 @@ import requests
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from vulnerabilities.models import PackageVulnerability, Vulnerability, VulnerabilityAlias
 
 from .external import ExternalAPIError, request_json
-from .models import Package, PackageVersion
+from .models import Package, PackageDependency, PackageVersion
 from .popularity import similar_popular_name
 from .pypi import fetch_project
 from .testing import fake_api, response
@@ -166,3 +170,97 @@ class SimilarNameTests(TestCase):
             with patch('packages.popularity.TOP_LIST', path):
                 self.assertEqual(similar_popular_name('requestz'), '')
                 self.assertEqual(similar_popular_name('requestx'), 'requests')
+
+
+class PackageApiTests(APITestCase):
+    def add(self, name, **values):
+        return Package.objects.create(**{
+            'name': name, 'normalized_name': name.lower(), 'latest_version': '2.0', 'collected_at': timezone.now(),
+            'source_url': 'https://example.com', 'osv_status': 'no_known_vulnerabilities', **values})
+
+    def add_version(self, package, version, day, **values):
+        return PackageVersion.objects.create(**{
+            'package': package, 'version': version, 'normalized_version': normalize_version(version),
+            'released_at': timezone.now() - timedelta(days=day), 'yanked_status': 'none', **values})
+
+    def add_vulnerability(self, package, osv_id, group, fixed, **values):
+        record = Vulnerability.objects.create(**{
+            'osv_id': osv_id, 'alias_group_id': group, 'modified_at': timezone.now(),
+            'collected_at': timezone.now(), 'source_url': 'https://example.com', **values})
+        PackageVulnerability.objects.create(
+            package=package, vulnerability=record, fixed_versions=[fixed],
+            affected=[{'ranges': [{'type': 'ECOSYSTEM', 'events': [{'introduced': '0'}, {'fixed': fixed}]}]}])
+        return record
+
+    def names(self, **query):
+        return [item['normalized_name'] for item in self.client.get('/api/packages/', query).json()['results']]
+
+    def test_list_is_public_and_ordered_by_popularity(self):
+        self.add('beta', download_rank=2)
+        self.add('unranked')
+        self.add('alpha', download_rank=1)
+        self.client.credentials(HTTP_AUTHORIZATION='Token expired')  # 만료된 토큰이 있어도 공개 화면은 열린다
+        body = self.client.get('/api/packages/').json()
+        self.assertEqual((body['count'], body['next'], body['previous']), (3, None, None))
+        self.assertEqual([item['normalized_name'] for item in body['results']], ['alpha', 'beta', 'unranked'])
+        self.assertEqual(set(body['results'][0]), {
+            'name', 'normalized_name', 'summary', 'latest_version', 'latest_released_at', 'download_rank',
+            'osv_status', 'vulnerability_count'})
+
+    def test_search_puts_name_matches_first(self):
+        self.add('requests', download_rank=9)
+        self.add('requests-oauthlib', download_rank=5)
+        self.add('other', summary='HTTP requests for tests', download_rank=1)
+        self.add('ruamel-yaml')
+        self.assertEqual(self.names(q=' Requests '), ['requests', 'requests-oauthlib', 'other'])
+        self.assertEqual(self.names(q='ruamel.YAML'), ['ruamel-yaml'])
+        self.assertEqual(self.names(q='100%'), [])
+
+    def test_pages(self):
+        for index in range(21):
+            self.add(f'p{index:02}', download_rank=index + 1)
+        self.assertEqual(self.names(page=2), ['p20'])
+        response = self.client.get('/api/packages/', {'page': 9})
+        self.assertEqual((response.status_code, response.json()['error']['code']), (404, 'NOT_FOUND'))
+
+    def test_vulnerability_count_merges_aliases_and_skips_withdrawn(self):
+        package = self.add('web', osv_status='vulnerabilities_found')
+        self.add_vulnerability(package, 'GHSA-1', 'g1', '1.5')
+        self.add_vulnerability(package, 'PYSEC-1', 'g1', '1.5')
+        self.add_vulnerability(package, 'GHSA-2', 'g2', '3.0', withdrawn_at=timezone.now())
+        self.assertEqual(self.client.get('/api/packages/').json()['results'][0]['vulnerability_count'], 1)
+
+    def test_detail(self):
+        package = self.add('Web', osv_status='vulnerabilities_found', project_urls={
+            'Homepage': 'https://web.example', 'Bad': 'javascript:alert(1)'})
+        latest = self.add_version(package, '2.0', 1, dependency_status='collected')
+        self.add_version(package, '1.0', 9, yanked_status='all')
+        PackageDependency.objects.create(package_version=latest, requirement='core>=1', name='core', is_extra=False)
+        PackageDependency.objects.create(
+            package_version=latest, requirement='extra; extra == "x"', name='extra', is_extra=True)
+        old = self.add_vulnerability(package, 'GHSA-1', 'g1', '1.5', severity='HIGH', summary='old bug')
+        VulnerabilityAlias.objects.create(vulnerability=old, alias='CVE-1')
+        self.add_vulnerability(package, 'GHSA-2', 'g2', '3.0')
+        body = self.client.get('/api/packages/WEB/').json()
+        self.assertEqual((body['security_status'], body['project_urls']), (
+            'affected', {'Homepage': 'https://web.example'}))
+        self.assertEqual(
+            [(v['version'], v['yanked_status'], v['security_status'], v['vulnerability_count'])
+             for v in body['versions']],
+            [('2.0', 'none', 'affected', 1), ('1.0', 'all', 'affected', 2)])
+        self.assertEqual([item['name'] for item in body['dependencies']], ['core'])
+        self.assertEqual(body['dependency_status'], 'collected')
+        # 최신 버전에 해당하는 것을 먼저 보여준다.
+        self.assertEqual([(v['osv_id'], v['affects_latest']) for v in body['vulnerabilities']], [
+            ('GHSA-2', True), ('GHSA-1', False)])
+        self.assertEqual(body['vulnerabilities'][1]['aliases'], ['CVE-1'])
+        self.assertEqual(body['vulnerabilities'][1]['group_id'], 'g1')
+
+    def test_unconfirmed_package_is_not_reported_as_clean(self):
+        self.add_version(self.add('web', osv_status='query_failed'), '2.0', 1)
+        body = self.client.get('/api/packages/web/').json()
+        self.assertEqual((body['security_status'], body['versions'][0]['security_status']), ('unknown', 'unknown'))
+
+    def test_missing_package(self):
+        response = self.client.get('/api/packages/nope/')
+        self.assertEqual((response.status_code, response.json()['error']['code']), (404, 'NOT_FOUND'))
