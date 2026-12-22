@@ -1,5 +1,6 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
+import { isTimeout } from '@/api/errors'
 import { createPackageRequest } from '@/api/projects'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -8,11 +9,21 @@ import { useSubmit } from '@/composables/useSubmit'
 const props = defineProps({
   projectId: { type: String, required: true },
 })
-const emit = defineEmits(['created'])
+const emit = defineEmits(['created', 'timeout', 'cancel'])
 
 const form = reactive({ raw_text: '', purpose: '' })
+const isTimedOut = ref(false)
 const { isPending, message, fields, submit } = useSubmit(async () => {
-  const { data } = await createPackageRequest(props.projectId, { ...form })
+  isTimedOut.value = false
+  let data
+  try {
+    data = (await createPackageRequest(props.projectId, { ...form })).data
+  } catch (error) {
+    if (!isTimeout(error)) throw error
+    isTimedOut.value = true
+    emit('timeout')
+    return
+  }
   form.raw_text = ''
   form.purpose = ''
   emit('created', data)
@@ -45,8 +56,12 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       :errors="fields.purpose"
     />
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <p v-if="isPending" class="small muted" role="status">판정하고 있습니다. 1분쯤 걸릴 수 있습니다.</p>
+    <p v-if="isPending" class="small muted" role="status">판정하고 있습니다. 30초 정도 걸릴 수 있습니다.</p>
+    <p v-if="isTimedOut" role="alert">
+      응답이 늦어지고 있습니다. 요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요.
+    </p>
     <div class="actions">
+      <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
         {{ isPending ? '판정 중…' : '추가 요청' }}
       </button>

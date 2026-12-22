@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
 import { getProject, listMembers, updateProject } from '@/api/projects'
+import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import { formatDateTime } from './format'
@@ -124,6 +125,11 @@ watch(() => props.projectId, load, { immediate: true })
           :project-id="projectId"
           :latest="project.latest_dependency_file"
           @uploaded="project.latest_dependency_file = $event"
+        />
+        <AnalysisSection
+          :key="`analyses-${projectId}`"
+          :project-id="projectId"
+          :latest-file-id="project.latest_dependency_file?.id"
         />
         <PackageRequests
           :key="`requests-${projectId}`"

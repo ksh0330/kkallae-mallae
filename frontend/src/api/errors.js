@@ -11,6 +11,9 @@ export function parseApiError(error) {
   return { status, code: '', message, fields: {} }
 }
 
+// 응답을 기다리다 포기한 경우. 서버의 작업은 끝났을 수 있다.
+export const isTimeout = (error) => error?.code === 'ECONNABORTED'
+
 function toFields(details) {
   return Object.fromEntries(
     Object.entries(details || {}).map(([name, messages]) => [name, [messages].flat().map(String)]),
