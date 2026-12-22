@@ -1,6 +1,7 @@
 <script setup>
 import { reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AuthImage from '@/components/AuthImage.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -19,47 +20,44 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
 </script>
 
 <template>
-  <section class="stack narrow">
-    <h1 class="h1">로그인</h1>
-    <p v-if="authStore.isExpired" role="status">로그인이 만료되었습니다. 다시 로그인하세요.</p>
+  <div class="auth">
+    <div class="auth__body">
+      <div class="stack">
+        <h1 class="h1">로그인</h1>
+        <p class="muted">깔기 전에 확인하세요. 우리 팀에 맞는 버전인지, 알려진 취약점은 없는지.</p>
+        <p v-if="authStore.isExpired" role="status">로그인이 만료되었습니다. 다시 로그인하세요.</p>
+      </div>
 
-    <form class="panel stack" @submit.prevent="submit()">
-      <FormField
-        v-model="form.username"
-        label="사용자명"
-        name="username"
-        autocomplete="username"
-        autocapitalize="none"
-        required
-        :errors="fields.username"
-      />
-      <FormField
-        v-model="form.password"
-        label="비밀번호"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        required
-        :errors="fields.password"
-      />
-      <ErrorText v-if="message">{{ message }}</ErrorText>
-      <div class="actions">
+      <form class="auth__form" @submit.prevent="submit()">
+        <FormField
+          v-model="form.username"
+          label="사용자명"
+          name="username"
+          autocomplete="username"
+          autocapitalize="none"
+          required
+          :errors="fields.username"
+        />
+        <FormField
+          v-model="form.password"
+          label="비밀번호"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          :errors="fields.password"
+        />
+        <ErrorText v-if="message">{{ message }}</ErrorText>
         <button class="btn btn--main" type="submit" :disabled="isPending">
           {{ isPending ? '로그인 중…' : '로그인' }}
         </button>
-      </div>
-    </form>
+      </form>
 
-    <p class="muted">
-      계정이 없나요?
-      <RouterLink :to="{ name: 'register', query: route.query }">회원가입</RouterLink>
-    </p>
-  </section>
+      <p class="muted">
+        계정이 없나요?
+        <RouterLink :to="{ name: 'register', query: route.query }">회원가입</RouterLink>
+      </p>
+    </div>
+    <AuthImage />
+  </div>
 </template>
-
-<style scoped>
-.narrow {
-  width: 100%;
-  max-width: 480px;
-}
-</style>
