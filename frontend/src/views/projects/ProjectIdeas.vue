@@ -51,7 +51,7 @@ onMounted(async () => {
     <AiQuota v-if="isEnabled" :refresh-key="isPending" />
     <p v-if="isPending" class="lines small muted" role="status">
       <span>10초 정도 걸립니다. </span>
-      <span>기다리는 동안 아래 예시를 골라도 됩니다. </span>
+      <span>기다리는 동안 아래 예시를 펼쳐 골라도 됩니다. </span>
     </p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
 
@@ -72,8 +72,8 @@ onMounted(async () => {
       </ul>
     </section>
 
-    <section v-if="examples.length" class="stack" aria-label="예시">
-      <h3 class="sub">예시에서 고르기</h3>
+    <details v-if="examples.length">
+      <summary>예시 {{ examples.length }}개에서 고르기</summary>
       <ul class="cards">
         <li v-for="example in examples" :key="example.id">
           <button class="example" type="button" @click="emit('choose', example)">
@@ -82,7 +82,7 @@ onMounted(async () => {
           </button>
         </li>
       </ul>
-    </section>
+    </details>
   </div>
 </template>
 
@@ -99,6 +99,12 @@ onMounted(async () => {
 .sub {
   margin: 0;
   font-size: 16px;
+}
+
+summary {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .cards {
