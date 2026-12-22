@@ -15,21 +15,25 @@ export default [
   {
     path: '/login',
     name: 'login',
+    meta: { guestOnly: true },
     component: LoginView,
   },
   {
     path: '/register',
     name: 'register',
+    meta: { guestOnly: true },
     component: RegisterView,
   },
   {
     path: '/projects',
     name: 'project-list',
+    meta: { requiresAuth: true },
     component: ProjectListView,
   },
   {
     path: '/projects/:projectId',
     name: 'project-detail',
+    meta: { requiresAuth: true },
     component: ProjectDetailView,
     props: true,
   },
