@@ -16,6 +16,8 @@ const props = defineProps({
   projectId: { type: String, required: true },
   // 팀원 수에 따라 승인할 수 있는 요청이 달라진다.
   memberCount: { type: Number, required: true },
+  // 판정한 뒤에 파일이나 환경이 바뀌었는지 알려 준다.
+  project: { type: Object, required: true },
 })
 const emit = defineEmits(['approved'])
 
@@ -162,6 +164,7 @@ watch(() => props.memberCount, load, { immediate: true })
       v-if="selected"
       :key="selected.id"
       :request="selected"
+      :project="project"
       :decide="decide"
       @close="close"
     />

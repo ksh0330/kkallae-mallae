@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
+from django.db import DatabaseError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -7,8 +9,9 @@ from rest_framework.exceptions import ValidationError
 from packages.models import Package
 from packages.testing import fake_api, response
 from projects.models import DependencyFile
+from vulnerabilities.models import Vulnerability
 
-from ..models import AnalysisRun, Finding
+from ..models import AnalysisItem, AnalysisRun, Finding
 from ..services import evaluate_request, run_analysis
 from .helpers import World, advisory, make_project, needs_uv
 
@@ -55,6 +58,16 @@ class RunAnalysisTests(TestCase):
         record['affected'][0]['versions'] = ['0.9', '1.0']
         self.analyse(World({'web': {'1.0': [], '1.1': []}}, [record]))
         self.assertEqual(Finding.objects.get().evidence['affected'][0]['versions'], ['1.0'])
+
+    def test_failed_save_leaves_nothing_behind(self):
+        world = World({'web': {'1.0': [], '1.1': []}}, [FIXABLE])
+        with patch('analysis.services.Finding.objects.bulk_create', side_effect=DatabaseError):
+            with self.assertRaises(DatabaseError):
+                self.analyse(world)
+        # 항목이 빠진 분석이 '취약점 없음'처럼 남지 않는다.
+        for model in (AnalysisRun, AnalysisItem, Vulnerability):
+            self.assertFalse(model.objects.exists(), model.__name__)
+        self.assertEqual(self.analyse(world).items.get().findings.count(), 1)
 
     def test_unconfirmed_lines_make_the_run_partial(self):
         world = World({'web': {'1.0': []}})
