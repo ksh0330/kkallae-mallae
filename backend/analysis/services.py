@@ -1,17 +1,40 @@
-"""분석 실행과 추가 요청 판정. 함수와 반환 형식은 docs/team-plan.md 5절의 계약이다.
+"""분석 실행과 추가 요청 판정. 함수와 반환 형식은 docs/team-plan.md 5절의 계약이다."""
 
-아직 조합 계산과 외부 조회를 연결하지 않은 예시 버전이다. plans와 판정 JSON은 고정된 예시 값이고
-실제 판정이 아니다. 내부 구현만 바꾸고 형식은 유지한다.
-"""
+import time
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
+from packaging.specifiers import SpecifierSet
+from rest_framework.exceptions import ValidationError
 
+from packages.external import ExternalAPIError
 from packages.models import Package
+from packages.popularity import similar_popular_name
+from packages.pypi import fetch_project
+from packages.versions import parse_version
 from vulnerabilities.judgement import JUDGEMENT_VERSION
+from vulnerabilities.models import Vulnerability
+from vulnerabilities.osv import Source
+from vulnerabilities.store import store_findings
 
-from .models import AnalysisItem, AnalysisRun
-from .requirements_parser import RequirementsFileError, parse_requirements
+from .lookup import LOOKUP_SECONDS, check_lines
+from .models import AnalysisItem, AnalysisRun, Finding
+from .requirements_parser import VALID, VERSION_NOT_PINNED, RequirementsFileError, parse_requirements
+from .resolver import (
+    CONFLICT, UNKNOWN, make_plans, requirement_text, solve_all, usable_lines,
+)
+
+PLAN_SECONDS = 45
+REQUEST_SECONDS = 40
+NEW_RELEASE_DAYS = 7
+
+# 추가 요청의 이유 코드와 결과. 앞에 있을수록 먼저 보여준다.
+VERDICTS = {
+    'NOT_FOUND': 'block', 'MALICIOUS': 'block',
+    'CONFLICT': 'review', 'VULNERABLE': 'review', 'TOO_NEW': 'review', 'SIMILAR_NAME': 'review',
+    'NO_WHEEL': 'unknown', 'LOOKUP_FAILED': 'unknown',
+}
 
 
 def _check_file(project, dependency_file):
@@ -20,36 +43,59 @@ def _check_file(project, dependency_file):
 
 
 def _environments(project):
-    return [
-        {'python_version': project.python_version, 'platform': platform, 'status': 'resolved'}
-        for platform in project.platforms
-    ]
+    return [(project.python_version, platform) for platform in project.platforms]
 
 
-def _example_plans(project):
-    return [
-        {
-            'strategy': 'keep_major',
-            'status': 'resolved',
-            'changes': [{
-                'package': 'djangorestframework', 'from': '3.16.1', 'to': '3.18.3',
-                'direct': True, 'major': False,
-            }],
-            'remaining': [],
-            'environments': _environments(project),
-        },
-        {
-            'strategy': 'resolve_all', 'status': 'resolved', 'changes': [], 'remaining': [],
-            'environments': _environments(project),
-        },
-    ]
+def _evidence(finding, version, checked_at, references):
+    """분석 당시 근거의 사본. versions 목록은 길어서 일치한 값만 남긴다."""
+    parsed = parse_version(version)
+    return {
+        'schema_version': 1, 'osv_id': finding.osv_id, 'aliases': finding.aliases, 'summary': finding.summary,
+        'osv_modified_at': finding.modified_at.isoformat(), 'queried_at': checked_at.isoformat(),
+        'severity_source': 'database_specific.severity' if finding.severity else '',
+        'matched_by': finding.matched_by, 'unevaluated_reasons': finding.unevaluated,
+        'api_local_mismatch': finding.api_local_mismatch,
+        'affected': [
+            {
+                'package': item.get('package'), 'ranges': item.get('ranges') or [],
+                'versions': [v for v in item.get('versions') or [] if v == version or parse_version(v) == parsed],
+            } for item in finding.affected
+        ],
+        'fixed_versions': finding.fixed_versions, 'candidate_checks': [],
+        'references': references,
+    }
+
+
+def _save_items(run, checked):
+    packages = dict(Package.objects.filter(
+        normalized_name__in={item.line.normalized_name for item in checked},
+    ).values_list('normalized_name', 'pk'))
+    items = AnalysisItem.objects.bulk_create([
+        AnalysisItem(
+            analysis_run=run, line_number=item.line.line_number, raw_line=item.line.raw_line,
+            package_name=item.line.package_name, normalized_name=item.line.normalized_name,
+            package_id=packages.get(item.line.normalized_name), specifier=item.line.specifier,
+            environment_marker=item.line.environment_marker, pinned_version=item.line.pinned_version,
+            input_status=item.line.input_status, query_status=item.query_status,
+            security_status=item.security_status, error_code=item.error_code, checked_at=item.checked_at,
+        ) for item in checked
+    ])
+    references = dict(Vulnerability.objects.filter(
+        pk__in={finding.osv_id for item in checked for finding in item.findings},
+    ).values_list('osv_id', 'references'))
+    Finding.objects.bulk_create([
+        Finding(
+            analysis_item=row, vulnerability_id=finding.osv_id, judgement=finding.judgement,
+            severity=finding.severity, evidence=_evidence(
+                finding, item.line.pinned_version, item.checked_at, references[finding.osv_id]),
+        ) for row, item in zip(items, checked) for finding in item.findings
+    ])
 
 
 def run_analysis(project, dependency_file):
     """AnalysisRun을 만들어 반환한다. 분석할 수 없는 파일이면 status가 failed이다.
 
-    예시 버전: 줄 해석 결과는 실제 값이지만 취약점을 조회하지 않으므로 항목은 모두 미평가이고
-    status는 partial이다.
+    외부 조회를 모두 마친 뒤 짧은 트랜잭션으로 저장한다. 조회 실패나 미고정 버전이 있으면 partial이다.
     """
     _check_file(project, dependency_file)
     run = AnalysisRun(
@@ -60,47 +106,147 @@ def run_analysis(project, dependency_file):
             project=project, status__in=[AnalysisRun.Status.COMPLETED, AnalysisRun.Status.PARTIAL],
         ).first(),
     )
+    checked = []
     try:
         lines = parse_requirements(dependency_file.raw_content)
+        if not lines:
+            raise RequirementsFileError('no_requirements', '분석할 패키지가 없습니다.')
     except RequirementsFileError as exc:
-        lines, run.status, run.error_code = [], AnalysisRun.Status.FAILED, exc.code
+        run.status, run.error_code = AnalysisRun.Status.FAILED, exc.code
     else:
-        run.status, run.plans = AnalysisRun.Status.PARTIAL, _example_plans(project)
-
-    packages = dict(Package.objects.filter(
-        normalized_name__in={line.normalized_name for line in lines},
-    ).values_list('normalized_name', 'pk'))
+        source = Source(time.monotonic() + LOOKUP_SECONDS)
+        checked = check_lines(lines, source)
+        source.deadline = time.monotonic() + PLAN_SECONDS
+        run.plans = make_plans(lines, _environments(project), source, source.deadline)
+        unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
+        run.status = (
+            AnalysisRun.Status.PARTIAL if any(item.security_status in unconfirmed for item in checked)
+            else AnalysisRun.Status.COMPLETED
+        )
     run.completed_at = timezone.now()
     with transaction.atomic():
+        store_findings([finding for item in checked for finding in item.findings])
         run.save()
-        AnalysisItem.objects.bulk_create([
-            AnalysisItem(
-                analysis_run=run, line_number=line.line_number, raw_line=line.raw_line,
-                package_name=line.package_name, normalized_name=line.normalized_name,
-                package_id=packages.get(line.normalized_name), specifier=line.specifier,
-                environment_marker=line.environment_marker, pinned_version=line.pinned_version,
-                input_status=line.input_status,
-            ) for line in lines
-        ])
+        _save_items(run, checked)
     return run
+
+
+def _parse_request(requirement):
+    try:
+        lines = parse_requirements(requirement) if isinstance(requirement, str) else []
+    except RequirementsFileError:
+        lines = []
+    if len(lines) != 1 or lines[0].input_status not in (VALID, VERSION_NOT_PINNED):
+        raise ValidationError({'requirement': ['패키지 이름과 버전 조건 한 줄만 입력하세요. 예: python-jose==3.3.0']})
+    return lines[0]
+
+
+def _existing_lines(dependency_file, name):
+    """(요청 패키지를 뺀 기존 줄, 해석하지 못한 줄이 있는지)"""
+    try:
+        lines = parse_requirements(dependency_file.raw_content) if dependency_file else []
+    except RequirementsFileError:
+        return [], True
+    usable = usable_lines(lines)
+    return [line for line in usable if line.normalized_name != name], len(usable) != len(lines)
 
 
 def evaluate_request(project, dependency_file, requirement):
     """패키지 추가 요청의 판정 JSON(dict). DB에 저장하지 않는다.
 
-    dependency_file은 프로젝트에 아직 파일이 없으면 None이다.
-    예시 버전: requirement와 관계없이 항상 같은 review 판정을 돌려준다.
+    dependency_file은 프로젝트에 아직 파일이 없으면 None이다. 같은 패키지가 이미 있으면 요청한 조건으로
+    바꾼 조합을 판정한다. requirement를 해석할 수 없으면 ValidationError(400)를 낸다.
     """
     _check_file(project, dependency_file)
+    line, reasons = _parse_request(requirement), []
+    name = line.normalized_name
+    deadline = time.monotonic() + REQUEST_SECONDS
+
+    def add(code, package, message, evidence_ids=()):
+        reasons.append({
+            'code': code, 'package': package, 'message': message, 'evidence_ids': list(evidence_ids)})
+
+    environments, version, pins = _environments(project), line.pinned_version, set()
+    statuses = [UNKNOWN] * len(environments)
+    try:
+        found = fetch_project(name, deadline)
+    except ExternalAPIError:
+        found = None
+        exists = True  # 확인하지 못했을 뿐이므로 없는 패키지로 단정하지 않는다
+        add('LOOKUP_FAILED', name, 'PyPI 조회에 실패해 패키지 정보를 확인하지 못했습니다.')
+    else:
+        allowed = SpecifierSet(line.specifier)
+        exists = found is not None and any(
+            parse_version(raw) and allowed.contains(raw, prereleases=True) for raw in found.releases)
+        if not exists:
+            add('NOT_FOUND', name, 'PyPI에 패키지가 없습니다.' if found is None else 'PyPI에 조건에 맞는 버전이 없습니다.')
+        elif not version:
+            version = found.latest_version
+
+    if exists:
+        others, skipped = _existing_lines(dependency_file, name)
+        solutions = solve_all(
+            [requirement_text(item) for item in [*others, line]], environments, deadline=deadline)
+        statuses = [solution.status for solution in solutions]
+        pins = {pin for solution in solutions for pin in solution.pins.items()}
+        version = next((s.pins[name] for s in solutions if name in s.pins), version)
+        if CONFLICT in statuses:
+            add('CONFLICT', name, '일부 또는 모든 팀 환경에서 함께 설치되는 버전 조합이 없습니다.')
+        errors = {solution.error_code for solution in solutions if solution.status == UNKNOWN}
+        if 'no_wheel' in errors:
+            add('NO_WHEEL', name, '설치용 wheel이 없는 패키지가 있어 조합을 계산할 수 없습니다.')
+        if errors - {'no_wheel'}:
+            add('LOOKUP_FAILED', name, '버전 조합을 계산하지 못했습니다.')
+        if skipped:
+            add('LOOKUP_FAILED', name, '기존 파일에 해석하지 못한 내용이 있어 전체 조합을 확인하지 못했습니다.')
+        release = found.find(version) if found and version else None
+        if release and release.released_at and (
+            release.released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS)
+        ):
+            add('TOO_NEW', name, f'{release.version} 버전은 배포된 지 {NEW_RELEASE_DAYS}일이 지나지 않았습니다.')
+
+    # 조합이 없어도 요청한 패키지 자체의 권고는 확인한다.
+    if version and not any(pin[0] == name for pin in pins):
+        pins.add((name, version))
+    source = Source(deadline)
+    advisories = source.advisories(sorted({name} | {pin[0] for pin in pins}))
+    affected, unclear = {}, {}
+    if not exists and not version:
+        affected[name] = {
+            osv_id for osv_id, record in advisories[name].records.items()
+            if osv_id.startswith('MAL-') and not (record and record.withdrawn)
+        }
+    for package, pinned in pins:
+        matched, unknown = advisories[package].judge(pinned)
+        affected.setdefault(package, set()).update(matched)
+        unclear.setdefault(package, set()).update(unknown)
+    for package, ids in sorted(affected.items(), key=lambda pair: (pair[0] != name, pair[0])):
+        malicious = sorted(osv_id for osv_id in ids if osv_id.startswith('MAL-'))
+        if malicious:
+            add('MALICIOUS', package, '악성 패키지 권고에 해당합니다.', malicious)
+        if ids - set(malicious):
+            add('VULNERABLE', package, '추가한 조합에 알려진 취약점이 남습니다.', sorted(ids - set(malicious)))
+    for package, ids in sorted(unclear.items()):
+        if ids:
+            add('LOOKUP_FAILED', package, '이 버전에 해당하는지 판정하지 못한 취약점이 있습니다.', sorted(ids))
+    if not all(item.complete for item in advisories.values()):
+        add('LOOKUP_FAILED', name, '취약점 조회에 실패한 패키지가 있습니다.')
+    similar = similar_popular_name(name)
+    if similar:
+        add('SIMILAR_NAME', name, f'인기 패키지 {similar}와 이름이 한 글자 다릅니다. 이름을 확인하세요.')
+
+    order = list(VERDICTS)
+    reasons.sort(key=lambda reason: order.index(reason['code']))
+    results = {VERDICTS[reason['code']] for reason in reasons}
     return {
         'schema_version': 1,
         'requirement': requirement,
-        'verdict': 'review',
-        'reasons': [{
-            'code': 'VULNERABLE', 'package': 'ecdsa', 'message': '수정 버전이 없는 취약점이 있습니다.',
-            'evidence_ids': ['GHSA-wj6h-64fc-37mp'],
-        }],
-        'environments': _environments(project),
-        'alternatives': [{'package': 'pyjwt', 'score': 0.44}],
+        'verdict': next((v for v in ('block', 'review', 'unknown') if v in results), 'pass'),
+        'reasons': reasons,
+        'environments': [
+            {'python_version': python_version, 'platform': platform, 'status': status}
+            for (python_version, platform), status in zip(environments, statuses)
+        ],
+        'alternatives': [],  # 대체 패키지 추천(4번 작업)을 연결할 자리
         'checked_at': timezone.localtime().isoformat(timespec='seconds'),
     }

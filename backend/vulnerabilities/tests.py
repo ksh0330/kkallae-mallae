@@ -15,7 +15,8 @@ from packages.testing import fake_api, response
 from .grouping import group_ids
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, fixed_versions, judge
 from .models import PackageVulnerability, Vulnerability, VulnerabilityAlias
-from .osv import lookup
+from .osv import Source, lookup
+from .store import store_findings
 
 
 def ecosystem(*events, versions=()):
@@ -414,3 +415,73 @@ class OsvLookupTests(TestCase):
         with fake_api(FakeOsv()) as calls:
             self.assertEqual(lookup([]), {})
         self.assertEqual(calls, [])
+
+    def test_source_judges_other_versions_without_asking_again(self):
+        api = FakeOsv(['GHSA-1', 'PYSEC-1'], [], [osv_record('GHSA-1', OLD), osv_record('PYSEC-1', UNREADABLE)])
+        with fake_api(api) as calls:
+            source = Source()
+            advisories = source.advisories(['demo'])['demo']
+            count = len(calls)
+            source.advisories(['demo'])
+            self.assertEqual(len(calls), count)
+        self.assertTrue(advisories.complete)
+        self.assertEqual(advisories.judge('1.0'), (['GHSA-1'], ['PYSEC-1']))
+        self.assertEqual(advisories.judge('3.0'), ([], ['PYSEC-1']))
+
+    def test_source_reports_incomplete_advisories(self):
+        api = FakeOsv(['GHSA-1'], [], [])
+        api.broken = lambda url, query: query is None
+        with fake_api(api):
+            advisories = Source().advisories(['demo'])['demo']
+        self.assertFalse(advisories.complete)
+        self.assertEqual(advisories.judge('1.0'), ([], ['GHSA-1']))
+        api.broken = lambda url, query: True
+        with fake_api(api):
+            self.assertFalse(Source().advisories(['demo'])['demo'].complete)
+
+
+class StoreFindingsTests(TestCase):
+    def setUp(self):
+        self.package = Package.objects.create(
+            name='demo', normalized_name='demo', source_url='https://pypi.org/', collected_at=timezone.now())
+
+    def save(self, record, name='demo', broken=False):
+        api = FakeOsv([record['id']], [record['id']], [record])
+        api.broken = lambda url, query: broken and query is None
+        with fake_api(api):
+            findings = lookup([(name, '1.0')])[(name, '1.0')].findings
+        store_findings(findings)
+        return Vulnerability.objects.get(pk=record['id'])
+
+    def test_new_record_is_added_to_the_catalog(self):
+        record = osv_record('GHSA-1', OLD, details='long', references=[{'type': 'WEB', 'url': 'https://x'}])
+        record['database_specific']['cwe_ids'] = ['CWE-1']
+        saved = self.save(record)
+        self.assertEqual((saved.summary, saved.details, saved.severity), ('demo issue', 'long', 'HIGH'))
+        self.assertEqual((saved.cwe_ids, saved.references), (['CWE-1'], record['references']))
+        self.assertEqual([a.alias for a in saved.aliases.all()], ['CVE-2026-1'])
+        link = saved.package_links.get()
+        self.assertEqual((link.package, link.fixed_versions), (self.package, ['2.0']))
+
+    def test_newer_record_replaces_aliases_and_joins_the_same_group(self):
+        old = Vulnerability.objects.create(
+            osv_id='GHSA-1', alias_group_id='GHSA-1', modified_at=parse_datetime('2020-01-01T00:00:00Z'),
+            source_url='https://osv.dev/', collected_at=timezone.now())
+        VulnerabilityAlias.objects.create(vulnerability=old, alias='CVE-OLD')
+        other = Vulnerability.objects.create(
+            osv_id='GHSA-0', alias_group_id='GHSA-0', modified_at=timezone.now(),
+            source_url='https://osv.dev/', collected_at=timezone.now())
+        VulnerabilityAlias.objects.create(vulnerability=other, alias='CVE-2026-1')
+        saved = self.save(osv_record('GHSA-1', OLD))
+        self.assertEqual([a.alias for a in saved.aliases.all()], ['CVE-2026-1'])
+        self.assertEqual(saved.alias_group_id, 'GHSA-0')
+
+    def test_package_outside_the_catalog_has_no_link(self):
+        saved = self.save(osv_record('GHSA-1', OLD, name='other'), name='other')
+        self.assertFalse(saved.package_links.exists())
+
+    def test_record_without_details_is_kept_and_does_not_overwrite(self):
+        saved = self.save(osv_record('MAL-1', OLD), broken=True)
+        self.assertEqual((saved.record_type, saved.summary), ('malicious_package', ''))
+        self.save(osv_record('MAL-1', OLD))
+        self.assertEqual(self.save(osv_record('MAL-1', OLD), broken=True).summary, 'demo issue')
