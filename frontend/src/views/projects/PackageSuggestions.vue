@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { isExplanationEnabled, suggestPackages } from '@/api/ai'
 import { getStarters } from '@/api/projects'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -77,6 +78,7 @@ onMounted(async () => {
         <AppIcon name="spark" />{{ isPending ? '찾는 중…' : '추천받기' }}
       </button>
     </div>
+    <AiQuota v-if="isEnabled" :refresh-key="isPending" />
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
     <div role="status">
       <p v-if="ideas && !purposeId" class="small muted">

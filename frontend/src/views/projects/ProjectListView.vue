@@ -86,6 +86,11 @@ watch(isCreating, focusForm, { flush: 'post' })
 </template>
 
 <style scoped>
+/* 화면을 열 때 읽을 위치만 옮기는 제목이라 테두리를 그리지 않는다. */
+h2[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* 위에 붙어 있는 메뉴에 가리지 않게 한다. */
 .create-form {
   margin-top: 12px;
