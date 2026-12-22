@@ -67,6 +67,8 @@ class RegisterTest(AccountAPITestCase):
         self.create_user()
         self.assert_rejected('username', username='tester')
         self.assert_rejected('email', email='TESTER@example.com')
+        response = self.client.post(REGISTER, self.register_data(email='tester@example.com'))
+        self.assertEqual(response.data['error']['details']['email'], ['이미 사용 중인 이메일입니다.'])
 
     def test_rejects_weak_password(self):
         for password in ['short1!', '1234567890', 'password123', 'newbie@example.com']:
