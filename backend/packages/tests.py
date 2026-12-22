@@ -1,4 +1,9 @@
+import gzip
+import json
+import tempfile
 import time
+from pathlib import Path
+from unittest.mock import patch
 
 import requests
 from django.db import IntegrityError, transaction
@@ -7,6 +12,7 @@ from django.utils import timezone
 
 from .external import ExternalAPIError, request_json
 from .models import Package, PackageVersion
+from .popularity import similar_popular_name
 from .pypi import fetch_project
 from .testing import fake_api, response
 from .versions import normalize_version, parse_version
@@ -137,3 +143,26 @@ class PypiLookupTests(SimpleTestCase):
         for bad in (response(500, {}), response(200, {}), response(200, {'info': {'name': 'x'}, 'releases': []})):
             with fake_api(lambda *_: bad), self.assertRaises(ExternalAPIError):
                 fetch_project('demo')
+
+
+class SimilarNameTests(TestCase):
+    def setUp(self):
+        for rank, name in enumerate(['requests', 'urllib3', 'six'], 1):
+            Package.objects.create(
+                name=name, normalized_name=name, download_rank=rank, source_url='https://pypi.org/',
+                collected_at=timezone.now())
+
+    def test_one_character_difference(self):
+        with patch('packages.popularity.TOP_LIST', Path('missing')):
+            for name in ('request', 'requestss', 'reqvests'):
+                self.assertEqual(similar_popular_name(name), 'requests')
+            for name in ('requests', 'reqests-x', 'flask', 'siz'):  # 짧은 이름은 우연히 겹치기 쉽다
+                self.assertEqual(similar_popular_name(name), '')
+
+    def test_package_in_the_top_list_is_not_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, 'top.json.gz')
+            path.write_bytes(gzip.compress(json.dumps({'body': {'rows': [{'project': 'Requestz'}]}}).encode()))
+            with patch('packages.popularity.TOP_LIST', path):
+                self.assertEqual(similar_popular_name('requestz'), '')
+                self.assertEqual(similar_popular_name('requestx'), 'requests')

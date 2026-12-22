@@ -67,16 +67,20 @@ def _check(line, project, result):
     )
 
 
-def check_lines(lines):
-    """입력 순서를 유지한 CheckedLine 목록. 버전이 고정되지 않은 줄은 조회하지 않는다."""
+def check_lines(lines, source=None):
+    """입력 순서를 유지한 CheckedLine 목록. 버전이 고정되지 않은 줄은 조회하지 않는다.
+
+    source를 주면 그 OSV 조회 결과와 제한 시간을 함께 쓴다.
+    """
     pins = [(line.normalized_name, line.pinned_version) for line in lines if line.input_status == VALID]
     if not pins:
         return [CheckedLine(line) for line in lines]
-    deadline = time.monotonic() + LOOKUP_SECONDS
+    source = source or osv.Source(time.monotonic() + LOOKUP_SECONDS)
+    deadline = source.deadline
     # PyPI가 느려도 OSV 조회 시간을 빼앗지 않도록 함께 실행한다. DB는 현재 스레드에서만 쓴다.
     with ThreadPoolExecutor(max_workers=1) as pool:
         pending = pool.submit(fetch_all, lambda name: fetch_project(name, deadline), [name for name, _ in pins])
-        results = osv.lookup(pins, deadline)
+        results = source.lookup(pins)
         projects = pending.result()
     return [
         _check(line, projects[line.normalized_name], results[(line.normalized_name, line.pinned_version)])

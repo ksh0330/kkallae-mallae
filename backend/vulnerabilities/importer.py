@@ -275,8 +275,9 @@ def find_problems(data_dir=None):
             problems['연결의 패키지 일치'].append(f'{package} {osv_id}')
         if fixed_versions(affected) != fixed:
             problems['수정 버전 파생값'].append(f'{package} {osv_id}')
+    # 카탈로그 밖 패키지를 분석하며 저장한 레코드는 연결이 없는 것이 정상이다.
     problems['연결 없는 취약점'] = list(
-        Vulnerability.objects.filter(package_links=None).values_list('osv_id', flat=True)[:20])
+        Vulnerability.objects.filter(package_links=None, findings=None).values_list('osv_id', flat=True)[:20])
 
     if data_dir is not None:
         data = load(data_dir)

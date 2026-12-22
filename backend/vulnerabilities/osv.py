@@ -144,7 +144,7 @@ def _fetch_detail(osv_id, deadline):
     return payload
 
 
-def _record_for(name, raw):
+def record_for(name, raw):
     return _Record(
         summary=raw.get('summary') or '',
         severity=(raw.get('database_specific') or {}).get('severity') or '',
@@ -190,50 +190,103 @@ def _finding(osv_id, version, modified_at, record, by_api, api_answered):
     )
 
 
-def lookup(pins, deadline=None):
-    """{(정규화 이름, 버전): OsvResult}. 버전은 정확히 고정된 유효한 값이어야 한다."""
-    pins = list(dict.fromkeys(pins))
-    if not pins:
-        return {}
-    targets = list(dict.fromkeys([(name, None) for name, _ in pins] + pins))
-    found, errors = _query(targets, deadline)
+@dataclass(frozen=True)
+class Advisories:
+    """한 패키지에 등록된 모든 권고. 조회하지 않은 다른 버전도 같은 근거로 판정한다."""
 
-    modified, wanted = {}, set()
-    for (name, _), ids in found.items():
-        modified.update(ids)
-        wanted.update((name, osv_id) for osv_id in ids)
-    records = _stored_records(wanted, modified)
-    details = fetch_all(
-        lambda osv_id: _fetch_detail(osv_id, deadline),
-        sorted(osv_id for name, osv_id in wanted if (name, osv_id) not in records),
-    )
-    for name, osv_id in wanted - records.keys():
-        detail = details[osv_id]
-        if not isinstance(detail, ExternalAPIError):
-            try:
-                records[(name, osv_id)] = _record_for(name, detail)
-            except (KeyError, TypeError, AttributeError):
-                details[osv_id] = ExternalAPIError(FAILED, 'unexpected response')
+    complete: bool  # False이면 빠진 권고가 있을 수 있다
+    records: dict  # {osv_id: _Record 또는 받지 못한 상세는 None}
 
-    checked_at, results = timezone.now(), {}
-    for name, version in pins:
-        by_package, by_version = found[(name, None)], found[(name, version)]
+    def judge(self, version):
+        """(영향이 있는 osv_id 목록, 판정할 수 없는 osv_id 목록)"""
+        affected, unknown = [], []
+        for osv_id, record in self.records.items():
+            if record is not None and record.withdrawn:
+                continue
+            status = UNKNOWN if record is None else judge(record.affected, version).status
+            if status == AFFECTED:
+                affected.append(osv_id)
+            elif status == UNKNOWN:
+                unknown.append(osv_id)
+        return affected, unknown
+
+
+class Source:
+    """분석 한 번 동안 쓰는 OSV 조회. 이미 받은 답과 실패는 다시 요청하지 않는다."""
+
+    def __init__(self, deadline=None):
+        self.deadline = deadline
+        self._found, self._errors = {}, {}  # 대상(이름, 버전 또는 None) 기준
+        self._modified, self._details = {}, {}  # osv_id 기준
+        self._records = {}  # (이름, osv_id) 기준. 받지 못했으면 None
+
+    def _load(self, targets):
+        targets = [target for target in dict.fromkeys(targets) if target not in self._found]
+        if not targets:
+            return
+        found, errors = _query(targets, self.deadline)
+        self._found.update(found)
+        self._errors.update(errors)
+        wanted = set()
+        for (name, _), ids in found.items():
+            self._modified.update(ids)
+            wanted.update((name, osv_id) for osv_id in ids)
+        wanted -= self._records.keys()
+        if not wanted:
+            return
+        self._records.update(_stored_records(wanted, self._modified))
+        missing = wanted - self._records.keys()
+        self._details.update(fetch_all(
+            lambda osv_id: _fetch_detail(osv_id, self.deadline),
+            sorted({osv_id for _, osv_id in missing} - self._details.keys()),
+        ))
+        for name, osv_id in missing:
+            detail, record = self._details[osv_id], None
+            if not isinstance(detail, ExternalAPIError):
+                try:
+                    record = record_for(name, detail)
+                except (KeyError, TypeError, AttributeError):
+                    self._details[osv_id] = ExternalAPIError(FAILED, 'unexpected response')
+            self._records[(name, osv_id)] = record
+
+    def advisories(self, names):
+        """{이름: Advisories}"""
+        self._load([(name, None) for name in names])
+        result = {}
+        for name in names:
+            records = {osv_id: self._records[(name, osv_id)] for osv_id in sorted(self._found[(name, None)])}
+            complete = (name, None) not in self._errors and None not in records.values()
+            result[name] = Advisories(complete, records)
+        return result
+
+    def lookup(self, pins):
+        """{(정규화 이름, 버전): OsvResult}. 버전은 정확히 고정된 유효한 값이어야 한다."""
+        pins = list(dict.fromkeys(pins))
+        self._load([(name, None) for name, _ in pins] + pins)
+        checked_at = timezone.now()
+        return {pin: self._result(*pin, checked_at) for pin in pins}
+
+    def _result(self, name, version, checked_at):
+        by_package, by_version = self._found[(name, None)], self._found[(name, version)]
         ids = sorted({**by_package, **by_version})
-        query_errors = [errors[t] for t in ((name, None), (name, version)) if t in errors]
+        query_errors = [self._errors[t] for t in ((name, None), (name, version)) if t in self._errors]
         reasons = query_errors + [
-            details[osv_id].reason for osv_id in ids if (name, osv_id) not in records
+            self._details[osv_id].reason for osv_id in ids if self._records[(name, osv_id)] is None
         ]
         findings = [_finding(
-            osv_id, version, modified[osv_id], records.get((name, osv_id)),
-            by_api=osv_id in by_version, api_answered=(name, version) not in errors,
+            osv_id, version, self._modified[osv_id], self._records[(name, osv_id)],
+            by_api=osv_id in by_version, api_answered=(name, version) not in self._errors,
         ) for osv_id in ids]
         if not reasons:
             status = SUCCESS
         else:
             status = FAILED if len(query_errors) == 2 and not ids else PARTIAL
-        results[(name, version)] = OsvResult(
+        return OsvResult(
             status=status,
             error_code='' if not reasons else 'osv_timeout' if TIMEOUT in reasons else 'osv_failed',
             findings=[finding for finding in findings if finding], checked_at=checked_at,
         )
-    return results
+
+
+def lookup(pins, deadline=None):
+    return Source(deadline).lookup(pins)

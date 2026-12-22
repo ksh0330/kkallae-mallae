@@ -1,0 +1,190 @@
+from datetime import datetime, timedelta
+
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
+from packages.models import Package
+from packages.testing import fake_api, response
+from projects.models import DependencyFile
+
+from ..models import AnalysisRun, Finding
+from ..services import evaluate_request, run_analysis
+from .helpers import World, advisory, make_project, needs_uv
+
+FIXABLE = {
+    **advisory('GHSA-1', 'web', ('introduced', '0'), ('fixed', '1.1')),
+    'references': [{'type': 'WEB', 'url': 'https://example.com'}],
+}
+
+
+def add_file(project, content):
+    return DependencyFile.objects.create(project=project, raw_content=content)
+
+
+@needs_uv
+class RunAnalysisTests(TestCase):
+    def setUp(self):
+        self.project = make_project()
+
+    def analyse(self, world, content='web==1.0'):
+        self.file = add_file(self.project, content)
+        with world.running():
+            run = run_analysis(self.project, self.file)
+        return AnalysisRun.objects.get(pk=run.pk)
+
+    def test_result_snapshot_and_plans_are_saved(self):
+        package = Package.objects.create(
+            name='web', normalized_name='web', source_url='https://pypi.org/', collected_at=timezone.now())
+        run = self.analyse(World({'web': {'1.0': [], '1.1': []}}, [FIXABLE]))
+        self.assertEqual((run.status, run.dependency_file, run.snapshot_content), ('completed', self.file, 'web==1.0'))
+        self.assertEqual(run.environment, {'python_version': '3.11.9', 'platforms': ['windows', 'macos']})
+        self.assertIsNotNone(run.completed_at)
+        item = run.items.get()
+        self.assertEqual((item.package, item.query_status, item.security_status), (package, 'success', 'affected'))
+        finding = item.findings.get()
+        self.assertEqual((finding.vulnerability_id, finding.judgement), ('GHSA-1', 'affected'))
+        self.assertEqual(finding.evidence['fixed_versions'], ['1.1'])
+        self.assertEqual(finding.evidence['references'], [{'type': 'WEB', 'url': 'https://example.com'}])
+        self.assertEqual([plan['strategy'] for plan in run.plans], ['keep_major', 'resolve_all'])
+        self.assertEqual(run.plans[0]['changes'], [
+            {'package': 'web', 'from': '1.0', 'to': '1.1', 'direct': True, 'major': False}])
+
+    def test_evidence_keeps_only_matched_versions(self):
+        record = advisory('GHSA-1', 'web', ('introduced', '0'), ('fixed', '1.1'))
+        record['affected'][0]['versions'] = ['0.9', '1.0']
+        self.analyse(World({'web': {'1.0': [], '1.1': []}}, [record]))
+        self.assertEqual(Finding.objects.get().evidence['affected'][0]['versions'], ['1.0'])
+
+    def test_unconfirmed_lines_make_the_run_partial(self):
+        world = World({'web': {'1.0': []}})
+        self.assertEqual(self.analyse(world).status, 'completed')
+        self.assertEqual(self.analyse(world, 'web>=1.0').status, 'partial')
+        world.osv_down = True
+        run = self.analyse(world)
+        self.assertEqual((run.status, run.items.get().security_status), ('partial', 'unknown'))
+        self.assertEqual(run.plans[0]['status'], 'unknown')
+
+    def test_previous_run_is_the_last_finished_run_of_the_same_project(self):
+        world, other = World({'web': {'1.0': []}}), make_project('other')
+        with world.running():
+            run_analysis(other, add_file(other, 'web==1.0'))
+        first = self.analyse(world)
+        self.assertIsNone(first.previous_run)
+        self.assertEqual(self.analyse(world, 'a==1\n' * 101).status, 'failed')
+        self.assertEqual(self.analyse(world).previous_run, first)
+
+    def test_file_that_cannot_be_analysed_is_recorded_as_failed(self):
+        run = self.analyse(World({}), 'a==1\n' * 101)
+        self.assertEqual((run.status, run.error_code, run.plans), ('failed', 'too_many_lines', []))
+        self.assertFalse(run.items.exists())
+
+    def test_file_without_requirements(self):
+        run = self.analyse(World({}), '# 비어 있음\n')
+        self.assertEqual((run.status, run.error_code, run.plans), ('failed', 'no_requirements', []))
+
+    def test_file_of_another_project_is_rejected(self):
+        other = make_project('other')
+        file = add_file(other, 'a==1')
+        for call in (lambda: run_analysis(self.project, file), lambda: evaluate_request(self.project, file, 'a')):
+            with self.assertRaises(ValueError):
+                call()
+        self.assertFalse(AnalysisRun.objects.exists())
+
+
+@needs_uv
+class EvaluateRequestTests(TestCase):
+    def setUp(self):
+        self.project = make_project()
+
+    def judge(self, world, requirement, content='web==1.0'):
+        file = add_file(self.project, content) if content else None
+        with world.running():
+            return evaluate_request(self.project, file, requirement)
+
+    def codes(self, verdict):
+        return [reason['code'] for reason in verdict['reasons']]
+
+    def assertVerdict(self, verdict, expected, codes):
+        self.assertEqual((verdict['verdict'], self.codes(verdict)), (expected, codes))
+
+    def test_pass_follows_the_contract(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': ['web']}})
+        for content in ('web==1.0', None):
+            verdict = self.judge(world, 'new', content)
+            self.assertVerdict(verdict, 'pass', [])
+            self.assertEqual(set(verdict), {
+                'schema_version', 'requirement', 'verdict', 'reasons', 'environments', 'alternatives', 'checked_at'})
+            self.assertEqual((verdict['schema_version'], verdict['requirement']), (1, 'new'))
+            self.assertEqual(verdict['environments'], [
+                {'python_version': '3.11.9', 'platform': 'windows', 'status': 'resolved'},
+                {'python_version': '3.11.9', 'platform': 'macos', 'status': 'resolved'},
+            ])
+            self.assertIsNotNone(datetime.fromisoformat(verdict['checked_at']).tzinfo)
+
+    def test_missing_package_or_version(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': []}})
+        for requirement in ('nothing', 'new==9.0', 'new>=5'):
+            with self.subTest(requirement):
+                self.assertVerdict(self.judge(world, requirement), 'block', ['NOT_FOUND'])
+
+    def test_malicious_package(self):
+        records = [advisory('MAL-1', 'new', ('introduced', '0'))]
+        self.assertVerdict(
+            self.judge(World({'web': {'1.0': []}, 'new': {'1.0': []}}, records), 'new'), 'block', ['MALICIOUS'])
+        # PyPI에서 이미 삭제된 악성 패키지
+        verdict = self.judge(World({'web': {'1.0': []}}, records), 'new')
+        self.assertVerdict(verdict, 'block', ['NOT_FOUND', 'MALICIOUS'])
+
+    def test_conflict(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': ['web>=2']}})
+        verdict = self.judge(world, 'new')
+        self.assertVerdict(verdict, 'review', ['CONFLICT'])
+        self.assertEqual({e['status'] for e in verdict['environments']}, {'conflict'})
+
+    def test_vulnerable_dependency_in_the_new_combination(self):
+        world = World(
+            {'web': {'1.0': []}, 'new': {'1.0': ['core']}, 'core': {'1.0': []}},
+            [advisory('GHSA-1', 'core', ('introduced', '0'))])
+        verdict = self.judge(world, 'new')
+        self.assertVerdict(verdict, 'review', ['VULNERABLE'])
+        reason, = verdict['reasons']
+        self.assertEqual((reason['package'], reason['evidence_ids']), ('core', ['GHSA-1']))
+
+    def test_recent_release(self):
+        uploaded = (timezone.now() - timedelta(days=2)).isoformat()
+        world = World({'web': {'1.0': []}, 'new': {'1.0': []}}, uploaded=uploaded)
+        self.assertVerdict(self.judge(world, 'new'), 'review', ['TOO_NEW'])
+
+    def test_similar_name(self):
+        Package.objects.create(
+            name='requests', normalized_name='requests', download_rank=1, source_url='https://pypi.org/',
+            collected_at=timezone.now())
+        world = World({'web': {'1.0': []}, 'reqvests': {'1.0': []}})
+        self.assertVerdict(self.judge(world, 'reqvests'), 'review', ['SIMILAR_NAME'])
+
+    def test_lookup_failure_is_unknown_not_pass(self):
+        catalog = {'web': {'1.0': []}, 'new': {'1.0': []}}
+        for broken in ('osv_down', 'pypi_down'):
+            world = World(catalog)
+            setattr(world, broken, True)
+            with self.subTest(broken):
+                self.assertVerdict(self.judge(world, 'new'), 'unknown', ['LOOKUP_FAILED'])
+        self.assertVerdict(
+            self.judge(World(catalog), 'new', 'web==1.0\n-r other.txt'), 'unknown', ['LOOKUP_FAILED'])
+
+    def test_strictest_verdict_wins(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': ['web>=2']}})
+        world.osv_down = True
+        self.assertVerdict(self.judge(world, 'new'), 'review', ['CONFLICT', 'LOOKUP_FAILED'])
+
+    def test_request_replaces_the_line_of_the_same_package(self):
+        world = World({'web': {'1.0': [], '2.0': []}})
+        self.assertVerdict(self.judge(world, 'web==2.0'), 'pass', [])
+
+    def test_unusable_requirement_is_a_validation_error(self):
+        for requirement in ('', '# x', '-r x.txt', 'https://x.io/a.whl', 'a=1', 'a\nb', 'a' * 300):
+            with self.subTest(requirement), fake_api(lambda *_: response(500, {})) as calls:
+                with self.assertRaises(ValidationError):
+                    evaluate_request(self.project, None, requirement)
+                self.assertEqual(calls, [])
