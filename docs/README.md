@@ -33,6 +33,7 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 |---|---|
 | [`team-plan.md`](team-plan.md) | 팀 작업 기준, 모델·API 계약 |
 | [`analysis-requests.md`](analysis-requests.md) | 인계 내용, 남은 일, 요청 사항의 처리 상태 |
+| [`presentation-evidence.md`](presentation-evidence.md) | 필수 요구사항 충족 근거, 차별점, 시연 순서, 검증 결과 |
 | [`dev-log-ksh.md`](dev-log-ksh.md) | 김승현의 초기 개발 기록(2026-12-21) |
 | [`design/data-model-erd.md`](design/data-model-erd.md) | ERD와 컬럼 설명 |
 | [`data-research/version-plan-benchmark.md`](data-research/version-plan-benchmark.md) | 버전 변경 방식 비교 측정 |
