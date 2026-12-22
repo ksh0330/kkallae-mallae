@@ -1,22 +1,37 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { createProject } from '@/api/projects'
 import { useProjects } from '@/composables/useProjects'
 import ProjectForm from './ProjectForm.vue'
 import ProjectSummaryList from './ProjectSummaryList.vue'
 
+const route = useRoute()
 const router = useRouter()
 const { projects, isLoading, errorMessage, load } = useProjects()
-const isCreating = ref(false)
+// 다른 화면에서도 /projects?new=1로 만들기 폼을 바로 열 수 있다.
+const isCreating = computed(() => route.query.new === '1')
+const createSection = ref(null)
+const createButton = ref(null)
+
+const focusForm = () => createSection.value?.querySelector('input')?.focus()
+
+async function cancel() {
+  await router.replace({ name: 'project-list' })
+  await nextTick()
+  createButton.value?.focus()
+}
 
 async function save(values) {
   const { data } = await createProject(values)
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.name === 'project-list') {
-    await router.push({ name: 'project-detail', params: { projectId: data.id } })
+    await router.replace({ name: 'project-detail', params: { projectId: data.id } })
   }
 }
+
+onMounted(focusForm)
+watch(isCreating, focusForm, { flush: 'post' })
 </script>
 
 <template>
@@ -24,11 +39,18 @@ async function save(values) {
     <h1 class="h1">프로젝트</h1>
 
     <div v-if="!isCreating" class="actions">
-      <button class="btn btn--main" type="button" @click="isCreating = true">새 프로젝트</button>
+      <button
+        ref="createButton"
+        class="btn btn--main"
+        type="button"
+        @click="router.push({ name: 'project-list', query: { new: '1' } })"
+      >
+        새 프로젝트
+      </button>
     </div>
-    <section v-else class="section stack">
+    <section v-else ref="createSection" class="section stack">
       <h2 class="h2">새 프로젝트</h2>
-      <ProjectForm submit-label="만들기" :save="save" @cancel="isCreating = false" />
+      <ProjectForm submit-label="만들기" :save="save" @cancel="cancel" />
     </section>
 
     <section class="section" aria-label="내 프로젝트">
