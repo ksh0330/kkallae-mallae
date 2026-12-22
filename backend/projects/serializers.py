@@ -77,6 +77,10 @@ class ProjectMemberCreateSerializer(serializers.Serializer):
     )
 
 
+class MemberSearchSerializer(serializers.Serializer):
+    q = serializers.CharField(min_length=2, max_length=254)
+
+
 class DependencyFileUploadSerializer(serializers.Serializer):
     """업로드 파일을 텍스트로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
 

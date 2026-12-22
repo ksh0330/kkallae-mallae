@@ -39,7 +39,12 @@ onMounted(() => heading.value.focus())
 
 <template>
   <article class="stack request-detail" aria-labelledby="request-heading">
-    <h3 id="request-heading" ref="heading" class="h2" tabindex="-1">{{ request.requirement }}</h3>
+    <div class="head">
+      <h3 id="request-heading" ref="heading" class="h2" tabindex="-1">{{ request.requirement }}</h3>
+      <button class="btn btn--icon" type="button" aria-label="요청 상세 닫기" title="닫기" @click="emit('close')">
+        <AppIcon name="close" />
+      </button>
+    </div>
 
     <div class="verdict" :class="`v-${verdict.value}`">
       <p class="verdict__word">{{ verdict.label }}</p>
@@ -137,13 +142,17 @@ onMounted(() => heading.value.focus())
       :request="request"
       :decide="decide"
     />
-    <div class="actions">
-      <button class="btn" type="button" @click="emit('close')"><AppIcon name="close" />닫기</button>
-    </div>
   </article>
 </template>
 
 <style scoped>
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .request-detail {
   overflow-wrap: anywhere;
 }

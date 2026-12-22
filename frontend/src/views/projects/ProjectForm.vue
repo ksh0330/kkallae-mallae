@@ -4,6 +4,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { PLATFORMS } from './platforms'
+import { checkPythonVersion } from './pythonVersion'
 
 const props = defineProps({
   project: { type: Object, default: null },
@@ -51,7 +52,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       name="python_version"
       placeholder="3.11.9"
       maxlength="20"
-      hint="3.11.9처럼 숫자 세 개로 입력하세요. 터미널에 python --version을 입력하면 나옵니다."
+      :check="checkPythonVersion"
       autocomplete="off"
       required
       :errors="fields.python_version"
@@ -69,11 +70,11 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       </ErrorText>
     </fieldset>
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <div class="actions">
+    <div class="actions actions--end">
+      <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
         {{ isPending ? '저장 중…' : submitLabel }}
       </button>
-      <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
     </div>
   </form>
 </template>

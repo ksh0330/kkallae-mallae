@@ -3,6 +3,7 @@ from django.urls import include, path
 from projects.views import (
     BaselineView,
     DependencyFileUploadView,
+    MemberCandidateView,
     PackageRequestDetailView,
     PackageRequestListView,
     ProjectDetailView,
@@ -14,6 +15,11 @@ urlpatterns = [
     path('', ProjectListView.as_view(), name='project-list'),
     path('<int:project_id>/', ProjectDetailView.as_view(), name='project-detail'),
     path('<int:project_id>/members/', ProjectMemberView.as_view(), name='project-members'),
+    path(
+        '<int:project_id>/member-candidates/',
+        MemberCandidateView.as_view(),
+        name='project-member-candidates',
+    ),
     path(
         '<int:project_id>/dependency-files/',
         DependencyFileUploadView.as_view(),

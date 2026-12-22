@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthImage from '@/components/AuthImage.vue'
 import ErrorText from '@/components/ErrorText.vue'
@@ -8,7 +8,7 @@ import { useFocusInvalid } from '@/composables/useFocusInvalid'
 import { useSubmit } from '@/composables/useSubmit'
 import { resolveRedirect } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
-import { checkSignup, PASSWORD_HINT, USERNAME_HINT, USERNAME_MAX } from './signupRules'
+import { checkEmail, checkPassword, checkUsername, PASSWORD_MAX, USERNAME_MAX } from './signupRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,16 +19,8 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.register({ ...form })
   await router.replace(resolveRedirect(router, route.query.redirect))
 })
-
-// 처음 제출한 뒤부터 오류를 보여주고, 고치는 동안 바로 갱신한다.
-const isChecked = ref(false)
-const problems = computed(() => checkSignup(form))
-const isValid = computed(() => Object.values(problems.value).every((list) => !list.length))
-const errorsOf = (name) => (isChecked.value && problems.value[name].length ? problems.value[name] : fields.value[name])
-const { formRef, send } = useFocusInvalid(() => {
-  isChecked.value = true
-  return isValid.value ? submit() : undefined
-})
+const { formRef, send } = useFocusInvalid(submit)
+const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가 일치하지 않습니다.')
 </script>
 
 <template>
@@ -42,7 +34,7 @@ const { formRef, send } = useFocusInvalid(() => {
         </p>
       </div>
 
-      <form ref="formRef" class="auth__form" novalidate @submit.prevent="send">
+      <form ref="formRef" class="auth__form" @submit.prevent="send">
         <FormField
           v-model="form.username"
           label="사용자명"
@@ -50,9 +42,9 @@ const { formRef, send } = useFocusInvalid(() => {
           autocomplete="username"
           autocapitalize="none"
           :maxlength="USERNAME_MAX"
-          :hint="USERNAME_HINT"
+          :check="checkUsername"
           required
-          :errors="errorsOf('username')"
+          :errors="fields.username"
         />
         <FormField
           v-model="form.email"
@@ -60,9 +52,10 @@ const { formRef, send } = useFocusInvalid(() => {
           name="email"
           type="email"
           maxlength="254"
+          :check="checkEmail"
           autocomplete="email"
           required
-          :errors="errorsOf('email')"
+          :errors="fields.email"
         />
         <FormField
           v-model="form.password"
@@ -70,21 +63,22 @@ const { formRef, send } = useFocusInvalid(() => {
           name="password"
           type="password"
           autocomplete="new-password"
-          :hint="PASSWORD_HINT"
+          :maxlength="PASSWORD_MAX"
+          :check="checkPassword"
           required
-          :errors="errorsOf('password')"
+          :errors="fields.password"
         />
         <FormField
           v-model="form.password_confirm"
           label="비밀번호 확인"
           name="password_confirm"
+          :check="checkConfirm"
           type="password"
           autocomplete="new-password"
           required
-          :errors="errorsOf('password_confirm')"
+          :errors="fields.password_confirm"
         />
-        <ErrorText v-if="isChecked && !isValid">표시된 항목을 확인하세요.</ErrorText>
-        <ErrorText v-else-if="message">{{ message }}</ErrorText>
+        <ErrorText v-if="message">{{ message }}</ErrorText>
         <button class="btn btn--main" type="submit" :disabled="isPending">
           {{ isPending ? '가입 중…' : '가입하기' }}
         </button>

@@ -48,11 +48,11 @@ async function cancel() {
         없습니다.
       </p>
       <ErrorText v-if="message">{{ message }}</ErrorText>
-      <div class="actions">
+      <div class="actions actions--end">
         <button ref="cancelButton" class="btn" type="button" :disabled="isPending" @click="cancel">
           취소
         </button>
-        <button class="btn" type="button" :disabled="isPending" @click="submit()">
+        <button class="btn btn--danger" type="button" :disabled="isPending" @click="submit()">
           {{ isPending ? '삭제 중…' : '삭제하기' }}
         </button>
       </div>
