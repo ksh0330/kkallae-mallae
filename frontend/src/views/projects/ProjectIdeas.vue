@@ -49,7 +49,10 @@ onMounted(async () => {
       </button>
     </form>
     <AiQuota v-if="isEnabled" :refresh-key="isPending" />
-    <p v-if="isPending" class="small muted" role="status">10초 정도 걸립니다. 기다리는 동안 아래 예시를 골라도 됩니다.</p>
+    <p v-if="isPending" class="lines small muted" role="status">
+      <span>10초 정도 걸립니다. </span>
+      <span>기다리는 동안 아래 예시를 골라도 됩니다. </span>
+    </p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
 
     <section v-if="ideas.length" class="stack" aria-label="AI의 제안">

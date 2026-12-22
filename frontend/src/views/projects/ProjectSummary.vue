@@ -56,8 +56,9 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
       </p>
       <template v-else>
         <p>{{ RUN_STATUS[latestRun.status]?.text ?? latestRun.status }} · {{ runSummary(latestRun) }}</p>
-        <p v-if="latestFileId && latestRun.dependency_file !== latestFileId" class="small">
-          그 뒤에 의존성 파일이 바뀌었습니다. 다시 분석해 보세요.
+        <p v-if="latestFileId && latestRun.dependency_file !== latestFileId" class="lines small">
+          <span>그 뒤에 의존성 파일이 바뀌었습니다. </span>
+          <span>다시 분석해 보세요. </span>
         </p>
         <RouterLink class="link small" :to="{ name: 'analysis-detail', params: { analysisId: latestRun.id } }">
           {{ formatDateTime(latestRun.created_at) }} 결과 보기

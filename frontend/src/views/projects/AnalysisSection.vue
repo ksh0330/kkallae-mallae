@@ -85,8 +85,9 @@ load()
           {{ isPending ? '분석 중…' : '분석 실행' }}
         </button>
       </div>
-      <p v-if="isPending" class="small muted" role="status">
-        최신 의존성 파일을 분석하고 있습니다. 30초 넘게 걸릴 수 있습니다.
+      <p v-if="isPending" class="lines small muted" role="status">
+        <span>최신 의존성 파일을 분석하고 있습니다. </span>
+        <span>30초 넘게 걸릴 수 있습니다. </span>
       </p>
       <p v-else-if="notice" role="status">{{ notice }}</p>
       <ErrorText v-if="message">{{ fields.dependency_file?.join(' ') || message }}</ErrorText>

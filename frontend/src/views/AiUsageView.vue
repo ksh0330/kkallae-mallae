@@ -42,7 +42,10 @@ onMounted(load)
 <template>
   <section class="stack">
     <h1 class="h1">AI 사용 한도</h1>
-    <p class="muted">여러 사람이 함께 쓸 수 있도록 계정마다 AI를 쓰는 횟수를 정해 두었습니다. 모든 계정의 한도가 같습니다.</p>
+    <p class="lines muted">
+      <span>여러 사람이 함께 쓸 수 있도록 계정마다 AI를 쓰는 횟수를 정해 두었습니다. </span>
+      <span>모든 계정의 한도가 같습니다. </span>
+    </p>
 
     <p v-if="isLoading" class="state" role="status">사용량을 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
@@ -54,8 +57,14 @@ onMounted(load)
       <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>
       <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
       <p>{{ usage.limit }}번 중 {{ usage.used }}번 사용</p>
-      <p v-if="!usage.enabled">지금은 AI 기능이 꺼져 있습니다. 다른 기능은 모두 쓸 수 있습니다.</p>
-      <p v-else-if="usage.is_service_full">지금은 전체 사용량이 많아 AI를 잠시 쓸 수 없습니다. 다른 기능은 모두 쓸 수 있습니다.</p>
+      <p class="lines" v-if="!usage.enabled">
+        <span>지금은 AI 기능이 꺼져 있습니다. </span>
+        <span>다른 기능은 모두 쓸 수 있습니다. </span>
+      </p>
+      <p class="lines" v-else-if="usage.is_service_full">
+        <span>지금은 전체 사용량이 많아 AI를 잠시 쓸 수 없습니다. </span>
+        <span>다른 기능은 모두 쓸 수 있습니다. </span>
+      </p>
       <p v-if="usage.next_at" class="small muted">
         {{ formatDateTime(usage.next_at) }}에 {{ usage.remaining ? '1번이 다시 채워집니다.' : '다시 쓸 수 있습니다.' }}
       </p>

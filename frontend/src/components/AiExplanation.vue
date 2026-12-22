@@ -34,8 +34,10 @@ onMounted(async () => {
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div role="status">
       <div v-if="explanation" class="panel stack">
-        <p class="small muted">
-          AI가 쓴 설명입니다. 판정 근거가 아니며 틀릴 수 있습니다. 결정할 때는 판정과 이유를 확인하세요.
+        <p class="lines small muted">
+          <span>AI가 쓴 설명입니다. </span>
+          <span>판정 근거가 아니며 틀릴 수 있습니다. </span>
+          <span>결정할 때는 판정과 이유를 확인하세요. </span>
         </p>
         <p>{{ explanation.summary }}</p>
         <ul v-if="explanation.points.length" class="list">

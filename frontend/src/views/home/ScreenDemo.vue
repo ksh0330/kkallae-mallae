@@ -42,7 +42,10 @@ onBeforeUnmount(() => observer.disconnect())
       <h2 class="home-title">
         <span class="home-rise">깔아도 되는지</span> <span class="home-rise">바로 확인하세요</span>
       </h2>
-      <p class="home-rise">추가하려는 패키지를 적으면 취약점이 있는지, 팀이 쓰는 환경에서 같이 설치되는지 알려 줍니다.</p>
+      <p class="lines home-rise">
+        <span>추가하려는 패키지를 적으면 취약점이 있는지, </span>
+        <span>팀이 쓰는 환경에서 같이 설치되는지 알려 줍니다. </span>
+      </p>
       <p class="home-rise">결과를 보고 승인할지 거절할지는 팀에서 정하면 됩니다.</p>
     </div>
     <div class="demo__screen home-rise">
@@ -70,12 +73,12 @@ onBeforeUnmount(() => observer.disconnect())
 <style scoped>
 .demo {
   display: grid; gap: 40px; max-width: 1400px; margin-inline: auto;
-  padding: clamp(110px, 16vw, 240px) var(--gutter) 0; font-size: clamp(17px, 1.5vw, 21px);
+  padding: clamp(110px, 12vw, 180px) var(--gutter) 0; font-size: 17px;
 }
 .demo__text { display: grid; align-content: center; gap: 16px; }
-.demo__text .home-title { margin-bottom: 8px; font-size: clamp(36px, 4.2vw, 64px); }
+.demo__text .home-title { margin-bottom: 8px; font-size: clamp(36px, 3vw, 44px); }
 .demo__text .home-title span { display: block; }
-.demo__text p { max-width: 24em; color: var(--ink-2); text-wrap: pretty; }
+.demo__text p { color: var(--ink-2); }
 .demo__screen { padding: clamp(12px, 2.4vw, 36px); border-radius: clamp(20px, 2.6vw, 40px); background: #d6dcf3; }
 video { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--ground); }
 .demo__toggle {
@@ -84,5 +87,5 @@ video { display: block; width: 100%; height: auto; border-radius: 12px; backgrou
 }
 .demo__toggle:hover { background: rgb(255 255 255 / 0.6); }
 @media (max-width: 767px) { .demo__screen { max-width: 440px; margin-inline: auto; } }
-@media (min-width: 1012px) { .demo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 56px; } }
+@media (min-width: 1280px) { .demo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 56px; } }
 </style>
