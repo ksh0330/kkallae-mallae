@@ -1,14 +1,17 @@
 import tempfile
 import threading
 from pathlib import Path
+from unittest import skipUnless
 
 from django.conf import settings
+from django.db import connection
 from django.db.utils import ConnectionHandler
 from django.test import SimpleTestCase
 
 WRITERS = 8
 
 
+@skipUnless(connection.vendor == 'sqlite', 'SQLite의 잠금 설정을 확인하는 테스트')
 class ConcurrentWriteTests(SimpleTestCase):
     """테스트 DB는 메모리에 있어 잠금이 다르므로, 같은 설정의 파일 DB로 확인한다."""
 

@@ -1,0 +1,6 @@
+# 배포 서버용. 로컬 개발에는 requirements.txt만 설치하면 된다.
+-r requirements.txt
+dj-database-url>=3.0,<4.0
+gunicorn>=23.0,<28.0
+psycopg[binary]>=3.2,<4.0
+whitenoise>=6.9,<7.0

@@ -62,8 +62,15 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class UsernameField(serializers.SlugRelatedField):
+    def to_internal_value(self, data):
+        if isinstance(data, str) and '\x00' in data:
+            self.fail('does_not_exist')  # PostgreSQL은 NUL 문자로 조회할 수 없다
+        return super().to_internal_value(data)
+
+
 class ProjectMemberCreateSerializer(serializers.Serializer):
-    username = serializers.SlugRelatedField(
+    username = UsernameField(
         slug_field='username',
         queryset=User.objects.filter(is_active=True),
         error_messages={'does_not_exist': '사용자를 찾을 수 없습니다.'},
