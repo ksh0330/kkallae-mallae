@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'accounts',
     'projects',
     'community',
+    'explanations',
     # Local apps — 하연주 담당
     'packages',
     'vulnerabilities',
@@ -135,3 +136,9 @@ EXTERNAL_API_TIMEOUT_SECONDS = int(os.getenv('EXTERNAL_API_TIMEOUT_SECONDS', '10
 GMS_API_KEY = os.getenv('GMS_API_KEY', '')
 GMS_API_BASE_URL = os.getenv('GMS_API_BASE_URL', '')
 GMS_MODEL = os.getenv('GMS_MODEL', '')
+
+# AI 설명. 켜지 않으면 GMS를 호출하지 않는다. 횟수는 최근 24시간 기준이다.
+AI_EXPLANATION_ENABLED = _get_bool('AI_EXPLANATION_ENABLED', default=False)
+AI_EXPLANATION_TIMEOUT_SECONDS = int(os.getenv('AI_EXPLANATION_TIMEOUT_SECONDS') or 30)
+AI_EXPLANATION_USER_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_USER_DAILY_LIMIT') or 20)
+AI_EXPLANATION_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_DAILY_LIMIT') or 200)

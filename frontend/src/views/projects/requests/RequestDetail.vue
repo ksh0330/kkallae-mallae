@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import AiExplanation from '@/components/AiExplanation.vue'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
 import RequestDecision from './RequestDecision.vue'
@@ -73,6 +74,8 @@ onMounted(() => heading.value.focus())
       <p>{{ alternatives.join(', ') }}</p>
       <p class="small muted">후보일 뿐이며, 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
     </template>
+
+    <AiExplanation target="package_request" :target-id="request.id" />
 
     <h4 class="sub">요청 내용</h4>
     <dl class="facts">
