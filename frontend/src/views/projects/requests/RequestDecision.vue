@@ -1,30 +1,19 @@
 <script setup>
 import { ref } from 'vue'
-import { decidePackageRequest } from '@/api/projects'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
 const props = defineProps({
-  projectId: { type: String, required: true },
   request: { type: Object, required: true },
+  // 처리 중에 이 화면을 닫아도 결과가 반영되도록 목록 화면의 함수를 받는다.
+  decide: { type: Function, required: true },
 })
-const emit = defineEmits(['decided', 'conflict'])
 
 const note = ref('')
-const { isPending, message, fields, submit } = useSubmit(async (status) => {
-  try {
-    const { data } = await decidePackageRequest(props.projectId, props.request.id, {
-      status,
-      decision_note: note.value,
-    })
-    emit('decided', data)
-  } catch (error) {
-    // 다른 팀원이 먼저 처리했을 수 있으므로 최신 상태를 다시 불러오게 한다.
-    if (error.response?.status === 409) emit('conflict')
-    throw error
-  }
-})
+const { isPending, message, fields, submit } = useSubmit((status) =>
+  props.decide(props.request.id, { status, decision_note: note.value }),
+)
 </script>
 
 <template>

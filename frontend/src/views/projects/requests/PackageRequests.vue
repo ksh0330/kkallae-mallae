@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
-import { listPackageRequests } from '@/api/projects'
+import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
@@ -51,9 +51,19 @@ function onCreated(request) {
   if (errorMessage.value) load()
 }
 
-function onDecided(request) {
-  requests.value = requests.value.map((item) => (item.id === request.id ? request : item))
-  if (request.status === 'approved') emit('approved')
+async function decide(id, body) {
+  try {
+    const { data } = await decidePackageRequest(props.projectId, id, body)
+    // 먼저 보낸 목록 요청의 응답이 처리 결과를 되돌리지 않게 한다.
+    latestLoad += 1
+    isLoading.value = false
+    requests.value = requests.value.map((item) => (item.id === id ? data : item))
+    if (data.status === 'approved') emit('approved')
+  } catch (error) {
+    // 다른 팀원이 먼저 처리했을 수 있으므로 최신 상태를 다시 불러온다.
+    if (error.response?.status === 409) load()
+    throw error
+  }
 }
 
 async function close() {
@@ -69,10 +79,15 @@ watch(() => props.memberCount, load, { immediate: true })
 <template>
   <section class="section stack">
     <h2 class="h2">패키지 추가 요청</h2>
-    <RequestForm v-if="isCreating" :project-id="projectId" @created="onCreated" />
-    <div class="actions">
-      <button v-if="isCreating" class="btn" type="button" @click="isCreating = false">요청 취소</button>
-      <button v-else class="btn btn--main" type="button" @click="isCreating = true">추가 요청하기</button>
+    <RequestForm
+      v-if="isCreating"
+      :project-id="projectId"
+      @created="onCreated"
+      @timeout="load"
+      @cancel="isCreating = false"
+    />
+    <div v-else class="actions">
+      <button class="btn btn--main" type="button" @click="isCreating = true">추가 요청하기</button>
     </div>
 
     <p v-if="isLoading" class="state" role="status">추가 요청을 불러오는 중…</p>
@@ -120,10 +135,8 @@ watch(() => props.memberCount, load, { immediate: true })
     <RequestDetail
       v-if="selected"
       :key="selected.id"
-      :project-id="projectId"
       :request="selected"
-      @decided="onDecided"
-      @conflict="load"
+      :decide="decide"
       @close="close"
     />
   </section>
@@ -133,6 +146,7 @@ watch(() => props.memberCount, load, { immediate: true })
 .open {
   display: block;
   max-width: 100%;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;

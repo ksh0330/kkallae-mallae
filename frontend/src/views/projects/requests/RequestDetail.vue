@@ -7,10 +7,10 @@ import VerdictLabel from './VerdictLabel.vue'
 import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verdicts'
 
 const props = defineProps({
-  projectId: { type: String, required: true },
   request: { type: Object, required: true },
+  decide: { type: Function, required: true },
 })
-const emit = defineEmits(['decided', 'conflict', 'close'])
+const emit = defineEmits(['close'])
 
 const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
@@ -101,10 +101,8 @@ onMounted(() => heading.value.focus())
 
     <RequestDecision
       v-if="request.status === 'pending'"
-      :project-id="projectId"
       :request="request"
-      @decided="emit('decided', $event)"
-      @conflict="emit('conflict')"
+      :decide="decide"
     />
     <div class="actions">
       <button class="btn" type="button" @click="emit('close')">닫기</button>
