@@ -12,7 +12,10 @@ const isCreating = ref(false)
 
 async function save(values) {
   const { data } = await createProject(values)
-  await router.push({ name: 'project-detail', params: { projectId: data.id } })
+  // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
+  if (router.currentRoute.value.name === 'project-list') {
+    await router.push({ name: 'project-detail', params: { projectId: data.id } })
+  }
 }
 </script>
 

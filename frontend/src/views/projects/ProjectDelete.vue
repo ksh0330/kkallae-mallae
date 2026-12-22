@@ -14,8 +14,12 @@ const isConfirming = ref(false)
 const cancelButton = ref(null)
 const openButton = ref(null)
 const { isPending, message, submit } = useSubmit(async () => {
-  await deleteProject(props.project.id)
-  await router.replace({ name: 'project-list' })
+  const { id } = props.project
+  await deleteProject(id)
+  // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
+  if (router.currentRoute.value.params.projectId === String(id)) {
+    await router.replace({ name: 'project-list' })
+  }
 })
 
 async function open() {

@@ -2,6 +2,8 @@ import re
 
 from django.core.exceptions import ValidationError
 
+MAX_FILE_BYTES = 100 * 1024
+MAX_FILE_LINES = 100
 SUPPORTED_PLATFORMS = ('windows', 'macos', 'linux')
 _PYTHON_VERSION = re.compile(r'(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}')
 
@@ -24,3 +26,16 @@ def validate_platforms(value):
         )
     if len(set(value)) != len(value):
         raise ValidationError('플랫폼이 중복되었습니다.', code='duplicate_platform')
+
+
+def find_content_problem(content):
+    """의존성 파일로 저장할 수 없는 내용이면 (메시지, 코드), 문제가 없으면 None."""
+    if len(content.encode('utf-8')) > MAX_FILE_BYTES:
+        return '파일은 100KB 이하여야 합니다.', 'file_too_large'
+    if '\x00' in content:
+        return '텍스트 파일만 올릴 수 있습니다.', 'invalid_text'
+    if not content.strip():
+        return '파일 내용이 비어 있습니다.', 'empty'
+    if len(content.splitlines()) > MAX_FILE_LINES:
+        return '파일은 100줄 이하여야 합니다.', 'too_many_lines'
+    return None

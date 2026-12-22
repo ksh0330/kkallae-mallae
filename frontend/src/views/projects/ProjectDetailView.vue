@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
 import { getProject, listMembers, updateProject } from '@/api/projects'
+import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import { formatDateTime } from './format'
 import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
 import ProjectForm from './ProjectForm.vue'
 import ProjectMembers from './ProjectMembers.vue'
+import PackageRequests from './requests/PackageRequests.vue'
 
 const props = defineProps({
   projectId: {
@@ -24,8 +26,11 @@ const isMissing = ref(false)
 const isEditing = ref(false)
 const isOwner = computed(() => project.value?.role === 'owner')
 
+let latestLoad = 0
+
 async function load() {
   const id = props.projectId
+  const current = ++latestLoad
   isLoading.value = true
   isMissing.value = false
   isEditing.value = false
@@ -33,24 +38,41 @@ async function load() {
   project.value = null
   try {
     const [projectResponse, memberResponse] = await Promise.all([getProject(id), listMembers(id)])
-    if (id !== props.projectId) return
+    if (current !== latestLoad) return
     project.value = projectResponse.data
     members.value = memberResponse.data
   } catch (error) {
-    if (id !== props.projectId) return
+    if (current !== latestLoad) return
     const parsed = parseApiError(error)
     isMissing.value = parsed.status === 404
     errorMessage.value = isMissing.value
       ? '프로젝트가 없거나 볼 수 있는 권한이 없습니다.'
       : parsed.message
   } finally {
-    if (id === props.projectId) isLoading.value = false
+    if (current === latestLoad) isLoading.value = false
   }
 }
 
 async function save(values) {
-  project.value = (await updateProject(props.projectId, values)).data
+  const current = latestLoad
+  const { data } = await updateProject(props.projectId, values)
+  // 응답 전에 다른 프로젝트로 이동했으면 그 화면을 덮어쓰지 않는다.
+  if (current !== latestLoad) return
+  project.value = data
   isEditing.value = false
+}
+
+// 승인으로 생긴 새 의존성 파일을 보여준다. 실패해도 승인 결과는 이미 화면에 있다.
+async function refreshLatestFile() {
+  const current = latestLoad
+  try {
+    const { data } = await getProject(props.projectId)
+    if (current === latestLoad && project.value) {
+      project.value.latest_dependency_file = data.latest_dependency_file
+    }
+  } catch {
+    // 다음에 화면을 열 때 다시 불러온다.
+  }
 }
 
 watch(() => props.projectId, load, { immediate: true })
@@ -102,6 +124,17 @@ watch(() => props.projectId, load, { immediate: true })
           :project-id="projectId"
           :latest="project.latest_dependency_file"
           @uploaded="project.latest_dependency_file = $event"
+        />
+        <PackageRequests
+          :key="`requests-${projectId}`"
+          :project-id="projectId"
+          :member-count="members.length"
+          @approved="refreshLatestFile"
+        />
+        <BaselineExport
+          :key="`export-${projectId}-${project.latest_dependency_file?.id}`"
+          :project-id="projectId"
+          :has-file="Boolean(project.latest_dependency_file)"
         />
         <ProjectMembers
           class="side"
