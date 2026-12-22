@@ -152,6 +152,17 @@ def existing_lines(dependency_file, name):
     return [line for line in usable if line.normalized_name != name], len(usable) != len(lines)
 
 
+def _conflicts_before(dependency_file, environments, deadline):
+    """요청을 넣지 않은 파일도 이 환경 모두에서 조합이 없는지. 요청한 패키지의 탓으로 알리지 않기 위해 확인한다."""
+    try:
+        lines = usable_lines(parse_requirements(dependency_file.raw_content)) if dependency_file else []
+    except RequirementsFileError:
+        return False
+    return bool(lines) and all(
+        solution.status == CONFLICT
+        for solution in solve_all([requirement_text(line) for line in lines], environments, deadline=deadline))
+
+
 def _pins_before(dependency_file, environments, deadline):
     """요청 전 조합의 (패키지, 버전). 조합을 찾지 못하면 파일에 직접 고정한 버전만 안다."""
     try:
@@ -207,7 +218,11 @@ def evaluate_request(project, dependency_file, requirement):
         pins = {pin for solution in solutions for pin in solution.pins.items()}
         version = next((s.pins[name] for s in solutions if name in s.pins), version)
         if CONFLICT in statuses:
-            add('CONFLICT', name, '일부 또는 모든 팀 환경에서 함께 설치되는 버전 조합이 없습니다.')
+            conflicting = [env for env, status in zip(environments, statuses) if status == CONFLICT]
+            add('CONFLICT', name, (
+                '요청하기 전부터 의존성 파일의 패키지들이 함께 설치되지 않습니다. 파일의 버전을 먼저 고친 뒤 다시 요청하세요.'
+                if _conflicts_before(dependency_file, conflicting, deadline)
+                else '일부 또는 모든 팀 환경에서 함께 설치되는 버전 조합이 없습니다.'))
         errors = {solution.error_code for solution in solutions if solution.status == UNKNOWN}
         if 'no_wheel' in errors:
             add('NO_WHEEL', name, '설치용 wheel이 없는 패키지가 있어 조합을 계산할 수 없습니다.')
