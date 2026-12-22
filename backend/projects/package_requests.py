@@ -30,6 +30,7 @@ def _unknown_detail(project, requirement):
             'message': '판정하지 못했습니다. 문제가 없다는 뜻이 아닙니다.',
             'evidence_ids': [],
         }],
+        'existing_reasons': [],
         'environments': [
             {'python_version': project.python_version, 'platform': platform, 'status': 'unknown'}
             for platform in project.platforms

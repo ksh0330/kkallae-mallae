@@ -52,6 +52,17 @@ onMounted(() => heading.value.focus())
       </ul>
     </template>
 
+    <template v-if="detail.existing_reasons?.length">
+      <h4 class="sub">요청 전부터 있던 취약점</h4>
+      <p class="small muted">이번 판정에는 넣지 않았습니다. 프로젝트를 분석해 바꿀 버전을 확인하세요.</p>
+      <ul>
+        <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
+          <strong>{{ reason.package }}</strong>
+          <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
+        </li>
+      </ul>
+    </template>
+
     <template v-if="detail.environments?.length">
       <h4 class="sub">팀 환경</h4>
       <ul>
