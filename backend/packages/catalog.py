@@ -3,14 +3,15 @@
 from django.db.models import Case, Count, F, IntegerField, Q, Value, When, prefetch_related_objects
 from packaging.utils import canonicalize_name
 
+from config.search import filter_by_words, split_words
 from vulnerabilities.catalog import catalog_links, version_status
 from vulnerabilities.judgement import AFFECTED
 
 from .models import Package, PackageVersion
+from .purposes import drop_generic, english_terms
 from .serializers import DependencySerializer
 
 RECENT_VERSIONS = 10
-SEARCH_LENGTH = 100
 
 
 def packages_with_counts():
@@ -18,19 +19,32 @@ def packages_with_counts():
         'vulnerabilities__alias_group_id', distinct=True, filter=Q(vulnerabilities__withdrawn_at=None)))
 
 
+def _conditions(word):
+    name = canonicalize_name(word).strip('-') or word  # 기호뿐이면 적은 그대로 찾는다
+    in_name = Q(normalized_name__contains=name)
+    in_keywords, in_summary = Q(keywords__icontains=word), Q(summary__icontains=word)
+    for term in english_terms(word):
+        in_name |= Q(normalized_name__contains=canonicalize_name(term.replace(' ', '-')))
+        in_keywords |= Q(keywords__icontains=term)
+        in_summary |= Q(summary__icontains=term)
+    return [(in_name, 3), (in_keywords, 2), (in_summary, 1)]
+
+
 def search(text):
-    """이름이 같은 것, 이름이 그 말로 시작하는 것, 이름에 있는 것, 설명에만 있는 것 순서. 같으면 다운로드 순위."""
-    packages, text = packages_with_counts(), text.strip()[:SEARCH_LENGTH]
+    """모든 단어가 이름, 키워드, 설명 중 어딘가에 있는 패키지.
+
+    검색어 전체가 이름과 같은 것, 이름이 그 말로 시작하는 것, 이름에 있는 것이 먼저이고 그다음은 관련도, 다운로드 순위이다.
+    """
+    packages, words = packages_with_counts(), split_words(text)
     rank = F('download_rank').asc(nulls_last=True)
-    if not text:
+    if not words:
         return packages.order_by(rank, 'normalized_name')
-    name = canonicalize_name(text)
+    name = canonicalize_name('-'.join(words))
     match = Case(
         When(normalized_name=name, then=Value(0)), When(normalized_name__startswith=name, then=Value(1)),
         When(normalized_name__contains=name, then=Value(2)), default=Value(3), output_field=IntegerField())
-    return packages.filter(
-        Q(normalized_name__contains=name) | Q(summary__icontains=text) | Q(keywords__icontains=text),
-    ).order_by(match, rank, 'normalized_name')
+    return filter_by_words(packages, drop_generic(words), _conditions).order_by(
+        match, '-relevance', rank, 'normalized_name')
 
 
 def _groups(links):

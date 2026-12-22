@@ -17,6 +17,7 @@ const router = useRouter()
 
 const single = (value) => (typeof value === 'string' ? value : '')
 const packageName = computed(() => single(route.query.package))
+const query = computed(() => single(route.query.q).trim())
 const page = computed(() => Math.max(1, Number.parseInt(single(route.query.page), 10) || 1))
 
 const posts = ref([])
@@ -24,16 +25,26 @@ const count = ref(0)
 const totalPages = computed(() => Math.ceil(count.value / PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
-const filter = ref('')
+const text = ref('')
 let latestLoad = 0
+
+const emptyMessage = computed(() => {
+  if (query.value) return `'${query.value}'에 맞는 글이 없습니다. 단어를 줄이거나 다른 말로 찾아보세요.`
+  if (packageName.value) return '이 패키지에 대한 글이 없습니다. 이름이 정확한지 확인하세요.'
+  return '아직 글이 없습니다.'
+})
 
 async function load() {
   const current = ++latestLoad
   isLoading.value = true
   errorMessage.value = ''
-  filter.value = packageName.value
+  text.value = query.value
   try {
-    const { data } = await listPosts({ package: packageName.value || undefined, page: page.value })
+    const { data } = await listPosts({
+      q: query.value || undefined,
+      package: packageName.value || undefined,
+      page: page.value,
+    })
     if (current !== latestLoad) return
     posts.value = data.results
     count.value = data.count
@@ -51,14 +62,14 @@ async function load() {
   }
 }
 
-function pageLink(number, name = packageName.value) {
+function pageLink(number, { q = query.value, name = packageName.value } = {}) {
   return {
     name: 'community-list',
-    query: { ...(name && { package: name }), ...(number > 1 && { page: number }) },
+    query: { ...(q && { q }), ...(name && { package: name }), ...(number > 1 && { page: number }) },
   }
 }
 
-watch([packageName, page], load, { immediate: true })
+watch([query, packageName, page], load, { immediate: true })
 </script>
 
 <template>
@@ -74,13 +85,23 @@ watch([packageName, page], load, { immediate: true })
       </RouterLink>
     </p>
 
-    <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, filter.trim()))">
-      <FormField v-model="filter" label="패키지 이름" name="package" autocapitalize="none" spellcheck="false" />
-      <button class="btn" type="submit"><AppIcon name="search" />찾기</button>
+    <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, { q: text.trim() }))">
+      <FormField
+        v-model="text"
+        label="검색어"
+        name="q"
+        type="search"
+        maxlength="100"
+        placeholder="예: requests 설치 오류"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+      <button class="btn" type="submit"><AppIcon name="search" />검색</button>
     </form>
     <p v-if="packageName">
       <strong>{{ packageName }}</strong> 글만 보고 있습니다.
-      <RouterLink :to="pageLink(1, '')">전체 보기</RouterLink>
+      <RouterLink :to="pageLink(1, { name: '' })">모든 패키지의 글 보기</RouterLink>
     </p>
 
     <p v-if="isLoading && !posts.length" class="state" role="status">글을 불러오는 중…</p>
@@ -89,10 +110,10 @@ watch([packageName, page], load, { immediate: true })
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
     <p v-else-if="!posts.length" class="state">
-      {{ packageName ? '이 패키지에 대한 글이 없습니다. 이름이 정확한지 확인하세요.' : '아직 글이 없습니다.' }}
+      {{ emptyMessage }}
     </p>
     <template v-else>
-      <p class="small muted">글 {{ count }}개</p>
+      <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개, 관련도가 높은 순서` : `글 ${count}개` }}</p>
       <ul :aria-busy="isLoading">
         <li v-for="post in posts" :key="post.id" class="reason">
           <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
