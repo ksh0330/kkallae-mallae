@@ -12,7 +12,7 @@
 | 2 | 대표 레코드 | 저장하지 않고 조회할 때 선택. 판정에는 그룹의 모든 레코드를 사용 | - |
 | 3 | 분석 시 조회 | PyPI 존재 확인 + OSV 패키지 단위 조회 + OSV 버전 지정 조회 (6절) | - |
 | 4 | 심각도 | GHSA 라벨 사용, 없으면 `미확인`. CVSS 점수 계산은 하지 않음 | - |
-| 5 | 의존성 저장 범위 | 최신 버전만(10,998건). 수집 여부는 `dependency_status`로 구분 | - |
+| 5 | 의존성 저장 범위 | 최신 버전만(18,414건). 수집 여부는 `dependency_status`로 구분 | - |
 | 6 | 분석 항목 상태 | `input_status` / `query_status` / `security_status` 3개로 분리 | API 응답이므로 김승현 |
 | 7 | 대응 상태 | `open` / `in_progress` / `action_taken` / `ignored`. 재분석 때 자동 승계하지 않음 | 김승현 |
 | 8 | 커뮤니티 연결 | `Post`에 `package`, `vulnerability`를 nullable FK로 | 김승현 |
@@ -296,9 +296,9 @@ erDiagram
 
 ## 4. 컬럼 상세 (실측 테이블)
 
-"최대"는 실제 데이터의 최대 길이입니다. 문자열은 빈 값을 `""`로, 날짜·숫자·불리언은 `null`로 저장합니다.
+제목의 건수는 현재 fixture 기준입니다. "누락", "최대"와 비고의 건수, 2절과 8절 표의 수치는 설계할 때 패키지 645개로 측정한 값입니다. "최대"는 실제 데이터의 최대 길이입니다. 문자열은 빈 값을 `""`로, 날짜·숫자·불리언은 `null`로 저장합니다.
 
-### Package — 645건, `packages` 앱
+### Package — 1,213건, `packages` 앱
 
 | 컬럼 | 타입 | 누락 | 최대 | 출처 필드 / 비고 |
 |---|---|---|---|---|
@@ -321,7 +321,7 @@ erDiagram
 | `osv_checked_at` | DateTime null | 0 | | 조회 상태와 1:1이므로 별도 테이블로 나누지 않음 |
 | `source_url`, `collected_at` | URL(500), DateTime | 0 | 67 | 출처·수집 시점 |
 
-### PackageVersion — 79,770건, `packages` 앱
+### PackageVersion — 126,406건, `packages` 앱
 
 | 컬럼 | 타입 | 누락 | 최대 | 비고 |
 |---|---|---|---|---|
@@ -339,7 +339,7 @@ erDiagram
 
 버전 순서는 DB에서 정렬할 수 없습니다. Python `packaging.Version`으로 비교합니다.
 
-### PackageDependency — 최신 버전 10,998건, `packages` 앱
+### PackageDependency — 최신 버전 18,414건, `packages` 앱
 
 | 컬럼 | 타입 | 최대 | 비고 |
 |---|---|---|---|
@@ -351,7 +351,7 @@ erDiagram
 
 `requires_dist`가 null인 패키지 142개(`dependency_status=not_provided`)는 "의존성 없음"과 "정보 없음"이 구분되지 않으므로 화면에 `미확인`으로 표시합니다.
 
-### Vulnerability — 5,521건, `vulnerabilities` 앱
+### Vulnerability — 6,172건, `vulnerabilities` 앱
 
 | 컬럼 | 타입 | 누락 | 최대 | 비고 |
 |---|---|---|---|---|
@@ -368,11 +368,11 @@ erDiagram
 | `withdrawn_at` | DateTime null | 5,332 | | 값이 있으면 철회(189건). 별도 status 컬럼 불필요 |
 | `source_url`, `collected_at` | URL(500), DateTime | 0 | 63 | |
 
-### VulnerabilityAlias — 14,410건, `vulnerabilities` 앱
+### VulnerabilityAlias — 15,850건, `vulnerabilities` 앱
 
 `vulnerability` FK CASCADE, `alias` Char(64) index, UNIQUE(`vulnerability`, `alias`). CVE 하나가 활성 레코드 여러 건에 걸친 경우가 2,399개라 `alias` 단독 UNIQUE는 불가능합니다.
 
-### PackageVulnerability — 5,616건, `vulnerabilities` 앱
+### PackageVulnerability — 6,284건, `vulnerabilities` 앱
 
 | 컬럼 | 타입 | 비고 |
 |---|---|---|
@@ -635,7 +635,7 @@ fixture를 만들 때 한글 Windows에서는 `PYTHONUTF8=1`을 설정해야 합
 
 위 표는 구현 전에 임시 프로젝트의 모델과 참조 코드로 확인한 결과입니다. 구현한 코드는 저장소의 테스트(`python manage.py test`)로 확인합니다. 실시간 조회와 실패 처리, `requirements.txt` 파싱, 권한(404), `previous_run`, 추가 요청, 커뮤니티, AI 설명이 포함됩니다.
 
-`develop`에서 `loaddata catalog`로 새 DB를 채운 결과는 116,960건, 약 43초, DB 약 44MB입니다(2026-12-22, Windows, SQLite).
+`develop`에서 `loaddata catalog`로 새 DB를 채운 결과는 174,339건, 약 55초, DB 약 56MB입니다(2026-12-22, Windows, SQLite).
 
 **검증하지 않은 것:** 재분석 비교와 대응 상태 변경은 구현하지 않았습니다. SQLite 외 DB는 확인하지 않았습니다.
 

@@ -34,7 +34,7 @@ cp .env.example .env
 ```bash
 cd backend
 python manage.py migrate
-python manage.py loaddata catalog    # 비어 있는 DB에만, 약 40초
+python manage.py loaddata catalog    # 비어 있는 DB에만, 약 1분
 python manage.py test
 python manage.py runserver 8000
 ```
