@@ -1,11 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { listAnalyses, runAnalysis } from '@/api/projects'
 import AppPagination from '@/components/AppPagination.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { RUN_STATUS, runErrorMessage } from '@/views/analysis/labels'
+import { RUN_STATUS, runSummary } from '@/views/analysis/labels'
 import { formatDateTime } from './format'
 
 const PAGE_SIZE = 5
@@ -14,6 +14,7 @@ const props = defineProps({
   projectId: { type: String, required: true },
   latestFileId: { type: Number, default: null },
 })
+const emit = defineEmits(['change'])
 
 const runs = ref([])
 const isLoading = ref(true)
@@ -62,15 +63,12 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await load()
 })
 
-function summarize({ status, error_code: errorCode, summary }) {
-  if (status === 'failed') return runErrorMessage(errorCode)
-  const unconfirmed = summary.unknown + summary.not_evaluated
-  return [
-    `패키지 ${summary.items}개`,
-    `취약점 발견 ${summary.affected}개`,
-    ...(unconfirmed ? [`미확인 ${unconfirmed}개`] : []),
-  ].join(' · ')
-}
+// 프로젝트 요약에 같은 목록을 쓴다. 불러오는 중이면 undefined, 실패하면 null이다.
+watch(
+  () => (isLoading.value ? undefined : errorMessage.value ? null : runs.value),
+  (value) => emit('change', value),
+  { immediate: true },
+)
 
 load()
 </script>
@@ -106,7 +104,7 @@ load()
           <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
             {{ formatDateTime(run.created_at) }} 결과 보기
           </RouterLink>
-          <span>{{ RUN_STATUS[run.status]?.text ?? run.status }} · {{ summarize(run) }}</span>
+          <span>{{ RUN_STATUS[run.status]?.text ?? run.status }} · {{ runSummary(run) }}</span>
         </li>
       </ul>
       <AppPagination v-model:page="page" :total-pages="totalPages" label="분석 결과 페이지" />
