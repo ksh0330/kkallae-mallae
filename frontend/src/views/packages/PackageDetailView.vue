@@ -1,19 +1,23 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { getPackage } from '@/api/packages'
+import { useAuthStore } from '@/stores/auth'
 import { SEVERITY, groupFindings } from '@/views/analysis/labels'
 import AlternativeSection from './AlternativeSection.vue'
 import { DEPENDENCY_NOTE, SECURITY, formatDate } from './labels'
+import RequestLink from './RequestLink.vue'
 import StatusTag from './StatusTag.vue'
 
 const FIRST = 10
-const TONE = { err: 'block', warn: 'review' }
 
 const props = defineProps({
   name: { type: String, required: true },
 })
 
+const route = useRoute()
+const authStore = useAuthStore()
 const item = ref(null)
 const isLoading = ref(true)
 const isMissing = ref(false)
@@ -84,6 +88,11 @@ watch(() => props.name, load, { immediate: true })
         <StatusTag :tone="SECURITY[item.security_status].tone">{{ SECURITY[item.security_status].text }}</StatusTag>
         <p>{{ headline }}</p>
       </div>
+      <RequestLink v-if="authStore.isAuthenticated" :name="item.normalized_name" />
+      <p v-else>
+        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 팀 프로젝트에 추가
+        요청을 올릴 수 있습니다.
+      </p>
 
       <div class="split">
         <section class="section stack">
@@ -126,7 +135,7 @@ watch(() => props.name, load, { immediate: true })
           <ul v-else>
             <li v-for="group in shownGroups" :key="group.id" class="reason">
               <p class="line">
-                <StatusTag v-if="SEVERITY[group.severity]" :tone="TONE[SEVERITY[group.severity].tone]">
+                <StatusTag v-if="SEVERITY[group.severity]" :tone="SEVERITY[group.severity].tone">
                   {{ SEVERITY[group.severity].text }}
                 </StatusTag>
                 <StatusTag v-else tone="unknown">심각도 미확인</StatusTag>
