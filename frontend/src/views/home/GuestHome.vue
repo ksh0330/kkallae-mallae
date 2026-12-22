@@ -23,10 +23,10 @@ import VerdictWords from './VerdictWords.vue'
     <section class="say">
       <h2>
         <span>함께 설치되는지.</span>
-        <span>알려진 취약점이 남는지.</span>
-        <span>팀 환경마다 확인합니다.</span>
+        <span>알려진 보안 문제가 있는지.</span>
+        <span>설치하기 전에 확인합니다.</span>
       </h2>
-      <p>Python 버전과 운영체제를 정하고 requirements.txt를 올리면, 새 패키지를 더했을 때의 조합을 계산합니다.</p>
+      <p>패키지는 다른 사람이 만들어 둔 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
     </section>
 
     <DependencyStory />
@@ -38,7 +38,7 @@ import VerdictWords from './VerdictWords.vue'
 
     <section class="say">
       <h2><span>결정은 팀원이 합니다.</span></h2>
-      <p>승인한 패키지는 constraints.txt와 AGENTS.md 문구로 내보내, 팀원과 AI가 같은 기준을 씁니다.</p>
+      <p>승인한 패키지는 설치 기준 파일(constraints.txt)과 AI에게 줄 안내문(AGENTS.md)으로 내보냅니다. 팀원과 AI가 같은 기준을 씁니다.</p>
       <div class="home-go">
         <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
         <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 둘러보기</RouterLink>
