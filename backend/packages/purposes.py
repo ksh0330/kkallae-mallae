@@ -48,6 +48,16 @@ PURPOSES = {
     '클라우드': ('cloud', 'aws', 'azure'),
     '이메일': ('email',),
     '메일': ('email',),
+    '지도': ('geograph', 'geocod', 'geospatial', 'maps'),
+    '위치': ('geograph', 'geocod', 'geospatial'),
+    '자연어': ('natural language', 'nlp'),
+    '금융': ('financ',),
+    '주식': ('financ',),
+    '결제': ('payment',),
+    '음성': ('audio', 'speech'),
+    '통계': ('statistic',),
+    '일정': ('calendar',),
+    '달력': ('calendar',),
 }
 # 거의 모든 패키지에 해당해 찾는 데 도움이 되지 않는 말
 GENERIC = frozenset({'파이썬', '라이브러리', '패키지', '모듈', '도구', '프로그램'})
