@@ -8,6 +8,7 @@ const props = defineProps({
   // 무엇을 지우는지. 예: 글, 댓글
   target: { type: String, required: true },
   remove: { type: Function, required: true },
+  small: { type: Boolean, default: false },
 })
 
 const isConfirming = ref(false)
@@ -29,17 +30,24 @@ async function cancel() {
 </script>
 
 <template>
-  <button v-if="!isConfirming" ref="openButton" class="btn" type="button" @click="open">
-    <AppIcon name="trash" />{{ target }} 삭제
+  <button v-if="!isConfirming" ref="openButton" class="btn" :class="{ 'btn--small': small }" type="button" @click="open">
+    <AppIcon name="trash" :size="small ? 18 : 20" />{{ target }} 삭제
   </button>
-  <div v-else class="stack" role="group" :aria-label="`${target} 삭제 확인`">
+  <div v-else class="stack confirm" role="group" :aria-label="`${target} 삭제 확인`">
     <p>이 {{ target }}을 삭제할까요? 되돌릴 수 없습니다.</p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <div class="actions">
+    <div class="actions actions--end">
       <button ref="cancelButton" class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>
-      <button class="btn" type="button" :disabled="isPending" @click="submit()">
+      <button class="btn btn--danger" type="button" :disabled="isPending" @click="submit()">
         {{ isPending ? '삭제 중…' : '삭제하기' }}
       </button>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 다른 버튼과 같은 줄에 있어도 확인할 때는 한 줄을 다 쓴다. */
+.confirm {
+  flex: 1 0 100%;
+}
+</style>

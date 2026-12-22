@@ -10,6 +10,7 @@ import { useSubmit } from '@/composables/useSubmit'
 import { useAuthStore } from '@/stores/auth'
 import { PLATFORMS } from '@/views/projects/platforms'
 import { OUTCOMES } from './outcomes'
+import { checkPackage, checkPackageVersion, checkPythonVersion, checkVulnerability } from './postRules'
 
 const props = defineProps({
   // 없으면 새 글
@@ -104,6 +105,7 @@ watch(() => props.postId, load, { immediate: true })
         v-model="form.package"
         label="패키지"
         name="package"
+        :check="checkPackage"
         placeholder="requests"
         maxlength="200"
         autocapitalize="none"
@@ -114,6 +116,7 @@ watch(() => props.postId, load, { immediate: true })
         v-model="form.package_version"
         label="패키지 버전"
         name="package_version"
+        :check="checkPackageVersion"
         placeholder="2.32.0"
         maxlength="100"
         autocapitalize="none"
@@ -123,7 +126,8 @@ watch(() => props.postId, load, { immediate: true })
         v-model="form.vulnerability"
         label="취약점 ID"
         name="vulnerability"
-        hint="GHSA나 PYSEC으로 시작하는 번호입니다. 분석 결과나 패키지 화면의 취약점 링크에 있습니다."
+        placeholder="GHSA-9hjg-9r4m-mvj7"
+        :check="checkVulnerability"
         maxlength="64"
         autocapitalize="none"
         spellcheck="false"
@@ -134,12 +138,13 @@ watch(() => props.postId, load, { immediate: true })
         v-model="form.python_version"
         label="Python 버전"
         name="python_version"
+        :check="checkPythonVersion"
         placeholder="3.11.9"
         maxlength="20"
         :errors="fields.python_version"
       />
       <ErrorText v-if="message">{{ message }}</ErrorText>
-      <div class="actions">
+      <div class="actions actions--end">
         <RouterLink
           class="btn"
           :to="isNew ? { name: 'community-list' } : { name: 'community-post', params: { postId } }"

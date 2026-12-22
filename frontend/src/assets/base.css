@@ -96,7 +96,16 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 textarea.input { resize: vertical; }
 .input[aria-invalid="true"] { border-color: var(--block); }
 .input::placeholder { color: #5d6873; }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 버튼 줄. 화면을 여는 버튼은 왼쪽, 폼을 끝내는 버튼(.actions--end)은 오른쪽에 두고 주 버튼을 맨 끝에 놓는다. 좁으면 폭을 나눠 쓴다. */
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions > .btn { flex: 1 1 0; min-width: max-content; }
+.btn--danger { border-color: var(--block); color: var(--block); }
+.btn--danger:hover { border-color: var(--block); background: var(--block-bg); }
+.btn--small { min-height: 40px; padding: 0 14px; font-size: 14px; gap: 6px; }
+.btn--icon { flex: none; width: 46px; padding: 0; }
+/* 세로로 쌓은 곳에서 버튼이 화면 폭만큼 늘어나지 않게 한다. */
+.stack > .btn { align-self: flex-start; }
+.state.stack > .btn { align-self: center; }
 
 /* 판정: 색 + 모양 + 글자를 항상 함께 */
 .v-block { --v: var(--block); --v-bg: var(--block-bg); }
@@ -139,6 +148,8 @@ textarea.input { resize: vertical; }
   .wide-only { display: table-cell; }
   .narrow-only { display: none; }
   .form-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+  .actions > .btn { flex: none; min-width: 112px; }
+  .actions--end { justify-content: flex-end; }
 }
 @media (min-width: 1012px) {
   .split { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 56px; }

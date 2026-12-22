@@ -17,7 +17,7 @@
 | API Key 관리 | 충족 | 서버의 `.env`에서만 읽음. 실제 키가 화면 빌드 파일, DB, 서버 로그, Git 이력에 없는 것을 검색해 확인 |
 | 생성형 AI | 충족 | 실제 GMS를 호출해 분석 1건과 추가 요청 2건의 설명을 받음 |
 | Git 협업 기록 | 충족 | 두 사람의 커밋과 MR. 커밋·MR 화면 캡처는 아직 없음 |
-| README와 설계 문서 | 일부 | README, ERD, API 계약과 [기획서](design/service-plan.md), [Use Case Diagram](design/use-case.md), [화면 설계](design/screen-design.md), [WBS·Gantt Chart](design/wbs-gantt.md) 초안이 있음. 화면 설계의 홈 화면과 README의 학습 기록, 협업 화면 캡처가 비어 있음 |
+| README와 설계 문서 | 일부 | README, ERD, API 계약과 [기획서](design/service-plan.md), [Use Case Diagram](design/use-case.md), [화면 설계](design/screen-design.md), [WBS·Gantt Chart](design/wbs-gantt.md) 초안이 있음. README의 학습 기록과 협업 화면 캡처가 비어 있음 |
 
 `main`에는 아직 첫 커밋만 있습니다. **제출하기 전에 `develop`을 `main`에 병합해야 합니다.**
 

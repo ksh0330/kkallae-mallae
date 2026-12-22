@@ -39,7 +39,6 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       label="추가할 패키지"
       name="raw_text"
       placeholder="pip install python-jose"
-      hint="AI가 알려준 설치 명령을 붙여 넣거나 패키지 이름을 하나만 입력하세요. requests>=2.32처럼 버전도 적을 수 있습니다."
       maxlength="500"
       autocomplete="off"
       autocapitalize="none"
@@ -62,7 +61,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     <p v-if="isTimedOut" role="alert">
       응답이 늦어지고 있습니다. 요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요.
     </p>
-    <div class="actions">
+    <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
         {{ isPending ? '판정 중…' : '추가 요청' }}

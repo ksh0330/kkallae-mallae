@@ -1,6 +1,9 @@
 import re
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
+from django.db.models.functions import Length
 
 from projects.models import DependencyFile, Project, ProjectMember
 
@@ -27,6 +30,19 @@ def create_project(owner, *, name, python_version, platforms, description=''):
     project.save()
     ProjectMember.objects.create(project=project, user=owner, role=ProjectMember.Role.OWNER)
     return project
+
+
+def find_member_candidates(project, query, limit=8):
+    """팀원으로 추가할 수 있는 사용자. 사용자명은 일부만 맞아도 찾고, 이메일은 전체가 같아야 찾는다.
+
+    이메일을 일부만으로 찾게 하면 글자를 바꿔 가며 다른 사람의 주소를 알아낼 수 있다.
+    """
+    return (
+        get_user_model().objects
+        .filter(Q(username__icontains=query) | Q(email__iexact=query), is_active=True)
+        .exclude(project_memberships__project=project)
+        .order_by(Length('username'), 'username')[:limit]  # 똑같은 이름이 먼저 나온다
+    )
 
 
 def mask_url_credentials(content):
