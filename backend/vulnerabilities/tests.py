@@ -6,11 +6,16 @@ from pathlib import Path
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
 from packages.models import Package, PackageDependency, PackageVersion
+from packages.testing import fake_api, response
 
 from .grouping import group_ids
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, fixed_versions, judge
 from .models import PackageVulnerability, Vulnerability, VulnerabilityAlias
+from .osv import lookup
 
 
 def ecosystem(*events, versions=()):
@@ -262,3 +267,150 @@ class ImportTests(TestCase):
         PackageVulnerability.objects.filter(vulnerability='GHSA-a').update(fixed_versions=['9'])
         with self.assertRaises(CommandError):
             self.validate()
+
+
+MODIFIED = '2026-09-10T03:50:09.447249Z'
+
+
+def osv_record(osv_id, *affected, name='demo', **extra):
+    return {
+        'id': osv_id, 'modified': '2026-09-10T03:50:09.447249599Z', 'summary': 'demo issue',
+        'aliases': ['CVE-2026-1'], 'database_specific': {'severity': 'HIGH'},
+        'affected': [{'package': {'name': name, 'ecosystem': 'PyPI'}, **item} for item in affected], **extra,
+    }
+
+
+class FakeOsv:
+    """실제 OSV처럼 패키지 단위, 버전 지정, 상세 요청에 답한다."""
+
+    def __init__(self, package=(), version=(), records=(), page_size=100):
+        self.ids = {False: list(package), True: list(version)}
+        self.records = {record['id']: record for record in records}
+        self.page_size = page_size
+        self.broken = lambda url, query: False
+
+    def __call__(self, method, url, body):
+        if method == 'GET':
+            osv_id = url.rsplit('/', 1)[1]
+            return response(500, {}) if self.broken(url, None) else response(200, self.records[osv_id])
+        results = []
+        for query in body['queries']:
+            if self.broken(url, query):
+                return response(500, {})
+            start = int(query.get('page_token', 0))
+            ids = self.ids['version' in query]
+            page = {'vulns': [{'id': i, 'modified': MODIFIED} for i in ids[start:start + self.page_size]]}
+            if start + self.page_size < len(ids):
+                page['next_page_token'] = str(start + self.page_size)
+            results.append(page if page['vulns'] else {})
+        return response(200, {'results': results})
+
+
+OLD = ecosystem(('introduced', '0'), ('fixed', '2.0'))
+UNREADABLE = ecosystem(('introduced', '0'), ('fixed', '2.6.0-cu124'))
+
+
+class OsvLookupTests(TestCase):
+    def look(self, api, version='1.0'):
+        with fake_api(api) as self.calls:
+            return lookup([('demo', version)])[('demo', version)]
+
+    def test_affected_version(self):
+        result = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [osv_record('GHSA-1', OLD)]))
+        self.assertEqual((result.status, result.error_code), ('success', ''))
+        finding, = result.findings
+        self.assertEqual((finding.osv_id, finding.judgement, finding.severity), ('GHSA-1', AFFECTED, 'HIGH'))
+        self.assertEqual((finding.fixed_versions, finding.aliases), (['2.0'], ['CVE-2026-1']))
+        self.assertFalse(finding.api_local_mismatch)
+
+    def test_unaffected_version_has_no_findings(self):
+        result = self.look(FakeOsv(['GHSA-1'], [], [osv_record('GHSA-1', OLD)]), version='3.0')
+        self.assertEqual((result.status, result.findings), ('success', []))
+
+    def test_undecidable_record_found_only_by_the_package_query_is_unknown(self):
+        result = self.look(FakeOsv(['PYSEC-1'], [], [osv_record('PYSEC-1', UNREADABLE)]))
+        self.assertEqual([f.judgement for f in result.findings], [UNKNOWN])
+
+    def test_version_query_wins_over_local_judgement_and_mismatch_is_recorded(self):
+        result = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [osv_record('GHSA-1', OLD)]), version='3.0')
+        finding, = result.findings
+        self.assertEqual((finding.judgement, finding.api_local_mismatch), (AFFECTED, True))
+
+    def test_local_only_match_is_kept(self):
+        finding, = self.look(FakeOsv(['GHSA-1'], [], [osv_record('GHSA-1', OLD)])).findings
+        self.assertEqual((finding.judgement, finding.api_local_mismatch), (AFFECTED, True))
+
+    def test_withdrawn_record_is_excluded(self):
+        record = osv_record('GHSA-1', OLD, withdrawn='2026-09-10T00:00:00Z')
+        self.assertEqual(self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [record])).findings, [])
+
+    def test_affected_of_other_packages_is_not_used(self):
+        record = osv_record('GHSA-1', OLD, name='other')
+        record['affected'] += osv_record('x', ecosystem(('introduced', '5')), name='Demo')['affected']
+        self.assertEqual(self.look(FakeOsv(['GHSA-1'], [], [record]), version='5.1').findings[0].judgement, AFFECTED)
+        self.assertEqual(self.look(FakeOsv(['GHSA-1'], [], [record])).findings, [])
+
+    def test_every_page_is_read(self):
+        ids = ['GHSA-1', 'GHSA-2', 'GHSA-3']
+        api = FakeOsv(ids, ids, [osv_record(i, OLD) for i in ids], page_size=1)
+        self.assertEqual([f.osv_id for f in self.look(api).findings], ids)
+
+    def test_failed_query_is_not_an_empty_result(self):
+        api = FakeOsv()
+        api.broken = lambda url, query: True
+        result = self.look(api)
+        self.assertEqual((result.status, result.error_code, result.findings), ('failed', 'osv_failed', []))
+
+    def test_failure_on_a_later_page_keeps_what_was_found(self):
+        ids = ['GHSA-1', 'GHSA-2']
+        api = FakeOsv(ids, ids, [osv_record(i, OLD) for i in ids], page_size=1)
+        api.broken = lambda url, query: bool(query and 'page_token' in query)
+        result = self.look(api)
+        self.assertEqual((result.status, [f.osv_id for f in result.findings]), ('partial', ['GHSA-1']))
+
+    def test_missing_detail_keeps_the_id(self):
+        api = FakeOsv(['GHSA-1', 'MAL-2'], ['MAL-2'], [])
+        api.broken = lambda url, query: query is None
+        result = self.look(api)
+        self.assertEqual((result.status, result.error_code), ('partial', 'osv_failed'))
+        self.assertEqual(
+            [(f.osv_id, f.judgement, f.unevaluated) for f in result.findings],
+            [('GHSA-1', UNKNOWN, ['detail_unavailable']), ('MAL-2', AFFECTED, ['detail_unavailable'])],
+        )
+        self.assertEqual(result.findings[1].record_type, 'malicious_package')
+
+    def test_unexpected_batch_shape_is_a_failure(self):
+        for body in ({}, {'results': []}, {'results': [{'vulns': [{}]}, {}]}):
+            with self.subTest(body):
+                self.assertEqual(self.look(lambda *_: response(200, body)).status, 'failed')
+
+    def store(self, modified):
+        package = Package.objects.create(
+            name='demo', normalized_name='demo', source_url='https://pypi.org/', collected_at=timezone.now())
+        record = Vulnerability.objects.create(
+            osv_id='GHSA-1', alias_group_id='GHSA-1', summary='stored', modified_at=parse_datetime(modified),
+            source_url='https://osv.dev/', collected_at=timezone.now())
+        PackageVulnerability.objects.create(package=package, vulnerability=record, affected=[OLD])
+        VulnerabilityAlias.objects.create(vulnerability=record, alias='CVE-2026-1')
+
+    def test_unchanged_stored_record_is_reused(self):
+        self.store(MODIFIED)
+        finding, = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'])).findings
+        self.assertEqual((finding.summary, finding.aliases, finding.judgement), ('stored', ['CVE-2026-1'], AFFECTED))
+        self.assertFalse(any('/vulns/' in url for url in self.calls))
+
+    def test_stored_time_without_fraction_is_the_same_record(self):
+        # 수집 데이터는 수정 시각을 초 단위로 저장한다.
+        self.store('2026-09-10T03:50:09Z')
+        finding, = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [osv_record('GHSA-1', OLD)])).findings
+        self.assertEqual(finding.summary, 'stored')
+
+    def test_changed_stored_record_is_fetched_again(self):
+        self.store('2026-01-01T00:00:00Z')
+        finding, = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [osv_record('GHSA-1', OLD)])).findings
+        self.assertEqual(finding.summary, 'demo issue')
+
+    def test_nothing_to_look_up(self):
+        with fake_api(FakeOsv()) as calls:
+            self.assertEqual(lookup([]), {})
+        self.assertEqual(calls, [])
