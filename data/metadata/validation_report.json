@@ -1,5 +1,5 @@
 {
-  "validated_at": "2026-12-22T00:57:45Z",
+  "validated_at": "2026-12-22T07:20:06Z",
   "passed": true,
   "checks": [
     {
@@ -19,7 +19,7 @@
       "criterion": "500개 이상",
       "passed": true,
       "violations": 0,
-      "actual": 645
+      "actual": 1213
     },
     {
       "check": "대상 목록 중복",
@@ -138,8 +138,8 @@
       "passed": true,
       "violations": 0,
       "status_counts": {
-        "exists": 1871,
-        "not_found_on_pypi": 56,
+        "exists": 2068,
+        "not_found_on_pypi": 58,
         "exists_without_files": 4
       }
     },
@@ -325,33 +325,105 @@
     }
   ],
   "counts": {
-    "dependencies": 199011,
-    "dependency_graphs": 645,
-    "fixed_version_metadata": 1931,
-    "package_popularity": 645,
-    "package_targets": 645,
-    "package_versions": 79770,
-    "package_vulnerabilities": 5616,
-    "packages": 645,
-    "vulnerabilities": 5521,
-    "vulnerability_query_status": 645,
-    "vulnerability_risk_metadata": 2778
+    "dependencies": 220090,
+    "dependency_graphs": 1213,
+    "fixed_version_metadata": 2130,
+    "package_popularity": 1213,
+    "package_targets": 1213,
+    "package_versions": 126406,
+    "package_vulnerabilities": 6284,
+    "packages": 1213,
+    "vulnerabilities": 6172,
+    "vulnerability_query_status": 1213,
+    "vulnerability_risk_metadata": 3103
   },
   "missing_or_unverified": {
     "packages_license_status": {
-      "free_text": 275,
-      "expression": 313,
-      "classifier_only": 49,
-      "unknown": 8
+      "free_text": 548,
+      "expression": 533,
+      "classifier_only": 107,
+      "unknown": 25
     },
-    "packages_without_requires_python": 35,
-    "packages_requires_dist_not_provided": 142,
-    "packages_without_repository_url": 36,
-    "versions_invalid_pep440": 103,
+    "packages_without_requires_python": 97,
+    "packages_requires_dist_not_provided": 280,
+    "packages_without_repository_url": 111,
+    "versions_invalid_pep440": 109,
     "versions_pep440_equivalent_spellings": [
       [
         "ipython",
         "4.0.0b1"
+      ],
+      [
+        "ipywidgets",
+        "5.0.0b1"
+      ],
+      [
+        "ipywidgets",
+        "5.0.0b2"
+      ],
+      [
+        "ipywidgets",
+        "5.0.0b3"
+      ],
+      [
+        "ipywidgets",
+        "5.0.0b4"
+      ],
+      [
+        "ipywidgets",
+        "5.0.0b5"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b1"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b2"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b3"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b4"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b5"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b6"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b7"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b8"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b9"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0b10"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0rc1"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0rc2"
+      ],
+      [
+        "ipywidgets",
+        "6.0.0rc3"
       ],
       [
         "kubernetes",
@@ -374,29 +446,29 @@
         "4.1.0b1"
       ]
     ],
-    "versions_without_release_date": 452,
+    "versions_without_release_date": 598,
     "versions_yanked_status": {
-      "none": 78499,
-      "all": 819,
-      "no_files": 452
+      "no_files": 598,
+      "none": 124532,
+      "all": 1276
     },
-    "versions_detail_fetched": 3835,
-    "versions_requires_dist_not_provided": 843,
+    "versions_detail_fetched": 4770,
+    "versions_requires_dist_not_provided": 1023,
     "dependencies_unparseable": 62,
-    "dependencies_outside_dataset": 112842,
-    "vulnerabilities_without_cvss": 1046,
-    "vulnerabilities_without_summary": 1572,
-    "vulnerabilities_without_cve": 222,
-    "active_links_without_fixed_version": 243
+    "dependencies_outside_dataset": 94778,
+    "vulnerabilities_without_cvss": 1112,
+    "vulnerabilities_without_summary": 1739,
+    "vulnerabilities_without_cve": 260,
+    "active_links_without_fixed_version": 299
   },
   "vulnerability_summary": {
-    "active_records": 5332,
-    "withdrawn_records": 189,
+    "active_records": 5961,
+    "withdrawn_records": 211,
     "malicious_package_records": 6,
-    "distinct_active_alias_groups": 2831,
+    "distinct_active_alias_groups": 3170,
     "query_status": {
-      "no_known_vulnerabilities": 297,
-      "vulnerabilities_found": 348
+      "no_known_vulnerabilities": 787,
+      "vulnerabilities_found": 426
     }
   },
   "unresolved_api_errors": {
