@@ -86,7 +86,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 - 설명에는 판정, 이유 코드, 패키지와 버전, 취약점 ID만 보냅니다. 제안에는 사용자가 적은 글과 프로젝트가 이미 쓰는 패키지 이름을 보냅니다. 맞춤 추천에는 내가 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름이나 고른 관심 분야를 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
 - 제안에서 카탈로그에 없는 패키지 이름은 뺍니다. 고른 패키지는 추가 요청으로 판정과 승인을 거칩니다.
 - 설명에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
-- 같은 내용으로 물으면 저장한 답을 다시 씁니다. 설명과 제안을 합쳐 계정마다 최근 24시간에 20회까지 호출합니다(기본값).
+- 같은 내용으로 물으면 저장한 답을 다시 씁니다. 설명, 제안, 맞춤 추천을 합쳐 계정마다 최근 24시간에 20회까지 호출합니다(기본값).
 
 ## 설계 문서
 
@@ -187,7 +187,7 @@ python manage.py runserver 8000
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 글 3개가 들어가며, 여러 번 실행해도 늘어나지 않습니다.
-- 테스트: `python manage.py test` (337개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
+- 테스트: `python manage.py test` (345개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
@@ -204,7 +204,7 @@ npm run dev
 
 ### AI 켜기 (선택)
 
-AI 설명과 프로젝트·패키지 제안을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
+AI 설명, 프로젝트·패키지 제안, 맞춤 추천을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
 `backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 AI 버튼이 나오지 않고, 용도별 목록은 그대로 쓸 수 있습니다.
 
 ## Git 협업 규칙 (NF1201)
@@ -267,17 +267,17 @@ chore: set up development environment
 
 <!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
 
-2026-12-22 17시 21분까지 `develop`에 MR 55개(!1~!55)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-22 17시 55분까지 `develop`에 MR 64개(!1~!64)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|
 | 프로젝트 설정 | `chore/project-scaffold`, `chore/common-config`, `chore/add-uv` |
 | 데이터와 분석 | `feature/data-collection`, `feature/live-lookup`, `feature/resolver`, `feature/benchmark`, `feature/submission-fixture` |
 | 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package`, `feature/keyword-search`, `feature/plain-wording` |
-| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link`, `feature/input-rules`, `feature/form-feedback`, `feature/project-summary` |
-| 커뮤니티와 AI | `feature/community`, `feature/ai-explanation`, `feature/project-ideas`, `feature/ai-usage-page` |
+| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link`, `feature/input-rules`, `feature/form-feedback`, `feature/project-summary`, `feature/project-form-polish` |
+| 커뮤니티와 AI | `feature/community`, `feature/ai-explanation`, `feature/project-ideas`, `feature/ai-usage-page`, `feature/personal-project-ideas` |
 | 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images`, `feature/home-redesign`, `fix/home-readability` |
-| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `test/analysis-flow` |
+| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `fix/approved-version-analysis`, `test/analysis-flow` |
 | 문서와 배포 준비 | `docs/design-deliverables`, `docs/home-screen-design`, `feature/deploy-ready` |
 
 커밋·MR 스크린샷은 추가 예정입니다.
