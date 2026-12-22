@@ -77,7 +77,7 @@
 | OSV API | 알려진 취약점과 영향받는 버전 | 위와 같음 |
 | SSAFY GMS | AI 설명 | 서버에서만 호출 |
 
-- 카탈로그에는 실제 PyPI 패키지 645개, 버전 79,770개, OSV 권고 5,521개가 있습니다. `loaddata catalog`로 빈 DB에 넣습니다.
+- 카탈로그에는 실제 PyPI 패키지 1,213개, 버전 126,406개, OSV 권고 6,172개가 있습니다. `loaddata catalog`로 빈 DB에 넣습니다.
 - 수집 방법과 이용 조건은 [data/README.md](../../data/README.md), 저장 구조는 [ERD](data-model-erd.md)에 있습니다.
 - NVD는 쓰지 않습니다([팀 결정 D4](../team-plan.md)).
 
