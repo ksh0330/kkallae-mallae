@@ -8,10 +8,12 @@ from projects.views import (
     ProjectDetailView,
     ProjectListView,
     ProjectMemberView,
+    ProjectStarterView,
 )
 
 urlpatterns = [
     path('', ProjectListView.as_view(), name='project-list'),
+    path('starters/', ProjectStarterView.as_view(), name='project-starters'),
     path('<int:project_id>/', ProjectDetailView.as_view(), name='project-detail'),
     path('<int:project_id>/members/', ProjectMemberView.as_view(), name='project-members'),
     path(
