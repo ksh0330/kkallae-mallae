@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { SEVERITY, groupFindings } from '@/views/analysis/labels'
 import AlternativeSection from './AlternativeSection.vue'
 import { DEPENDENCY_NOTE, SECURITY, formatDate } from './labels'
+import { plainSummary } from './plainNames'
 import RequestLink from './RequestLink.vue'
 import StatusTag from './StatusTag.vue'
 
@@ -85,7 +86,8 @@ watch(() => props.name, load, { immediate: true })
 
     <template v-else>
       <h1 class="h1">{{ item.name }}</h1>
-      <p v-if="item.summary">{{ item.summary }}</p>
+      <p v-if="plainSummary(item.normalized_name)">{{ plainSummary(item.normalized_name) }}</p>
+      <p v-if="item.summary" :class="{ 'small muted': plainSummary(item.normalized_name) }">{{ item.summary }}</p>
       <div class="status">
         <StatusTag :tone="SECURITY[item.security_status].tone">{{ SECURITY[item.security_status].text }}</StatusTag>
         <p>{{ headline }}</p>
@@ -104,15 +106,15 @@ watch(() => props.name, load, { immediate: true })
               <tr>
                 <th scope="col">버전</th>
                 <th scope="col">배포일</th>
-                <th scope="col">해당 취약점</th>
+                <th scope="col">알려진 취약점</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="release in item.versions" :key="release.version">
                 <td class="pkg">
                   <span class="name">{{ release.version }}</span>
-                  <p v-if="release.is_prerelease" class="small muted">시험 버전</p>
-                  <p v-if="release.yanked_status === 'all'" class="small muted">배포 취소됨</p>
+                  <p v-if="release.is_prerelease" class="small muted">정식 출시 전 버전</p>
+                  <p v-if="release.yanked_status === 'all'" class="small muted">제작자가 배포를 취소함</p>
                 </td>
                 <td class="pkg">{{ formatDate(release.released_at) }}</td>
                 <td class="pkg">
@@ -131,7 +133,7 @@ watch(() => props.name, load, { immediate: true })
           <h2 id="vulnerabilities-title" class="h2">알려진 취약점 {{ groups.length || '' }}</h2>
           <p v-if="!groups.length" class="state">
             {{ item.osv_status === 'no_known_vulnerabilities'
-              ? 'OSV에 등록된 취약점을 찾지 못했습니다. 안전을 보증하는 결과는 아닙니다.'
+              ? '공개 취약점 목록(OSV)에서 찾지 못했습니다. 안전을 보증하는 결과는 아닙니다.'
               : '취약점 정보를 조회하지 못했습니다.' }}
           </p>
           <ul v-else>
@@ -140,14 +142,14 @@ watch(() => props.name, load, { immediate: true })
                 <StatusTag v-if="SEVERITY[group.severity]" :tone="SEVERITY[group.severity].tone">
                   {{ SEVERITY[group.severity].text }}
                 </StatusTag>
-                <StatusTag v-else tone="unknown">심각도 미확인</StatusTag>
+                <StatusTag v-else tone="unknown">심각도 정보 없음</StatusTag>
                 <strong v-if="group.affected">최신 버전에 해당</strong>
               </p>
               <p>{{ group.summary || '요약이 제공되지 않은 취약점입니다.' }}</p>
               <p class="small muted">
                 {{ group.fixedVersions.length
-                  ? `이 취약점의 수정 버전: ${group.fixedVersions.join(', ')}`
-                  : '등록된 수정 버전 없음' }}
+                  ? `이 취약점을 고친 버전: ${group.fixedVersions.join(', ')}`
+                  : '고친 버전이 등록되지 않음' }}
               </p>
               <p class="line small muted">
                 <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
@@ -181,7 +183,8 @@ watch(() => props.name, load, { immediate: true })
               <ExternalLink :href="url">{{ label }}</ExternalLink>
             </li>
           </ul>
-          <h2 class="h2">필수 의존성</h2>
+          <h2 class="h2">함께 설치되는 패키지</h2>
+          <p class="small muted">이 패키지가 동작하는 데 필요하다고 적어 둔 패키지입니다.</p>
           <ul v-if="item.dependencies.length">
             <li v-for="dependency in item.dependencies" :key="dependency.requirement">
               <RouterLink
@@ -189,7 +192,8 @@ watch(() => props.name, load, { immediate: true })
                 :to="{ name: 'package-detail', params: { name: dependency.name } }"
               >{{ dependency.name }}</RouterLink>
               {{ dependency.name ? dependency.specifier : dependency.requirement }}
-              <span v-if="dependency.marker" class="small muted">({{ dependency.marker }})</span>
+              <span v-if="dependency.marker" class="small muted">(조건: {{ dependency.marker }})</span>
+              <p v-if="plainSummary(dependency.name)" class="small muted">{{ plainSummary(dependency.name) }}</p>
             </li>
           </ul>
           <p v-else class="muted">{{ DEPENDENCY_NOTE[item.dependency_status] }}</p>

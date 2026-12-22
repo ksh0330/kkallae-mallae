@@ -30,4 +30,4 @@ export const findVerdict = (value) =>
   VERDICTS.find((verdict) => verdict.value === value) ?? VERDICTS.find(({ value: v }) => v === 'unknown')
 
 export const STATUS_LABELS = { pending: '대기', approved: '승인', rejected: '거절' }
-export const ENVIRONMENT_LABELS = { resolved: '함께 설치 가능', conflict: '충돌', unknown: '미확인' }
+export const ENVIRONMENT_LABELS = { resolved: '함께 설치 가능', conflict: '함께 설치 불가', unknown: '미확인' }
