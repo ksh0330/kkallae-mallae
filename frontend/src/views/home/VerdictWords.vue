@@ -12,11 +12,11 @@ const texts = {
 <template>
   <dl class="words">
     <div v-for="{ value, label, icon } in VERDICTS" :key="value" class="words__row" :class="`v-${value}`">
-      <dt>
+      <dt class="home-rise">
         <svg viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="icon" /></svg>
         {{ label }}
       </dt>
-      <dd>{{ texts[value] }}</dd>
+      <dd class="home-rise">{{ texts[value] }}</dd>
     </div>
   </dl>
 </template>

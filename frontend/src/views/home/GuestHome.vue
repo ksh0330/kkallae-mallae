@@ -22,23 +22,23 @@ import VerdictWords from './VerdictWords.vue'
 
     <section class="say">
       <h2>
-        <span>함께 설치되는지.</span>
-        <span>알려진 보안 문제가 있는지.</span>
-        <span>설치하기 전에 확인합니다.</span>
+        <span class="home-rise">함께 설치되는지.</span>
+        <span class="home-rise">알려진 보안 문제가 있는지.</span>
+        <span class="home-rise">설치하기 전에 확인합니다.</span>
       </h2>
-      <p>패키지는 다른 사람이 만들어 둔 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
+      <p class="home-rise">패키지는 다른 사람이 만들어 둔 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
     </section>
 
     <DependencyStory />
 
     <section class="verdicts">
-      <h2 class="home-title">그래서 네 가지로<br />알려 드립니다</h2>
+      <h2 class="home-title"><span class="home-rise">그래서 네 가지로</span> <span class="home-rise">알려 드립니다</span></h2>
       <VerdictWords />
     </section>
 
     <section class="say">
-      <h2><span>결정은 팀원이 합니다.</span></h2>
-      <p>승인한 패키지는 설치 기준 파일(constraints.txt)과 AI에게 줄 안내문(AGENTS.md)으로 내보냅니다. 팀원과 AI가 같은 기준을 씁니다.</p>
+      <h2><span class="home-rise">결정은 팀원이 합니다.</span></h2>
+      <p class="home-rise">승인한 패키지는 설치 기준 파일(constraints.txt)과 AI에게 줄 안내문(AGENTS.md)으로 내보냅니다. 팀원과 AI가 같은 기준을 씁니다.</p>
       <div class="home-go">
         <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
         <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 둘러보기</RouterLink>
@@ -63,7 +63,7 @@ import VerdictWords from './VerdictWords.vue'
 .say, .verdicts { max-width: 1400px; margin-inline: auto; padding: clamp(110px, 16vw, 240px) var(--gutter); display: grid; gap: 32px; }
 .say { font-size: clamp(18px, 1.7vw, 24px); }
 .say h2 { font-size: clamp(34px, 6.4vw, 100px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
-.say h2 span { display: block; }
+.say h2 span, .verdicts h2 span { display: block; }
 .say p { max-width: 30em; text-wrap: pretty; color: var(--ink-2); }
 .verdicts { gap: 48px; padding-bottom: 0; }
 
@@ -76,7 +76,6 @@ import VerdictWords from './VerdictWords.vue'
 
   /* 지원하지 않는 브라우저에서는 움직임 없이 그대로 보인다 */
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .say h2 span { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% cover 28%; }
     .hero__img { animation: drift linear both; animation-timeline: view(); animation-range: exit; }
   }
 }

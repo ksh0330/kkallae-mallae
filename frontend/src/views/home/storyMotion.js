@@ -5,7 +5,7 @@ const GROUND = 25.8 // requests가 맨 위 칸에서 바닥까지 내려오는 �
 export const STORY_LENGTH = 4.4 // 구역 전체 높이 (화면 높이 단위)
 export const STEP_STARTS = [-Infinity, 0.6, 2.35]
 // 동작 줄이기 설정에서 장면마다 멈춰 보여줄 위치
-export const STEP_POSES = [0.4, 2.25, 3.2]
+export const STEP_POSES = [0.35, 2.13, 3.2]
 
 const clamp = (value) => Math.min(Math.max(value, 0), 1)
 const part = (t, from, to) => clamp((t - from) / (to - from))
@@ -53,5 +53,17 @@ export function poseAt(t) {
       scale: mix(0.965, 1, lift),
       turn: mix(-7, 0, clamp(drop * 1.1)) + 2 * Math.sin(lift * Math.PI),
     }),
+  }
+}
+
+// 문구 한 줄의 자세. 앞 문구가 위로 다 빠진 뒤 다음 문구가 아래에서 한 줄씩 올라와 서로 겹치지 않는다.
+export function textAt(t, step, line) {
+  const start = step === 0 ? -0.5 : STEP_STARTS[step]
+  const end = STEP_STARTS[step + 1] ?? STORY_LENGTH + 1
+  const enter = slide(part(t, start + line * 0.05, start + line * 0.05 + 0.18))
+  const leave = smooth(part(t, end - 0.2 + line * 0.03, end - 0.06 + line * 0.03))
+  return {
+    opacity: enter * (1 - leave),
+    transform: `translateY(${(mix(48, 0, enter) - 40 * leave).toFixed(2)}px)`,
   }
 }

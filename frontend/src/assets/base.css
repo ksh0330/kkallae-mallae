@@ -203,3 +203,10 @@ textarea.input { resize: vertical; }
 .home .btn { min-height: 54px; padding-inline: 28px; border-radius: 27px; font-size: 17px; }
 .home-title { font-size: clamp(36px, 5vw, 76px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }
 .home-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+/* 글자가 스크롤에 맞춰 떠오른다. 올리면 되돌아가고, 지원하지 않는 브라우저에서는 그대로 보인다. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .home-rise { animation: home-rise linear backwards; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+  }
+}
+@keyframes home-rise { from { opacity: 0; transform: translateY(48px); } }
