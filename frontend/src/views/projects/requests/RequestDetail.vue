@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import AiExplanation from '@/components/AiExplanation.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
@@ -10,6 +11,7 @@ import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verd
 
 const props = defineProps({
   request: { type: Object, required: true },
+  project: { type: Object, required: true },
   decide: { type: Function, required: true },
 })
 const emit = defineEmits(['close'])
@@ -18,6 +20,18 @@ const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
+
+
+// 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 결정하기 전에 알린다.
+const isOutdated = computed(() => {
+  const { latest_dependency_file: file, python_version: python, platforms } = props.project
+  const judged = (detail.value.environments ?? []).map((item) => `${item.python_version} ${item.platform}`)
+  const current = platforms.map((platform) => `${python} ${platform}`)
+  return (
+    (file && new Date(file.created_at) > new Date(props.request.created_at)) ||
+    judged.sort().join() !== current.sort().join()
+  )
+})
 
 onMounted(() => heading.value.focus())
 </script>
@@ -46,6 +60,17 @@ onMounted(() => heading.value.focus())
         <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
           <strong>{{ reason.package }}</strong>
           <span>{{ reason.message }}</span>
+          <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
+        </li>
+      </ul>
+    </template>
+
+    <template v-if="detail.existing_reasons?.length">
+      <h4 class="sub">요청 전부터 있던 취약점</h4>
+      <p class="small muted">이번 판정에는 넣지 않았습니다. 프로젝트를 분석해 바꿀 버전을 확인하세요.</p>
+      <ul>
+        <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
+          <strong>{{ reason.package }}</strong>
           <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
         </li>
       </ul>
@@ -99,13 +124,17 @@ onMounted(() => heading.value.focus())
       </template>
     </dl>
 
+    <p v-if="request.status === 'pending' && isOutdated" class="panel">
+      이 판정을 받은 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. 승인하기 전에 같은 패키지로 다시 요청해 최신
+      기준의 판정을 확인하세요.
+    </p>
     <RequestDecision
       v-if="request.status === 'pending'"
       :request="request"
       :decide="decide"
     />
     <div class="actions">
-      <button class="btn" type="button" @click="emit('close')">닫기</button>
+      <button class="btn" type="button" @click="emit('close')"><AppIcon name="close" />닫기</button>
     </div>
   </article>
 </template>

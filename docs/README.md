@@ -31,8 +31,15 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 
 | 경로 | 내용 |
 |---|---|
-| `docs/design/` | 제출용 설계 산출물: 기획서(docx), ERD, Use Case Diagram, 화면 설계, WBS·Gantt Chart |
-| `docs/data-research/` | PyPI/OSV 실제 응답 샘플, 필드·식별자·제한·이용 조건 조사 기록 (출처와 조회일 포함) |
+| [`team-plan.md`](team-plan.md) | 팀 작업 기준, 모델·API 계약 |
+| [`analysis-requests.md`](analysis-requests.md) | 인계 내용, 남은 일, 요청 사항의 처리 상태 |
+| [`presentation-evidence.md`](presentation-evidence.md) | 필수 요구사항 충족 근거, 차별점, 시연 순서, 검증 결과 |
+| [`dev-log-ksh.md`](dev-log-ksh.md) | 김승현의 초기 개발 기록(2026-12-21) |
+| [`design/data-model-erd.md`](design/data-model-erd.md) | ERD와 컬럼 설명 |
+| [`data-research/version-plan-benchmark.md`](data-research/version-plan-benchmark.md) | 버전 변경 방식 비교 측정 |
+| [`../data/README.md`](../data/README.md) | 데이터 수집 방법, 출처와 이용 조건, fixture |
+
+기획서, Use Case Diagram, 화면 설계, WBS·Gantt Chart는 아직 저장소에 없습니다.
 
 ## 공식 명세서 요구사항 매핑
 
@@ -41,14 +48,14 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 | F1201 | 서비스 기획 | 기획서 | 공동 |
 | F1202 | 요구사항 명세 | 기획서 | 공동 |
 | F1203 | 프로젝트 구성·역할 분담 | 기획서, README | 공동 |
-| F1204 | 데이터 수집 계획 (500개 이상, fixture 저장) | `docs/data-research/`, 기획서 | 하연주 |
-| F1205 | ERD | `docs/design/` | 공동 (합의 필요) |
+| F1204 | 데이터 수집 계획 (500개 이상, fixture 저장) | [`data/README.md`](../data/README.md), 기획서 | 하연주 |
+| F1205 | ERD | [`data-model-erd.md`](design/data-model-erd.md) | 공동 (합의 필요) |
 | F1206 | Use Case Diagram | `docs/design/` | 공동 |
 | F1207 | 화면 설계 (5개 이상 페이지) | `docs/design/` | 공동 |
-| F1208 | REST API 명세 | 기술 결정·API 계약 문서 | 공동 (합의 필요) |
-| F1209 | 추천 기능 설계 | 기획서 | 하연주 |
+| F1208 | REST API 명세 | [`team-plan.md`](team-plan.md) 5절 | 공동 (합의 필요) |
+| F1209 | 추천 기능 설계 | 기획서, [README](../README.md) | 하연주 |
 | F1210 | WBS · Gantt Chart | `docs/design/` | 공동 |
-| F1211 | AI 기능 설계 (심화) | 기획서 | 김승현 |
+| F1211 | AI 기능 설계 (심화) | 기획서, [README](../README.md) | 김승현 |
 | F1212 | 벤치마킹 (심화) | 기획서 | 공동 |
 | NF1201 | Git 협업 | README | 공동 |
 | NF1202 | 보안 설계 (API Key, 인증) | 기획서, `.env.example` | 공동 |

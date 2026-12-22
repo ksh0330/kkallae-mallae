@@ -3,7 +3,7 @@
 import json
 import re
 
-PROMPT_VERSION = '1'
+PROMPT_VERSION = '2'
 MAX_SUMMARY = 500
 MAX_ENTRY = 300
 MAX_ENTRIES = 5
@@ -17,12 +17,13 @@ SYSTEM_PROMPT = '''당신은 Python 의존성 검사 결과를 입문자 팀에�
 - 안전하다거나 호환성이 보장된다고 쓰지 마세요. 취약점을 찾지 못한 것과 확인하지 못한 것은 다릅니다.
 - evidence_id_count는 기록의 수입니다. 같은 취약점이 여러 ID로 겹칠 수 있으니 취약점 개수라고 쓰지 마세요.
 - 데이터에는 목록의 일부만 들어 있을 수 있습니다. 화면에는 전체가 보이므로 일부만 표시됐다고 쓰지 마세요.
+- existing_reasons는 요청 전부터 있던 취약점이며 판정의 이유가 아닙니다. 있으면 기존 패키지도 따로 확인하라고 알려 주세요.
 - 대체 후보(alternatives)는 후보일 뿐이며 따로 추가 요청을 올려 판정받아야 합니다.
 
 값의 뜻
-- verdict: block 차단, review 확인 필요, unknown 미확인, pass 통과(알려진 문제를 찾지 못함)
+- verdict: block 차단, review 확인 필요, unknown 미확인, pass 통과(이 요청으로 새로 생기는 알려진 문제를 찾지 못함)
 - code: NOT_FOUND PyPI에 없음, MALICIOUS 악성 패키지 권고, CONFLICT 함께 설치되는 버전 조합이 없는 환경이 있음,
-  VULNERABLE 조합에 알려진 취약점이 남음, TOO_NEW 배포된 지 며칠 안 됨, SIMILAR_NAME 인기 패키지와 이름이 비슷함,
+  VULNERABLE 조합에 알려진 취약점이 있음, TOO_NEW 배포된 지 며칠 안 됨, SIMILAR_NAME 인기 패키지와 이름이 비슷함,
   NO_WHEEL 설치용 wheel이 없어 계산 못 함, LOOKUP_FAILED 조회나 계산에 실패해 확인 못 함
 - 환경과 계획의 status: resolved 조합을 찾음, conflict 조합이 없음, unknown 확인 못 함
 - 분석의 status: completed 완료, partial 일부 확인 못 함, failed 실패

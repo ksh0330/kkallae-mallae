@@ -152,6 +152,7 @@ class PackageRequestAPITest(ProjectAPITestCase):
                 self.assertEqual((response.status_code, response.data['verdict']), (201, 'unknown'))
                 detail = response.data['verdict_detail']
                 self.assertEqual(detail['reasons'][0]['code'], 'LOOKUP_FAILED')
+                self.assertEqual(detail['existing_reasons'], [])
                 self.assertEqual({e['status'] for e in detail['environments']}, {'unknown'})
 
     def test_rejects_invalid_input(self):

@@ -10,7 +10,7 @@ const authStore = useAuthStore()
 const isLoggingOut = ref(false)
 
 const navItems = [
-  { label: '대시보드', to: '/' },
+  { label: '홈', to: '/' },
   { label: '프로젝트', to: '/projects' },
   { label: '패키지', to: '/packages' },
   { label: '커뮤니티', to: '/community' },

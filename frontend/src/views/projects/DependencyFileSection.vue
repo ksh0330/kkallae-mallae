@@ -1,6 +1,7 @@
 <script setup>
 import { ref, useId } from 'vue'
 import { uploadDependencyFile } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { formatDateTime } from './format'
@@ -63,7 +64,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       <p v-if="isUploaded" role="status">파일을 등록했습니다.</p>
       <div class="actions">
         <button class="btn btn--main" type="submit" :disabled="isPending || !file">
-          {{ isPending ? '올리는 중…' : '파일 올리기' }}
+          <AppIcon name="upload" />{{ isPending ? '올리는 중…' : '파일 올리기' }}
         </button>
       </div>
     </form>

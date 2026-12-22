@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { addMember } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -47,7 +48,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       <p v-if="addedName" role="status">{{ addedName }} 님을 추가했습니다.</p>
       <div class="actions">
         <button class="btn" type="submit" :disabled="isPending">
-          {{ isPending ? '추가 중…' : '팀원 추가' }}
+          <AppIcon name="plus" />{{ isPending ? '추가 중…' : '팀원 추가' }}
         </button>
       </div>
     </form>

@@ -3,9 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listPosts } from '@/api/community'
 import { parseApiError } from '@/api/errors'
+import AppIcon from '@/components/AppIcon.vue'
+import AppPagination from '@/components/AppPagination.vue'
 import FormField from '@/components/FormField.vue'
 import { formatDateTime } from '@/views/projects/format'
 import { describePost } from './outcomes'
+
+// 서버의 PostPagination.page_size와 같다.
+const PAGE_SIZE = 20
 
 const route = useRoute()
 const router = useRouter()
@@ -16,7 +21,7 @@ const page = computed(() => Math.max(1, Number.parseInt(single(route.query.page)
 
 const posts = ref([])
 const count = ref(0)
-const hasNext = ref(false)
+const totalPages = computed(() => Math.ceil(count.value / PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
 const filter = ref('')
@@ -32,7 +37,6 @@ async function load() {
     if (current !== latestLoad) return
     posts.value = data.results
     count.value = data.count
-    hasNext.value = Boolean(data.next)
   } catch (error) {
     if (current !== latestLoad) return
     const parsed = parseApiError(error)
@@ -66,20 +70,20 @@ watch([packageName, page], load, { immediate: true })
         class="btn btn--main"
         :to="{ name: 'community-new', query: packageName ? { package: packageName } : {} }"
       >
-        글쓰기
+        <AppIcon name="edit" />글쓰기
       </RouterLink>
     </p>
 
     <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, filter.trim()))">
       <FormField v-model="filter" label="패키지 이름" name="package" autocapitalize="none" spellcheck="false" />
-      <button class="btn" type="submit">찾기</button>
+      <button class="btn" type="submit"><AppIcon name="search" />찾기</button>
     </form>
     <p v-if="packageName">
       <strong>{{ packageName }}</strong> 글만 보고 있습니다.
       <RouterLink :to="pageLink(1, '')">전체 보기</RouterLink>
     </p>
 
-    <p v-if="isLoading" class="state" role="status">글을 불러오는 중…</p>
+    <p v-if="isLoading && !posts.length" class="state" role="status">글을 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>
@@ -89,22 +93,22 @@ watch([packageName, page], load, { immediate: true })
     </p>
     <template v-else>
       <p class="small muted">글 {{ count }}개</p>
-      <ul>
+      <ul :aria-busy="isLoading">
         <li v-for="post in posts" :key="post.id" class="reason">
           <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
             {{ post.title }}
           </RouterLink>
           <span v-if="describePost(post)">{{ describePost(post) }}</span>
-          <span class="small muted">
-            {{ post.author.username }} · {{ formatDateTime(post.created_at) }} · 댓글 {{ post.comment_count }} ·
-            좋아요 {{ post.like_count }}
+          <span class="small muted meta">
+            <span>{{ post.author.username }} · {{ formatDateTime(post.created_at) }}</span>
+            <span class="counts">
+              <span class="count"><AppIcon name="comment" :size="16" label="댓글" />{{ post.comment_count }}</span>
+              <span class="count"><AppIcon name="heart" :size="16" label="좋아요" />{{ post.like_count }}</span>
+            </span>
           </span>
         </li>
       </ul>
-      <nav v-if="page > 1 || hasNext" class="actions" aria-label="글 목록 페이지">
-        <RouterLink v-if="page > 1" class="btn" :to="pageLink(page - 1)">이전</RouterLink>
-        <RouterLink v-if="hasNext" class="btn" :to="pageLink(page + 1)">다음</RouterLink>
-      </nav>
+      <AppPagination :page="page" :total-pages="totalPages" :to="(number) => pageLink(number)" label="글 목록 페이지" />
     </template>
   </section>
 </template>
@@ -113,5 +117,18 @@ watch([packageName, page], load, { immediate: true })
 .title {
   font-weight: 600;
   padding-block: 8px;
+}
+
+.meta,
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>

@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
+from django.db import DatabaseError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -7,8 +9,9 @@ from rest_framework.exceptions import ValidationError
 from packages.models import Package
 from packages.testing import fake_api, response
 from projects.models import DependencyFile
+from vulnerabilities.models import Vulnerability
 
-from ..models import AnalysisRun, Finding
+from ..models import AnalysisItem, AnalysisRun, Finding
 from ..services import evaluate_request, run_analysis
 from .helpers import World, advisory, make_project, needs_uv
 
@@ -55,6 +58,16 @@ class RunAnalysisTests(TestCase):
         record['affected'][0]['versions'] = ['0.9', '1.0']
         self.analyse(World({'web': {'1.0': [], '1.1': []}}, [record]))
         self.assertEqual(Finding.objects.get().evidence['affected'][0]['versions'], ['1.0'])
+
+    def test_failed_save_leaves_nothing_behind(self):
+        world = World({'web': {'1.0': [], '1.1': []}}, [FIXABLE])
+        with patch('analysis.services.Finding.objects.bulk_create', side_effect=DatabaseError):
+            with self.assertRaises(DatabaseError):
+                self.analyse(world)
+        # 항목이 빠진 분석이 '취약점 없음'처럼 남지 않는다.
+        for model in (AnalysisRun, AnalysisItem, Vulnerability):
+            self.assertFalse(model.objects.exists(), model.__name__)
+        self.assertEqual(self.analyse(world).items.get().findings.count(), 1)
 
     def test_unconfirmed_lines_make_the_run_partial(self):
         world = World({'web': {'1.0': []}})
@@ -114,7 +127,9 @@ class EvaluateRequestTests(TestCase):
             verdict = self.judge(world, 'new', content)
             self.assertVerdict(verdict, 'pass', [])
             self.assertEqual(set(verdict), {
-                'schema_version', 'requirement', 'verdict', 'reasons', 'environments', 'alternatives', 'checked_at'})
+                'schema_version', 'requirement', 'verdict', 'reasons', 'existing_reasons', 'environments',
+                'alternatives', 'checked_at'})
+            self.assertEqual(verdict['existing_reasons'], [])
             self.assertEqual((verdict['schema_version'], verdict['requirement']), (1, 'new'))
             self.assertEqual(verdict['environments'], [
                 {'python_version': '3.11.9', 'platform': 'windows', 'status': 'resolved'},
@@ -150,6 +165,52 @@ class EvaluateRequestTests(TestCase):
         self.assertVerdict(verdict, 'review', ['VULNERABLE'])
         reason, = verdict['reasons']
         self.assertEqual((reason['package'], reason['evidence_ids']), ('core', ['GHSA-1']))
+
+    def assertExisting(self, verdict, expected):
+        self.assertEqual(
+            [(r['code'], r['package'], r['evidence_ids']) for r in verdict['existing_reasons']],
+            [('VULNERABLE', package, ids) for package, ids in expected])
+
+    def test_vulnerabilities_from_before_the_request_do_not_change_the_verdict(self):
+        world = World(
+            {'web': {'1.0': ['core']}, 'core': {'1.0': []}, 'new': {'1.0': ['core']}},
+            [advisory('GHSA-1', 'web', ('introduced', '0')), advisory('GHSA-2', 'core', ('introduced', '0'))])
+        verdict = self.judge(world, 'new')
+        self.assertVerdict(verdict, 'pass', [])
+        self.assertExisting(verdict, [('core', ['GHSA-2']), ('web', ['GHSA-1'])])
+        # 파일이 없으면 같은 취약점도 이 요청으로 생긴다.
+        verdict = self.judge(world, 'new', None)
+        self.assertVerdict(verdict, 'review', ['VULNERABLE'])
+        self.assertExisting(verdict, [])
+
+    def test_vulnerability_from_a_version_the_request_changed_is_new(self):
+        world = World(
+            {'web': {'1.0': ['core']}, 'core': {'1.0': [], '2.0': []}, 'new': {'1.0': ['core<2']}},
+            [advisory('GHSA-old', 'core', ('introduced', '0')),
+             advisory('GHSA-new', 'core', ('introduced', '0'), ('fixed', '2.0'))])
+        verdict = self.judge(world, 'new')
+        self.assertVerdict(verdict, 'review', ['VULNERABLE'])
+        self.assertEqual(verdict['reasons'][0]['evidence_ids'], ['GHSA-new'])
+        self.assertExisting(verdict, [('core', ['GHSA-old'])])
+
+    def test_requested_package_is_always_judged(self):
+        world = World({'web': {'1.0': [], '1.1': []}}, [advisory('GHSA-1', 'web', ('introduced', '0'))])
+        verdict = self.judge(world, 'web==1.1')
+        self.assertVerdict(verdict, 'review', ['VULNERABLE'])
+        self.assertExisting(verdict, [])
+
+    def test_existing_malicious_package_still_blocks(self):
+        world = World({'web': {'1.0': []}, 'new': {'1.0': []}}, [advisory('MAL-1', 'web', ('introduced', '0'))])
+        self.assertVerdict(self.judge(world, 'new'), 'block', ['MALICIOUS'])
+
+    def test_existing_pin_is_recognized_when_the_old_file_cannot_be_resolved(self):
+        # 기존 파일은 lib 때문에 충돌하고, 요청이 lib을 바꾸면서 충돌이 풀린다.
+        world = World(
+            {'web': {'1.0': ['lib>=2']}, 'lib': {'1.0': [], '2.0': []}},
+            [advisory('GHSA-1', 'web', ('introduced', '0'))])
+        verdict = self.judge(world, 'lib==2.0', content='web==1.0\nlib==1.0')
+        self.assertVerdict(verdict, 'pass', [])
+        self.assertExisting(verdict, [('web', ['GHSA-1'])])
 
     def test_recent_release(self):
         uploaded = (timezone.now() - timedelta(days=2)).isoformat()

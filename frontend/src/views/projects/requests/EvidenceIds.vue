@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 
 const VISIBLE_COUNT = 3
 
@@ -19,14 +20,14 @@ const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
     <p>취약점 기록 {{ uniqueIds.length }}건</p>
     <ul class="ids">
       <li v-for="id in visible" :key="id">
-        <a :href="osvUrl(id)" target="_blank" rel="noopener noreferrer">{{ id }}</a>
+        <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>
       </li>
     </ul>
     <details v-if="rest.length">
       <summary>나머지 {{ rest.length }}건 보기</summary>
       <ul class="ids">
         <li v-for="id in rest" :key="id">
-          <a :href="osvUrl(id)" target="_blank" rel="noopener noreferrer">{{ id }}</a>
+          <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>
         </li>
       </ul>
     </details>

@@ -1,23 +1,39 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
+import AppPagination from '@/components/AppPagination.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
 import { findVerdict, STATUS_LABELS } from './verdicts'
 
+const PAGE_SIZE = 10
+
 const props = defineProps({
   projectId: { type: String, required: true },
   // 팀원 수에 따라 승인할 수 있는 요청이 달라진다.
   memberCount: { type: Number, required: true },
+  // 판정한 뒤에 파일이나 환경이 바뀌었는지 알려 준다.
+  project: { type: Object, required: true },
 })
 const emit = defineEmits(['approved'])
 
+const route = useRoute()
+const router = useRouter()
+// 패키지 화면에서 ?request=이름으로 들어오면 양식을 열고 이름을 채운다. 제출은 사용자가 한다.
+const packageName = computed(() =>
+  typeof route.query.request === 'string' ? route.query.request.slice(0, 500) : '',
+)
 const requests = ref([])
+const page = ref(1)
+const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
+const pageRequests = computed(() => requests.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
-const isCreating = ref(false)
+const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
 const selected = computed(() => requests.value.find(({ id }) => id === selectedId.value))
@@ -41,12 +57,19 @@ function retry() {
   load()
 }
 
+// 새로고침했을 때 끝난 양식이 다시 열리지 않게 주소에서 이름을 지운다.
+function closeForm() {
+  isCreating.value = false
+  if (route.query.request) router.replace({ query: {} })
+}
+
 function onCreated(request) {
   // 먼저 보낸 목록 요청의 응답이 새 요청을 지우지 않게 한다.
   latestLoad += 1
   isLoading.value = false
   requests.value = [request, ...requests.value]
-  isCreating.value = false
+  page.value = 1
+  closeForm()
   selectedId.value = request.id
   if (errorMessage.value) load()
 }
@@ -69,6 +92,9 @@ async function decide(id, body) {
 async function close() {
   const id = selectedId.value
   selectedId.value = null
+  // 그사이 다른 쪽을 보고 있었으면 닫은 요청이 있는 쪽으로 돌아가 초점을 둔다.
+  const index = requests.value.findIndex((item) => item.id === id)
+  if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
   await nextTick()
   list.value?.querySelector(`[data-request="${id}"]`)?.focus()
 }
@@ -82,12 +108,13 @@ watch(() => props.memberCount, load, { immediate: true })
     <RequestForm
       v-if="isCreating"
       :project-id="projectId"
+      :package-name="packageName"
       @created="onCreated"
       @timeout="load"
-      @cancel="isCreating = false"
+      @cancel="closeForm"
     />
     <div v-else class="actions">
-      <button class="btn btn--main" type="button" @click="isCreating = true">추가 요청하기</button>
+      <button class="btn btn--main" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
     </div>
 
     <p v-if="isLoading" class="state" role="status">추가 요청을 불러오는 중…</p>
@@ -108,7 +135,7 @@ watch(() => props.memberCount, load, { immediate: true })
         </tr>
       </thead>
       <tbody>
-        <tr v-for="request in requests" :key="request.id">
+        <tr v-for="request in pageRequests" :key="request.id">
           <td class="c1 name">
             <button
               class="open"
@@ -131,11 +158,13 @@ watch(() => props.memberCount, load, { immediate: true })
         </tr>
       </tbody>
     </table>
+    <AppPagination v-model:page="page" :total-pages="totalPages" label="추가 요청 페이지" />
 
     <RequestDetail
       v-if="selected"
       :key="selected.id"
       :request="selected"
+      :project="project"
       :decide="decide"
       @close="close"
     />

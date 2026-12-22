@@ -117,6 +117,9 @@ def evaluate_request(project, dependency_file, requirement): ...
   "reasons": [
     {"code": "VULNERABLE", "package": "ecdsa", "message": "수정 버전이 없는 취약점이 있습니다.", "evidence_ids": ["<OSV ID>"]}
   ],
+  "existing_reasons": [
+    {"code": "VULNERABLE", "package": "requests", "message": "요청 전부터 있던 알려진 취약점입니다.", "evidence_ids": ["<OSV ID>"]}
+  ],
   "environments": [
     {"python_version": "3.11.9", "platform": "windows", "status": "resolved"}
   ],
@@ -126,6 +129,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 ```
 
 - `verdict`: `block`, `review`, `unknown`, `pass`. 여러 개면 이 순서로 가장 엄격한 값
+- `existing_reasons`: 요청 전 조합의 같은 패키지에 이미 있던 취약점. `verdict`에 반영하지 않음. 이 필드가 생기기 전에 저장된 판정에는 없음
 - `environments[].status`: `resolved`, `conflict`, `unknown`
 
 | `code` | 조건 | 결과 |
@@ -133,7 +137,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | `NOT_FOUND` | PyPI에 패키지나 버전이 없음 | `block` |
 | `MALICIOUS` | 철회되지 않은 `MAL-` 권고에 해당 | `block` |
 | `CONFLICT` | 하나 이상의 팀 환경에서 조합이 성립하지 않음 | `review` |
-| `VULNERABLE` | 추가 후 조합에 알려진 취약점이 남음 | `review` |
+| `VULNERABLE` | 이 요청으로 조합에 알려진 취약점이 생김. 요청한 패키지 자체의 취약점은 항상 포함 | `review` |
 | `TOO_NEW` | 배포 후 7일 미만 | `review` |
 | `SIMILAR_NAME` | 인기 패키지와 한 글자 차이이고 상위 15,000위 밖 | `review` |
 | `NO_WHEEL` | wheel이 없어 계산할 수 없음 | `unknown` |
@@ -155,6 +159,17 @@ def evaluate_request(project, dependency_file, requirement): ...
   {"strategy": "resolve_all", "status": "resolved", "changes": [], "remaining": [], "environments": []}
 ]
 ```
+
+`remaining`은 그 안을 적용한 조합에 남는 취약점입니다. 없으면 빈 목록이고, 간접 의존성도 포함합니다.
+
+```json
+{"package": "idna", "version": "2.7", "judgement": "affected", "evidence_ids": ["GHSA-65pc-fj4g-8rjx"]}
+```
+
+- `package`: 정규화한 이름. `version`: 그 안에서 설치되는 버전
+- `judgement`: `affected`(영향 있음) 또는 `unknown`(판정 불가). 둘 다 있으면 항목을 나눕니다. 환경마다 버전이 다르면 버전별로도 나눕니다.
+- `evidence_ids`: OSV ID 목록. 같은 취약점이 GHSA와 PYSEC에 따로 있으면 둘 다 들어가므로 취약점 개수와 다를 수 있습니다.
+- 조합을 찾지 못한 환경의 취약점은 들어가지 않습니다. 빈 목록이어도 `status`가 `resolved`가 아니면 취약점이 없다는 뜻이 아닙니다.
 
 ### API
 

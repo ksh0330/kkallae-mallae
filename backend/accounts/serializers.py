@@ -21,6 +21,8 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'email', 'password', 'password_confirm']
+        # 자동으로 붙는 중복 검사 대신 validate_email의 문구를 쓴다.
+        extra_kwargs = {'email': {'validators': []}}
 
     def validate_email(self, value):
         # 소문자로 저장해 DB의 UNIQUE 제약도 대소문자 구분 없이 동작하게 한다.

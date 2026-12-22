@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { deleteProject } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
@@ -39,7 +40,7 @@ async function cancel() {
   <section class="section stack">
     <h2 class="h2">프로젝트 삭제</h2>
     <div v-if="!isConfirming" class="actions">
-      <button ref="openButton" class="btn" type="button" @click="open">프로젝트 삭제</button>
+      <button ref="openButton" class="btn" type="button" @click="open"><AppIcon name="trash" />프로젝트 삭제</button>
     </div>
     <div v-else class="panel stack" role="group" aria-labelledby="delete-question">
       <p id="delete-question">
