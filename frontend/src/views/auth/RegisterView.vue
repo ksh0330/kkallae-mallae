@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AuthImage from '@/components/AuthImage.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import { useFocusInvalid } from '@/composables/useFocusInvalid'
 import { useSubmit } from '@/composables/useSubmit'
 import { resolveRedirect } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +18,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.register({ ...form })
   await router.replace(resolveRedirect(router, route.query.redirect))
 })
+const { formRef, send } = useFocusInvalid(submit)
 </script>
 
 <template>
@@ -24,10 +26,13 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     <div class="auth__body">
       <div class="stack">
         <h1 class="h1">회원가입</h1>
-        <p class="muted">깔기 전에 확인하세요. 우리 팀에 맞는 버전인지, 알려진 취약점은 없는지.</p>
+        <p class="muted auth__lead">
+          <span>깔기 전에 확인하세요.</span>
+          <span>우리 팀에 맞는 버전인지, 알려진 취약점은 없는지.</span>
+        </p>
       </div>
 
-      <form class="auth__form" @submit.prevent="submit()">
+      <form ref="formRef" class="auth__form" @submit.prevent="send">
         <FormField
           v-model="form.username"
           label="사용자명"
