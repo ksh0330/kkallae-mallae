@@ -7,18 +7,20 @@ export default [
   {
     path: '/packages',
     name: 'package-list',
+    meta: { title: '패키지 검색' },
     component: PackageListView,
   },
   {
     path: '/packages/:name',
     name: 'package-detail',
+    meta: { title: '패키지' },
     component: PackageDetailView,
     props: true,
   },
   {
     path: '/analyses/:analysisId',
     name: 'analysis-detail',
-    meta: { requiresAuth: true },
+    meta: { title: '분석 결과', requiresAuth: true },
     component: AnalysisDetailView,
     props: true,
   },
