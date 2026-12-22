@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { PLAN_STATUS, PLATFORM, STRATEGY } from './labels'
+import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories } from './labels'
 
 const props = defineProps({
   plans: { type: Array, required: true },
@@ -38,9 +38,7 @@ const rows = computed(() => {
         name,
         direct: Boolean(item),
         from,
-        currentCount: item?.pinned_version
-          ? item.findings.filter((finding) => finding.judgement === 'affected').length
-          : null,
+        current: currentAdvisories(item),
         cells: props.plans.map((plan, index) => ({
           strategy: plan.strategy,
           version: changes[index]?.to || from,
@@ -98,7 +96,7 @@ async function copyChanges(plan) {
             </th>
             <td>
               <span class="version">{{ row.from }}</span>
-              <span v-if="row.currentCount !== null" class="sub">권고 {{ row.currentCount }}건</span>
+              <span v-if="row.current" class="sub">{{ row.current }}</span>
             </td>
             <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed }">
               <span class="version">{{ cell.version }}</span>
