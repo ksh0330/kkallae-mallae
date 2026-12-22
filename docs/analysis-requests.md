@@ -11,6 +11,9 @@
 | R2 | 기존 취약점 때문에 새 요청이 통과하지 못함 | 제안, 합의 필요 | 대기 |
 | R3 | 분석 결과 화면을 공통 스타일로 맞추기 | 제안 | 대기 |
 | R4 | 패키지 상세에 "프로젝트에 추가 요청" 링크 | 제안, 김승현 작업 필요 | 대기 |
+| R5 | 분석 결과 화면에 AI 설명 버튼 붙이기 | 연결 요청 | MR !25 병합 후 |
+| R6 | ERD의 AIExplanation을 실제 구현에 맞추기 | 문서 | MR !25 병합 후 |
+| R7 | `plans[].remaining`의 항목 형식을 계약에 적기 | 문서 | MR !25 병합 후 |
 
 ## R1. 조회에 실패한 패키지가 "권고 0건"으로 보임
 
@@ -39,6 +42,39 @@
 - 이유: 패키지를 찾아본 뒤 추가 요청을 하려면 프로젝트 화면으로 가서 이름을 다시 입력해야 합니다.
 - 제안: 상세 화면에서 추가 요청으로 바로 가는 링크를 둡니다.
 - 주의: 요청 양식은 아직 패키지 이름을 넘겨받지 못합니다. 넣기로 하면 김승현이 먼저 양식을 고치고 주소 형식을 알립니다.
+
+## R5. 분석 결과 화면에 AI 설명 버튼 붙이기
+
+- 먼저 MR !25(AI 설명)가 병합돼야 합니다. `AiExplanation.vue`는 그 MR에 들어 있습니다.
+- 파일: `frontend/src/views/analysis/AnalysisDetailView.vue`
+- 할 일: 컴포넌트를 불러와 분석 결과가 있을 때만 보이는 영역에 넣습니다.
+
+```vue
+import AiExplanation from '@/components/AiExplanation.vue'
+
+<AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
+```
+
+- 이유: AI 설명은 추가 요청 화면에만 붙어 있습니다. `:key`가 없으면 다시 분석해 다른 결과로 이동했을 때 이전 설명이 남습니다.
+- 확인 방법: 서버에서 AI 설명을 켜면 "쉬운 설명 보기" 버튼이 나오고, 켜지 않으면 아무것도 보이지 않습니다. 설명은 판정을 바꾸지 않습니다.
+
+## R6. ERD의 AIExplanation을 실제 구현에 맞추기
+
+- 먼저 MR !25가 병합돼야 합니다.
+- 파일: `docs/design/data-model-erd.md`의 관계도(70행), 필드(215~223행), 설명(481행)
+- 이유: ERD는 `Finding`마다 설명을 다는 구조지만, 구현은 `explanations` 앱에서 분석 결과나 추가 요청 하나를 통째로 설명합니다.
+- 할 일: `finding` FK와 `Finding`과의 관계를 빼고, `backend/explanations/models.py`에 맞춰 `user` FK(SET_NULL, null 허용)와 `evidence_key`를 넣습니다. 분석 결과나 추가 요청을 가리키는 FK는 없습니다. `evidence_key`는 프롬프트 버전, 모델, 근거의 SHA-256이며, 요청 중이거나 성공한 행 사이에서만 유일합니다.
+
+## R7. `plans[].remaining`의 항목 형식을 계약에 적기
+
+- 먼저 MR !25가 병합돼야 합니다. 그 MR도 `docs/team-plan.md`를 고치므로 충돌을 피하기 위해서입니다.
+- 파일: `docs/team-plan.md` 5절 "두 가지 안 JSON"
+- 이유: 예시의 `remaining`이 빈 목록뿐이라 항목의 형식을 알 수 없습니다. 화면과 AI 설명이 이 값을 읽습니다.
+- 할 일: `backend/analysis/resolver.py`가 실제로 돌려주는 형식을 예시로 적습니다. `judgement`는 `affected`나 `unknown`입니다.
+
+```json
+{"package": "idna", "version": "2.7", "judgement": "affected", "evidence_ids": ["GHSA-65pc-fj4g-8rjx"]}
+```
 
 ## 확인했지만 요청하지 않는 것
 
