@@ -18,3 +18,15 @@ export function uploadDependencyFile(id, file) {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 }
+
+// 판정에 외부 조회와 조합 계산이 들어가 오래 걸릴 수 있다.
+const EVALUATION_TIMEOUT = 60000
+
+export const listPackageRequests = (id) => apiClient.get(`${projectUrl(id)}package-requests/`)
+export const createPackageRequest = (id, body) =>
+  apiClient.post(`${projectUrl(id)}package-requests/`, body, { timeout: EVALUATION_TIMEOUT })
+export const decidePackageRequest = (id, requestId, body) =>
+  apiClient.patch(`${projectUrl(id)}package-requests/${requestId}/`, body)
+
+export const getBaseline = (id, type) =>
+  apiClient.get(`${projectUrl(id)}baseline/`, { params: { type } })

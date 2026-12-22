@@ -1,0 +1,127 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { formatDateTime } from '../format'
+import { platformLabels } from '../platforms'
+import RequestDecision from './RequestDecision.vue'
+import VerdictLabel from './VerdictLabel.vue'
+import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verdicts'
+
+const props = defineProps({
+  projectId: { type: String, required: true },
+  request: { type: Object, required: true },
+})
+const emit = defineEmits(['decided', 'conflict', 'close'])
+
+const heading = ref(null)
+const verdict = computed(() => findVerdict(props.request.verdict))
+const detail = computed(() => props.request.verdict_detail ?? {})
+const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
+
+const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
+
+onMounted(() => heading.value.focus())
+</script>
+
+<template>
+  <article class="stack request-detail" aria-labelledby="request-heading">
+    <h3 id="request-heading" ref="heading" class="h2" tabindex="-1">{{ request.requirement }}</h3>
+
+    <div class="verdict" :class="`v-${verdict.value}`">
+      <p class="verdict__word">{{ verdict.label }}</p>
+      <p class="verdict__why">{{ verdict.summary }}</p>
+      <ul class="scale" aria-label="판정 단계">
+        <li
+          v-for="step in VERDICTS"
+          :key="step.value"
+          :aria-current="step.value === verdict.value ? 'true' : undefined"
+        >
+          <VerdictLabel :value="step.value" />
+        </li>
+      </ul>
+    </div>
+
+    <template v-if="detail.reasons?.length">
+      <h4 class="sub">이유</h4>
+      <ul>
+        <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
+          <strong>{{ reason.package }}</strong>
+          <span>{{ reason.message }}</span>
+          <span v-if="reason.evidence_ids?.length" class="small">
+            근거:
+            <template v-for="(id, position) in reason.evidence_ids" :key="id">
+              <template v-if="position">, </template>
+              <a :href="osvUrl(id)" target="_blank" rel="noopener noreferrer">{{ id }}</a>
+            </template>
+          </span>
+        </li>
+      </ul>
+    </template>
+
+    <template v-if="detail.environments?.length">
+      <h4 class="sub">팀 환경</h4>
+      <ul>
+        <li v-for="(environment, index) in detail.environments" :key="index">
+          {{ platformLabels([environment.platform]) || environment.platform }} · Python
+          {{ environment.python_version }}:
+          {{ ENVIRONMENT_LABELS[environment.status] ?? ENVIRONMENT_LABELS.unknown }}
+        </li>
+      </ul>
+    </template>
+
+    <template v-if="alternatives.length">
+      <h4 class="sub">대체 후보</h4>
+      <p>{{ alternatives.join(', ') }}</p>
+      <p class="small muted">후보일 뿐이며, 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
+    </template>
+
+    <h4 class="sub">요청 내용</h4>
+    <dl class="facts">
+      <dt>이유</dt>
+      <dd class="purpose">{{ request.purpose }}</dd>
+      <dt>요청자</dt>
+      <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.created_at) }}</dd>
+      <dt>입력</dt>
+      <dd>{{ request.raw_text }}</dd>
+      <template v-if="detail.checked_at">
+        <dt>판정 시각</dt>
+        <dd>{{ formatDateTime(detail.checked_at) }}</dd>
+      </template>
+      <dt>상태</dt>
+      <dd>
+        {{ STATUS_LABELS[request.status] }}
+        <template v-if="request.decided_at">
+          · {{ request.decided_by?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.decided_at) }}
+        </template>
+      </dd>
+      <template v-if="request.decision_note">
+        <dt>결정 메모</dt>
+        <dd class="purpose">{{ request.decision_note }}</dd>
+      </template>
+    </dl>
+
+    <RequestDecision
+      v-if="request.status === 'pending'"
+      :project-id="projectId"
+      :request="request"
+      @decided="emit('decided', $event)"
+      @conflict="emit('conflict')"
+    />
+    <div class="actions">
+      <button class="btn" type="button" @click="emit('close')">닫기</button>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.request-detail {
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 8px 0 0;
+}
+
+.purpose {
+  white-space: pre-line;
+}
+</style>

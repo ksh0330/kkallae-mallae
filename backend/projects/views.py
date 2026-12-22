@@ -1,5 +1,7 @@
 from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
@@ -8,9 +10,14 @@ from rest_framework.views import APIView
 from accounts.permissions import IsProjectOwner, get_project_or_404
 from config.exceptions import AppAPIException
 from projects.models import Project, ProjectMember
+from projects.package_requests import create_request, decide_request
+from projects.requirements_text import build_agents, build_constraints
 from projects.serializers import (
     DependencyFileSerializer,
     DependencyFileUploadSerializer,
+    PackageRequestCreateSerializer,
+    PackageRequestDecisionSerializer,
+    PackageRequestSerializer,
     ProjectDetailSerializer,
     ProjectMemberCreateSerializer,
     ProjectMemberSerializer,
@@ -101,3 +108,69 @@ class DependencyFileUploadView(APIView):
         return Response(
             DependencyFileSerializer(dependency_file).data, status=status.HTTP_201_CREATED,
         )
+
+
+class PackageRequestView(APIView):
+    """추가 요청의 조회와 처리는 팀원 모두 할 수 있다."""
+
+    def respond(self, project, data, status_code=status.HTTP_200_OK, **kwargs):
+        context = {'request': self.request, 'member_count': project.members.count()}
+        return Response(
+            PackageRequestSerializer(data, context=context, **kwargs).data, status=status_code,
+        )
+
+
+class PackageRequestListView(PackageRequestView):
+    def get(self, request, project_id):
+        project = get_project_or_404(request.user, project_id)
+        package_requests = project.package_requests.select_related('requester', 'decided_by')
+        return self.respond(project, package_requests, many=True)
+
+    def post(self, request, project_id):
+        project = get_project_or_404(request.user, project_id)
+        serializer = PackageRequestCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        package_request = create_request(project, request.user, **serializer.validated_data)
+        return self.respond(project, package_request, status.HTTP_201_CREATED)
+
+
+class PackageRequestDetailView(PackageRequestView):
+    def patch(self, request, project_id, request_id):
+        project = get_project_or_404(request.user, project_id)
+        package_request = get_object_or_404(project.package_requests, pk=request_id)
+        serializer = PackageRequestDecisionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        decide_request(
+            package_request, request.user,
+            status=serializer.validated_data['status'],
+            note=serializer.validated_data['decision_note'],
+        )
+        return self.respond(project, package_request)
+
+
+class BaselineView(APIView):
+    """최신 의존성 파일을 constraints.txt나 AGENTS.md 문구로 내보낸다."""
+
+    def get(self, request, project_id):
+        project = get_project_or_404(request.user, project_id)
+        export_type = request.query_params.get('type')
+        if export_type not in ('constraints', 'agents'):
+            raise ValidationError({'type': ['constraints 또는 agents를 지정하세요.']})
+        latest = project.dependency_files.first()
+        if latest is None:
+            raise AppAPIException(
+                '아직 등록한 의존성 파일이 없습니다.',
+                code='NO_DEPENDENCY_FILE',
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        if export_type == 'constraints':
+            filename, content = 'constraints.txt', build_constraints(latest.raw_content)
+        else:
+            filename = 'AGENTS.md'
+            content = build_agents(latest.raw_content, project.python_version, project.platforms)
+        return Response({
+            'type': export_type,
+            'filename': filename,
+            'content': content,
+            'dependency_file_id': latest.pk,
+        })

@@ -1,12 +1,13 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from projects.models import DependencyFile, Project, ProjectMember
+from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
+from projects.package_requests import can_approve
+from projects.requirements_text import InvalidRequestText, parse_request_text
+from projects.services import mask_url_credentials
+from projects.validators import MAX_FILE_BYTES, find_content_problem
 
 User = get_user_model()
-
-MAX_FILE_BYTES = 100 * 1024
-MAX_FILE_LINES = 100
 
 
 class MemberUserSerializer(serializers.ModelSerializer):
@@ -83,10 +84,53 @@ class DependencyFileUploadSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 'UTF-8 텍스트 파일만 올릴 수 있습니다.', code='invalid_encoding',
             ) from exc
-        if '\x00' in content:
-            raise serializers.ValidationError('텍스트 파일만 올릴 수 있습니다.', code='invalid_text')
-        if not content.strip():
-            raise serializers.ValidationError('파일 내용이 비어 있습니다.', code='empty')
-        if len(content.splitlines()) > MAX_FILE_LINES:
-            raise serializers.ValidationError('파일은 100줄 이하여야 합니다.', code='too_many_lines')
+        # 인증 정보를 가리면 길어질 수 있으므로 저장할 내용으로 검사한다.
+        content = mask_url_credentials(content)
+        problem = find_content_problem(content)
+        if problem:
+            raise serializers.ValidationError(*problem)
         return content
+
+
+class PackageRequestSerializer(serializers.ModelSerializer):
+    requester = MemberUserSerializer(read_only=True)
+    decided_by = MemberUserSerializer(read_only=True)
+    can_approve = serializers.SerializerMethodField(help_text='요청한 사용자가 지금 승인할 수 있는지')
+
+    class Meta:
+        model = PackageRequest
+        fields = [
+            'id', 'requester', 'raw_text', 'requirement', 'purpose', 'verdict', 'verdict_detail',
+            'status', 'can_approve', 'decided_by', 'decision_note', 'created_at', 'decided_at',
+        ]
+        read_only_fields = fields
+
+    def get_can_approve(self, package_request):
+        return package_request.status == PackageRequest.Status.PENDING and can_approve(
+            package_request, self.context['request'].user, self.context['member_count'],
+        )
+
+
+class PackageRequestCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PackageRequest
+        fields = ['raw_text', 'purpose']
+
+    def validate(self, attrs):
+        try:
+            attrs['requirement'] = parse_request_text(attrs['raw_text'])
+        except InvalidRequestText as exc:
+            raise serializers.ValidationError({'raw_text': [str(exc)]}) from exc
+        return attrs
+
+
+class PackageRequestDecisionSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=[PackageRequest.Status.APPROVED, PackageRequest.Status.REJECTED],
+    )
+    decision_note = serializers.CharField(max_length=1000, allow_blank=True, default='')
+
+    def validate(self, attrs):
+        if attrs['status'] == PackageRequest.Status.REJECTED and not attrs['decision_note']:
+            raise serializers.ValidationError({'decision_note': ['거절 사유를 입력하세요.']})
+        return attrs

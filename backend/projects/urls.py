@@ -1,7 +1,10 @@
 from django.urls import include, path
 
 from projects.views import (
+    BaselineView,
     DependencyFileUploadView,
+    PackageRequestDetailView,
+    PackageRequestListView,
     ProjectDetailView,
     ProjectListView,
     ProjectMemberView,
@@ -16,6 +19,17 @@ urlpatterns = [
         DependencyFileUploadView.as_view(),
         name='project-dependency-files',
     ),
+    path(
+        '<int:project_id>/package-requests/',
+        PackageRequestListView.as_view(),
+        name='project-package-requests',
+    ),
+    path(
+        '<int:project_id>/package-requests/<int:request_id>/',
+        PackageRequestDetailView.as_view(),
+        name='project-package-request-detail',
+    ),
+    path('<int:project_id>/baseline/', BaselineView.as_view(), name='project-baseline'),
     # 하연주 담당 프로젝트 하위 분석/추천 엔드포인트 연결
     path('<int:project_id>/analyses/', include('analysis.project_urls')),
     path('<int:project_id>/recommendations/', include('recommendations.project_urls')),

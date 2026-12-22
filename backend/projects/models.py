@@ -80,3 +80,43 @@ class DependencyFile(models.Model):
             raise ValueError('DependencyFile은 수정할 수 없습니다. 새로 추가하세요.')
         self.content_sha256 = hashlib.sha256(self.raw_content.encode('utf-8')).hexdigest()
         super().save(*args, **kwargs)
+
+
+class PackageRequest(models.Model):
+    """패키지 추가 요청과 판정, 팀의 결정. 상태는 package_requests.decide_request()로만 바꾼다."""
+
+    class Verdict(models.TextChoices):
+        BLOCK = 'block', '차단'
+        REVIEW = 'review', '확인 필요'
+        UNKNOWN = 'unknown', '미확인'
+        PASS = 'pass', '통과'
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', '대기'
+        APPROVED = 'approved', '승인'
+        REJECTED = 'rejected', '거절'
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='package_requests')
+    # 계정이 지워져도 팀의 결정 기록은 남긴다.
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='package_requests',
+    )
+    raw_text = models.CharField(max_length=500, help_text='입력 원문')
+    requirement = models.CharField(max_length=1000, help_text='정규화한 요구사항')
+    purpose = models.TextField(max_length=1000)
+    verdict = models.CharField(max_length=10, choices=Verdict.choices)
+    verdict_detail = models.JSONField(help_text='요청 시점의 판정 JSON(docs/team-plan.md 5절)')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='decided_package_requests',
+    )
+    decision_note = models.TextField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.project_id}:{self.requirement} ({self.status})'
