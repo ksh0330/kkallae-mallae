@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { addComment, deleteComment } from '@/api/community'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -31,7 +32,7 @@ async function remove(id) {
 
 <template>
   <section class="section stack">
-    <h2 class="h2">댓글 {{ comments.length }}</h2>
+    <h2 class="h2 heading"><AppIcon name="comment" />댓글 {{ comments.length }}</h2>
     <p v-if="!comments.length" class="muted">아직 댓글이 없습니다.</p>
     <ul v-else>
       <li v-for="comment in comments" :key="comment.id" class="reason">
@@ -69,6 +70,12 @@ async function remove(id) {
 </template>
 
 <style scoped>
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .body {
   white-space: pre-wrap;
 }

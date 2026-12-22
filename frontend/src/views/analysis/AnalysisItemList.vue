@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { SECURITY_STATUS, SEVERITY, groupFindings, itemReason } from './labels'
 
@@ -53,13 +54,11 @@ const rows = computed(() =>
               </p>
               <p class="line small">
                 <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
-                <a
+                <ExternalLink
                   v-for="record in group.records"
                   :key="record.osv_id"
                   :href="`https://osv.dev/vulnerability/${encodeURIComponent(record.osv_id)}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >{{ record.osv_id }}</a>
+                >{{ record.osv_id }}</ExternalLink>
               </p>
             </li>
           </ul>

@@ -3,10 +3,14 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
+import AppPagination from '@/components/AppPagination.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
 import { findVerdict, STATUS_LABELS } from './verdicts'
+
+const PAGE_SIZE = 10
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -22,6 +26,9 @@ const packageName = computed(() =>
   typeof route.query.request === 'string' ? route.query.request.slice(0, 500) : '',
 )
 const requests = ref([])
+const page = ref(1)
+const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
+const pageRequests = computed(() => requests.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
 const isCreating = ref(Boolean(packageName.value))
@@ -59,6 +66,7 @@ function onCreated(request) {
   latestLoad += 1
   isLoading.value = false
   requests.value = [request, ...requests.value]
+  page.value = 1
   closeForm()
   selectedId.value = request.id
   if (errorMessage.value) load()
@@ -82,6 +90,9 @@ async function decide(id, body) {
 async function close() {
   const id = selectedId.value
   selectedId.value = null
+  // 그사이 다른 쪽을 보고 있었으면 닫은 요청이 있는 쪽으로 돌아가 초점을 둔다.
+  const index = requests.value.findIndex((item) => item.id === id)
+  if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
   await nextTick()
   list.value?.querySelector(`[data-request="${id}"]`)?.focus()
 }
@@ -101,7 +112,7 @@ watch(() => props.memberCount, load, { immediate: true })
       @cancel="closeForm"
     />
     <div v-else class="actions">
-      <button class="btn btn--main" type="button" @click="isCreating = true">추가 요청하기</button>
+      <button class="btn btn--main" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
     </div>
 
     <p v-if="isLoading" class="state" role="status">추가 요청을 불러오는 중…</p>
@@ -122,7 +133,7 @@ watch(() => props.memberCount, load, { immediate: true })
         </tr>
       </thead>
       <tbody>
-        <tr v-for="request in requests" :key="request.id">
+        <tr v-for="request in pageRequests" :key="request.id">
           <td class="c1 name">
             <button
               class="open"
@@ -145,6 +156,7 @@ watch(() => props.memberCount, load, { immediate: true })
         </tr>
       </tbody>
     </table>
+    <AppPagination v-model:page="page" :total-pages="totalPages" label="추가 요청 페이지" />
 
     <RequestDetail
       v-if="selected"

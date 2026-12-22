@@ -3,7 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deletePost, getPost, setLike } from '@/api/community'
 import { parseApiError } from '@/api/errors'
+import AppIcon from '@/components/AppIcon.vue'
+import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
@@ -68,7 +71,7 @@ watch(() => props.postId, load, { immediate: true })
 
 <template>
   <article class="stack">
-    <p><RouterLink :to="{ name: 'community-list' }">커뮤니티 목록</RouterLink></p>
+    <BackLink :to="{ name: 'community-list' }">커뮤니티 목록</BackLink>
 
     <p v-if="isLoading" class="state" role="status">글을 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
@@ -99,12 +102,9 @@ watch(() => props.postId, load, { immediate: true })
         <template v-if="post.vulnerability">
           <dt>취약점</dt>
           <dd>
-            <a
-              :href="`https://osv.dev/vulnerability/${encodeURIComponent(post.vulnerability)}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              >{{ post.vulnerability }}</a
-            >
+            <ExternalLink :href="`https://osv.dev/vulnerability/${encodeURIComponent(post.vulnerability)}`">{{
+              post.vulnerability
+            }}</ExternalLink>
           </dd>
         </template>
         <template v-if="post.platform">
@@ -129,17 +129,18 @@ watch(() => props.postId, load, { immediate: true })
           :disabled="like.isPending.value"
           @click="like.submit()"
         >
+          <AppIcon name="heart" :filled="post.is_liked" />
           {{ post.is_liked ? '좋아요 취소' : '좋아요' }} {{ post.like_count }}
         </button>
         <RouterLink v-else class="btn" :to="{ name: 'login', query: { redirect: route.fullPath } }">
-          로그인하고 좋아요 {{ post.like_count }}
+          <AppIcon name="heart" />로그인하고 좋아요 {{ post.like_count }}
         </RouterLink>
         <RouterLink
           v-if="isAuthor"
           class="btn"
           :to="{ name: 'community-edit', params: { postId: post.id } }"
         >
-          수정
+          <AppIcon name="edit" />수정
         </RouterLink>
       </div>
       <ErrorText v-if="like.message.value">{{ like.message.value }}</ErrorText>

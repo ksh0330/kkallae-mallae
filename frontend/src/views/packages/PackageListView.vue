@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { listPackages } from '@/api/packages'
+import AppIcon from '@/components/AppIcon.vue'
+import AppPagination from '@/components/AppPagination.vue'
 import { formatDate, historyText } from './labels'
 
 const PAGE_SIZE = 20
@@ -75,11 +77,11 @@ watch(
           placeholder="예: requests, jwt, yaml"
         />
       </div>
-      <button class="btn btn--main" type="submit">검색</button>
+      <button class="btn btn--main" type="submit"><AppIcon name="search" />검색</button>
     </form>
 
     <section class="section stack" aria-label="패키지 목록">
-      <p v-if="isLoading" class="state" role="status">패키지를 불러오는 중…</p>
+      <p v-if="isLoading && !result?.count" class="state" role="status">패키지를 불러오는 중…</p>
       <div v-else-if="errorMessage" class="state state--error stack" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
@@ -93,7 +95,7 @@ watch(
         <p class="small muted" role="status">
           {{ query ? `검색 결과 ${result.count}개` : `전체 ${result.count}개, 다운로드가 많은 순서` }}
         </p>
-        <table class="table packages">
+        <table class="table packages" :aria-busy="isLoading">
           <thead>
             <tr>
               <th scope="col" class="c-name">패키지</th>
@@ -119,11 +121,7 @@ watch(
         <p class="small muted">
           취약점 이력은 지난 버전까지 모두 합친 수입니다. 최신 버전에 해당하는지는 패키지 화면에서 확인하세요.
         </p>
-        <nav v-if="pageCount > 1" class="pages" aria-label="쪽 이동">
-          <RouterLink v-if="page > 1" class="btn" :to="pageLink(page - 1)">이전</RouterLink>
-          <span class="pkg">{{ page }} / {{ pageCount }}</span>
-          <RouterLink v-if="page < pageCount" class="btn" :to="pageLink(page + 1)">다음</RouterLink>
-        </nav>
+        <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
       </template>
     </section>
   </section>
@@ -142,18 +140,16 @@ watch(
   width: 22%;
 }
 
-.pages {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
 @media (min-width: 768px) {
   .packages .c-version,
   .packages .c-date,
   .packages .c-count {
     width: 15%;
+  }
+
+  /* 두 자리 월과 일도 한 줄에 들어가는 너비 */
+  .packages .c-date {
+    width: 18%;
   }
 }
 </style>

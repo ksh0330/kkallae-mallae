@@ -2,12 +2,13 @@
 import { computed, ref } from 'vue'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { listAnalyses, runAnalysis } from '@/api/projects'
+import AppPagination from '@/components/AppPagination.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { RUN_STATUS, runErrorMessage } from '@/views/analysis/labels'
 import { formatDateTime } from './format'
 
-const RECENT_COUNT = 5
+const PAGE_SIZE = 5
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -18,7 +19,9 @@ const runs = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 const notice = ref('')
-const recentRuns = computed(() => runs.value.slice(0, RECENT_COUNT))
+const page = ref(1)
+const totalPages = computed(() => Math.ceil(runs.value.length / PAGE_SIZE))
+const pageRuns = computed(() => runs.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isOutdated = computed(
   () => runs.value.length > 0 && props.latestFileId && runs.value[0].dependency_file !== props.latestFileId,
 )
@@ -55,6 +58,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     notice.value =
       '응답이 늦어지고 있습니다. 서버에서 분석이 끝났을 수 있어 목록을 다시 불러왔습니다. 결과가 없으면 잠시 후 새로고침하세요.'
   }
+  page.value = 1
   await load()
 })
 
@@ -95,15 +99,16 @@ load()
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
     <template v-else-if="runs.length">
-      <h3>최근 분석 결과</h3>
+      <h3>분석 결과 {{ runs.length }}개</h3>
       <ul>
-        <li v-for="run in recentRuns" :key="run.id" class="reason">
+        <li v-for="run in pageRuns" :key="run.id" class="reason">
           <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
             {{ formatDateTime(run.created_at) }} 결과 보기
           </RouterLink>
           <span>{{ RUN_STATUS[run.status]?.text ?? run.status }} · {{ summarize(run) }}</span>
         </li>
       </ul>
+      <AppPagination v-model:page="page" :total-pages="totalPages" label="분석 결과 페이지" />
     </template>
     <p v-else-if="latestFileId" class="state">아직 분석한 결과가 없습니다.</p>
   </section>

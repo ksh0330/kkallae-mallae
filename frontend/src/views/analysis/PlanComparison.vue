@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories } from './labels'
 
@@ -124,7 +125,7 @@ async function copyChanges(plan) {
                 </li>
               </ul>
               <button v-if="plan.changes.length && usable(plan)" class="btn" type="button" @click="copyChanges(plan)">
-                바뀐 버전 복사
+                <AppIcon name="copy" />바뀐 버전 복사
               </button>
               <span class="sub" role="status">{{ copyState[plan.strategy] }}</span>
             </td>

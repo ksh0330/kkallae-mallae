@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
@@ -29,7 +30,7 @@ async function cancel() {
 
 <template>
   <button v-if="!isConfirming" ref="openButton" class="btn" type="button" @click="open">
-    {{ target }} 삭제
+    <AppIcon name="trash" />{{ target }} 삭제
   </button>
   <div v-else class="stack" role="group" :aria-label="`${target} 삭제 확인`">
     <p>이 {{ target }}을 삭제할까요? 되돌릴 수 없습니다.</p>

@@ -10,6 +10,11 @@ import analysisRoutes from './analysisRoutes'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [...coreRoutes, ...analysisRoutes],
+  // 다른 화면이나 다른 쪽으로 가면 맨 위부터, 뒤로 가면 보던 위치부터 보여준다.
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return to.path !== from.path || to.query.page !== from.query.page ? { top: 0 } : undefined
+  },
 })
 
 let isWatchingAuth = false

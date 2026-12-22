@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import apiClient from '@/api/client'
 import AiExplanation from '@/components/AiExplanation.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
@@ -97,11 +99,7 @@ watch(() => props.analysisId, load, { immediate: true })
   </div>
 
   <div v-else-if="run" class="stack">
-    <p>
-      <RouterLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">
-        {{ run.project.name }}
-      </RouterLink>
-    </p>
+    <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
     <p class="status">
       <StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag>
@@ -110,7 +108,7 @@ watch(() => props.analysisId, load, { immediate: true })
     <p class="muted">{{ environment }} · {{ formatTime(run.completed_at || run.created_at) }}</p>
     <div class="links">
       <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
-        {{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
+        <AppIcon name="refresh" />{{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
       </button>
       <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         이전 분석 보기

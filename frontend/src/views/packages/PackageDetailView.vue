@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { getPackage } from '@/api/packages'
+import BackLink from '@/components/BackLink.vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { SEVERITY, groupFindings } from '@/views/analysis/labels'
 import AlternativeSection from './AlternativeSection.vue'
@@ -73,7 +75,7 @@ watch(() => props.name, load, { immediate: true })
 
 <template>
   <section class="stack">
-    <p><RouterLink :to="{ name: 'package-list' }">패키지 목록</RouterLink></p>
+    <BackLink :to="{ name: 'package-list' }">패키지 목록</BackLink>
 
     <p v-if="isLoading" class="state" role="status">패키지를 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
@@ -149,13 +151,11 @@ watch(() => props.name, load, { immediate: true })
               </p>
               <p class="line small muted">
                 <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
-                <a
+                <ExternalLink
                   v-for="record in group.records"
                   :key="record.osv_id"
                   :href="`https://osv.dev/vulnerability/${encodeURIComponent(record.osv_id)}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >{{ record.osv_id }}</a>
+                >{{ record.osv_id }}</ExternalLink>
               </p>
             </li>
           </ul>
@@ -178,7 +178,7 @@ watch(() => props.name, load, { immediate: true })
           </dl>
           <ul v-if="Object.keys(item.project_urls).length" class="line">
             <li v-for="(url, label) in item.project_urls" :key="label">
-              <a :href="url" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+              <ExternalLink :href="url">{{ label }}</ExternalLink>
             </li>
           </ul>
           <h2 class="h2">필수 의존성</h2>
