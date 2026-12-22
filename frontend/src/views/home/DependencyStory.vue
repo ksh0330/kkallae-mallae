@@ -6,7 +6,7 @@ import { poseAt, STEP_POSES, STEP_STARTS, STORY_LENGTH, textAt } from './storyMo
 const steps = [
   { title: ['AI가 requests를', '추천했습니다'], text: '인터넷에서 자료를 받아올 때 쓰는 Python 패키지입니다.' },
   { title: ['설치하면 네 개가', '더 따라옵니다'], text: '인터넷 연결, 인증서 확인처럼 일을 나눠 맡은 패키지들입니다.' },
-  { title: ['그중 하나에', '보안 문제가 있습니다'], text: 'urllib3 2.5.0에는 알려진 취약점이 있습니다. 2.8.0에서 고쳐졌습니다.' },
+  { title: ['그중 하나에', '취약점이 있습니다'], text: '취약점은 공격에 쓰일 수 있는 보안 결함입니다. urllib3 2.5.0에 있고, 2.8.0에서 고쳐졌습니다.' },
 ]
 // 뒤에서 앞으로 겹치는 순서
 const layers = [

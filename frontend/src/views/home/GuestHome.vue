@@ -23,10 +23,10 @@ import ScreenDemo from './ScreenDemo.vue'
     <section class="say">
       <h2>
         <span class="home-rise">함께 설치되는지.</span>
-        <span class="home-rise">알려진 보안 문제가 있는지.</span>
+        <span class="home-rise">알려진 취약점이 있는지.</span>
         <span class="home-rise">설치하기 전에 확인합니다.</span>
       </h2>
-      <p class="home-rise">패키지는 다른 사람이 만들어 둔 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
+      <p class="home-rise">패키지는 다른 사람이 만들어 공개한 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
     </section>
 
     <DependencyStory />
