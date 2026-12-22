@@ -6,7 +6,7 @@
 
 **일정:** 23일 정오에 기능을 마감하고 24일에 발표합니다.
 
-**병합 순서:** !25(AI 설명) → !26(프로젝트 화면 정리) → !24(이 문서) → 아이콘과 페이지네이션 MR(`feature/ui-icons`)
+**병합 상태:** !24, !25(AI 설명), !26(프로젝트 화면 정리)은 `develop`에 병합됨. 다음은 아이콘과 페이지네이션 MR(`feature/ui-icons`)
 
 **남은 일**
 
@@ -34,9 +34,9 @@
 | R2 | 기존 취약점 때문에 새 요청이 통과하지 못함 | 제안, 합의 필요 | 대기 |
 | R3 | 분석 결과 화면을 공통 스타일로 맞추기 | 제안 | 대기 |
 | R4 | 패키지 상세에 "프로젝트에 추가 요청" 링크 | 제안, 김승현 작업 필요 | 대기 |
-| R5 | 분석 결과 화면에 AI 설명 버튼 붙이기 | 연결 요청 | MR !25 병합 후 |
-| R6 | ERD의 AIExplanation을 실제 구현에 맞추기 | 문서 | MR !25 병합 후 |
-| R7 | `plans[].remaining`의 항목 형식을 계약에 적기 | 문서 | MR !25 병합 후 |
+| R5 | 분석 결과 화면에 AI 설명 버튼 붙이기 | 연결 요청 | 대기 |
+| R6 | ERD의 AIExplanation을 실제 구현에 맞추기 | 문서 | 대기 |
+| R7 | `plans[].remaining`의 항목 형식을 계약에 적기 | 문서 | 대기 |
 
 ## R1. 조회에 실패한 패키지가 "권고 0건"으로 보임
 
@@ -68,7 +68,6 @@
 
 ## R5. 분석 결과 화면에 AI 설명 버튼 붙이기
 
-- 먼저 MR !25(AI 설명)가 병합돼야 합니다. `AiExplanation.vue`는 그 MR에 들어 있습니다.
 - 파일: `frontend/src/views/analysis/AnalysisDetailView.vue`
 - 할 일: 컴포넌트를 불러와 분석 결과가 있을 때만 보이는 영역에 넣습니다.
 
@@ -83,14 +82,12 @@ import AiExplanation from '@/components/AiExplanation.vue'
 
 ## R6. ERD의 AIExplanation을 실제 구현에 맞추기
 
-- 먼저 MR !25가 병합돼야 합니다.
 - 파일: `docs/design/data-model-erd.md`의 관계도(70행), 필드(215~223행), 설명(481행)
 - 이유: ERD는 `Finding`마다 설명을 다는 구조지만, 구현은 `explanations` 앱에서 분석 결과나 추가 요청 하나를 통째로 설명합니다.
 - 할 일: `finding` FK와 `Finding`과의 관계를 빼고, `backend/explanations/models.py`에 맞춰 `user` FK(SET_NULL, null 허용)와 `evidence_key`를 넣습니다. 분석 결과나 추가 요청을 가리키는 FK는 없습니다. `evidence_key`는 프롬프트 버전, 모델, 근거의 SHA-256이며, 요청 중이거나 성공한 행 사이에서만 유일합니다.
 
 ## R7. `plans[].remaining`의 항목 형식을 계약에 적기
 
-- 먼저 MR !25가 병합돼야 합니다. 그 MR도 `docs/team-plan.md`를 고치므로 충돌을 피하기 위해서입니다.
 - 파일: `docs/team-plan.md` 5절 "두 가지 안 JSON"
 - 이유: 예시의 `remaining`이 빈 목록뿐이라 항목의 형식을 알 수 없습니다. 화면과 AI 설명이 이 값을 읽습니다.
 - 할 일: `backend/analysis/resolver.py`가 실제로 돌려주는 형식을 예시로 적습니다. `judgement`는 `affected`나 `unknown`입니다.
