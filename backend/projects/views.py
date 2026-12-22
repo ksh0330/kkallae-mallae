@@ -15,6 +15,8 @@ from projects.requirements_text import build_agents, build_constraints
 from projects.serializers import (
     DependencyFileSerializer,
     DependencyFileUploadSerializer,
+    MemberSearchSerializer,
+    MemberUserSerializer,
     PackageRequestCreateSerializer,
     PackageRequestDecisionSerializer,
     PackageRequestSerializer,
@@ -23,7 +25,7 @@ from projects.serializers import (
     ProjectMemberSerializer,
     ProjectSerializer,
 )
-from projects.services import add_dependency_file, create_project
+from projects.services import add_dependency_file, create_project, find_member_candidates
 from projects.starters import starters
 
 
@@ -103,6 +105,20 @@ class ProjectMemberView(OwnerWriteProjectView):
                 status_code=status.HTTP_409_CONFLICT,
             ) from exc
         return Response(ProjectMemberSerializer(member).data, status=status.HTTP_201_CREATED)
+
+
+class MemberCandidateView(OwnerWriteProjectView):
+    """팀원으로 추가할 사용자를 찾는다. 추가할 수 있는 소유자만 쓰고, 이메일은 응답에 넣지 않는다."""
+
+    def get_permissions(self):
+        return [IsAuthenticated(), IsProjectOwner()]
+
+    def get(self, request, project_id):
+        project = self.get_project()
+        serializer = MemberSearchSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        candidates = find_member_candidates(project, serializer.validated_data['q'])
+        return Response(MemberUserSerializer(candidates, many=True).data)
 
 
 class DependencyFileUploadView(APIView):

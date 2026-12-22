@@ -39,7 +39,7 @@ async function remove(id) {
         <span class="small muted">{{ comment.author.username }} · {{ formatDateTime(comment.created_at) }}</span>
         <p class="body">{{ comment.body }}</p>
         <div v-if="authStore.user?.id === comment.author.id">
-          <ConfirmDelete target="댓글" :remove="() => remove(comment.id)" />
+          <ConfirmDelete small target="댓글" :remove="() => remove(comment.id)" />
         </div>
       </li>
     </ul>
@@ -56,7 +56,7 @@ async function remove(id) {
         :errors="fields.body"
       />
       <ErrorText v-if="message">{{ message }}</ErrorText>
-      <div class="actions">
+      <div class="actions actions--end">
         <button class="btn btn--main" type="submit" :disabled="isPending">
           {{ isPending ? '등록 중…' : '댓글 등록' }}
         </button>

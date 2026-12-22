@@ -1,6 +1,7 @@
 <script setup>
-import { ref } from 'vue'
-import { addMember } from '@/api/projects'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { parseApiError } from '@/api/errors'
+import { addMember, searchMemberCandidates } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -13,13 +14,50 @@ const props = defineProps({
 })
 const emit = defineEmits(['added'])
 
-const username = ref('')
+const MIN_LENGTH = 2
+const SEARCH_DELAY = 300
+
+const query = ref('')
+// 아직 찾지 않았으면 null
+const candidates = ref(null)
+const searchError = ref('')
 const addedName = ref('')
-const { isPending, message, fields, submit } = useSubmit(async () => {
-  addedName.value = ''
-  const { data } = await addMember(props.projectId, username.value)
+let timer
+let latestSearch = 0
+
+const checkQuery = (value) => ([...value].length < MIN_LENGTH ? `${MIN_LENGTH}자 이상 입력해 주세요.` : '')
+
+async function search() {
+  clearTimeout(timer)
+  const current = ++latestSearch
+  const q = query.value.trim()
+  searchError.value = ''
+  if (!q || checkQuery(q)) {
+    candidates.value = null
+    return
+  }
+  try {
+    const { data } = await searchMemberCandidates(props.projectId, q)
+    if (current === latestSearch) candidates.value = data
+  } catch (error) {
+    if (current !== latestSearch) return
+    candidates.value = null
+    searchError.value = parseApiError(error).message
+  }
+}
+
+watch(query, (value) => {
+  clearTimeout(timer)
+  if (value) addedName.value = ''
+  timer = setTimeout(search, SEARCH_DELAY)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+
+const { isPending, message, submit } = useSubmit(async (username) => {
+  const { data } = await addMember(props.projectId, username)
+  query.value = ''
+  candidates.value = null
   addedName.value = data.user.username
-  username.value = ''
   emit('added', data)
 })
 </script>
@@ -34,30 +72,56 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       </li>
     </ul>
 
-    <form v-if="canAdd" class="stack" @submit.prevent="submit()">
+    <form v-if="canAdd" class="stack" role="search" @submit.prevent="search">
       <FormField
-        v-model="username"
-        label="추가할 팀원의 사용자명"
-        name="username"
+        v-model="query"
+        label="팀원 추가"
+        name="member"
+        placeholder="사용자명 또는 이메일"
         autocomplete="off"
         autocapitalize="none"
-        maxlength="150"
-        required
-        :errors="fields.username"
+        spellcheck="false"
+        maxlength="254"
+        :check="checkQuery"
       />
-      <ErrorText v-if="message && !fields.username">{{ message }}</ErrorText>
-      <p v-if="addedName" role="status">{{ addedName }} 님을 추가했습니다.</p>
-      <div class="actions">
-        <button class="btn" type="submit" :disabled="isPending">
-          <AppIcon name="plus" />{{ isPending ? '추가 중…' : '팀원 추가' }}
-        </button>
+      <ErrorText v-if="searchError">{{ searchError }}</ErrorText>
+      <div role="status">
+        <p v-if="addedName">{{ addedName }} 님을 추가했습니다.</p>
+        <p v-else-if="candidates && !candidates.length" class="small">
+          추가할 수 있는 사용자가 없습니다. 이미 팀원인지 확인하세요. 이메일은 전체 주소를 입력해야 찾을 수 있습니다.
+        </p>
       </div>
+      <ul v-if="candidates?.length" aria-label="찾은 사용자">
+        <li v-for="candidate in candidates" :key="candidate.id" class="candidate">
+          <span>{{ candidate.username }}</span>
+          <button
+            class="btn btn--small"
+            type="button"
+            :aria-label="`${candidate.username} 추가`"
+            :disabled="isPending"
+            @click="submit(candidate.username)"
+          >
+            <AppIcon name="plus" :size="18" />추가
+          </button>
+        </li>
+      </ul>
+      <ErrorText v-if="message">{{ message }}</ErrorText>
     </form>
   </section>
 </template>
 
 <style scoped>
 .member-list {
+  overflow-wrap: anywhere;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 </style>

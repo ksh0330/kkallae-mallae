@@ -168,6 +168,55 @@ class ProjectMemberAPITest(ProjectAPITestCase):
         self.assertEqual(self.project.members.count(), 2)
 
 
+class MemberCandidateAPITest(ProjectAPITestCase):
+    def search(self, q):
+        return self.client.get(f'{self.detail}member-candidates/', {'q': q})
+
+    def names(self, q):
+        response = self.search(q)
+        self.assertEqual(response.status_code, 200, response.data)
+        return [user['username'] for user in response.data]
+
+    def test_finds_by_part_of_username_with_exact_name_first(self):
+        make_user('a-kim')
+        make_user('kim')
+        self.login(self.owner)
+        self.assertEqual(self.names('KIM'), ['kim', 'a-kim'])
+        self.assertEqual(self.names('없는사람'), [])
+        self.assertEqual(self.names('%%'), [])
+
+    def test_finds_by_whole_email_only_and_never_returns_it(self):
+        self.login(self.owner)
+        self.assertEqual(self.names('Outsider@Example.com'), ['outsider'])
+        for part in ['outsider@example', '@example.com', 'example.com']:
+            with self.subTest(part=part):
+                self.assertEqual(self.names(part), [])
+        self.assertEqual(self.search('outsider').json(), [{'id': self.outsider.pk, 'username': 'outsider'}])
+
+    def test_excludes_members_and_inactive_users_and_limits_results(self):
+        self.outsider.is_active = False
+        self.outsider.save()
+        for index in range(9):
+            make_user(f'many{index}')
+        self.login(self.owner)
+        for name in ['owner', 'member', 'outsider']:
+            self.assertEqual(self.names(name), [])
+        self.assertEqual(len(self.names('many')), 8)
+
+    def test_rejects_missing_short_or_too_long_query(self):
+        self.login(self.owner)
+        for q in ['', ' a ', 'a' * 255]:
+            with self.subTest(q=q):
+                self.assert_error(self.search(q), 400, 'VALIDATION_ERROR', 'q')
+
+    def test_only_owner_can_search(self):
+        self.assert_error(self.search('outsider'), 401, 'AUTHENTICATION_REQUIRED')
+        self.login(self.member)
+        self.assert_error(self.search('outsider'), 403, 'PERMISSION_DENIED')
+        self.login(self.outsider)
+        self.assert_error(self.search('member'), 404, 'NOT_FOUND')
+
+
 class DependencyFileAPITest(ProjectAPITestCase):
     def upload(self, content):
         file = SimpleUploadedFile('requirements.txt', content)

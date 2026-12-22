@@ -44,7 +44,7 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 | [`data-research/version-plan-benchmark.md`](data-research/version-plan-benchmark.md) | 버전 변경 방식 비교 측정 |
 | [`../data/README.md`](../data/README.md) | 데이터 수집 방법, 출처와 이용 조건, fixture |
 
-기획서, Use Case Diagram, 화면 설계, WBS·Gantt Chart는 2026-12-22에 실제 구현과 기록을 바탕으로 사후에 정리한 초안입니다. 홈 화면 설계는 디자인이 병합된 뒤 채웁니다.
+기획서, Use Case Diagram, 화면 설계, WBS·Gantt Chart는 2026-12-22에 실제 구현과 기록을 바탕으로 사후에 정리한 초안입니다.
 
 ## 공식 명세서 요구사항 매핑
 
