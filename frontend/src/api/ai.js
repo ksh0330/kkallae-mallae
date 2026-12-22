@@ -27,5 +27,9 @@ export const getAiUsage = () => apiClient.get('/ai/usage/')
 // 만들 서비스나 기능을 적으면 AI가 제안한다. 아무것도 저장하지 않는다.
 export const suggestProjects = (text) =>
   apiClient.post('/ai/project-ideas/', { text }, { timeout: EXPLANATION_TIMEOUT })
+// 맞춤 추천의 근거: 내 프로젝트 이름 { projects }과 고를 수 있는 관심 분야 { interests }
+export const getPersonalBasis = () => apiClient.get('/ai/personal-ideas/')
+export const suggestPersonalProjects = (interests) =>
+  apiClient.post('/ai/personal-ideas/', { interests }, { timeout: EXPLANATION_TIMEOUT })
 export const suggestPackages = (text, project) =>
   apiClient.post('/ai/package-ideas/', { text, project }, { timeout: EXPLANATION_TIMEOUT })

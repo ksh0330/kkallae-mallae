@@ -1,6 +1,6 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { isExplanationEnabled, suggestProjects } from '@/api/ai'
+import { computed, onMounted, ref } from 'vue'
+import { getPersonalBasis, isExplanationEnabled, suggestPersonalProjects, suggestProjects } from '@/api/ai'
 import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
@@ -13,13 +13,44 @@ const emit = defineEmits(['choose'])
 const isEnabled = ref(false)
 const text = ref('')
 const ideas = ref([])
-const { isPending, message, fields, submit } = useSubmit(async () => {
-  const { data } = await suggestProjects(text.value)
+// 맞춤 추천의 근거. 받지 못하면 직접 적는 제안만 보여준다.
+const basis = ref(null)
+const interests = ref([])
+const interestKey = computed(() => [...interests.value].sort().join())
+const isPersonal = ref(false)
+// 근거가 같으면 답도 같으므로 다시 누르지 못하게 한다.
+const answeredKey = ref(null)
+
+const { isPending, message, fields, submit } = useSubmit(async (personal) => {
+  isPersonal.value = personal
+  const key = interestKey.value
+  const { data } = await (personal ? suggestPersonalProjects(interests.value) : suggestProjects(text.value))
   ideas.value = data.ideas
+  answeredKey.value = personal ? key : null
 })
+
+function toggle(name) {
+  interests.value = interests.value.includes(name)
+    ? interests.value.filter((other) => other !== name)
+    : [...interests.value, name]
+}
+
+// 한 줄에 최대 세 개. 다섯 개면 세 개와 두 개로 나눠 줄마다 너비를 꽉 채운다(여섯 칸 기준).
+const span = (index) => {
+  const count = ideas.value.length
+  if (count === 4) return 3
+  if (count === 5) return index < 3 ? 2 : 3
+  return 6 / count
+}
 
 onMounted(async () => {
   isEnabled.value = await isExplanationEnabled()
+  if (!isEnabled.value) return
+  try {
+    basis.value = (await getPersonalBasis()).data
+  } catch {
+    // 맞춤 추천이 없어도 직접 적거나 입력할 수 있다.
+  }
 })
 </script>
 
@@ -29,7 +60,7 @@ onMounted(async () => {
       <span>AI의 제안을 고르면 아래 입력란이 채워집니다. </span>
       <span>바로 직접 입력해도 됩니다. </span>
     </p>
-    <form class="ask" @submit.prevent="submit()">
+    <form class="ask" @submit.prevent="submit(false)">
       <FormField
         v-model="text"
         label="만들고 싶은 서비스를 적으면 AI가 제안합니다"
@@ -42,12 +73,47 @@ onMounted(async () => {
         :errors="fields.text"
       />
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        <AppIcon name="spark" />{{ isPending ? '제안을 만드는 중…' : '제안받기' }}
+        <AppIcon name="spark" />{{ isPending && !isPersonal ? '제안을 만드는 중…' : '제안받기' }}
       </button>
     </form>
+    <div v-if="basis" class="stack">
+      <template v-if="basis.projects.length">
+        <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
+          <AppIcon name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중…' : '내 프로젝트에 맞춰 5개 추천받기' }}
+        </button>
+        <p class="small muted">
+          최근 프로젝트 {{ basis.projects.length }}개({{ basis.projects.join(', ') }})의 이름, 설명, 패키지를 AI에 보냅니다.
+        </p>
+      </template>
+      <details v-else>
+        <summary>관심 분야에 맞춰 5개 추천받기</summary>
+        <div class="stack">
+          <div class="chips" role="group" aria-label="관심 분야">
+            <button
+              v-for="name in basis.interests"
+              :key="name"
+              class="chip"
+              type="button"
+              :aria-pressed="interests.includes(name)"
+              @click="toggle(name)"
+            >
+              {{ name }}
+            </button>
+          </div>
+          <button
+            class="btn"
+            type="button"
+            :disabled="isPending || !interests.length || answeredKey === interestKey"
+            @click="submit(true)"
+          >
+            <AppIcon name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중…' : '추천받기' }}
+          </button>
+        </div>
+      </details>
+    </div>
     <AiQuota :refresh-key="isPending" />
     <p v-if="isPending" class="lines small muted" role="status">
-      <span>10초 정도 걸립니다. </span>
+      <span>{{ isPersonal ? '15초' : '10초' }} 정도 걸립니다. </span>
       <span>기다리는 동안 아래에 직접 입력해도 됩니다. </span>
     </p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
@@ -55,8 +121,9 @@ onMounted(async () => {
     <section v-if="ideas.length" class="stack" aria-label="AI의 제안">
       <h3 class="sub">AI의 제안 {{ ideas.length }}개</h3>
       <ul class="cards">
-        <li v-for="(idea, index) in ideas" :key="index" class="card stack">
+        <li v-for="(idea, index) in ideas" :key="index" class="card stack" :style="{ '--span': span(index) }">
           <strong>{{ idea.name }}</strong>
+          <p v-if="idea.why" class="small why">{{ idea.why }}</p>
           <p class="small">{{ idea.description }}</p>
           <ul class="small muted features">
             <li v-for="feature in idea.features" :key="feature">{{ feature }}</li>
@@ -104,16 +171,29 @@ onMounted(async () => {
   margin-top: auto;
 }
 
+.why {
+  color: var(--brand);
+}
+
+summary {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .features {
   padding-left: 1.2em;
   list-style: disc;
 }
 
 @media (min-width: 768px) {
-  /* 제안이 몇 개든 한 줄에 나눠 아래 입력란과 너비를 맞춘다. */
+  /* 제안이 몇 개든 줄마다 아래 입력란과 너비를 맞춘다. */
   .cards {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .card {
+    grid-column: span var(--span);
   }
 
   .ask {

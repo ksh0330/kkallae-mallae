@@ -111,6 +111,34 @@ textarea.input { resize: vertical; }
 .stack > .btn { align-self: flex-start; }
 .state.stack > .btn { align-self: center; }
 
+/* 여러 개 중에서 고르는 단추 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 500 15px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--ink);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
 /* 판정: 색 + 모양 + 글자를 항상 함께 */
 .v-block { --v: var(--block); --v-bg: var(--block-bg); }
 .v-review { --v: var(--review); --v-bg: var(--review-bg); }
