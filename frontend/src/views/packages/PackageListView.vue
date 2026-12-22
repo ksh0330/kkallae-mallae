@@ -74,7 +74,7 @@ watch(
           type="search"
           maxlength="100"
           autocomplete="off"
-          placeholder="예: requests, jwt, yaml"
+          placeholder="예: requests, 암호화, 웹 프레임워크"
         />
       </div>
       <button class="btn btn--main" type="submit"><AppIcon name="search" />검색</button>
@@ -88,12 +88,12 @@ watch(
       </div>
       <p v-else-if="!result?.count" class="state">
         {{ query
-          ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 다른 이름이나 영어 단어로 찾아보세요.`
+          ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
           : '수집한 패키지가 아직 없습니다.' }}
       </p>
       <template v-else>
         <p class="small muted" role="status">
-          {{ query ? `검색 결과 ${result.count}개` : `전체 ${result.count}개, 다운로드가 많은 순서` }}
+          {{ query ? `검색 결과 ${result.count}개, 관련도가 높은 순서` : `전체 ${result.count}개, 다운로드가 많은 순서` }}
         </p>
         <table class="table packages" :aria-busy="isLoading">
           <thead>

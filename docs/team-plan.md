@@ -186,9 +186,9 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans` 포함 |
-| GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회 |
+| GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
-| GET, POST | `/api/community/posts/` | 김승현 | `?package=`, `?page=`. 20개씩 `{count, next, previous, results}` |
+| GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드, 관련도 순), `?package=`, `?page=`. 20개씩 `{count, next, previous, results}` |
 | GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
 | DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
