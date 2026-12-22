@@ -1,10 +1,23 @@
-import requests
-from django.test import SimpleTestCase, TestCase
+from datetime import datetime
+from itertools import product
 
+import requests
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
+
+from packages.models import Package
 from packages.testing import fake_api, response
+from projects.models import DependencyFile
+from projects.services import create_project
+from vulnerabilities.models import Vulnerability
 
 from .lookup import check_lines
+from .models import AnalysisItem, AnalysisRun, Finding
 from .requirements_parser import RequirementsFileError, parse_requirements
+from .services import evaluate_request, run_analysis
 
 
 class RequirementsParserTests(SimpleTestCase):
@@ -174,3 +187,139 @@ class CheckLinesTests(TestCase):
         self.assertEqual([i.line.line_number for i in items], [1, 2, 3])
         self.assertEqual(sum('/pypi/' in url for url in self.calls), 1)
         self.assertEqual(items[2].security_status, 'no_known_vulnerabilities')
+
+
+def make_project(username='owner', **values):
+    user = get_user_model().objects.create_user(username=username, email=f'{username}@example.com')
+    return create_project(user, **{
+        'name': 'demo', 'python_version': '3.11.9', 'platforms': ['windows', 'macos'], **values})
+
+
+class AnalysisModelTests(TestCase):
+    def setUp(self):
+        self.run_record = AnalysisRun.objects.create(project=make_project())
+
+    def item(self, line_number=1, **values):
+        return AnalysisItem.objects.create(
+            analysis_run=self.run_record, line_number=line_number, raw_line='demo==1.0', **values)
+
+    def test_only_documented_state_combinations_can_be_saved(self):
+        allowed = {
+            ('valid', 'not_queried', 'not_evaluated'),
+            ('valid', 'success', 'affected'), ('valid', 'success', 'unknown'),
+            ('valid', 'success', 'no_known_vulnerabilities'),
+            ('valid', 'partial', 'affected'), ('valid', 'partial', 'unknown'),
+            ('valid', 'failed', 'unknown'),
+            ('version_not_pinned', 'not_queried', 'not_evaluated'),
+            ('unsupported', 'not_queried', 'not_evaluated'),
+            ('parse_error', 'not_queried', 'not_evaluated'),
+        }
+        saved = set()
+        states = product(
+            AnalysisItem.InputStatus.values, AnalysisItem.QueryStatus.values, AnalysisItem.SecurityStatus.values)
+        for number, state in enumerate(states, 1):
+            try:
+                with transaction.atomic():
+                    self.item(number, input_status=state[0], query_status=state[1], security_status=state[2])
+                saved.add(state)
+            except IntegrityError:
+                pass
+        self.assertEqual(saved, allowed)
+
+    def test_an_item_with_an_error_cannot_claim_no_known_vulnerabilities(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.item(
+                input_status='valid', query_status='success', security_status='no_known_vulnerabilities',
+                error_code='version_not_found')
+
+    def test_vulnerability_with_history_cannot_be_deleted(self):
+        record = Vulnerability.objects.create(
+            osv_id='GHSA-1', alias_group_id='GHSA-1', modified_at=timezone.now(),
+            source_url='https://osv.dev/', collected_at=timezone.now())
+        item = self.item(input_status='valid', query_status='success', security_status='affected')
+        finding = Finding.objects.create(analysis_item=item, vulnerability=record, judgement='affected')
+        self.assertEqual(finding.response_status, 'open')
+        with self.assertRaises(ProtectedError):
+            record.delete()
+
+
+class RunAnalysisTests(TestCase):
+    def setUp(self):
+        self.project = make_project()
+
+    def analyse(self, content='Django==5.2\n-r x.txt\n'):
+        self.file = DependencyFile.objects.create(project=self.project, raw_content=content)
+        return run_analysis(self.project, self.file)
+
+    def test_snapshot_and_lines_are_saved(self):
+        package = Package.objects.create(
+            name='Django', normalized_name='django', source_url='https://pypi.org/', collected_at=timezone.now())
+        run = self.analyse()
+        run.refresh_from_db()
+        self.assertEqual((run.project, run.dependency_file), (self.project, self.file))
+        self.assertEqual(run.snapshot_content, self.file.raw_content)
+        self.assertEqual(run.environment, {'python_version': '3.11.9', 'platforms': ['windows', 'macos']})
+        self.assertIsNotNone(run.completed_at)
+        first, second = run.items.all()
+        self.assertEqual((first.package, first.pinned_version, first.input_status), (package, '5.2', 'valid'))
+        self.assertEqual((second.line_number, second.input_status, second.package), (2, 'unsupported', None))
+
+    def test_example_version_does_not_claim_that_anything_was_checked(self):
+        with fake_api(lambda *_: response(500, {})) as calls:
+            run = self.analyse()
+        self.assertEqual(calls, [])
+        self.assertEqual(run.status, 'partial')
+        self.assertEqual(set(run.items.values_list('security_status', flat=True)), {'not_evaluated'})
+        self.assertFalse(Finding.objects.exists())
+
+    def test_plans_follow_the_contract(self):
+        plans = self.analyse().plans
+        self.assertEqual([plan['strategy'] for plan in plans], ['keep_major', 'resolve_all'])
+        for plan in plans:
+            self.assertEqual(set(plan), {'strategy', 'status', 'changes', 'remaining', 'environments'})
+            self.assertEqual([e['platform'] for e in plan['environments']], ['windows', 'macos'])
+        self.assertEqual(set(plans[0]['changes'][0]), {'package', 'from', 'to', 'direct', 'major'})
+
+    def test_previous_run_is_the_last_finished_run_of_the_same_project(self):
+        other = make_project('other')
+        run_analysis(other, DependencyFile.objects.create(project=other, raw_content='a==1'))
+        first = self.analyse()
+        self.assertIsNone(first.previous_run)
+        self.assertEqual(self.analyse('a==1\n' * 101).status, 'failed')
+        self.assertEqual(self.analyse().previous_run, first)
+
+    def test_file_that_cannot_be_analysed_is_recorded_as_failed(self):
+        run = self.analyse('a==1\n' * 101)
+        self.assertEqual((run.status, run.error_code, run.plans), ('failed', 'too_many_lines', []))
+        self.assertFalse(run.items.exists())
+
+    def test_file_of_another_project_is_rejected(self):
+        other = make_project('other')
+        file = DependencyFile.objects.create(project=other, raw_content='a==1')
+        for call in (lambda: run_analysis(self.project, file), lambda: evaluate_request(self.project, file, 'a')):
+            with self.assertRaises(ValueError):
+                call()
+        self.assertFalse(AnalysisRun.objects.exists())
+
+
+class EvaluateRequestTests(TestCase):
+    def test_example_follows_the_contract(self):
+        project = make_project()
+        file = DependencyFile.objects.create(project=project, raw_content='a==1')
+        for dependency_file in (file, None):  # 파일을 올리기 전에도 패키지를 요청할 수 있다
+            verdict = evaluate_request(project, dependency_file, 'python-jose')
+            self.assertEqual(set(verdict), {
+                'schema_version', 'requirement', 'verdict', 'reasons', 'environments', 'alternatives', 'checked_at'})
+            self.assertEqual((verdict['schema_version'], verdict['requirement']), (1, 'python-jose'))
+            self.assertEqual(verdict['verdict'], 'review')
+            self.assertEqual(set(verdict['reasons'][0]), {'code', 'package', 'message', 'evidence_ids'})
+            self.assertEqual(verdict['environments'], [
+                {'python_version': '3.11.9', 'platform': 'windows', 'status': 'resolved'},
+                {'python_version': '3.11.9', 'platform': 'macos', 'status': 'resolved'},
+            ])
+            self.assertIsNotNone(datetime.fromisoformat(verdict['checked_at']).tzinfo)
+
+    def test_results_do_not_share_state(self):
+        project = make_project()
+        evaluate_request(project, None, 'a')['reasons'].clear()
+        self.assertTrue(evaluate_request(project, None, 'a')['reasons'])
