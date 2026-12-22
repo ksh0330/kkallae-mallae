@@ -4,7 +4,7 @@ Vue 3 SPA (Vite + Vue Router + Pinia + Axios) 기반 프론트엔드 프로젝�
 
 ## 구조 및 담당
 
-- 공통 기반: `src/layouts/AppLayout.vue`, `src/api/client.js`, `src/stores/auth.js`, `src/router/index.js`
+- 공통 기반: `src/layouts/AppLayout.vue`, `src/components/`, `src/composables/`, `src/assets/`, `src/api/client.js`, `src/stores/auth.js`, `src/router/index.js`
 - 김승현 담당: `src/router/coreRoutes.js`, `src/views/DashboardView.vue`, `src/views/auth/`, `src/views/projects/`, `src/views/community/`
 - 하연주 담당: `src/router/analysisRoutes.js`, `src/views/packages/`, `src/views/analysis/`
 
