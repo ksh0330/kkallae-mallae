@@ -61,8 +61,8 @@ flowchart TD
     edit -->|"저장"| post
     post -->|"관련 패키지"| package
     home -->|"회원: 하단 메뉴"| usage
-    projects -->|"AI 사용 한도 보기"| usage
-    project -->|"AI 사용 한도 보기"| usage
+    projects --> usage
+    project --> usage
 ```
 
 상단과 하단 메뉴는 모든 화면에 있지만, 그림에서는 홈에서만 이어 그렸습니다.
