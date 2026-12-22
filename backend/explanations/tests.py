@@ -119,6 +119,16 @@ class ExplanationAPITest(ProjectAPITestCase):
         self.request.refresh_from_db()
         self.assertEqual((self.request.verdict, self.request.status), ('review', 'pending'))
 
+    def test_vulnerabilities_from_before_the_request_are_sent_separately(self):
+        self.request.verdict_detail['existing_reasons'] = [
+            {'code': 'VULNERABLE', 'package': 'django', 'message': '자유 문구', 'evidence_ids': ['GHSA-old']}]
+        self.request.save()
+        _, sent = self.explain()
+        evidence = json.loads(sent.call_args.kwargs['json']['messages'][1]['content'])
+        self.assertEqual(evidence['existing_reasons']['shown'], [
+            {'code': 'VULNERABLE', 'package': 'django', 'evidence_id_count': 1, 'evidence_ids': ['GHSA-old']}])
+        self.assertEqual([row['package'] for row in evidence['reasons']['shown']], ['ecdsa'])
+
     def test_explains_analysis_without_raw_lines_or_summaries(self):
         run = AnalysisRun.objects.create(
             project=self.project, snapshot_content='파일 원문', status='completed',

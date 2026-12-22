@@ -117,6 +117,9 @@ def evaluate_request(project, dependency_file, requirement): ...
   "reasons": [
     {"code": "VULNERABLE", "package": "ecdsa", "message": "수정 버전이 없는 취약점이 있습니다.", "evidence_ids": ["<OSV ID>"]}
   ],
+  "existing_reasons": [
+    {"code": "VULNERABLE", "package": "requests", "message": "요청 전부터 있던 알려진 취약점입니다.", "evidence_ids": ["<OSV ID>"]}
+  ],
   "environments": [
     {"python_version": "3.11.9", "platform": "windows", "status": "resolved"}
   ],
@@ -126,6 +129,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 ```
 
 - `verdict`: `block`, `review`, `unknown`, `pass`. 여러 개면 이 순서로 가장 엄격한 값
+- `existing_reasons`: 요청 전 조합의 같은 패키지에 이미 있던 취약점. `verdict`에 반영하지 않음. 이 필드가 생기기 전에 저장된 판정에는 없음
 - `environments[].status`: `resolved`, `conflict`, `unknown`
 
 | `code` | 조건 | 결과 |
@@ -133,7 +137,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | `NOT_FOUND` | PyPI에 패키지나 버전이 없음 | `block` |
 | `MALICIOUS` | 철회되지 않은 `MAL-` 권고에 해당 | `block` |
 | `CONFLICT` | 하나 이상의 팀 환경에서 조합이 성립하지 않음 | `review` |
-| `VULNERABLE` | 추가 후 조합에 알려진 취약점이 남음 | `review` |
+| `VULNERABLE` | 이 요청으로 조합에 알려진 취약점이 생김. 요청한 패키지 자체의 취약점은 항상 포함 | `review` |
 | `TOO_NEW` | 배포 후 7일 미만 | `review` |
 | `SIMILAR_NAME` | 인기 패키지와 한 글자 차이이고 상위 15,000위 밖 | `review` |
 | `NO_WHEEL` | wheel이 없어 계산할 수 없음 | `unknown` |

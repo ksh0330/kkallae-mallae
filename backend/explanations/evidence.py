@@ -22,16 +22,21 @@ def _environments(rows):
     return [{key: row.get(key) for key in ('python_version', 'platform', 'status')} for row in rows or []]
 
 
+def _reasons(rows):
+    return _rows([
+        {'code': reason.get('code'), 'package': reason.get('package'), **_ids(reason.get('evidence_ids'))}
+        for reason in rows or []
+    ])
+
+
 def package_request_evidence(package_request):
     detail = package_request.verdict_detail
     return {
         'type': 'package_request',
         'requirement': package_request.requirement,
         'verdict': package_request.verdict,
-        'reasons': _rows([
-            {'code': reason.get('code'), 'package': reason.get('package'), **_ids(reason.get('evidence_ids'))}
-            for reason in detail.get('reasons') or []
-        ]),
+        'reasons': _reasons(detail.get('reasons')),
+        'existing_reasons': _reasons(detail.get('existing_reasons')),
         'environments': _environments(detail.get('environments')),
         'alternatives': [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS],
     }
