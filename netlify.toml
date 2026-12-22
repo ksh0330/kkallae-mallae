@@ -1,0 +1,32 @@
+# Netlify에는 Vue 화면만 올린다. 순서와 이유는 docs/deployment.md에 있다.
+# 가입 규칙(backend/accounts/signup_rules.json)을 함께 읽으므로 frontend 폴더만 따로 올리면 빌드되지 않는다.
+[build]
+  base = "frontend"
+  command = "npm run build:deploy"
+  publish = "dist"
+  # base 밖의 가입 규칙만 바뀌어도 다시 빌드한다.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../backend/accounts/signup_rules.json"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # 쉬던 백엔드가 깨어나는 데 약 1분 걸린다(Render 무료).
+  VITE_API_TIMEOUT_MS = "75000"
+
+# 주소를 직접 열거나 새로고침해도 Vue가 화면을 정하게 한다. 실제 파일이 있으면 그 파일을 보낸다.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# 파일 이름에 내용의 해시가 있어 오래 저장해도 된다.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
