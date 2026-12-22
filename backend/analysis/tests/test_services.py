@@ -156,6 +156,15 @@ class EvaluateRequestTests(TestCase):
         verdict = self.judge(world, 'new')
         self.assertVerdict(verdict, 'review', ['CONFLICT'])
         self.assertEqual({e['status'] for e in verdict['environments']}, {'conflict'})
+        self.assertNotIn('요청하기 전부터', verdict['reasons'][0]['message'])
+
+    def test_conflict_from_before_the_request_is_not_blamed_on_the_package(self):
+        world = World({'web': {'1.0': ['core<2']}, 'core': {'1.0': [], '2.0': []}, 'new': {'1.0': []}})
+        verdict = self.judge(world, 'new', 'web==1.0\ncore==2.0')
+        self.assertVerdict(verdict, 'review', ['CONFLICT'])
+        self.assertIn('요청하기 전부터', verdict['reasons'][0]['message'])
+        # 충돌하던 패키지를 맞는 버전으로 바꾸는 요청은 통과한다.
+        self.assertVerdict(self.judge(world, 'core==1.0', 'web==1.0\ncore==2.0'), 'pass', [])
 
     def test_vulnerable_dependency_in_the_new_combination(self):
         world = World(
