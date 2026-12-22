@@ -188,3 +188,18 @@ class EvaluateRequestTests(TestCase):
                 with self.assertRaises(ValidationError):
                     evaluate_request(self.project, None, requirement)
                 self.assertEqual(calls, [])
+
+    def test_alternatives_are_offered_unless_the_request_passes(self):
+        for name in ('alpha', 'beta'):
+            Package.objects.create(
+                name=name, normalized_name=name, summary='JSON web token', latest_version='1.0',
+                osv_status='no_known_vulnerabilities', source_url='https://example.com', collected_at=timezone.now())
+        for index in range(8):
+            Package.objects.create(
+                name=f'filler{index}', normalized_name=f'filler{index}', summary=f'subject{index}',
+                source_url='https://example.com', collected_at=timezone.now())
+        catalog = {'web': {'1.0': []}, 'alpha': {'1.0': []}}
+        self.assertEqual(self.judge(World(catalog), 'alpha')['alternatives'], [])
+        verdict = self.judge(World(catalog, [advisory('GHSA-1', 'alpha', ('introduced', '0'))]), 'alpha')
+        self.assertEqual([item['package'] for item in verdict['alternatives']], ['beta'])
+        self.assertEqual(set(verdict['alternatives'][0]), {'package', 'score'})

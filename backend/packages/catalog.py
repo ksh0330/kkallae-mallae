@@ -1,0 +1,81 @@
+"""패키지 목록 검색과 상세 화면에 쓰는 카탈로그 조회. 수집해 둔 데이터만 쓴다."""
+
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When, prefetch_related_objects
+from packaging.utils import canonicalize_name
+
+from vulnerabilities.catalog import catalog_links, version_status
+from vulnerabilities.judgement import AFFECTED
+
+from .models import Package, PackageVersion
+from .serializers import DependencySerializer
+
+RECENT_VERSIONS = 10
+SEARCH_LENGTH = 100
+
+
+def packages_with_counts():
+    return Package.objects.annotate(vulnerability_count=Count(
+        'vulnerabilities__alias_group_id', distinct=True, filter=Q(vulnerabilities__withdrawn_at=None)))
+
+
+def search(text):
+    """이름이 같은 것, 이름이 그 말로 시작하는 것, 이름에 있는 것, 설명에만 있는 것 순서. 같으면 다운로드 순위."""
+    packages, text = packages_with_counts(), text.strip()[:SEARCH_LENGTH]
+    rank = F('download_rank').asc(nulls_last=True)
+    if not text:
+        return packages.order_by(rank, 'normalized_name')
+    name = canonicalize_name(text)
+    match = Case(
+        When(normalized_name=name, then=Value(0)), When(normalized_name__startswith=name, then=Value(1)),
+        When(normalized_name__contains=name, then=Value(2)), default=Value(3), output_field=IntegerField())
+    return packages.filter(
+        Q(normalized_name__contains=name) | Q(summary__icontains=text) | Q(keywords__icontains=text),
+    ).order_by(match, rank, 'normalized_name')
+
+
+def _groups(links):
+    return len({link.vulnerability.alias_group_id for link in links})
+
+
+def describe(package):
+    """최신 버전의 상태, 최근 버전별 취약점 수, 의존성, 취약점 목록."""
+    links = catalog_links([package])[package.pk]
+    prefetch_related_objects(links, 'vulnerability__aliases')
+    status, current = version_status(package, package.latest_version, links)
+    affecting = {link.pk for link in current}
+
+    versions = []
+    for release in package.versions.exclude(
+        yanked_status=PackageVersion.YankedStatus.NO_FILES,
+    ).order_by(F('released_at').desc(nulls_last=True), '-pk')[:RECENT_VERSIONS]:
+        release_status, matched = version_status(package, release.version, links)
+        versions.append({
+            'version': release.version, 'released_at': release.released_at,
+            'requires_python': release.requires_python, 'yanked_status': release.yanked_status,
+            'is_prerelease': release.is_prerelease, 'security_status': release_status,
+            'vulnerability_count': _groups(matched),
+        })
+
+    latest = package.versions.filter(version=package.latest_version).first()
+    dependencies = latest.dependencies.exclude(is_extra=True).order_by('name') if latest else []
+    order = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', '']
+    links.sort(key=lambda link: (
+        link.pk not in affecting, order.index(link.vulnerability.severity), link.vulnerability_id))
+    return {
+        'security_status': status,
+        'latest_vulnerability_count': _groups(current) if status == AFFECTED else 0,
+        'versions': versions,
+        'dependency_status': latest.dependency_status if latest else PackageVersion.DependencyStatus.NOT_COLLECTED,
+        'dependencies': DependencySerializer(dependencies, many=True).data,
+        'vulnerabilities': [
+            {
+                'osv_id': link.vulnerability_id, 'group_id': link.vulnerability.alias_group_id,
+                'record_type': link.vulnerability.record_type, 'severity': link.vulnerability.severity,
+                'summary': link.vulnerability.summary,
+                'aliases': sorted(item.alias for item in link.vulnerability.aliases.all()),
+                'fixed_versions': link.fixed_versions, 'published_at': link.vulnerability.published_at,
+                'affects_latest': link.pk in affecting,
+            }
+            for link in links
+        ],
+    }
