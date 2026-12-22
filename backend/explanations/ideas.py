@@ -7,8 +7,8 @@
 import json
 import re
 
-from packages.catalog import attach_known, find_known
 from analysis.requirements_parser import RequirementsFileError, parse_requirements
+from packages.catalog import attach_known, find_known
 from projects.starters import package_names
 
 from .prompt import FORBIDDEN, InvalidExplanation, read_object

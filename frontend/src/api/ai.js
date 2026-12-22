@@ -20,3 +20,9 @@ export function isExplanationEnabled() {
 // target: 'analysis' 또는 'package_request'
 export const createExplanation = (target, id) =>
   apiClient.post('/ai/explanations/', { target, id }, { timeout: EXPLANATION_TIMEOUT })
+
+// 만들 서비스나 기능을 적으면 AI가 제안한다. 아무것도 저장하지 않는다.
+export const suggestProjects = (text) =>
+  apiClient.post('/ai/project-ideas/', { text }, { timeout: EXPLANATION_TIMEOUT })
+export const suggestPackages = (text, project) =>
+  apiClient.post('/ai/package-ideas/', { text, project }, { timeout: EXPLANATION_TIMEOUT })
