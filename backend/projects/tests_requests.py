@@ -1,7 +1,9 @@
+from datetime import timedelta
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
+from django.utils import timezone
 from packaging.requirements import Requirement
 
 from analysis.requirements_parser import parse_requirements
@@ -198,6 +200,68 @@ class PackageRequestAPITest(ProjectAPITestCase):
     def test_approval_without_file_starts_new_one(self):
         self.assertEqual(self.decide(self.create('unknown')['id']).status_code, 200)
         self.assertEqual(self.project.dependency_files.get().raw_content, 'requests==2.32.0\n')
+
+    def approve_unversioned(self, content=None, raw_text='requests[socks]', fresh=None, **detail):
+        """요청 뒤에 파일이 바뀐 상황은 fresh(다시 판정한 결과)로 만든다. 승인 뒤의 파일 내용을 돌려준다."""
+        DependencyFile.objects.filter(project=self.project).delete()
+        if content and fresh is None:
+            file = DependencyFile.objects.create(project=self.project, raw_content=content)
+            earlier = timezone.now() - timedelta(minutes=1)
+            DependencyFile.objects.filter(pk=file.pk).update(created_at=earlier)
+        environments = [{'python_version': self.project.python_version, 'platform': platform, 'status': 'resolved'}
+                        for platform in self.project.platforms]
+        self.evaluate.return_value = verdict_json(environments=environments, **detail)
+        self.login(self.member)
+        request_id = self.client.post(self.url, {'raw_text': raw_text, 'purpose': 'x'}, format='json').data['id']
+        if fresh is not None:
+            DependencyFile.objects.create(project=self.project, raw_content=content)
+            self.evaluate.return_value = fresh
+        self.evaluate.reset_mock()
+        self.assertEqual(self.decide(request_id).status_code, 200)
+        self.assertEqual(self.evaluate.called, fresh is not None)
+        return self.project.dependency_files.first().raw_content
+
+    def test_approval_records_the_version_confirmed_by_the_verdict(self):
+        self.assertEqual(self.approve_unversioned(resolved_version='2.32.0'), 'requests[socks]==2.32.0\n')
+
+    def test_approval_never_guesses_or_changes_written_versions(self):
+        for content, raw_text, version, expected in [
+            ('a==1\n', 'requests', '', 'a==1\nrequests\n'),
+            ('a==1\n', 'requests>=2', '2.32.0', 'a==1\nrequests>=2\n'),
+            ('a==1\n', 'requests; python_version < "4"', '2.32.0', 'a==1\nrequests ; python_version < "4"\n'),
+            ('requests\n', 'requests', '2.32.0', 'requests\n'),
+            ('requests>=2\n', 'requests[socks]', '2.32.0', 'requests[socks]>=2\n'),
+        ]:
+            with self.subTest(content=content, raw_text=raw_text):
+                self.assertEqual(
+                    self.approve_unversioned(content, raw_text, resolved_version=version), expected)
+
+    def test_approval_checks_again_when_the_file_changed(self):
+        def reasons(code, package):
+            return [{'code': code, 'package': package, 'message': '', 'evidence_ids': []}]
+        for fresh, expected in [
+            (verdict_json(resolved_version='2.31.0'), 'a==1\nrequests==2.31.0\n'),
+            (verdict_json(resolved_version=''), 'a==1\nrequests\n'),
+            (verdict_json('unknown', resolved_version='2.31.0', reasons=reasons('LOOKUP_FAILED', 'a')),
+             'a==1\nrequests==2.31.0\n'),
+            (verdict_json('unknown', resolved_version='2.31.0', reasons=reasons('LOOKUP_FAILED', 'requests')),
+             'a==1\nrequests\n'),
+            (verdict_json('review', resolved_version='2.31.0', reasons=reasons('VULNERABLE', 'b')),
+             'a==1\nrequests\n'),
+        ]:
+            with self.subTest(fresh=fresh):
+                self.assertEqual(self.approve_unversioned(
+                    'a==1\n', 'requests', fresh=fresh, resolved_version='2.32.0'), expected)
+
+    def test_version_is_dropped_when_another_approval_wins_during_the_check(self):
+        def approve_other(*args):
+            DependencyFile.objects.create(project=self.project, raw_content='b==1\n')
+            return verdict_json(resolved_version='2.31.0')
+        request_id = self.create(raw_text='requests')['id']
+        DependencyFile.objects.create(project=self.project, raw_content='a==1\n')
+        self.evaluate.side_effect = approve_other
+        self.assertEqual(self.decide(request_id).status_code, 200)
+        self.assertEqual(self.project.dependency_files.first().raw_content, 'b==1\nrequests\n')
 
     def test_requester_cannot_approve_own_request_in_a_team(self):
         request_id = self.create()['id']

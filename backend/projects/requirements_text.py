@@ -103,6 +103,19 @@ def apply_requirement(content, requirement):
     return ''.join(parts)
 
 
+def can_pin(content, requirement):
+    """버전과 환경 조건 없이 요청했고 파일에도 없는 패키지인지. 사용자가 적은 조건은 바꾸지 않는다."""
+    new = Requirement(requirement)
+    name = canonicalize_name(new.name)
+    return not (new.specifier or new.marker or any(
+        line.normalized_name == name for line in _named_lines(content)))
+
+
+def pin_requirement(requirement, version):
+    new = Requirement(requirement)
+    return _format(new.name, new.extras, f'=={version}', '')
+
+
 def build_constraints(content):
     """constraints.txt 내용. 허용되지 않는 extras, 옵션, URL을 빼고 버전 조건은 바꾸지 않는다."""
     lines = parse_requirements(content)

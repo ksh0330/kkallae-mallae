@@ -113,6 +113,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 {
   "schema_version": 1,
   "requirement": "python-jose",
+  "resolved_version": "3.5.0",
   "verdict": "review",
   "reasons": [
     {"code": "VULNERABLE", "package": "ecdsa", "message": "수정 버전이 없는 취약점이 있습니다.", "evidence_ids": ["<OSV ID>"]}
@@ -129,6 +130,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 ```
 
 - `verdict`: `block`, `review`, `unknown`, `pass`. 여러 개면 이 순서로 가장 엄격한 값
+- `resolved_version`: 모든 팀 환경의 조합에 똑같이 들어간 요청 패키지의 버전. 하나로 확인하지 못했으면 빈 문자열. 이 필드가 생기기 전에 저장된 판정에는 없음
 - `existing_reasons`: 요청 전 조합의 같은 패키지에 이미 있던 취약점. `verdict`에 반영하지 않음. 이 필드가 생기기 전에 저장된 판정에는 없음
 - `environments[].status`: `resolved`, `conflict`, `unknown`
 
@@ -203,6 +205,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
 
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
+
+승인할 때 버전: 버전과 환경 조건 없이 요청했고 파일에도 없는 패키지는 `이름==resolved_version`으로 적습니다. 요청한 뒤에 파일이나 팀 환경이 바뀌었으면 승인할 때 다시 판정해 그 버전을 씁니다. 확인한 버전이 없거나 다시 판정해서 새로운 이유가 나오면 버전을 적지 않고, 분석에서는 미확인으로 남습니다. 사용자가 적은 조건과 이미 파일에 있는 줄은 바꾸지 않습니다.
 
 ### AI 설명
 
