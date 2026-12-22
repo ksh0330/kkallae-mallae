@@ -58,6 +58,16 @@ export function itemReason(item) {
   return INPUT_REASON[item.input_status] || ERROR_REASON[item.error_code] || ''
 }
 
+// 현재 버전의 권고 수. 조회나 판정이 끝나지 않았으면 0건이라고 쓰지 않는다. 버전이 고정되지 않았으면 빈 문자열.
+export function currentAdvisories(item) {
+  if (!item?.pinned_version) return ''
+  const count = item.findings.filter((finding) => finding.judgement === 'affected').length
+  const incomplete =
+    item.query_status !== 'success' || item.findings.some((finding) => finding.judgement === 'unknown')
+  if (!incomplete) return `권고 ${count}건`
+  return count ? `권고 ${count}건, 일부 미확인` : '미확인'
+}
+
 export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }

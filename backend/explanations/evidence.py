@@ -1,0 +1,82 @@
+"""DB에 저장된 판정에서 AI에 보낼 정형 값만 고른다.
+
+사용자, 프로젝트 이름, 파일 원문, 입력 원문, 요청 목적과 외부 설명문(취약점 요약 등)은 넣지 않는다.
+"""
+
+from collections import Counter
+
+MAX_IDS = 5
+MAX_ROWS = 20
+
+
+def _ids(values):
+    values = sorted(values or [])
+    return {'evidence_id_count': len(values), 'evidence_ids': values[:MAX_IDS]}
+
+
+def _rows(rows):
+    return {'count': len(rows), 'shown': rows[:MAX_ROWS]}
+
+
+def _environments(rows):
+    return [{key: row.get(key) for key in ('python_version', 'platform', 'status')} for row in rows or []]
+
+
+def package_request_evidence(package_request):
+    detail = package_request.verdict_detail
+    return {
+        'type': 'package_request',
+        'requirement': package_request.requirement,
+        'verdict': package_request.verdict,
+        'reasons': _rows([
+            {'code': reason.get('code'), 'package': reason.get('package'), **_ids(reason.get('evidence_ids'))}
+            for reason in detail.get('reasons') or []
+        ]),
+        'environments': _environments(detail.get('environments')),
+        'alternatives': [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS],
+    }
+
+
+def _item(item):
+    findings = list(item.findings.all())
+    return {
+        'package': item.normalized_name,
+        'version': item.pinned_version,
+        'input_status': item.input_status,
+        'query_status': item.query_status,
+        'security_status': item.security_status,
+        'severities': dict(sorted(Counter(finding.severity or 'unknown' for finding in findings).items())),
+        **_ids([finding.vulnerability_id for finding in findings]),
+    }
+
+
+def _plan(plan):
+    return {
+        'strategy': plan.get('strategy'),
+        'status': plan.get('status'),
+        'changes': _rows([
+            {key: change.get(key) for key in ('package', 'from', 'to', 'direct', 'major')}
+            for change in plan.get('changes') or []
+        ]),
+        'remaining': _rows([
+            {**{key: row.get(key) for key in ('package', 'version', 'judgement')}, **_ids(row.get('evidence_ids'))}
+            for row in plan.get('remaining') or []
+        ]),
+        'environments': _environments(plan.get('environments')),
+    }
+
+
+def analysis_evidence(run):
+    items = list(run.items.prefetch_related('findings'))
+    # 취약점이 있거나 확인하지 못한 줄만 보내고 나머지는 개수로 알린다.
+    notable = [item for item in items if item.security_status != 'no_known_vulnerabilities']
+    notable.sort(key=lambda item: (item.security_status != 'affected', item.line_number))
+    return {
+        'type': 'analysis',
+        'status': run.status,
+        'error_code': run.error_code,
+        'environment': {key: run.environment.get(key) for key in ('python_version', 'platforms')},
+        'security_status_counts': dict(sorted(Counter(item.security_status for item in items).items())),
+        'items': _rows([_item(item) for item in notable]),
+        'plans': [_plan(plan) for plan in run.plans or []],
+    }
