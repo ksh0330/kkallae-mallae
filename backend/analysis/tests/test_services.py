@@ -173,6 +173,23 @@ class EvaluateRequestTests(TestCase):
         self.assertVerdict(
             self.judge(World(catalog), 'new', 'web==1.0\n-r other.txt'), 'unknown', ['LOOKUP_FAILED'])
 
+    def test_package_without_wheel_is_unknown(self):
+        world = World({'web': {'1.0': []}, 'old': {'1.0': []}}, without_wheel=['old'])
+        verdict = self.judge(world, 'old==1.0')
+        self.assertVerdict(verdict, 'unknown', ['NO_WHEEL'])
+        self.assertEqual({env['status'] for env in verdict['environments']}, {'unknown'})
+
+    def test_advisory_that_cannot_be_judged_is_unknown(self):
+        record = advisory('GHSA-1', 'alpha')
+        record['affected'][0]['ranges'] = [{'type': 'SEMVER', 'events': [{'introduced': '0'}]}]
+        verdict = self.judge(World({'web': {'1.0': []}, 'alpha': {'1.0': []}}, [record]), 'alpha')
+        self.assertVerdict(verdict, 'unknown', ['LOOKUP_FAILED'])
+        self.assertEqual(verdict['reasons'][0]['evidence_ids'], ['GHSA-1'])
+
+    def test_unreadable_project_file_is_unknown(self):
+        verdict = self.judge(World({'alpha': {'1.0': []}}), 'alpha', content='web==1.0\n' * 101)
+        self.assertVerdict(verdict, 'unknown', ['LOOKUP_FAILED'])
+
     def test_strictest_verdict_wins(self):
         world = World({'web': {'1.0': []}, 'new': {'1.0': ['web>=2']}})
         world.osv_down = True

@@ -34,8 +34,8 @@ def advisory(osv_id, name, *events):
 class World:
     """catalog: {이름: {버전: [의존성]}}. PyPI, OSV, uv 색인이 같은 내용을 본다."""
 
-    def __init__(self, catalog, advisories=(), uploaded='2020-01-01T00:00:00Z'):
-        self.catalog, self.uploaded = catalog, uploaded
+    def __init__(self, catalog, advisories=(), uploaded='2020-01-01T00:00:00Z', without_wheel=()):
+        self.catalog, self.uploaded, self.without_wheel = catalog, uploaded, without_wheel
         self.advisories = {record['id']: record for record in advisories}
         self.osv_down = self.pypi_down = False
 
@@ -70,6 +70,9 @@ class World:
         for name, versions in self.catalog.items():
             for version, requires in versions.items():
                 stem = f'{name.replace("-", "_")}-{version}'
+                if name in self.without_wheel:
+                    (folder / f'{stem}.tar.gz').write_bytes(b'')  # 내려받거나 빌드하면 실패하는 빈 파일
+                    continue
                 metadata = f'Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n'
                 metadata += ''.join(f'Requires-Dist: {item}\n' for item in requires)
                 with zipfile.ZipFile(folder / f'{stem}-py3-none-any.whl', 'w') as wheel:
