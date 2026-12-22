@@ -1,6 +1,6 @@
 <script setup>
 import DependencyStory from './DependencyStory.vue'
-import VerdictWords from './VerdictWords.vue'
+import ScreenDemo from './ScreenDemo.vue'
 </script>
 
 <template>
@@ -31,10 +31,7 @@ import VerdictWords from './VerdictWords.vue'
 
     <DependencyStory />
 
-    <section class="verdicts">
-      <h2 class="home-title"><span class="home-rise">그래서 네 가지로</span> <span class="home-rise">알려 드립니다</span></h2>
-      <VerdictWords />
-    </section>
+    <ScreenDemo />
 
     <section class="say">
       <h2><span class="home-rise">결정은 팀원이 합니다.</span></h2>
@@ -60,12 +57,11 @@ import VerdictWords from './VerdictWords.vue'
 .hero .hero__sub:hover { background: rgb(255 255 255 / 0.16); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
-.say, .verdicts { max-width: 1400px; margin-inline: auto; padding: clamp(110px, 16vw, 240px) var(--gutter); display: grid; gap: 32px; }
+.say { max-width: 1400px; margin-inline: auto; padding: clamp(110px, 16vw, 240px) var(--gutter); display: grid; gap: 32px; }
 .say { font-size: clamp(18px, 1.7vw, 24px); }
 .say h2 { font-size: clamp(34px, 6.4vw, 100px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
-.say h2 span, .verdicts h2 span { display: block; }
+.say h2 span { display: block; }
 .say p { max-width: 30em; text-wrap: pretty; color: var(--ink-2); }
-.verdicts { gap: 48px; padding-bottom: 0; }
 
 @media (min-aspect-ratio: 1/1) { .hero__img { object-position: 72% 50%; } }
 @media (max-width: 767px) { .hero { min-height: calc(100svh - 128px); } }
