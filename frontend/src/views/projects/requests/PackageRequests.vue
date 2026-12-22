@@ -19,7 +19,7 @@ const props = defineProps({
   // 판정한 뒤에 파일이나 환경이 바뀌었는지 알려 준다.
   project: { type: Object, required: true },
 })
-const emit = defineEmits(['approved'])
+const emit = defineEmits(['approved', 'change'])
 
 const route = useRoute()
 const router = useRouter()
@@ -100,6 +100,18 @@ async function close() {
 }
 
 watch(() => props.memberCount, load, { immediate: true })
+// 프로젝트 요약에 같은 목록을 쓴다. 불러오는 중이면 undefined, 실패하면 null이다.
+watch(
+  () => (isLoading.value ? undefined : errorMessage.value ? null : requests.value),
+  (value) => emit('change', value),
+  { immediate: true },
+)
+
+defineExpose({
+  open(id) {
+    selectedId.value = id
+  },
+})
 </script>
 
 <template>
