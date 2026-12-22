@@ -181,6 +181,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
+| GET | `/api/projects/starters/` | 김승현 | 프로젝트 예시 `projects[]`(`id`, `domain`, `name`, `description`, `features[]`, `packages[]`)와 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
 | POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400 |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
@@ -197,6 +198,10 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
 | GET | `/api/ai/status/` | 김승현 | `{enabled}`. `false`이면 화면에서 버튼을 숨김 |
 
+| POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 저장하지 않음 |
+| POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
+| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
+
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
 
 ### AI 설명
@@ -207,6 +212,13 @@ def evaluate_request(project, dependency_file, requirement): ...
 - AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.
 - `.env`의 `AI_EXPLANATION_ENABLED=True`일 때만 동작하며 기본값은 꺼짐입니다. 시간과 횟수 제한은 `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT`, 모델은 `GMS_API_BASE_URL`, `GMS_MODEL`, `GMS_API_KEY`로 바꿉니다.
 - 화면에서는 `components/AiExplanation.vue`를 붙입니다. 예: `<AiExplanation :key="run.id" target="analysis" :target-id="run.id" />`
+
+### AI 제안과 사용 한도
+
+- `packages[]`는 `{name, normalized_name, summary, latest_version, reason}`입니다. AI가 말한 이름이 카탈로그에 없으면 응답에서 뺍니다.
+- 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
+- 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 예시와 직접 입력으로 계속할 수 있습니다.
+- AI 설명과 제안은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ## 6. 조합 계산의 보안 규칙
 

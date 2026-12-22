@@ -78,7 +78,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       v-model="form.description"
       label="설명 (선택)"
       name="description"
-      rows="3"
+      :rows="idea ? 8 : 3"
       maxlength="1000"
       multiline
       :errors="fields.description"

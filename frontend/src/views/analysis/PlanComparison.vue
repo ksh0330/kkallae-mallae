@@ -73,7 +73,7 @@ async function copyChanges(plan) {
   <section class="section stack" aria-labelledby="plans-title">
     <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
     <p class="small muted">
-      취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. 팀이 쓰는 운영체제와 Python에서 함께 설치되는지
+      취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. 팀이 쓰는 운영체제와 Python에서 같이 설치되는지
       계산했을 뿐 실제로 설치해 보지는 않았습니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.
     </p>
 
@@ -95,7 +95,7 @@ async function copyChanges(plan) {
             <th scope="row">
               {{ row.name }}
               <span v-if="plainSummary(row.name)" class="sub">{{ plainSummary(row.name) }}</span>
-              <span v-if="!row.direct" class="sub">파일에 없지만 함께 설치됨</span>
+              <span v-if="!row.direct" class="sub">파일에 없지만 같이 설치됨</span>
             </th>
             <td>
               <span class="version">{{ row.from }}</span>

@@ -14,7 +14,7 @@ export const SECURITY_STATUS = {
 }
 
 export const PLAN_STATUS = {
-  resolved: { text: '함께 설치 가능', tone: 'pass' },
+  resolved: { text: '같이 설치 가능', tone: 'pass' },
   conflict: { text: '맞는 조합 없음', tone: 'block' },
   unknown: { text: '확인하지 못함', tone: 'unknown' },
 }

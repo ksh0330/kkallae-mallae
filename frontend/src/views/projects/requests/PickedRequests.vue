@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { createPackageRequest } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
@@ -52,11 +52,20 @@ async function run() {
       item.isSent = !status
       item.message = isTimeout(error) ? UNSURE : (fields.raw_text?.join(' ') ?? message)
       store()
-      if (isTimeout(error) && !isGone) emit('timeout')
     }
   }
   isRunning = false
+  // 응답을 받지 못한 요청이 그사이 올라갔는지 목록을 다시 확인한다.
+  if (!isGone && items.value.some(({ isSent }) => isSent)) emit('timeout')
 }
+
+const isListed = (item) => props.requests.some((request) => packageKey(request.requirement) === packageKey(item.requirement))
+
+watch(() => props.requests, () => {
+  const listed = items.value.filter((item) => item.state === 'failed' && item.isSent && isListed(item))
+  finished.value += listed.length
+  listed.forEach(remove)
+})
 
 function retry(item) {
   item.state = 'waiting'
@@ -64,9 +73,8 @@ function retry(item) {
 }
 
 onMounted(() => {
-  const done = new Set(props.requests.map((request) => packageKey(request.requirement)))
   items.value = loadPicked(props.projectId)
-    .filter((item) => !done.has(packageKey(item.requirement)))
+    .filter((item) => !isListed(item))
     .map((item) => ({ ...item, state: item.isSent ? 'failed' : 'waiting', message: item.isSent ? UNSURE : '' }))
   store()
   run()

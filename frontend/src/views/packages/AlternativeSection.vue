@@ -25,7 +25,7 @@ const projectError = ref('')
 let latest = 0
 
 const loadingText = computed(() =>
-  projectId.value ? '프로젝트에서 함께 설치되는지 계산하는 중…' : '비슷한 패키지를 찾는 중…',
+  projectId.value ? '프로젝트에서 같이 설치되는지 계산하는 중…' : '비슷한 패키지를 찾는 중…',
 )
 
 async function loadProjects() {
@@ -68,14 +68,14 @@ watch(
     <h2 id="alternatives-title" class="h2">비슷한 용도의 패키지</h2>
     <p v-if="!authStore.isAuthenticated" class="state">
       <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 대체 후보와 내
-      프로젝트에서 함께 설치되는지 볼 수 있습니다.
+      프로젝트에서 같이 설치되는지 볼 수 있습니다.
     </p>
     <template v-else>
       <p class="small muted">
         PyPI의 설명과 분류가 비슷한 패키지입니다. 사용법이 달라 바꾸려면 코드를 고쳐야 할 수 있습니다.
       </p>
       <div v-if="projects.length" class="field project">
-        <label for="alternative-project">함께 설치되는지 확인할 내 프로젝트</label>
+        <label for="alternative-project">같이 설치되는지 확인할 내 프로젝트</label>
         <select id="alternative-project" v-model="projectId" class="input">
           <option value="">선택 안 함</option>
           <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>

@@ -183,7 +183,7 @@ watch(() => props.name, load, { immediate: true })
               <ExternalLink :href="url">{{ label }}</ExternalLink>
             </li>
           </ul>
-          <h2 class="h2">함께 설치되는 패키지</h2>
+          <h2 class="h2">같이 설치되는 패키지</h2>
           <p class="small muted">이 패키지가 동작하는 데 필요하다고 적어 둔 패키지입니다.</p>
           <ul v-if="item.dependencies.length">
             <li v-for="dependency in item.dependencies" :key="dependency.requirement">
