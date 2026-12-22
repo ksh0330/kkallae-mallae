@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 
-// 실제 서비스에서 requests를 추가 요청하는 과정을 녹화한 화면이다 (2026-12-22, 판정을 기다리는 시간만 줄임).
+// 실제 서비스에서 urllib3 2.5.0을 추가 요청하는 과정을 녹화한 화면이다 (2026-12-22, 판정을 기다리는 시간만 줄임).
 const isPhone = window.matchMedia('(max-width: 767px)').matches
 const file = isPhone ? 'home-demo-mobile' : 'home-demo'
 const [width, height] = isPhone ? [780, 1200] : [1600, 1120]
@@ -59,7 +59,7 @@ onBeforeUnmount(() => observer.disconnect())
         loop
         playsinline
         preload="none"
-        aria-label="requests 추가를 요청하자 urllib3에 알려진 취약점이 있어 확인 필요로 판정되고, 승인과 거절 버튼이 나오는 화면"
+        aria-label="urllib3 2.5.0 추가를 요청하자 알려진 취약점이 있어 확인 필요로 판정되고, 승인과 거절 버튼이 나오는 화면"
         @play="isPlaying = true"
         @pause="isPlaying = false"
       />
