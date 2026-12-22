@@ -3,13 +3,18 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import coreRoutes from './coreRoutes'
 import analysisRoutes from './analysisRoutes'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 // 도메인별 라우트를 분리해 병렬 개발 시 충돌을 줄인다.
 // coreRoutes: 김승현 담당 (대시보드, 인증, 프로젝트, 커뮤니티)
 // analysisRoutes: 하연주 담당 (패키지 탐색, 분석 결과, 추천)
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [...coreRoutes, ...analysisRoutes],
+  routes: [
+    ...coreRoutes,
+    ...analysisRoutes,
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
+  ],
   // 다른 화면이나 다른 쪽으로 가면 맨 위부터, 뒤로 가면 보던 위치부터 보여준다.
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition

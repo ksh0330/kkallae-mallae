@@ -2,6 +2,8 @@
 
 import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # backend/ 디렉터리와 저장소 루트 경로
@@ -27,11 +29,13 @@ def _get_list(name: str, default: str = '') -> list[str]:
     return [item.strip() for item in raw.split(',') if item.strip()]
 
 
-SECRET_KEY = os.getenv(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-dev-only-change-before-production',
-)
 DEBUG = _get_bool('DJANGO_DEBUG', default=True)
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        # 저장소에 공개된 개발용 값으로 배포되지 않게 한다.
+        raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 설정해야 합니다.')
+    SECRET_KEY = 'django-insecure-dev-only-change-before-production'
 ALLOWED_HOSTS = _get_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 
 INSTALLED_APPS = [
@@ -93,6 +97,12 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # 트랜잭션을 시작할 때 쓰기 잠금을 잡는다. 기본값(DEFERRED)은 읽은 뒤에 쓰려는 요청이 겹치면
+            # 기다리지 않고 바로 "database is locked"로 실패한다.
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+        },
     }
 }
 
