@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { BRAND_NAME } from '@/brand'
 import BrandLogo from '@/components/BrandLogo.vue'
@@ -6,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const isLoggingOut = ref(false)
 
 const navItems = [
   { label: '대시보드', to: '/' },
@@ -17,6 +19,16 @@ const navItems = [
 function isCurrent(to) {
   if (route.path === to) return true
   return to !== '/' && route.path.startsWith(`${to}/`)
+}
+
+// 로그아웃 후 /login 이동은 라우터가 처리한다.
+async function logout() {
+  isLoggingOut.value = true
+  try {
+    await authStore.logout()
+  } finally {
+    isLoggingOut.value = false
+  }
 }
 </script>
 
@@ -38,7 +50,10 @@ function isCurrent(to) {
           </RouterLink>
         </nav>
         <div class="account">
-          <span v-if="authStore.isAuthenticated" class="account__name">{{ authStore.user?.username }}</span>
+          <template v-if="authStore.isAuthenticated">
+            <span class="account__name" :title="authStore.user?.username">{{ authStore.user?.username }}</span>
+            <button type="button" class="account__item" :disabled="isLoggingOut" @click="logout">로그아웃</button>
+          </template>
           <template v-else>
             <RouterLink to="/login" class="account__item">로그인</RouterLink>
             <RouterLink to="/register" class="account__item">회원가입</RouterLink>
