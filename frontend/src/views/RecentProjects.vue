@@ -18,10 +18,8 @@ const recentProjects = computed(() => projects.value.slice(0, RECENT_COUNT))
     </div>
     <p v-else-if="!projects.length" class="state">아직 프로젝트가 없습니다.</p>
     <ProjectSummaryList v-else :projects="recentProjects" />
-    <p>
-      <RouterLink :to="{ name: 'project-list' }">
-        {{ projects.length ? `전체 프로젝트 보기 (${projects.length})` : '프로젝트 만들기' }}
-      </RouterLink>
+    <p v-if="projects.length">
+      <RouterLink :to="{ name: 'project-list' }">전체 프로젝트 보기 ({{ projects.length }})</RouterLink>
     </p>
   </section>
 </template>
