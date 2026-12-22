@@ -1,13 +1,13 @@
 # 요구사항 충족과 발표 근거
 
-> 2026-12-22, `develop` 6d88d73에서 확인했습니다. 기능 설명은 [README](../README.md), 데이터 구조는 [ERD](design/data-model-erd.md)에 있고, 이 문서에는 **무엇으로 확인했는지**만 적습니다.
+> 2026-12-22, `develop` 6d88d73에서 확인했고, 데이터 건수는 데이터를 늘린 뒤 cb0fb9a에서 다시 셌습니다. 기능 설명은 [README](../README.md), 데이터 구조는 [ERD](design/data-model-erd.md)에 있고, 이 문서에는 **무엇으로 확인했는지**만 적습니다.
 
 ## 1. 필수 요구사항
 
 | 요구사항 | 결과 | 근거 |
 |---|---|---|
 | Django REST Framework + Vue 3 SPA | 충족 | Django 5.2, DRF 3.18, Vue 3 + Vite. 그 밖의 프레임워크 없음 |
-| 실제 핵심 데이터 500개 이상 | 충족 | PyPI 패키지 645개, 버전 79,770개, OSV 권고 5,521개. 새 DB에 `loaddata catalog`로 적재해 셌고, `packages/tests_fixture.py`가 500개 이상과 출처를 검사 |
+| 실제 핵심 데이터 500개 이상 | 충족 | PyPI 패키지 1,213개, 버전 126,406개, OSV 권고 6,172개. 새 DB에 `loaddata catalog`로 적재해 셌고, `packages/tests_fixture.py`가 500개 이상과 출처를 검사 |
 | 외부 API 활용 | 충족 | PyPI JSON API, OSV API, SSAFY GMS. 분석과 추가 요청은 저장된 데이터가 아니라 실시간 조회 |
 | 추천 기능 | 충족 | 대체 패키지(TF-IDF 유사도 + 취약점 + 설치 가능 여부), 버전 변경 두 가지 안 |
 | 커뮤니티 | 충족 | 글 작성·조회·수정·삭제, 댓글, 좋아요. 수정·삭제는 작성자만 |
@@ -17,7 +17,7 @@
 | API Key 관리 | 충족 | 서버의 `.env`에서만 읽음. 실제 키가 화면 빌드 파일, DB, 서버 로그, Git 이력에 없는 것을 검색해 확인 |
 | 생성형 AI | 충족 | 실제 GMS를 호출해 분석 1건과 추가 요청 2건의 설명을 받음 |
 | Git 협업 기록 | 충족 | 두 사람의 커밋과 MR. 커밋·MR 화면 캡처는 아직 없음 |
-| README와 설계 문서 | 일부 | README, ERD, API 계약은 있음. 기획서, Use Case Diagram, 화면 설계, WBS·Gantt Chart는 저장소에 없고, README의 학습 기록과 협업 화면 캡처가 비어 있음 |
+| README와 설계 문서 | 일부 | README, ERD, API 계약과 [기획서](design/service-plan.md), [Use Case Diagram](design/use-case.md), [화면 설계](design/screen-design.md), [WBS·Gantt Chart](design/wbs-gantt.md) 초안이 있음. 화면 설계의 홈 화면과 README의 학습 기록, 협업 화면 캡처가 비어 있음 |
 
 `main`에는 아직 첫 커밋만 있습니다. **제출하기 전에 `develop`을 `main`에 병합해야 합니다.**
 

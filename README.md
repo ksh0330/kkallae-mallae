@@ -69,6 +69,15 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 - 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
 - 같은 근거의 설명은 저장한 것을 다시 쓰고, 하루 호출 횟수를 제한합니다.
 
+## 설계 문서
+
+| 문서 | 내용 |
+|---|---|
+| [기획서](docs/design/service-plan.md) | 문제, 대상 사용자, 핵심 기능, 차별점, 범위 밖 항목 |
+| [Use Case Diagram](docs/design/use-case.md) | 사용자별 기능과 승인 규칙 |
+| [화면 설계](docs/design/screen-design.md) | 화면별 요소, API, 권한, 이동 동선 |
+| [WBS·Gantt Chart](docs/design/wbs-gantt.md) | 작업 분해, 담당, 실제 기록과 남은 일정 |
+
 ## 데이터 모델
 
 모델 18개의 ERD와 컬럼 설명은 [`docs/design/data-model-erd.md`](docs/design/data-model-erd.md)에 있습니다.
@@ -108,7 +117,7 @@ final-pjt/
 ├── backend/           # Django 5.2 + DRF (config와 앱 8개)
 ├── frontend/          # Vue 3 + Vite SPA
 ├── data/              # 데이터 수집 스크립트, 출처와 검증 기록
-└── docs/              # 팀 작업 기준, ERD, 측정 기록
+└── docs/              # 팀 작업 기준, 설계 문서, 측정 기록
 ```
 
 ## 시작하기
@@ -141,11 +150,11 @@ pip install -r backend/requirements.txt
 
 cd backend
 python manage.py migrate
-python manage.py loaddata catalog    # 처음 한 번만, 약 40초
+python manage.py loaddata catalog    # 처음 한 번만, 약 1분
 python manage.py runserver 8000
 ```
 
-- `loaddata catalog`는 패키지 645개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
+- `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 글 3개가 들어가며, 여러 번 실행해도 늘어나지 않습니다.
 - 테스트: `python manage.py test`
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
@@ -227,7 +236,7 @@ chore: set up development environment
 
 <!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
 
-2026-12-22까지 `develop`에 MR 35개(!1~!35)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-22까지 `develop`에 MR 41개(!1~!42 중 !40 제외)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|

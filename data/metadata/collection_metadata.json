@@ -21,16 +21,16 @@
         }
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:05Z",
-        "finished_at": "2026-12-22T00:56:06Z",
+        "started_at": "2026-12-22T07:14:51Z",
+        "finished_at": "2026-12-22T07:14:52Z",
         "http_requests": 0,
-        "targets": 645,
-        "popular": 400,
+        "targets": 1213,
+        "popular": 1000,
         "category_seeds": 115,
         "added_vulnerable": 200,
-        "category_only": 45,
-        "with_osv_records": 348,
-        "duplicates_merged": 70,
+        "category_only": 13,
+        "with_osv_records": 425,
+        "duplicates_merged": 102,
         "osv_dump": {
           "url": "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip",
           "fetched_at": "2026-12-22T00:29:11Z",
@@ -42,116 +42,116 @@
     },
     "pypi_projects": {
       "last_run_with_requests": {
-        "started_at": "2026-12-22T00:29:12Z",
-        "finished_at": "2026-12-22T00:32:51Z",
-        "http_requests": 645,
-        "targets": 645,
-        "ok": 645,
+        "started_at": "2026-12-22T07:00:00Z",
+        "finished_at": "2026-12-22T07:09:24Z",
+        "http_requests": 1824,
+        "targets": 2469,
+        "ok": 2469,
         "failed": 0
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:07Z",
-        "finished_at": "2026-12-22T00:56:10Z",
+        "started_at": "2026-12-22T07:14:52Z",
+        "finished_at": "2026-12-22T07:14:57Z",
         "http_requests": 0,
-        "targets": 645,
-        "ok": 645,
+        "targets": 1213,
+        "ok": 1213,
         "failed": 0
       }
     },
     "osv": {
       "last_run_with_requests": {
-        "started_at": "2026-12-22T00:33:12Z",
-        "finished_at": "2026-12-22T00:33:29Z",
-        "http_requests": 15,
-        "packages_queried": 645,
-        "active_ids": 5333,
-        "details_from_api": 8,
+        "started_at": "2026-12-22T07:09:29Z",
+        "finished_at": "2026-12-22T07:09:57Z",
+        "http_requests": 20,
+        "packages_queried": 2469,
+        "active_ids": 9511,
+        "details_from_api": 9,
         "failed": 0
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:10Z",
-        "finished_at": "2026-12-22T00:56:13Z",
+        "started_at": "2026-12-22T07:14:57Z",
+        "finished_at": "2026-12-22T07:15:02Z",
         "http_requests": 0,
-        "packages_queried": 645,
-        "active_ids": 5333,
+        "packages_queried": 1213,
+        "active_ids": 5962,
         "details_from_api": 8,
         "failed": 0
       }
     },
     "normalize": {
       "last_run": {
-        "started_at": "2026-12-22T00:56:28Z",
-        "finished_at": "2026-12-22T00:57:04Z",
+        "started_at": "2026-12-22T07:17:50Z",
+        "finished_at": "2026-12-22T07:18:51Z",
         "counts": {
-          "packages": 645,
-          "package_versions": 79770,
-          "dependencies": 199011,
-          "vulnerabilities": 5521,
-          "package_vulnerabilities": 5616,
-          "vulnerability_query_status": 645,
-          "fixed_version_metadata": 1931
+          "packages": 1213,
+          "package_versions": 126406,
+          "dependencies": 220090,
+          "vulnerabilities": 6172,
+          "package_vulnerabilities": 6284,
+          "vulnerability_query_status": 1213,
+          "fixed_version_metadata": 2130
         },
-        "duplicate_requirements_removed": 693
+        "duplicate_requirements_removed": 742
       }
     },
     "pypi_versions": {
       "last_run_with_requests": {
-        "started_at": "2026-12-22T00:36:40Z",
-        "finished_at": "2026-12-22T00:52:19Z",
-        "http_requests": 3003,
-        "requested": 3246,
-        "ok": 3190,
-        "not_found_on_pypi": 56,
+        "started_at": "2026-12-22T07:15:30Z",
+        "finished_at": "2026-12-22T07:17:49Z",
+        "http_requests": 369,
+        "requested": 3615,
+        "ok": 3557,
+        "not_found_on_pypi": 58,
         "failed": 0
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:14Z",
-        "finished_at": "2026-12-22T00:56:27Z",
-        "http_requests": 0,
-        "requested": 3246,
-        "ok": 3190,
-        "not_found_on_pypi": 56,
+        "started_at": "2026-12-22T07:15:30Z",
+        "finished_at": "2026-12-22T07:17:49Z",
+        "http_requests": 369,
+        "requested": 3615,
+        "ok": 3557,
+        "not_found_on_pypi": 58,
         "failed": 0
       }
     },
     "risk": {
       "last_run_with_requests": {
-        "started_at": "2026-12-22T00:53:29Z",
-        "finished_at": "2026-12-22T00:53:40Z",
-        "http_requests": 29,
-        "cves": 2778,
-        "epss_scored": 2758,
-        "kev_listed": 12,
+        "started_at": "2026-12-22T07:18:51Z",
+        "finished_at": "2026-12-22T07:18:56Z",
+        "http_requests": 4,
+        "cves": 3103,
+        "epss_scored": 3077,
+        "kev_listed": 13,
         "failed": 0
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:27Z",
-        "finished_at": "2026-12-22T00:56:27Z",
-        "http_requests": 0,
-        "cves": 2778,
-        "epss_scored": 2758,
-        "kev_listed": 12,
+        "started_at": "2026-12-22T07:18:51Z",
+        "finished_at": "2026-12-22T07:18:56Z",
+        "http_requests": 4,
+        "cves": 3103,
+        "epss_scored": 3077,
+        "kev_listed": 13,
         "failed": 0
       }
     },
     "deps_dev": {
       "last_run_with_requests": {
-        "started_at": "2026-12-22T00:53:41Z",
-        "finished_at": "2026-12-22T00:54:50Z",
-        "http_requests": 645,
-        "packages": 645,
-        "ok": 483,
+        "started_at": "2026-12-22T07:18:56Z",
+        "finished_at": "2026-12-22T07:19:56Z",
+        "http_requests": 568,
+        "packages": 1213,
+        "ok": 935,
         "failed": 0,
-        "not_provided": 162
+        "not_provided": 278
       },
       "last_run": {
-        "started_at": "2026-12-22T00:56:27Z",
-        "finished_at": "2026-12-22T00:56:28Z",
-        "http_requests": 0,
-        "packages": 645,
-        "ok": 483,
+        "started_at": "2026-12-22T07:18:56Z",
+        "finished_at": "2026-12-22T07:19:56Z",
+        "http_requests": 568,
+        "packages": 1213,
+        "ok": 935,
         "failed": 0,
-        "not_provided": 162
+        "not_provided": 278
       }
     }
   }
