@@ -1,6 +1,43 @@
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { createProject } from '@/api/projects'
+import { useProjects } from '@/composables/useProjects'
+import ProjectForm from './ProjectForm.vue'
+import ProjectSummaryList from './ProjectSummaryList.vue'
+
+const router = useRouter()
+const { projects, isLoading, errorMessage, load } = useProjects()
+const isCreating = ref(false)
+
+async function save(values) {
+  const { data } = await createProject(values)
+  await router.push({ name: 'project-detail', params: { projectId: data.id } })
+}
+</script>
+
 <template>
-  <section class="page-card">
-    <h1 class="page-title">프로젝트 목록</h1>
-    <p class="page-subtitle">사용자 프로젝트 CRUD 및 소유권 제어 화면이 구현될 영역입니다.</p>
+  <section class="stack">
+    <h1 class="h1">프로젝트</h1>
+
+    <div v-if="!isCreating" class="actions">
+      <button class="btn btn--main" type="button" @click="isCreating = true">새 프로젝트</button>
+    </div>
+    <section v-else class="section stack">
+      <h2 class="h2">새 프로젝트</h2>
+      <ProjectForm submit-label="만들기" :save="save" @cancel="isCreating = false" />
+    </section>
+
+    <section class="section" aria-label="내 프로젝트">
+      <p v-if="isLoading" class="state" role="status">프로젝트를 불러오는 중…</p>
+      <div v-else-if="errorMessage" class="state state--error stack" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="btn" type="button" @click="load">다시 시도</button>
+      </div>
+      <p v-else-if="!projects.length" class="state">
+        아직 프로젝트가 없습니다. 새로 만들거나, 팀원에게 내 사용자명을 알려 추가해 달라고 하세요.
+      </p>
+      <ProjectSummaryList v-else :projects="projects" />
+    </section>
   </section>
 </template>
