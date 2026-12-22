@@ -1,8 +1,8 @@
 # 최종 컬럼 및 ERD 확정안 (F1205)
 
-- 상태: **v2.** `packages`·`vulnerabilities`는 구현됨(3~6절의 카탈로그 테이블과 판정 함수). `analysis` 이후와 사용자 영역은 **설계만 있으며 하연주·김승현 합의 필요**
+- 상태: **v3 (2026-12-22).** 모든 테이블이 구현됨. 3절과 7절의 컬럼은 `develop`의 `models.py`와 마이그레이션에 맞춤. 1절의 "합의 대상"과 10절은 설계 당시의 기록
 - 근거: 2026-12-22 PyPI·OSV 실제 응답과 수집 데이터(`data/processed/`) 전수 실측
-- 검증: 임시 Django 5.2 + SQLite 프로젝트에 모델을 만들어 전체 데이터를 적재하고 27개 시험을 실행. 저장소의 모델과 마이그레이션은 변경하지 않음
+- 설계 검증: 구현 전에 임시 Django 5.2 + SQLite 프로젝트에 모델을 만들어 전체 데이터를 적재하고 27개 시험을 실행(8절)
 
 ## 1. 결정 사항
 
@@ -48,17 +48,26 @@
 
 ## 3. ERD
 
-**[실측]** 은 데이터로 검증한 테이블, **[합의]** 는 D-009에서 합의한 테이블, **[제안]** 은 아직 근거가 요구사항뿐인 테이블입니다.
+| 앱 | 테이블 | 담당 |
+|---|---|---|
+| `packages` | Package, PackageVersion, PackageDependency | 하연주 |
+| `vulnerabilities` | Vulnerability, VulnerabilityAlias, PackageVulnerability | 하연주 |
+| `analysis` | AnalysisRun, AnalysisItem, Finding | 하연주 |
+| `accounts` | User | 김승현 |
+| `projects` | Project, ProjectMember, DependencyFile, PackageRequest | 김승현 |
+| `community` | Post, Comment, PostLike | 김승현 |
+| `explanations` | AIExplanation | 김승현 |
 
-| 구분 | 테이블 |
-|---|---|
-| [실측] | Package, PackageVersion, PackageDependency, Vulnerability, VulnerabilityAlias, PackageVulnerability |
-| [합의] | User, Project, DependencyFile, AnalysisRun |
-| [제안] | AnalysisItem, Finding, AIExplanation, Post, Comment, PostLike |
+`recommendations`에는 모델이 없습니다. 추천은 조회할 때 계산합니다. Django와 DRF가 만드는 테이블(인증 토큰, 권한, 세션 등)은 그리지 않았습니다.
 
 ```mermaid
 erDiagram
     User ||--o{ Project : owns
+    Project ||--o{ ProjectMember : has
+    User ||--o{ ProjectMember : joins
+    Project ||--o{ PackageRequest : receives
+    User |o--o{ PackageRequest : requests
+    User |o--o{ PackageRequest : decides
     Project ||--o{ DependencyFile : uploads
     Project ||--o{ AnalysisRun : analyzed_by
     DependencyFile |o--o{ AnalysisRun : source_of
@@ -67,7 +76,7 @@ erDiagram
     Package |o--o{ AnalysisItem : identified_as
     AnalysisItem ||--o{ Finding : has
     Vulnerability ||--o{ Finding : reported_as
-    Finding ||--o{ AIExplanation : explained_by
+    User |o--o{ AIExplanation : asks_for
 
     Package ||--o{ PackageVersion : releases
     PackageVersion ||--o{ PackageDependency : declares
@@ -136,7 +145,7 @@ erDiagram
         json cvss
         json cwe_ids
         json references
-        datetime published_at
+        datetime published_at "nullable"
         datetime modified_at
         datetime withdrawn_at "nullable"
         varchar source_url
@@ -158,19 +167,52 @@ erDiagram
         bigint id PK
         varchar username UK
         varchar email UK
+        varchar password
+        varchar first_name
+        varchar last_name
+        bool is_active
+        bool is_staff
+        bool is_superuser
+        datetime last_login "nullable"
+        datetime date_joined
     }
     Project {
         bigint id PK
-        bigint owner_id FK
+        bigint owner_id FK "PROTECT"
         varchar name
+        text description
+        varchar python_version
+        json platforms
         datetime created_at
+    }
+    ProjectMember {
+        bigint id PK
+        bigint project_id FK
+        bigint user_id FK "UK with project"
+        varchar role
     }
     DependencyFile {
         bigint id PK
         bigint project_id FK
         text raw_content
-        char content_sha256
+        varchar content_sha256
+        varchar source
         datetime created_at
+    }
+    PackageRequest {
+        bigint id PK
+        bigint project_id FK
+        bigint requester_id FK "nullable SET_NULL"
+        varchar raw_text
+        varchar requirement
+        text purpose
+        varchar verdict
+        json verdict_detail
+        varchar status
+        bigint decided_by_id FK "nullable SET_NULL"
+        text decision_note
+        datetime created_at
+        datetime decided_at "nullable"
     }
     AnalysisRun {
         bigint id PK
@@ -178,6 +220,8 @@ erDiagram
         bigint dependency_file_id FK "nullable SET_NULL"
         bigint previous_run_id FK "nullable SET_NULL"
         text snapshot_content
+        json environment
+        json plans
         varchar status
         varchar judgement_version
         varchar error_code
@@ -214,20 +258,25 @@ erDiagram
     }
     AIExplanation {
         bigint id PK
-        bigint finding_id FK
-        json content
+        bigint user_id FK "nullable SET_NULL"
+        varchar evidence_key "UK while pending or succeeded"
         varchar prompt_version
         varchar status
         varchar error_code
+        json content
         datetime created_at
     }
     Post {
         bigint id PK
         bigint author_id FK
-        bigint package_id FK "nullable"
-        varchar vulnerability_id FK "nullable"
+        bigint package_id FK "nullable SET_NULL"
+        varchar vulnerability_id FK "nullable SET_NULL"
         varchar title
         text body
+        varchar package_version
+        varchar python_version
+        varchar platform
+        varchar outcome
         datetime created_at
         datetime updated_at
     }
@@ -315,7 +364,7 @@ erDiagram
 | `cvss` | JSON | 1,046 | | V3·V4 벡터 원문. 한 레코드에 둘 다 있을 수 있음 |
 | `cwe_ids` | JSON | 2,714 | | |
 | `references` | JSON | 0 | URL 204 | 레코드당 최대 147개 |
-| `published_at`, `modified_at` | DateTime | 0 | | `modified_at`은 갱신 여부 판단에 사용 |
+| `published_at`, `modified_at` | DateTime, null은 `published_at`만 | 0 | | `modified_at`은 갱신 여부 판단에 사용 |
 | `withdrawn_at` | DateTime null | 5,332 | | 값이 있으면 철회(189건). 별도 status 컬럼 불필요 |
 | `source_url`, `collected_at` | URL(500), DateTime | 0 | 63 | |
 
@@ -376,7 +425,8 @@ erDiagram
 
 - 무작위로 고른 취약 버전 264개 중 258개는 조건에 맞는 상위 버전이 있었고, 6개는 없었습니다. 없으면 후보 없음으로 표시합니다.
 - OSV의 `fixed` 값은 별도로 보여주되 "이 취약점의 수정 버전"이라고 표시합니다.
-- `unknown` 취약점이 남아 있으면 함께 표시하고, Python 버전 조건과 호환성은 검증하지 않았음을 밝힙니다.
+- `unknown` 취약점이 남아 있으면 함께 표시하고, 호환성은 검증하지 않았음을 밝힙니다.
+- **구현:** 패키지마다 후보를 따로 저장하지 않고, 함께 설치되는 조합인 두 가지 안(`AnalysisRun.plans`)으로 제공합니다. 위 조건에 더해 wheel이 있고 팀의 Python 버전을 지원하는 버전만 씁니다. 취약점이 전혀 없는 버전이 없으면 가장 적은 버전을 고르고, 남은 취약점은 `remaining`에 적습니다(`analysis/resolver.py`).
 
 ### 표시용 대표 레코드
 
@@ -384,19 +434,21 @@ erDiagram
 
 ## 7. 사용자 영역 테이블
 
-문자열은 `blank=True, default=""`이고, 표에 null이라고 적은 컬럼만 null을 허용합니다.
+문자열의 빈 값은 `""`로 저장하고, 표에 null이라고 적은 컬럼만 null을 허용합니다.
 
-### AnalysisRun — `analysis` 앱 (D-009 합의 + 추가 3개)
+### AnalysisRun — `analysis` 앱
 
 | 컬럼 | 타입 | 비고 |
 |---|---|---|
-| `project` | FK CASCADE | 합의됨 |
-| `dependency_file` | FK SET_NULL null | 합의됨. 같은 프로젝트인지 서비스에서 검증 |
-| `snapshot_content` | Text | 합의됨 |
-| `previous_run` | Self FK SET_NULL null | **추가.** 재분석 비교 기준. 같은 프로젝트인지 서비스에서 검증 |
+| `project` | FK CASCADE | |
+| `dependency_file` | FK SET_NULL null | 같은 프로젝트인지 서비스에서 검증 |
+| `snapshot_content` | Text | 분석한 파일 내용의 사본. 업로드할 때 URL의 인증 정보를 가림 |
+| `environment` | JSON | 분석 당시의 `python_version`, `platforms` |
+| `plans` | JSON | 두 가지 안. 형식은 [`team-plan.md`](../team-plan.md) 5절. 실패한 분석은 빈 목록 |
+| `previous_run` | Self FK SET_NULL null | 같은 프로젝트에서 직전에 `completed`나 `partial`로 끝난 분석. 서비스가 자동으로 연결 |
 | `status` | Char(20), 기본 `pending` | `pending` / `completed` / `partial` / `failed` |
-| `judgement_version` | Char(20) | **추가.** 판정 규칙이 바뀐 분석을 구분 |
-| `error_code` | Char(50) | **추가.** `failed`의 원인 |
+| `judgement_version` | Char(20) | 판정 규칙이 바뀐 분석을 구분 |
+| `error_code` | Char(50) | `failed`의 원인. `file_too_large`, `too_many_lines`, `no_requirements` |
 | `created_at`, `completed_at` | DateTime, null은 `completed_at`만 | |
 
 `security_status`가 `unknown` 또는 `not_evaluated`인 항목이 하나라도 있으면 `partial`입니다. `completed`는 분석이 끝났다는 뜻이지 취약점이 없다는 뜻이 아닙니다.
@@ -410,7 +462,7 @@ erDiagram
 | `raw_line` | Text | URL의 인증 정보는 가린 뒤 저장 |
 | `package_name`, `normalized_name` | Char(200) | 파싱 실패 시 빈 값 |
 | `package` | FK SET_NULL null | 목록에 없는 패키지는 null |
-| `specifier`, `environment_marker` | Char(500) | 조건은 평가하지 않고 표시만 함 |
+| `specifier`, `environment_marker` | Char(500) | 취약점 조회에서는 평가하지 않음. 두 가지 안을 계산할 때는 `uv`에 전달 |
 | `pinned_version` | Char(100) | `==`로 고정된 버전만. 최신 버전으로 대신 채우지 않음 |
 | `input_status` | Char(20) | `valid` / `version_not_pinned` / `unsupported` / `parse_error` |
 | `query_status` | Char(20) | `not_queried` / `success` / `partial` / `failed` |
@@ -439,7 +491,7 @@ erDiagram
 | `judgement` | Char(10) | `affected` / `unknown` |
 | `severity` | Char(10) | 분석 당시 값 |
 | `evidence` | JSON | 아래 구조. 저장 후 수정하지 않음 |
-| `response_status` | Char(20), 기본 `open` | `open` / `in_progress` / `action_taken` / `ignored` |
+| `response_status` | Char(20), 기본 `open` | `open` / `in_progress` / `action_taken` / `ignored`. 조회 API에 나오지만 바꾸는 API와 화면은 없음 |
 | `response_updated_at`, `created_at` | DateTime, null은 전자만 | |
 
 ```json
@@ -454,10 +506,13 @@ erDiagram
 ```
 
 - 패키지명, 버전, 판정, 심각도는 이미 컬럼에 있으므로 JSON에 중복하지 않습니다. `affected`에는 판정에 쓴 범위만 넣고 긴 `versions` 목록은 일치한 값만 남깁니다.
+- `candidate_checks`는 현재 항상 빈 목록입니다. 후보 버전은 `AnalysisRun.plans`에 있습니다.
 - API 조회가 실패해 취약점 ID를 모르면 Finding을 만들지 않고 AnalysisItem 상태로 남깁니다.
 - 과거 분석 화면은 `Vulnerability`의 현재 값이 아니라 이 스냅샷으로 구성합니다.
 
 ### 재분석 비교 (저장하지 않고 계산)
+
+**아직 구현하지 않았습니다.** 지금은 `previous_run`으로 이전 분석을 열 수 있는 링크만 있습니다. 아래는 구현할 때 쓸 규칙입니다.
 
 같은 프로젝트에서 `normalized_name`이 같고 `{osv_id + aliases}` 집합이 겹치면 같은 취약점으로 봅니다. 버전과 `alias_group_id`는 기준으로 쓰지 않습니다.
 
@@ -469,16 +524,81 @@ erDiagram
 | affected | 입력에서 패키지가 빠짐 | `dependency_removed` (실제 환경에서 제거됐다는 뜻은 아님) |
 | 없음 | affected | `new` |
 
-### 김승현 담당 테이블 (협의 필요)
+### User — `accounts` 앱
 
-| 테이블 | 컬럼 | 제안 |
+Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`에는 해시만 저장합니다.
+
+### Project — `projects` 앱
+
+| 컬럼 | 타입 | 비고 |
 |---|---|---|
-| Project | `owner` FK, `name`, `created_at` | `updated_at`, `description`은 선택 |
-| DependencyFile | `project` FK, `raw_content`, `content_sha256`, `created_at` | 수정하지 않고 새 행으로 추가. `content_sha256`에 UNIQUE를 걸지 않음. `original_filename`은 선택 |
-| Post | `author` FK, `package` FK null, `vulnerability` FK null, `title`, `body`, 시각 2개 | 카탈로그 FK는 SET_NULL |
-| Comment / PostLike | `post` FK, 작성자 FK, `body` / UNIQUE(`post`, `user`) | |
+| `owner` | FK PROTECT | 프로젝트가 있는 계정은 삭제할 수 없음 |
+| `name`, `description` | Char(100), Text | |
+| `python_version` | Char(20) | `3.11.9`처럼 세 자리만 허용 |
+| `platforms` | JSON | `windows` / `macos` / `linux` 중 1개 이상, 중복 불가 |
+| `created_at` | DateTime | |
 
-AIExplanation은 `finding` FK CASCADE, `content` JSON, `prompt_version`, `status`, `error_code`, `created_at`으로 구성하며 판정·심각도·수정 버전·대응 상태를 바꾸지 않습니다.
+### ProjectMember — `projects` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `project`, `user` | FK CASCADE | UNIQUE(`project`, `user`) |
+| `role` | Char(10), 기본 `member` | `owner` / `member`. 소유자도 한 행으로 등록 |
+
+### DependencyFile — `projects` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `project` | FK CASCADE | |
+| `raw_content` | Text | URL의 인증 정보를 가린 내용. 수정하지 않고 새 행으로 추가 |
+| `content_sha256` | Char(64) | `raw_content`의 해시. 같은 내용을 다시 올릴 수 있어 UNIQUE가 아님 |
+| `source` | Char(10), 기본 `upload` | `upload` / `request`(추가 요청 승인으로 생성) |
+| `created_at` | DateTime | |
+
+### PackageRequest — `projects` 앱
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `project` | FK CASCADE | |
+| `requester` | FK SET_NULL null | 계정이 지워져도 기록은 남김 |
+| `raw_text`, `requirement` | Char(500), Char(1000) | 입력 원문, 정규화한 요구사항 |
+| `purpose` | Text(1000) | |
+| `verdict` | Char(10) | `block` / `review` / `unknown` / `pass` |
+| `verdict_detail` | JSON | 요청 시점의 판정 JSON. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
+| `status` | Char(10), 기본 `pending` | `pending` / `approved` / `rejected` |
+| `decided_by` | FK SET_NULL null | |
+| `decision_note` | Text(1000) | |
+| `created_at`, `decided_at` | DateTime, null은 `decided_at`만 | |
+
+승인하면 `source=request`인 DependencyFile을 새로 만듭니다. 두 테이블을 잇는 FK는 없습니다.
+
+### Post, Comment, PostLike — `community` 앱
+
+| 테이블 | 컬럼 | 비고 |
+|---|---|---|
+| Post | `author` FK CASCADE, `package` FK SET_NULL null, `vulnerability` FK SET_NULL null | 카탈로그가 지워져도 글은 남김 |
+| | `title` Char(200), `body` Text(10000) | |
+| | `package_version` Char(100), `python_version` Char(20) | 작성자가 적은 값. 빈 값 허용 |
+| | `platform` Char(10), `outcome` Char(10) | `windows` / `macos` / `linux`, `installed` / `failed` / `workaround`. 빈 값 허용 |
+| | `created_at`, `updated_at` DateTime | |
+| Comment | `post` FK CASCADE, `author` FK CASCADE, `body` Text(2000), `created_at` | |
+| PostLike | `post` FK CASCADE, `user` FK CASCADE | UNIQUE(`post`, `user`) |
+
+### AIExplanation — `explanations` 앱
+
+분석 결과나 추가 요청 하나를 통째로 설명합니다. 판정, 심각도, 버전, 대응 상태를 바꾸지 않습니다.
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| `user` | FK SET_NULL null | 계정을 지워도 전체 호출 횟수가 줄지 않게 함 |
+| `evidence_key` | Char(64) | 프롬프트 버전, 모델, 근거의 SHA-256. `status`가 `pending`이나 `succeeded`인 행 사이에서만 유일 |
+| `prompt_version` | Char(20) | |
+| `status` | Char(10), 기본 `pending` | `pending` / `succeeded` / `failed` |
+| `error_code` | Char(50) | |
+| `content` | JSON | `summary`, `points`, `next_steps` |
+| `created_at` | DateTime, index | 최근 24시간의 호출 횟수 계산에 사용 |
+
+분석 결과나 추가 요청을 가리키는 FK는 없습니다. 근거가 같으면 `evidence_key`로 저장된 설명을 찾아 다시 씁니다.
 
 ### 갱신과 삭제 규칙
 
@@ -513,7 +633,11 @@ python manage.py validate_security_data --data-dir ../data/processed
 
 fixture를 만들 때 한글 Windows에서는 `PYTHONUTF8=1`을 설정해야 합니다. 설정하지 않으면 `dumpdata`가 cp949 인코딩 오류로 실패합니다.
 
-**검증하지 않은 것:** 위 표는 임시 프로젝트의 모델과 참조 코드로 확인한 결과입니다. 저장소에는 카탈로그 모델, 판정 함수, 적재 명령만 구현했습니다(`python manage.py test packages vulnerabilities`). 외부 API 실시간 조회와 수정 버전 후보 선정은 아직 구현하지 않았습니다. 권한(404), API 타임아웃·일부 페이지 실패, `requirements.txt` 파싱, `previous_run`의 프로젝트 일치 검증, 커뮤니티·AI 테이블은 구현 후 시험해야 합니다. SQLite 외 DB는 확인하지 않았습니다.
+위 표는 구현 전에 임시 프로젝트의 모델과 참조 코드로 확인한 결과입니다. 구현한 코드는 저장소의 테스트(`python manage.py test`)로 확인합니다. 실시간 조회와 실패 처리, `requirements.txt` 파싱, 권한(404), `previous_run`, 추가 요청, 커뮤니티, AI 설명이 포함됩니다.
+
+`develop`에서 `loaddata catalog`로 새 DB를 채운 결과는 116,960건, 약 43초, DB 약 44MB입니다(2026-12-22, Windows, SQLite).
+
+**검증하지 않은 것:** 재분석 비교와 대응 상태 변경은 구현하지 않았습니다. SQLite 외 DB는 확인하지 않았습니다.
 
 ## 9. 나중에 추가할 수 있는 테이블
 

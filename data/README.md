@@ -105,7 +105,7 @@ python data/scripts/validate_data.py           # 선택 데이터 포함 최종 
 
 ```bash
 python manage.py migrate
-python manage.py loaddata catalog
+python manage.py loaddata catalog   # 약 40초
 ```
 
 - **비어 있는 DB에만** 사용하세요. 내부 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓰거나 실패할 수 있습니다.

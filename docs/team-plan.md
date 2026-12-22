@@ -160,6 +160,17 @@ def evaluate_request(project, dependency_file, requirement): ...
 ]
 ```
 
+`remaining`은 그 안을 적용한 조합에 남는 취약점입니다. 없으면 빈 목록이고, 간접 의존성도 포함합니다.
+
+```json
+{"package": "idna", "version": "2.7", "judgement": "affected", "evidence_ids": ["GHSA-65pc-fj4g-8rjx"]}
+```
+
+- `package`: 정규화한 이름. `version`: 그 안에서 설치되는 버전
+- `judgement`: `affected`(영향 있음) 또는 `unknown`(판정 불가). 둘 다 있으면 항목을 나눕니다. 환경마다 버전이 다르면 버전별로도 나눕니다.
+- `evidence_ids`: OSV ID 목록. 같은 취약점이 GHSA와 PYSEC에 따로 있으면 둘 다 들어가므로 취약점 개수와 다를 수 있습니다.
+- 조합을 찾지 못한 환경의 취약점은 들어가지 않습니다. 빈 목록이어도 `status`가 `resolved`가 아니면 취약점이 없다는 뜻이 아닙니다.
+
 ### API
 
 | Method | URL | 담당 | 비고 |

@@ -3,15 +3,75 @@
 > AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼
 > SSAFY 16기 Python 5반 1팀 최종 관통 프로젝트
 
-Python 프로젝트의 의존성(requirements.txt)을 등록·분석하고, PyPI와 OSV의 실제 공개 데이터로 패키지 정보와 알려진 취약점을 검증합니다.
-대응 후보와 근거를 제시하고, 사용자가 직접 판단·대응한 뒤 재검증하며 이력을 남깁니다.
+AI가 추천한 패키지를 설치하기 전에, 팀 환경에서 함께 설치되고 알려진 취약점이 남지 않는 조합인지 판정하고 팀의 기준으로 남기는 서비스입니다.
+PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개발하는 2~6인 입문자 팀을 위해 만들었습니다.
 
 - 정형 검증(데이터 조회, 버전 비교, 취약점 영향 판정, 권한 검사)은 백엔드의 결정론적 로직이 수행합니다.
 - 생성형 AI(GMS)는 검증 엔진을 대체하지 않고, 제공된 근거(Evidence)를 설명하고 검토 가이드를 제공합니다.
 - 알려진 취약점이 없다는 결과는 안전 보증이 아니며, 수정 버전은 호환성이 보장되지 않은 **후보**입니다.
 - 외부 API 조회 실패는 "취약점 없음"이 아니라 "조회 실패/미확인"으로 표시합니다.
 
-> 현재 상태: Backend(Django 5.2 + DRF) 및 Frontend(Vue 3 + Vite) 초기 프로젝트 뼈대 구성 완료. 기능 구현은 [`docs/team-plan.md`](docs/team-plan.md) 기준으로 진행합니다.
+## 핵심 기능과 구현 상태
+
+`develop` 기준입니다(2026-12-22).
+
+| 기능 | 내용 | 상태 |
+|---|---|---|
+| 회원 | 회원가입, 로그인, 로그아웃(토큰 인증) | 구현 |
+| 팀 프로젝트 | 프로젝트와 팀원 관리, `requirements.txt` 업로드. 팀원이 아니면 404 | 구현 |
+| 의존성 분석 | PyPI·OSV 실시간 조회, 취약점 판정, 분석 이력 | 구현 |
+| 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교 | 구현 |
+| 추가 요청과 승인 | 패키지 추가 요청을 자동 판정하고 팀원이 승인하거나 거절 | 구현 |
+| 기준 내보내기 | 승인된 의존성을 `constraints.txt`나 `AGENTS.md` 문구로 내보내기 | 구현 |
+| 패키지 탐색과 추천 | 패키지 검색, 상세, 대체 패키지 후보 | 구현 |
+| 커뮤니티 | 설치·대응 경험 글, 댓글, 좋아요 | 구현 |
+| AI 설명 | 분석 결과와 판정을 쉬운 말로 설명(GMS). 기본은 꺼짐 | 구현 |
+| 재분석 비교 | 이전 분석과 달라진 취약점 표시. 지금은 이전 분석으로 가는 링크만 있음 | 미구현 |
+| 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
+| 배포 | 로컬에서만 실행 | 미구현 |
+
+남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
+
+### 추가 요청의 판정
+
+여러 이유가 있으면 아래 순서로 가장 엄격한 결과를 씁니다. 판정은 코드가 하고 AI는 설명만 합니다.
+
+| 결과 | 조건 |
+|---|---|
+| 차단 | PyPI에 없음, 악성 패키지 권고에 해당 |
+| 확인 필요 | 함께 설치되지 않는 환경이 있음, 이 요청으로 알려진 취약점이 생김, 배포 후 7일 미만, 인기 패키지와 이름이 한 글자 차이 |
+| 미확인 | 조회 실패, wheel이 없어 조합을 계산할 수 없음 |
+| 통과 | 위에 해당하지 않음. 안전이나 호환성을 보장하지 않음 |
+
+요청 전부터 있던 취약점은 판정에 넣지 않고 따로 보여줍니다. 코드와 응답 형식은 [`docs/team-plan.md`](docs/team-plan.md) 5절에 있습니다.
+
+## 추천 알고리즘
+
+**대체 패키지** (`backend/recommendations/`)
+
+1. 카탈로그 패키지의 이름, 설명, 키워드, Topic 분류를 TF-IDF로 바꾸고 코사인 유사도를 구합니다.
+2. 점수가 0.23 이상이고 공통 단어나 분류가 2개 이상인 패키지만 남깁니다. 같은 저장소의 패키지, 서로 의존하는 패키지, 확장 패키지는 뺍니다.
+3. 최신 버전에 알려진 취약점이 있는 후보를 빼고 최대 5개를 고릅니다.
+4. 프로젝트를 고르면 후보로 바꿨을 때 팀 환경에서 함께 설치되는지 계산해, 설치되는 후보를 먼저 보여줍니다.
+
+점수는 설명이 비슷한 정도입니다. 바로 바꿔 쓸 수 있다는 뜻이 아닙니다.
+
+**버전 조합** (`backend/analysis/resolver.py`)
+
+취약점이 있는 패키지마다 알려진 취약점이 가장 적은 상위 버전 중 가장 낮은 것을 고르고, 모든 팀 환경에서 함께 설치되는지 `uv`로 확인합니다.
+"주 버전 유지" 안은 직접 고정한 패키지의 주 버전을 바꾸지 않고, "취약점 최소화" 안은 주 버전 변경도 허용합니다.
+측정 결과와 해석할 때 주의할 점은 [`version-plan-benchmark.md`](docs/data-research/version-plan-benchmark.md)에 있습니다.
+
+## 생성형 AI 활용
+
+- SSAFY GMS를 서버에서만 호출하고, 저장된 판정을 입문자가 읽기 쉬운 말로 설명합니다.
+- 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
+- 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
+- 같은 근거의 설명은 저장한 것을 다시 쓰고, 하루 호출 횟수를 제한합니다.
+
+## 데이터 모델
+
+모델 18개의 ERD와 컬럼 설명은 [`docs/design/data-model-erd.md`](docs/design/data-model-erd.md)에 있습니다.
 
 ## 팀 구성 및 역할
 
@@ -28,7 +88,8 @@ Python 프로젝트의 의존성(requirements.txt)을 등록·분석하고, PyPI
 |---|---|
 | Backend | Python, Django, Django REST Framework |
 | Frontend | Vue 3 SPA (Vite) |
-| DB | Django ORM 기반 관계형 DB (초기 개발 SQLite, 통합 환경은 협의) |
+| DB | SQLite (Django ORM) |
+| 버전 조합 계산 | uv (패키지를 설치하지 않고 계산만 함) |
 | 외부 데이터 | PyPI JSON API, OSV API |
 | 생성형 AI | SSAFY GMS (서버에서만 호출) |
 
@@ -44,12 +105,15 @@ final-pjt/
 ├── .env.example       # Backend 환경 변수 템플릿
 ├── .gitignore
 ├── .gitattributes     # 줄바꿈 LF 통일
-├── backend/           # Django 5.2 + DRF 프로젝트 (config + 7개 앱 뼈대)
-├── frontend/          # Vue 3 + Vite SPA (공통 레이아웃 + 도메인별 라우터)
-└── docs/              # 기획·설계 산출물, 데이터 조사 기록
+├── backend/           # Django 5.2 + DRF (config와 앱 8개)
+├── frontend/          # Vue 3 + Vite SPA
+├── data/              # 데이터 수집 스크립트, 출처와 검증 기록
+└── docs/              # 팀 작업 기준, ERD, 측정 기록
 ```
 
 ## 시작하기
+
+Python 3.12와 Node.js 24에서 확인했습니다. 분석과 추가 요청은 PyPI와 OSV를 실시간으로 조회하므로 인터넷 연결이 필요합니다.
 
 ```bash
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
@@ -77,10 +141,14 @@ pip install -r backend/requirements.txt
 
 cd backend
 python manage.py migrate
-python manage.py test
+python manage.py loaddata catalog    # 처음 한 번만, 약 40초
 python manage.py runserver 8000
 ```
 
+- `loaddata catalog`는 패키지 645개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
+- 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 글 3개가 들어가며, 여러 번 실행해도 늘어나지 않습니다.
+- 테스트: `python manage.py test`
+- 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
 ### Frontend 실행 (Vue 3 + Vite)
@@ -91,7 +159,13 @@ npm install
 npm run dev
 ```
 
-- 기본 개발 서버: `http://localhost:5173` (Backend CORS 허용 기본값과 일치)
+- 개발 서버: `http://localhost:5173` (Backend CORS 허용 기본값과 일치)
+- 빌드 확인: `npm run build`
+
+### AI 설명 켜기 (선택)
+
+저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
+`backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 화면에 버튼이 나오지 않습니다.
 
 ## Git 협업 규칙 (NF1201)
 
@@ -151,9 +225,21 @@ chore: set up development environment
 
 ## 협업 증빙
 
-<!-- 프로젝트 종료 전 작성: 실제 생성한 브랜치 목록과 용도, GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
+<!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
 
-작성 예정.
+2026-12-22까지 `develop`에 MR 35개(!1~!35)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+
+| 종류 | 주요 브랜치 |
+|---|---|
+| 프로젝트 설정 | `chore/project-scaffold`, `chore/common-config`, `chore/add-uv` |
+| 데이터와 분석 | `feature/data-collection`, `feature/live-lookup`, `feature/resolver`, `feature/benchmark`, `feature/submission-fixture` |
+| 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package` |
+| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link` |
+| 커뮤니티와 AI 설명 | `feature/community`, `feature/ai-explanation` |
+| 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images` |
+| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `test/analysis-flow` |
+
+커밋·MR 스크린샷은 추가 예정입니다.
 
 ## 학습 기록
 
