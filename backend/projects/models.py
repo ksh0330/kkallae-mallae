@@ -14,7 +14,7 @@ class Project(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='owned_projects',
     )
     name = models.CharField(max_length=100)
-    description = models.TextField(blank=True)
+    description = models.TextField(max_length=1000, blank=True)
     python_version = models.CharField(
         max_length=20, validators=[validate_python_version], help_text='예: 3.11.9',
     )

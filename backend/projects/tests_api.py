@@ -61,6 +61,13 @@ class ProjectAccessAPITest(ProjectAPITestCase):
                 response = self.client.get(f'{LIST}{project_id}/')
                 self.assert_error(response, 404, 'NOT_FOUND')
 
+    def test_description_length_limit(self):
+        self.login(self.owner)
+        for length, status_code in [(1000, 200), (1001, 400)]:
+            with self.subTest(length=length):
+                response = self.client.patch(self.detail, {'description': '가' * length}, format='json')
+                self.assertEqual(response.status_code, status_code, response.data)
+
     def test_token_authentication(self):
         token = Token.objects.create(user=self.member)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')

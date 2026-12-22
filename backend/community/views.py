@@ -1,5 +1,5 @@
 # 김승현 담당 — 커뮤니티 게시글/댓글/좋아요
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from packaging.utils import canonicalize_name
 from rest_framework import status
@@ -12,6 +12,8 @@ from rest_framework.views import APIView
 from accounts.permissions import IsOwner, IsOwnerOrReadOnly
 from community.models import Comment, Post, PostLike
 from community.serializers import CommentSerializer, PostDetailSerializer, PostListSerializer
+from config.search import filter_by_words, split_words
+from vulnerabilities.models import VulnerabilityAlias
 
 
 def posts_for(user):
@@ -20,6 +22,30 @@ def posts_for(user):
         like_count=Count('likes', distinct=True),
         is_liked=Exists(PostLike.objects.filter(post=OuterRef('pk'), user_id=user.pk)),
     ).order_by('-created_at', '-id')  # 집계하면 Meta.ordering이 적용되지 않는다
+
+
+def _labels(choices, word):
+    return [value for value, label in choices if word in label.lower()]
+
+
+def _conditions(word):
+    name = canonicalize_name(word).strip('-') or word  # 기호뿐이면 적은 그대로 찾는다
+    aliases = VulnerabilityAlias.objects.filter(vulnerability=OuterRef('vulnerability_id'), alias__icontains=word)
+    return [
+        (Q(title__icontains=word), 3),
+        (Q(package__name__icontains=word) | Q(package__normalized_name__contains=name)
+         | Q(vulnerability__osv_id__icontains=word) | Exists(aliases), 2),
+        (Q(body__icontains=word) | Q(outcome__in=_labels(Post.Outcome.choices, word))
+         | Q(platform__in=_labels(Post.Platform.choices, word)), 1),
+    ]
+
+
+def search_posts(posts, text):
+    """모든 단어가 제목, 패키지, 취약점 ID(CVE 등 별칭 포함), 내용, 결과, 운영체제 중 어딘가에 있는 글. 관련도, 최신 순서."""
+    words = split_words(text)
+    if not words:
+        return posts
+    return filter_by_words(posts, words, _conditions).order_by('-relevance', '-created_at', '-id')
 
 
 def detail_data(user, post_id):
@@ -32,14 +58,14 @@ class PostPagination(PageNumberPagination):
 
 
 class PostListView(ListCreateAPIView):
-    """목록은 로그인 없이 볼 수 있다. ?package=로 패키지 이름을 지정한다."""
+    """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름이다."""
 
     permission_classes = [IsAuthenticatedOrReadOnly]
     pagination_class = PostPagination
     serializer_class = PostListSerializer
 
     def get_queryset(self):
-        posts = posts_for(self.request.user)
+        posts = search_posts(posts_for(self.request.user), self.request.query_params.get('q', ''))
         name = self.request.query_params.get('package', '').strip()
         return posts.filter(package__normalized_name=canonicalize_name(name)) if name else posts
 

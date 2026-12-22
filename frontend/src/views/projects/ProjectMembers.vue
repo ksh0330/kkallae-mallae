@@ -41,6 +41,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
         name="username"
         autocomplete="off"
         autocapitalize="none"
+        maxlength="150"
         required
         :errors="fields.username"
       />

@@ -41,6 +41,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       label="설명 (선택)"
       name="description"
       rows="3"
+      maxlength="1000"
       multiline
       :errors="fields.description"
     />
@@ -49,6 +50,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       label="Python 버전"
       name="python_version"
       placeholder="3.11.9"
+      maxlength="20"
       hint="3.11.9처럼 세 자리로 입력하세요. python --version으로 확인할 수 있습니다."
       autocomplete="off"
       required
