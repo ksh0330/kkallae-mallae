@@ -57,7 +57,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       @pick="pick"
     />
     <details>
-      <summary>패키지 이름을 모르면 용도로 고르기</summary>
+      <summary>용도로 패키지 선택</summary>
       <PackageSuggestions :project-id="projectId" :picked="[packageKey(form.raw_text)]" @pick="pick" />
     </details>
     <FormField
