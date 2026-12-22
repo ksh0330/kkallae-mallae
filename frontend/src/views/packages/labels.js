@@ -6,16 +6,16 @@ export const SECURITY = {
 }
 
 export const INSTALL = {
-  resolved: { text: '함께 설치 가능', tone: 'pass' },
-  conflict: { text: '함께 설치 불가', tone: 'block' },
+  resolved: { text: '같이 설치 가능', tone: 'pass' },
+  conflict: { text: '같이 설치 불가', tone: 'block' },
   unknown: { text: '계산하지 못함', tone: 'unknown' },
 }
 
 export const DEPENDENCY_NOTE = {
-  collected: '최신 버전에는 함께 설치해야 한다고 적힌 패키지가 없습니다.',
-  not_provided: 'PyPI에 함께 설치되는 패키지 정보가 없습니다.',
-  not_collected: '함께 설치되는 패키지 정보를 모으지 않았습니다.',
-  query_failed: '함께 설치되는 패키지 정보를 가져오지 못했습니다.',
+  collected: '최신 버전에는 같이 설치해야 한다고 적힌 패키지가 없습니다.',
+  not_provided: 'PyPI에 같이 설치되는 패키지 정보가 없습니다.',
+  not_collected: '같이 설치되는 패키지 정보를 모으지 않았습니다.',
+  query_failed: '같이 설치되는 패키지 정보를 가져오지 못했습니다.',
 }
 
 export function historyText(item) {

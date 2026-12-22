@@ -74,7 +74,10 @@ onMounted(() => heading.value.focus())
 
     <template v-if="detail.existing_reasons?.length">
       <h4 class="sub">요청 전부터 있던 취약점</h4>
-      <p class="small muted">이미 쓰고 있는 패키지의 문제라서 이번 판정에는 넣지 않았습니다. 취약점 분석을 실행해 바꿀 버전을 확인하세요.</p>
+      <p class="lines small muted">
+        <span>이미 쓰고 있는 패키지의 문제라서 이번 판정에는 넣지 않았습니다. </span>
+        <span>취약점 분석을 실행해 바꿀 버전을 확인하세요. </span>
+      </p>
       <ul>
         <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
           <strong>{{ reason.package }}</strong>
@@ -85,7 +88,7 @@ onMounted(() => heading.value.focus())
     </template>
 
     <template v-if="detail.environments?.length">
-      <h4 class="sub">팀 환경에서 함께 설치되는지</h4>
+      <h4 class="sub">팀 환경에서 같이 설치되는지</h4>
       <ul>
         <li v-for="(environment, index) in detail.environments" :key="index">
           {{ platformLabels([environment.platform]) || environment.platform }} · Python
@@ -103,7 +106,10 @@ onMounted(() => heading.value.focus())
           <p v-if="plainSummary(name)" class="small muted">{{ plainSummary(name) }}</p>
         </li>
       </ul>
-      <p class="small muted">용도가 비슷한 후보일 뿐입니다. 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
+      <p class="lines small muted">
+        <span>용도가 비슷한 후보일 뿐입니다. </span>
+        <span>쓰려면 따로 추가 요청을 올려 판정을 받으세요. </span>
+      </p>
     </template>
 
     <AiExplanation target="package_request" :target-id="request.id" />
@@ -133,9 +139,9 @@ onMounted(() => heading.value.focus())
       </template>
     </dl>
 
-    <p v-if="request.status === 'pending' && isOutdated" class="panel">
-      이 판정을 받은 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. 승인하기 전에 같은 패키지로 다시 요청해 최신
-      기준의 판정을 확인하세요.
+    <p v-if="request.status === 'pending' && isOutdated" class="lines panel">
+      <span>이 판정을 받은 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
+      <span>승인하기 전에 같은 패키지로 다시 요청해 최신 기준의 판정을 확인하세요. </span>
     </p>
     <RequestDecision
       v-if="request.status === 'pending'"

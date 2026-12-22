@@ -96,7 +96,7 @@ async function copyChanges(plan) {
             <th scope="row">
               {{ row.name }}
               <span v-if="plainSummary(row.name)" class="sub">{{ plainSummary(row.name) }}</span>
-              <span v-if="!row.direct" class="sub">파일에 없지만 함께 설치됨</span>
+              <span v-if="!row.direct" class="sub">파일에 없지만 같이 설치됨</span>
             </th>
             <td>
               <span class="version">{{ row.from }}</span>

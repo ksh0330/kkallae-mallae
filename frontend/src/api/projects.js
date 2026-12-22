@@ -3,6 +3,21 @@ import apiClient from './client'
 const projectUrl = (id) => `/projects/${encodeURIComponent(id)}/`
 
 export const listProjects = () => apiClient.get('/projects/')
+
+let starters = null
+
+// 예시와 용도별 패키지는 바뀌지 않으므로 한 번만 조회한다. 실패하면 다음에 다시 조회한다.
+export function getStarters() {
+  starters ??= apiClient
+    .get('/projects/starters/')
+    .then(({ data }) => data)
+    .catch((error) => {
+      starters = null
+      throw error
+    })
+  return starters
+}
+
 export const createProject = (body) => apiClient.post('/projects/', body)
 export const getProject = (id) => apiClient.get(projectUrl(id))
 export const updateProject = (id, body) => apiClient.patch(projectUrl(id), body)

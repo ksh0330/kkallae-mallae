@@ -220,9 +220,9 @@ def evaluate_request(project, dependency_file, requirement):
         if CONFLICT in statuses:
             conflicting = [env for env, status in zip(environments, statuses) if status == CONFLICT]
             add('CONFLICT', name, (
-                '요청하기 전부터 의존성 파일의 패키지들이 함께 설치되지 않습니다. 파일의 버전을 먼저 고친 뒤 다시 요청하세요.'
+                '요청하기 전부터 의존성 파일의 패키지들이 같이 설치되지 않습니다. 파일의 버전을 먼저 고친 뒤 다시 요청하세요.'
                 if _conflicts_before(dependency_file, conflicting, deadline)
-                else '일부 또는 모든 팀 환경에서 함께 설치되는 버전 조합이 없습니다.'))
+                else '일부 또는 모든 팀 환경에서 같이 설치되는 버전 조합이 없습니다.'))
         errors = {solution.error_code for solution in solutions if solution.status == UNKNOWN}
         if 'no_wheel' in errors:
             add('NO_WHEEL', name, '설치용 wheel이 없는 패키지가 있어 조합을 계산할 수 없습니다.')

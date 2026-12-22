@@ -5,6 +5,7 @@ import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
@@ -33,6 +34,7 @@ const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
 const pageRequests = computed(() => requests.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
+const hasLoaded = ref(false)
 const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
@@ -44,7 +46,10 @@ async function load() {
   errorMessage.value = ''
   try {
     const { data } = await listPackageRequests(props.projectId)
-    if (current === latestLoad) requests.value = data
+    if (current === latestLoad) {
+      requests.value = data
+      hasLoaded.value = true
+    }
   } catch (error) {
     if (current === latestLoad) errorMessage.value = parseApiError(error).message
   } finally {
@@ -63,15 +68,19 @@ function closeForm() {
   if (route.query.request) router.replace({ query: {} })
 }
 
-function onCreated(request) {
+function addRequest(request) {
   // 먼저 보낸 목록 요청의 응답이 새 요청을 지우지 않게 한다.
   latestLoad += 1
   isLoading.value = false
   requests.value = [request, ...requests.value]
   page.value = 1
+  if (errorMessage.value) load()
+}
+
+function onCreated(request) {
+  addRequest(request)
   closeForm()
   selectedId.value = request.id
-  if (errorMessage.value) load()
 }
 
 async function decide(id, body) {
@@ -118,6 +127,13 @@ defineExpose({
   <section class="section stack">
     <h2 class="h2">패키지 추가 요청</h2>
     <p class="small muted">새 패키지를 설치하기 전에 문제가 있는지 확인하고 팀원의 승인을 받습니다.</p>
+    <PickedRequests
+      v-if="hasLoaded"
+      :project-id="projectId"
+      :requests="requests"
+      @created="addRequest"
+      @timeout="load"
+    />
     <RequestForm
       v-if="isCreating"
       :project-id="projectId"
@@ -135,8 +151,9 @@ defineExpose({
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
-    <p v-else-if="!requests.length" class="state">
-      아직 추가 요청이 없습니다. AI가 추천한 패키지를 설치하기 전에 올려 보세요.
+    <p v-else-if="!requests.length" class="lines state">
+      <span>아직 추가 요청이 없습니다. </span>
+      <span>AI가 추천한 패키지를 설치하기 전에 올려 보세요. </span>
     </p>
     <table v-else ref="list" class="table reqs">
       <thead>

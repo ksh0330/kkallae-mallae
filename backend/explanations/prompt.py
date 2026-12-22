@@ -37,14 +37,16 @@ SYSTEM_PROMPT = '''당신은 Python 의존성 검사 결과를 입문자 팀에�
 _ID = re.compile(r'(?<![A-Za-z0-9])(?:CVE|GHSA|PYSEC|MAL|OSV|RUSTSEC|SNYK)-[A-Za-z0-9-]*[A-Za-z0-9]', re.I)
 _VERSION = re.compile(r'(?<![0-9.])v?([0-9]+(?:\.[0-9]+)+(?:\.?(?:a|b|rc|dev|post)[0-9]+)?)', re.I)
 _MAJOR = re.compile(r'(?<![0-9A-Za-z.])(?:v([0-9]+)(?![0-9.])|([0-9]+)\.x)', re.I)
-_FORBIDDEN = re.compile(
+FORBIDDEN = re.compile(
     r'https?://|www\.|안전(?:합니다|해요|하다(?=[.!\s]|$)|한 (?:패키지|버전|조합)입니다)|보장(?:합니다|됩니다|돼요|해요)|'
     r'취약점(?:이|은) (?:없습니다|없어요)', re.I,
 )
 
 
 class InvalidExplanation(ValueError):
-    pass
+    """message는 사용자에게 보여줄 문구이다."""
+
+    message = 'AI 답변이 근거와 맞지 않아 표시하지 않았습니다. 다시 시도하세요.'
 
 
 def build_messages(evidence):
@@ -56,7 +58,7 @@ def build_messages(evidence):
 
 def _is_grounded(text, evidence_text):
     """근거에 없는 취약점 ID나 버전, 단정 표현이 있으면 False. 3.11.9가 있으면 3.11도 허용한다."""
-    if _FORBIDDEN.search(text):
+    if FORBIDDEN.search(text):
         return False
     ids = {value.upper() for value in _ID.findall(evidence_text)}
     if any(value.upper() not in ids for value in _ID.findall(text)):
@@ -69,8 +71,8 @@ def _is_grounded(text, evidence_text):
     return all(any(f'{known}.'.startswith(f'{value}.') for known in versions) for value in used)
 
 
-def parse_answer(answer, evidence):
-    """AI 답변을 화면에 쓸 dict로 바꾼다. 근거를 벗어난 항목은 버리고, 요약이 벗어나면 전체를 버린다."""
+def read_object(answer):
+    """AI 답변의 JSON 객체. 코드 블록으로 감싼 답도 읽는다."""
     text = re.sub(r'^```(?:json)?\s*|\s*```$', '', answer.strip())
     try:
         data = json.loads(text)
@@ -78,6 +80,12 @@ def parse_answer(answer, evidence):
         raise InvalidExplanation('not_json') from None
     if not isinstance(data, dict):
         raise InvalidExplanation('not_object')
+    return data
+
+
+def parse_answer(answer, evidence):
+    """AI 답변을 화면에 쓸 dict로 바꾼다. 근거를 벗어난 항목은 버리고, 요약이 벗어나면 전체를 버린다."""
+    data = read_object(answer)
     evidence_text = json.dumps(evidence, ensure_ascii=False)
 
     def usable(value, limit):
