@@ -8,7 +8,7 @@ from vulnerabilities.osv import Source
 
 from .. import resolver
 from ..requirements_parser import parse_requirements
-from ..resolver import make_plans, solve
+from ..resolver import make_plans, solve, solve_all
 from .helpers import World, advisory, needs_uv
 
 ENVIRONMENTS = [('3.11.9', 'windows'), ('3.11.9', 'macos')]
@@ -160,3 +160,22 @@ class PlanTests(TestCase):
                       [advisory('GHSA-1', 'core', ('introduced', '0')), advisory('GHSA-2', 'unix', ('introduced', '0'))])
         text = 'web[full]==1.0\nunix==1.0 ; sys_platform == "linux"'
         self.assertEqual([r['package'] for r in self.plans(world, text)[0]['remaining']], ['core'])
+
+
+@needs_uv
+class EnvironmentTests(TestCase):
+    def versions(self, catalog):
+        with World(catalog).running():
+            solutions = solve_all(['app'], ENVIRONMENTS)
+        return [(solution.status, solution.pins['lib']) for solution in solutions]
+
+    def test_environments_share_the_lower_version_when_only_a_later_one_needs_it(self):
+        self.assertEqual(self.versions({
+            'app': {'1.0': ['lib', 'lib<2; sys_platform == "darwin"']}, 'lib': {'1.0': [], '2.0': []},
+        }), [('resolved', '1.0'), ('resolved', '1.0')])
+
+    def test_versions_stay_different_when_they_cannot_be_shared(self):
+        self.assertEqual(self.versions({
+            'app': {'1.0': ['lib>=2; sys_platform == "win32"', 'lib<2; sys_platform == "darwin"']},
+            'lib': {'1.0': [], '2.0': []},
+        }), [('resolved', '2.0'), ('resolved', '1.0')])
