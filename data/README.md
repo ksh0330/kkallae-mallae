@@ -10,7 +10,7 @@ PyPI·OSV의 실제 공개 데이터로 만든 패키지·버전·의존성·취
 | 실제 핵심 데이터 500개 이상 | 서로 다른 PyPI 프로젝트 645개. 버전·취약점은 이 개수에 넣지 않음 |
 | 출처·수집 방법 정리, 무료 여부 확인 | `metadata/sources.json`, 모두 키 없이 무료 호출 확인 |
 | 데이터별 이용 허락 조건 확인 | `metadata/sources.json`. Top PyPI Packages·EPSS는 라이선스 명시를 찾지 못함 |
-| fixture 저장 방법 계획 | 아래 "Django fixture 변환" 참고. 모델 확정 전이라 fixture는 아직 만들지 않음 |
+| fixture 저장 방법 계획 | `backend/packages/fixtures/catalog.json.gz`. 아래 "Django fixture" 참고 |
 
 ## 수집 결과
 
@@ -98,10 +98,26 @@ python data/scripts/validate_data.py           # 선택 데이터 포함 최종 
 - PyPI의 `releases` 응답과 deps.dev `GetDependencies`는 사용 중단이 예고되어 이후 교체가 필요합니다.
 - GitHub 유지보수 지표와 NVD는 수집하지 않았습니다(사유는 `sources.json`).
 
-## Django fixture 변환 (계획)
+## Django fixture
 
-모델이 확정되면 위 키를 natural key로 삼아 `packages` → `package_versions` → `vulnerabilities` → `package_vulnerabilities` 순으로
-변환합니다. 전체 `dependencies`는 양이 많으므로 최신 버전(`is_latest`)만 fixture에 넣는 방안을 권장합니다.
+`backend/packages/fixtures/catalog.json.gz`(6.7MB)에 수집한 패키지·버전·의존성·취약점이 모두 들어 있습니다.
+`processed/` 없이도 새 DB를 채울 수 있습니다. `backend/`에서 실행합니다.
+
+```bash
+python manage.py migrate
+python manage.py loaddata catalog
+```
+
+- **비어 있는 DB에만** 사용하세요. 내부 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓰거나 실패할 수 있습니다.
+  기존 DB를 갱신할 때는 `import_security_data`를 사용합니다.
+- 의존성은 최신 버전의 선언만 있습니다.
+- 계정, 프로젝트, 분석 이력은 넣지 않습니다.
+
+다시 만들 때는 새 DB에 `import_security_data`로 적재한 뒤 실행합니다. 한글 Windows에서는 `PYTHONUTF8=1`이 필요합니다.
+
+```bash
+python manage.py dumpdata packages vulnerabilities -o packages/fixtures/catalog.json.gz
+```
 
 ## 출처 표기
 
