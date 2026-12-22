@@ -76,14 +76,14 @@ watch([query, packageName, page], load, { immediate: true })
   <section class="stack">
     <h1 class="h1">커뮤니티</h1>
     <p class="muted">패키지를 설치하거나 취약점에 대응한 경험을 나눕니다. 글의 내용은 검증된 판정이 아닙니다.</p>
-    <p>
+    <div class="actions">
       <RouterLink
         class="btn btn--main"
         :to="{ name: 'community-new', query: packageName ? { package: packageName } : {} }"
       >
         <AppIcon name="edit" />글쓰기
       </RouterLink>
-    </p>
+    </div>
 
     <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, { q: text.trim() }))">
       <FormField

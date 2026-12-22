@@ -11,6 +11,9 @@ export const deleteProject = (id) => apiClient.delete(projectUrl(id))
 export const listMembers = (id) => apiClient.get(`${projectUrl(id)}members/`)
 export const addMember = (id, username) => apiClient.post(`${projectUrl(id)}members/`, { username })
 
+export const searchMemberCandidates = (id, q) =>
+  apiClient.get(`${projectUrl(id)}member-candidates/`, { params: { q } })
+
 export function uploadDependencyFile(id, file) {
   const form = new FormData()
   form.append('file', file)

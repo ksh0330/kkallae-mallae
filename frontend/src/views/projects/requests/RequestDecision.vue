@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -17,12 +18,11 @@ const { isPending, message, fields, submit } = useSubmit((status) =>
 </script>
 
 <template>
-  <form class="stack" @submit.prevent>
+  <form class="stack" @submit.prevent="submit($event.submitter.value)">
     <FormField
       v-model="note"
       label="결정 메모"
       name="decision_note"
-      hint="거절할 때는 꼭 입력하세요."
       rows="2"
       maxlength="1000"
       multiline
@@ -36,16 +36,18 @@ const { isPending, message, fields, submit } = useSubmit((status) =>
       확인하지 못한 항목이 있는 상태로 승인하게 됩니다.
     </p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
-    <div class="actions">
-      <button class="btn" type="button" :disabled="isPending" @click="submit('rejected')">거절</button>
+    <div class="actions actions--end">
+      <button class="btn btn--danger" type="submit" value="rejected" :disabled="isPending">
+        <AppIcon name="close" />거절
+      </button>
       <button
         v-if="request.can_approve"
         class="btn btn--main"
-        type="button"
+        type="submit"
+        value="approved"
         :disabled="isPending"
-        @click="submit('approved')"
       >
-        {{ request.verdict === 'unknown' ? '미확인 상태로 승인' : '승인' }}
+        <AppIcon name="check" />{{ request.verdict === 'unknown' ? '미확인 상태로 승인' : '승인' }}
       </button>
     </div>
   </form>
