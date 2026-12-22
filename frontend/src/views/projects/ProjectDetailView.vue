@@ -91,66 +91,74 @@ watch(() => props.projectId, load, { immediate: true })
 
     <template v-else>
       <h1 class="h1 wrap">{{ project.name }}</h1>
+      <p class="muted">
+        팀원 {{ members.length }}명 · Python {{ project.python_version }} · {{ platformLabels(project.platforms) }}
+      </p>
+      <p v-if="project.description" class="wrap description">{{ project.description }}</p>
 
       <div class="split">
-        <section class="section stack">
-          <h2 class="h2">프로젝트 정보</h2>
-          <ProjectForm
-            v-if="isEditing"
-            :project="project"
-            submit-label="저장"
-            :save="save"
-            @cancel="isEditing = false"
-          />
-          <template v-else>
-            <p v-if="project.description" class="wrap description">{{ project.description }}</p>
-            <dl class="facts wrap">
-              <dt>Python</dt>
-              <dd>{{ project.python_version }}</dd>
-              <dt>운영체제</dt>
-              <dd>{{ platformLabels(project.platforms) }}</dd>
-              <dt>소유자</dt>
-              <dd>{{ project.owner.username }}</dd>
-              <dt>만든 날짜</dt>
-              <dd>{{ formatDateTime(project.created_at) }}</dd>
-            </dl>
-            <div v-if="isOwner" class="actions">
-              <button class="btn" type="button" @click="isEditing = true">정보 수정</button>
-            </div>
-          </template>
-        </section>
-
-        <DependencyFileSection
-          :key="`file-${projectId}`"
-          :project-id="projectId"
-          :latest="project.latest_dependency_file"
-          @uploaded="project.latest_dependency_file = $event"
-        />
-        <AnalysisSection
-          :key="`analyses-${projectId}`"
-          :project-id="projectId"
-          :latest-file-id="project.latest_dependency_file?.id"
-        />
         <PackageRequests
           :key="`requests-${projectId}`"
           :project-id="projectId"
           :member-count="members.length"
           @approved="refreshLatestFile"
         />
+        <AnalysisSection
+          :key="`analyses-${projectId}`"
+          :project-id="projectId"
+          :latest-file-id="project.latest_dependency_file?.id"
+        />
+        <DependencyFileSection
+          :key="`file-${projectId}`"
+          :project-id="projectId"
+          :latest="project.latest_dependency_file"
+          @uploaded="project.latest_dependency_file = $event"
+        />
         <BaselineExport
           :key="`export-${projectId}-${project.latest_dependency_file?.id}`"
           :project-id="projectId"
           :has-file="Boolean(project.latest_dependency_file)"
         />
-        <ProjectMembers
-          class="side"
-          :key="`members-${projectId}`"
-          :project-id="projectId"
-          :members="members"
-          :can-add="isOwner"
-          @added="members.push($event)"
-        />
-        <ProjectDelete v-if="isOwner" :key="`delete-${projectId}`" :project="project" />
+
+        <details class="section side">
+          <summary>
+            <span class="h2">프로젝트 설정</span>
+            <span class="small muted">{{ isOwner ? '정보 수정, 팀원, 삭제' : '정보, 팀원' }}</span>
+          </summary>
+          <section class="section stack">
+            <h2 class="h2">프로젝트 정보</h2>
+            <ProjectForm
+              v-if="isEditing"
+              :project="project"
+              submit-label="저장"
+              :save="save"
+              @cancel="isEditing = false"
+            />
+            <template v-else>
+              <dl class="facts wrap">
+                <dt>Python</dt>
+                <dd>{{ project.python_version }}</dd>
+                <dt>운영체제</dt>
+                <dd>{{ platformLabels(project.platforms) }}</dd>
+                <dt>소유자</dt>
+                <dd>{{ project.owner.username }}</dd>
+                <dt>만든 날짜</dt>
+                <dd>{{ formatDateTime(project.created_at) }}</dd>
+              </dl>
+              <div v-if="isOwner" class="actions">
+                <button class="btn" type="button" @click="isEditing = true">정보 수정</button>
+              </div>
+            </template>
+          </section>
+          <ProjectMembers
+            :key="`members-${projectId}`"
+            :project-id="projectId"
+            :members="members"
+            :can-add="isOwner"
+            @added="members.push($event)"
+          />
+          <ProjectDelete v-if="isOwner" :key="`delete-${projectId}`" :project="project" />
+        </details>
       </div>
     </template>
   </section>
@@ -163,5 +171,18 @@ watch(() => props.projectId, load, { immediate: true })
 
 .description {
   white-space: pre-line;
+}
+
+summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+summary .small {
+  display: block;
+}
+
+details[open] > summary {
+  margin-bottom: 16px;
 }
 </style>

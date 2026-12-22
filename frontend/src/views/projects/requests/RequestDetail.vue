@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AiExplanation from '@/components/AiExplanation.vue'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
+import EvidenceIds from './EvidenceIds.vue'
 import RequestDecision from './RequestDecision.vue'
 import VerdictLabel from './VerdictLabel.vue'
 import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verdicts'
@@ -17,8 +18,6 @@ const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
-
-const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
 
 onMounted(() => heading.value.focus())
 </script>
@@ -47,13 +46,7 @@ onMounted(() => heading.value.focus())
         <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
           <strong>{{ reason.package }}</strong>
           <span>{{ reason.message }}</span>
-          <span v-if="reason.evidence_ids?.length" class="small">
-            근거:
-            <template v-for="(id, position) in reason.evidence_ids" :key="id">
-              <template v-if="position">, </template>
-              <a :href="osvUrl(id)" target="_blank" rel="noopener noreferrer">{{ id }}</a>
-            </template>
-          </span>
+          <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
         </li>
       </ul>
     </template>
@@ -71,7 +64,11 @@ onMounted(() => heading.value.focus())
 
     <template v-if="alternatives.length">
       <h4 class="sub">대체 후보</h4>
-      <p>{{ alternatives.join(', ') }}</p>
+      <ul class="alternatives">
+        <li v-for="name in alternatives" :key="name">
+          <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
+        </li>
+      </ul>
       <p class="small muted">후보일 뿐이며, 쓰려면 따로 추가 요청을 올려 판정을 받으세요.</p>
     </template>
 
@@ -124,5 +121,11 @@ onMounted(() => heading.value.focus())
 
 .purpose {
   white-space: pre-line;
+}
+
+.alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 </style>
