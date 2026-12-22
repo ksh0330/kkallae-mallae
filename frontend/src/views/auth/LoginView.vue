@@ -40,6 +40,7 @@ const { formRef, send } = useFocusInvalid(submit)
           name="username"
           autocomplete="username"
           autocapitalize="none"
+          maxlength="150"
           required
           :errors="fields.username"
         />
