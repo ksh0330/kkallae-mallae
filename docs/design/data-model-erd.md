@@ -586,16 +586,16 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 
 ### AIExplanation — `explanations` 앱
 
-AI를 호출한 기록입니다. 분석 결과나 추가 요청 하나를 통째로 설명한 답과, 프로젝트·패키지 제안을 함께 저장합니다. 판정, 심각도, 버전, 대응 상태를 바꾸지 않습니다.
+AI를 호출한 기록입니다. 분석 결과나 추가 요청 하나를 통째로 설명한 답과, 프로젝트·패키지 제안, 맞춤 추천을 함께 저장합니다. 사용자가 적은 글과 고른 관심 분야는 저장하지 않습니다. 판정, 심각도, 버전, 대응 상태를 바꾸지 않습니다.
 
 | 컬럼 | 타입 | 비고 |
 |---|---|---|
 | `user` | FK SET_NULL null | 계정을 지워도 전체 호출 횟수가 줄지 않게 함 |
 | `evidence_key` | Char(64) | 프롬프트 버전, 모델, 근거의 SHA-256. `status`가 `pending`이나 `succeeded`인 행 사이에서만 유일 |
-| `prompt_version` | Char(20) | 제안은 `project-idea-1`, `package-idea-1` |
+| `prompt_version` | Char(20) | 제안은 `project-idea-2`, `package-idea-2`, 맞춤 추천은 `personal-idea-1`. 프롬프트를 바꾸면 번호가 올라감 |
 | `status` | Char(10), 기본 `pending` | `pending` / `succeeded` / `failed` |
 | `error_code` | Char(50) | |
-| `content` | JSON | 설명은 `summary`, `points`, `next_steps`. 프로젝트 제안은 `ideas`, 패키지 제안은 `packages` |
+| `content` | JSON | 설명은 `summary`, `points`, `next_steps`. 프로젝트 제안과 맞춤 추천은 `ideas`(맞춤 추천에는 이유 `why`도 있음), 패키지 제안은 `packages` |
 | `created_at` | DateTime, index | 최근 24시간의 호출 횟수 계산에 사용 |
 
 분석 결과나 추가 요청을 가리키는 FK는 없습니다. 근거가 같으면 `evidence_key`로 저장된 답을 찾아 다시 씁니다.

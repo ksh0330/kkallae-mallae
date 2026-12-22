@@ -1,6 +1,6 @@
 # 화면 설계
 
-> 2026-12-22, `develop` f906ee7의 라우터(`frontend/src/router/`)와 화면 코드를 보고 정리했습니다. 개발 전에 만든 와이어프레임이 아니라 **지금 구현된 화면**의 설명입니다.
+> 2026-12-22, `develop` 20ff895의 라우터(`frontend/src/router/`)와 화면 코드를 보고 정리했습니다. 개발 전에 만든 와이어프레임이 아니라 **지금 구현된 화면**의 설명입니다.
 > 화면 캡처는 아직 넣지 않았습니다.
 
 ## 화면 목록
@@ -159,7 +159,7 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 |---|---|---|
 | 제목 | 이름, 설명 | `GET /projects/{id}/`, `GET /projects/{id}/members/` |
 | 요약(넓은 화면은 오른쪽) | 승인을 기다리는 요청(3개까지, 누르면 요청 상세), 최근 분석 결과와 다시 분석할지 안내, 팀 환경(Python 버전, 운영체제, 팀원 수) | 추가 요청과 분석 목록의 응답을 함께 사용 |
-| 패키지 추가 요청 | 요청 양식(이름 자동완성, 용도별 목록, 기능으로 AI 추천받기), 프로젝트를 만들 때 고른 패키지의 진행 상태, 요청 목록, 판정과 이유, 요청 전부터 있던 취약점, 환경별 결과, 대체 후보, 결정 메모, 승인·거절 | `GET`·`POST /projects/{id}/package-requests/`, `PATCH /projects/{id}/package-requests/{rid}/`, `GET /packages/?q=`, `GET /projects/starters/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
+| 패키지 추가 요청 | 요청 양식(이름 자동완성, 용도별 목록, 기능으로 AI 추천받기), 프로젝트를 만들 때 고른 패키지의 진행 상태, 요청 목록, 판정과 이유, 판정에서 확인한 버전, 요청 전부터 있던 취약점, 환경별 결과, 대체 후보, 결정 메모, 승인·거절 | `GET`·`POST /projects/{id}/package-requests/`, `PATCH /projects/{id}/package-requests/{rid}/`, `GET /packages/?q=`, `GET /projects/starters/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
 | 취약점 분석 | 분석 실행, 결과 목록 | `GET`·`POST /projects/{id}/analyses/` |
 | 의존성 파일 | 최근 등록 시각, 등록 방법, 내용 해시, 파일 올리기 | `POST /projects/{id}/dependency-files/` |
 | 팀 기준 내보내기 | `constraints.txt`와 `AGENTS.md` 문구 만들기, 복사, 파일로 저장 | `GET /projects/{id}/baseline/?type=` |
