@@ -1,0 +1,409 @@
+{
+  "validated_at": "2026-12-22T00:57:45Z",
+  "passed": true,
+  "checks": [
+    {
+      "check": "JSON 파싱·UTF-8 오류",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "필수 파일 존재",
+      "criterion": "모두 존재",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "고유 패키지 수",
+      "criterion": "500개 이상",
+      "passed": true,
+      "violations": 0,
+      "actual": 645
+    },
+    {
+      "check": "대상 목록 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "패키지명 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "PEP 503 정규화 일치",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "패키지-버전 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "의존성 선언 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "OSV ID 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "패키지-취약점 연결 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수정 버전 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "버전의 패키지 참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "의존성의 버전 참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "패키지-취약점 잘못된 참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "연결 없는 취약점",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "PyPI 외 생태계 혼입",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수정 버전의 참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "패키지별 최신 버전 1개",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "취약점 조회 상태 전체 기록",
+      "criterion": "대상 전체",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "조회 상태 값",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "OSV API 결과와 연결 일치",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0,
+      "withdrawn_ids_returned_by_query_api": [
+        "PYSEC-2024-115"
+      ]
+    },
+    {
+      "check": "수정 버전 존재 여부 기록",
+      "criterion": "모두 확인됨(조회 실패 0건)",
+      "passed": true,
+      "violations": 0,
+      "status_counts": {
+        "exists": 1871,
+        "not_found_on_pypi": 56,
+        "exists_without_files": 4
+      }
+    },
+    {
+      "check": "수정 버전 누락",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "PyPI 원본과 패키지 일치",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "PyPI 버전 원본의 이름·버전 일치",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처·수집 시점 기록: dependencies(버전 레코드 참조)",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: package_targets",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: package_targets",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: packages",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: packages",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: package_versions",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: package_versions",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: vulnerabilities",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: vulnerabilities",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: package_vulnerabilities",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: package_vulnerabilities",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: vulnerability_query_status",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: vulnerability_query_status",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: fixed_version_metadata",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: fixed_version_metadata",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: package_popularity",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: package_popularity",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: dependency_graphs",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: dependency_graphs",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "출처 기록: vulnerability_risk_metadata",
+      "criterion": "모두 기록",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "수집 시점 기록: vulnerability_risk_metadata",
+      "criterion": "모두 UTC ISO 8601",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "날짜 형식",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "작성자 이메일 필드 미포함",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "CVE 위험 지표 중복·참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "의존성 그래프 엣지 참조",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "의존성 그래프 중복",
+      "criterion": "0건",
+      "passed": true,
+      "violations": 0
+    },
+    {
+      "check": "API 실패 내역 파일",
+      "criterion": "존재",
+      "passed": true,
+      "violations": 0
+    }
+  ],
+  "counts": {
+    "dependencies": 199011,
+    "dependency_graphs": 645,
+    "fixed_version_metadata": 1931,
+    "package_popularity": 645,
+    "package_targets": 645,
+    "package_versions": 79770,
+    "package_vulnerabilities": 5616,
+    "packages": 645,
+    "vulnerabilities": 5521,
+    "vulnerability_query_status": 645,
+    "vulnerability_risk_metadata": 2778
+  },
+  "missing_or_unverified": {
+    "packages_license_status": {
+      "free_text": 275,
+      "expression": 313,
+      "classifier_only": 49,
+      "unknown": 8
+    },
+    "packages_without_requires_python": 35,
+    "packages_requires_dist_not_provided": 142,
+    "packages_without_repository_url": 36,
+    "versions_invalid_pep440": 103,
+    "versions_pep440_equivalent_spellings": [
+      [
+        "ipython",
+        "4.0.0b1"
+      ],
+      [
+        "kubernetes",
+        "1.0.0a2"
+      ],
+      [
+        "pillow",
+        "3.1.0rc1"
+      ],
+      [
+        "requests",
+        "0.12.1"
+      ],
+      [
+        "traitlets",
+        "4.0.0.dev0"
+      ],
+      [
+        "traitlets",
+        "4.1.0b1"
+      ]
+    ],
+    "versions_without_release_date": 452,
+    "versions_yanked_status": {
+      "none": 78499,
+      "all": 819,
+      "no_files": 452
+    },
+    "versions_detail_fetched": 3835,
+    "versions_requires_dist_not_provided": 843,
+    "dependencies_unparseable": 62,
+    "dependencies_outside_dataset": 112842,
+    "vulnerabilities_without_cvss": 1046,
+    "vulnerabilities_without_summary": 1572,
+    "vulnerabilities_without_cve": 222,
+    "active_links_without_fixed_version": 243
+  },
+  "vulnerability_summary": {
+    "active_records": 5332,
+    "withdrawn_records": 189,
+    "malicious_package_records": 6,
+    "distinct_active_alias_groups": 2831,
+    "query_status": {
+      "no_known_vulnerabilities": 297,
+      "vulnerabilities_found": 348
+    }
+  },
+  "unresolved_api_errors": {
+    "deps_dev": 0,
+    "osv": 0,
+    "pypi_projects": 0,
+    "pypi_versions": 0,
+    "risk": 0
+  }
+}
