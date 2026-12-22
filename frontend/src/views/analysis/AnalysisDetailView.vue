@@ -105,6 +105,10 @@ watch(() => props.analysisId, load, { immediate: true })
       <StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag>
       <strong>{{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}</strong>
     </p>
+    <p class="small muted">
+      취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. 공개된 취약점 목록(OSV)과 비교한 결과이며, 찾지 못했다고 해서
+      안전하다는 뜻은 아닙니다.
+    </p>
     <p class="muted">{{ environment }} · {{ formatTime(run.completed_at || run.created_at) }}</p>
     <div class="links">
       <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">

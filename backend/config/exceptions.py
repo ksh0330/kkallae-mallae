@@ -11,6 +11,7 @@
 """
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.db import DataError
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.views import exception_handler
@@ -43,6 +44,9 @@ def _normalize_details(data):
 
 
 def custom_exception_handler(exc, context):
+    # PostgreSQL은 SQLite와 달리 NUL 문자를 받지 않는다. 어느 입력에 있든 서버 오류가 아니라 잘못된 요청이다.
+    if isinstance(exc, DataError) and 'NUL (0x00)' in str(exc):
+        exc = exceptions.ValidationError('사용할 수 없는 문자가 있습니다.')
     response = exception_handler(exc, context)
     if response is None:
         return None

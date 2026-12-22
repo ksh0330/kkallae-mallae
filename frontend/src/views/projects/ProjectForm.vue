@@ -51,13 +51,13 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       name="python_version"
       placeholder="3.11.9"
       maxlength="20"
-      hint="3.11.9처럼 세 자리로 입력하세요. python --version으로 확인할 수 있습니다."
+      hint="3.11.9처럼 숫자 세 개로 입력하세요. 터미널에 python --version을 입력하면 나옵니다."
       autocomplete="off"
       required
       :errors="fields.python_version"
     />
     <fieldset class="field" :aria-describedby="fields.platforms ? platformErrorId : undefined">
-      <legend>팀이 쓰는 운영체제</legend>
+      <legend>팀원이 쓰는 운영체제 (모두 선택)</legend>
       <div v-for="platform in PLATFORMS" :key="platform.value">
         <label>
           <input v-model="form.platforms" type="checkbox" name="platforms" :value="platform.value" />

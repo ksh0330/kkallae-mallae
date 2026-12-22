@@ -105,6 +105,7 @@ watch(() => props.memberCount, load, { immediate: true })
 <template>
   <section class="section stack">
     <h2 class="h2">패키지 추가 요청</h2>
+    <p class="small muted">새 패키지를 설치하기 전에 문제가 있는지 확인하고 팀원의 승인을 받습니다.</p>
     <RequestForm
       v-if="isCreating"
       :project-id="projectId"

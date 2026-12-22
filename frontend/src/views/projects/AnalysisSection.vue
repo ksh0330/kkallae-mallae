@@ -78,6 +78,7 @@ load()
 <template>
   <section class="section stack">
     <h2 class="h2">취약점 분석</h2>
+    <p class="small muted">의존성 파일의 패키지에 알려진 보안 결함이 있는지 찾고, 바꿀 버전을 제안합니다.</p>
     <p v-if="!latestFileId" class="state">의존성 파일을 올리면 분석할 수 있습니다.</p>
     <template v-else>
       <p v-if="isOutdated">최신 의존성 파일은 아직 분석하지 않았습니다.</p>

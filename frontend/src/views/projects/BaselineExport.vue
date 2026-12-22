@@ -42,8 +42,8 @@ function download() {
     <h2 class="h2">팀 기준 내보내기</h2>
     <p v-if="!hasFile" class="state">의존성 파일을 올리거나 요청을 승인하면 내보낼 수 있습니다.</p>
     <template v-else>
-      <p class="muted">가장 최근에 등록한 의존성 파일을 기준으로 만듭니다.</p>
-      <div class="actions">
+      <p class="muted">가장 최근 의존성 파일로 팀원과 AI 도구가 따를 버전 기준을 만듭니다.</p>
+      <div class="actions files">
         <button class="btn" type="button" :disabled="isPending" @click="submit('constraints')">
           <AppIcon name="file" />constraints.txt
         </button>
@@ -54,8 +54,11 @@ function download() {
       <p v-if="isPending" role="status">만드는 중…</p>
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div v-if="baseline" class="panel stack">
-        <p v-if="baseline.type === 'agents'">프로젝트의 AGENTS.md에 붙여 넣으세요.</p>
-        <p v-else><code>pip install -r requirements.txt -c constraints.txt</code>로 적용합니다.</p>
+        <p v-if="baseline.type === 'agents'">AI 코딩 도구에 팀 기준을 알려 주는 문구입니다. 프로젝트의 AGENTS.md 파일에 붙여 넣으세요.</p>
+        <p v-else>
+          설치할 버전의 범위를 정하는 파일입니다. requirements.txt와 같은 폴더에 두고
+          <code>pip install -r requirements.txt -c constraints.txt</code>로 설치하세요.
+        </p>
         <pre class="content" tabindex="0" :aria-label="baseline.filename">{{ baseline.content }}</pre>
         <div class="actions">
           <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
@@ -70,6 +73,13 @@ function download() {
 </template>
 
 <style scoped>
+/* 좁은 화면에서 파일 이름이 글자 중간에서 끊기지 않게 한다. */
+@media (max-width: 479px) {
+  .files {
+    grid-template-columns: 1fr;
+  }
+}
+
 .content {
   margin: 0;
   white-space: pre-wrap;
