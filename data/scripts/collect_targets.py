@@ -1,6 +1,6 @@
 """STEP 3. 수집 대상 패키지 선정 -> processed/package_targets.json
 
-사용: python data/scripts/collect_targets.py [--top 400] [--vulnerable 200] [--refresh]
+사용: python data/scripts/collect_targets.py [--top 1000] [--vulnerable 200] [--refresh]
 """
 import argparse
 import json
@@ -50,7 +50,7 @@ def vulnerable_packages():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--top", type=int, default=400)
+    parser.add_argument("--top", type=int, default=1000)
     parser.add_argument("--vulnerable", type=int, default=200)
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()

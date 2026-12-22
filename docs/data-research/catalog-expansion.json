@@ -1,0 +1,2291 @@
+{
+ "measured_at": "2026-12-22",
+ "known_similar": {
+  "python-jose": [
+   "pyjwt",
+   "joserfc",
+   "jwcrypto",
+   "authlib"
+  ],
+  "pyjwt": [
+   "python-jose",
+   "joserfc",
+   "jwcrypto",
+   "authlib"
+  ],
+  "requests": [
+   "httpx",
+   "aiohttp",
+   "urllib3",
+   "niquests",
+   "httplib2"
+  ],
+  "httplib2": [
+   "requests",
+   "httpx",
+   "urllib3",
+   "niquests"
+  ],
+  "aiohttp": [
+   "httpx",
+   "requests",
+   "niquests"
+  ],
+  "flask": [
+   "fastapi",
+   "django",
+   "bottle",
+   "falcon",
+   "starlette",
+   "quart",
+   "sanic",
+   "tornado",
+   "litestar"
+  ],
+  "bottle": [
+   "flask",
+   "falcon",
+   "fastapi",
+   "starlette",
+   "quart"
+  ],
+  "pyyaml": [
+   "ruamel-yaml",
+   "strictyaml",
+   "oyaml"
+  ],
+  "ujson": [
+   "orjson",
+   "python-rapidjson",
+   "simplejson"
+  ],
+  "simplejson": [
+   "orjson",
+   "ujson",
+   "python-rapidjson"
+  ],
+  "orjson": [
+   "ujson",
+   "python-rapidjson",
+   "simplejson",
+   "msgspec"
+  ],
+  "pycrypto": [
+   "pycryptodome",
+   "pycryptodomex",
+   "cryptography"
+  ],
+  "pycryptodome": [
+   "cryptography",
+   "pynacl",
+   "pycryptodomex"
+  ],
+  "passlib": [
+   "bcrypt",
+   "argon2-cffi",
+   "pwdlib",
+   "libpass"
+  ],
+  "bcrypt": [
+   "argon2-cffi",
+   "passlib",
+   "pwdlib",
+   "libpass"
+  ],
+  "python-dotenv": [
+   "environs",
+   "django-environ",
+   "python-decouple",
+   "dynaconf",
+   "pydantic-settings"
+  ],
+  "python-decouple": [
+   "environs",
+   "python-dotenv",
+   "django-environ",
+   "dynaconf"
+  ],
+  "psycopg2": [
+   "psycopg",
+   "psycopg2-binary",
+   "asyncpg",
+   "pg8000"
+  ],
+  "pymysql": [
+   "mysqlclient",
+   "mysql-connector-python",
+   "aiomysql",
+   "asyncmy"
+  ],
+  "mysqlclient": [
+   "pymysql",
+   "mysql-connector-python",
+   "aiomysql"
+  ],
+  "pymongo": [
+   "motor",
+   "mongoengine",
+   "beanie"
+  ],
+  "redis": [
+   "valkey",
+   "coredis"
+  ],
+  "sqlalchemy": [
+   "peewee",
+   "tortoise-orm",
+   "sqlmodel",
+   "pony"
+  ],
+  "peewee": [
+   "sqlalchemy",
+   "tortoise-orm",
+   "sqlmodel",
+   "pony"
+  ],
+  "celery": [
+   "rq",
+   "dramatiq",
+   "huey",
+   "arq"
+  ],
+  "rq": [
+   "celery",
+   "dramatiq",
+   "huey",
+   "arq"
+  ],
+  "apscheduler": [
+   "schedule",
+   "croniter",
+   "rocketry"
+  ],
+  "lxml": [
+   "beautifulsoup4",
+   "html5lib",
+   "selectolax",
+   "defusedxml"
+  ],
+  "beautifulsoup4": [
+   "lxml",
+   "selectolax",
+   "html5lib",
+   "parsel",
+   "pyquery"
+  ],
+  "html5lib": [
+   "lxml",
+   "beautifulsoup4",
+   "selectolax",
+   "html5-parser"
+  ],
+  "selenium": [
+   "playwright",
+   "pyppeteer",
+   "splinter",
+   "helium"
+  ],
+  "click": [
+   "typer",
+   "docopt",
+   "fire",
+   "argcomplete",
+   "cyclopts"
+  ],
+  "docopt": [
+   "click",
+   "typer",
+   "fire",
+   "docopt-ng"
+  ],
+  "tqdm": [
+   "rich",
+   "alive-progress",
+   "progressbar2",
+   "progress"
+  ],
+  "colorama": [
+   "termcolor",
+   "rich",
+   "colorlog",
+   "blessed",
+   "colored"
+  ],
+  "termcolor": [
+   "colorama",
+   "colorlog",
+   "colored",
+   "rich",
+   "blessed"
+  ],
+  "jinja2": [
+   "mako",
+   "chameleon",
+   "django"
+  ],
+  "mako": [
+   "jinja2",
+   "chameleon"
+  ],
+  "markdown": [
+   "mistune",
+   "markdown2",
+   "markdown-it-py",
+   "commonmark"
+  ],
+  "mistune": [
+   "markdown",
+   "markdown2",
+   "markdown-it-py",
+   "commonmark"
+  ],
+  "bleach": [
+   "nh3",
+   "lxml-html-clean",
+   "html-sanitizer"
+  ],
+  "pandas": [
+   "polars",
+   "dask",
+   "modin",
+   "pyarrow",
+   "vaex"
+  ],
+  "openpyxl": [
+   "xlsxwriter",
+   "xlrd",
+   "pyxlsb",
+   "python-calamine",
+   "pandas"
+  ],
+  "xlrd": [
+   "openpyxl",
+   "python-calamine",
+   "pyxlsb"
+  ],
+  "xlsxwriter": [
+   "openpyxl",
+   "xlwt"
+  ],
+  "pypdf2": [
+   "pypdf",
+   "pdfplumber",
+   "pymupdf",
+   "pikepdf",
+   "pdfminer-six"
+  ],
+  "pypdf": [
+   "pdfplumber",
+   "pymupdf",
+   "pikepdf",
+   "pdfminer-six",
+   "pypdfium2",
+   "pypdf2"
+  ],
+  "pdfminer-six": [
+   "pypdf",
+   "pdfplumber",
+   "pymupdf",
+   "pikepdf",
+   "pypdfium2"
+  ],
+  "reportlab": [
+   "fpdf2",
+   "weasyprint",
+   "xhtml2pdf"
+  ],
+  "matplotlib": [
+   "plotly",
+   "seaborn",
+   "bokeh",
+   "altair"
+  ],
+  "plotly": [
+   "bokeh",
+   "matplotlib",
+   "altair",
+   "seaborn"
+  ],
+  "python-dateutil": [
+   "arrow",
+   "pendulum",
+   "dateparser"
+  ],
+  "arrow": [
+   "pendulum",
+   "python-dateutil",
+   "dateparser"
+  ],
+  "pytz": [
+   "tzdata",
+   "pendulum",
+   "python-dateutil"
+  ],
+  "pytest": [
+   "nose",
+   "nose2",
+   "unittest2"
+  ],
+  "black": [
+   "ruff",
+   "autopep8",
+   "yapf"
+  ],
+  "flake8": [
+   "ruff",
+   "pylint",
+   "pycodestyle"
+  ],
+  "pylint": [
+   "ruff",
+   "flake8",
+   "pycodestyle"
+  ],
+  "mypy": [
+   "pyright",
+   "pyre-check",
+   "pytype"
+  ],
+  "pydantic": [
+   "marshmallow",
+   "attrs",
+   "msgspec",
+   "cerberus",
+   "schema"
+  ],
+  "marshmallow": [
+   "pydantic",
+   "cerberus",
+   "schema",
+   "voluptuous",
+   "msgspec"
+  ],
+  "jsonschema": [
+   "fastjsonschema",
+   "jsonschema-rs"
+  ],
+  "loguru": [
+   "structlog",
+   "logbook"
+  ],
+  "structlog": [
+   "loguru",
+   "python-json-logger",
+   "logbook"
+  ],
+  "paramiko": [
+   "asyncssh",
+   "fabric",
+   "ssh2-python"
+  ],
+  "websockets": [
+   "websocket-client",
+   "wsproto",
+   "aiohttp"
+  ],
+  "websocket-client": [
+   "websockets",
+   "wsproto"
+  ],
+  "gunicorn": [
+   "uvicorn",
+   "waitress",
+   "hypercorn",
+   "uwsgi",
+   "cheroot"
+  ],
+  "uvicorn": [
+   "hypercorn",
+   "gunicorn",
+   "granian",
+   "daphne"
+  ],
+  "waitress": [
+   "gunicorn",
+   "cheroot",
+   "uwsgi",
+   "hypercorn"
+  ],
+  "xgboost": [
+   "lightgbm",
+   "catboost",
+   "scikit-learn"
+  ],
+  "lightgbm": [
+   "xgboost",
+   "catboost"
+  ],
+  "nltk": [
+   "spacy",
+   "gensim",
+   "textblob",
+   "stanza"
+  ],
+  "spacy": [
+   "nltk",
+   "stanza",
+   "flair",
+   "textblob"
+  ],
+  "openai": [
+   "anthropic",
+   "google-genai",
+   "mistralai",
+   "cohere",
+   "groq"
+  ],
+  "langchain": [
+   "llama-index",
+   "haystack-ai",
+   "pydantic-ai",
+   "langgraph"
+  ],
+  "pinecone": [
+   "chromadb",
+   "qdrant-client",
+   "weaviate-client",
+   "pymilvus"
+  ],
+  "chromadb": [
+   "qdrant-client",
+   "weaviate-client",
+   "pymilvus",
+   "pinecone",
+   "faiss-cpu"
+  ],
+  "boto3": [
+   "aioboto3",
+   "aiobotocore"
+  ],
+  "djangorestframework": [
+   "django-ninja",
+   "django-tastypie"
+  ],
+  "djangorestframework-simplejwt": [
+   "django-oauth-toolkit",
+   "dj-rest-auth",
+   "django-allauth"
+  ],
+  "django-allauth": [
+   "social-auth-app-django",
+   "dj-rest-auth",
+   "django-oauth-toolkit"
+  ],
+  "fuzzywuzzy": [
+   "rapidfuzz",
+   "thefuzz",
+   "levenshtein",
+   "jellyfish"
+  ],
+  "thefuzz": [
+   "rapidfuzz",
+   "fuzzywuzzy",
+   "levenshtein",
+   "jellyfish"
+  ],
+  "chardet": [
+   "charset-normalizer",
+   "cchardet",
+   "faust-cchardet"
+  ],
+  "toml": [
+   "tomli",
+   "tomlkit",
+   "rtoml",
+   "pytoml"
+  ],
+  "retrying": [
+   "tenacity",
+   "backoff",
+   "stamina"
+  ],
+  "tenacity": [
+   "backoff",
+   "retrying",
+   "stamina"
+  ],
+  "cachetools": [
+   "diskcache",
+   "cachier",
+   "dogpile-cache",
+   "aiocache"
+  ],
+  "faker": [
+   "mimesis",
+   "factory-boy"
+  ],
+  "geopy": [
+   "geocoder",
+   "googlemaps"
+  ],
+  "elasticsearch": [
+   "opensearch-py"
+  ],
+  "kafka-python": [
+   "confluent-kafka",
+   "aiokafka"
+  ],
+  "pika": [
+   "aio-pika",
+   "kombu",
+   "amqp"
+  ],
+  "python-magic": [
+   "filetype",
+   "puremagic"
+  ],
+  "pillow": [
+   "opencv-python",
+   "imageio",
+   "wand",
+   "pyvips"
+  ]
+ },
+ "results": {
+  "645": {
+   "summary": {
+    "packages": 645,
+    "versions": 79770,
+    "deps": 10998,
+    "vulns": 5521,
+    "with_candidates": 273,
+    "orig_with_candidates": 273,
+    "orig_with_final": 271,
+    "gold_present": 87,
+    "all3": {
+     "queries": 96,
+     "hit": 32,
+     "correct_shown": 42,
+     "shown": 82
+    },
+    "all5": {
+     "queries": 96,
+     "hit": 33,
+     "correct_shown": 44,
+     "shown": 99
+    },
+    "base3": {
+     "queries": 87,
+     "hit": 32,
+     "correct_shown": 42,
+     "shown": 82
+    },
+    "base5": {
+     "queries": 87,
+     "hit": 33,
+     "correct_shown": 44,
+     "shown": 99
+    },
+    "db_mb": 44.1
+   },
+   "alternatives": {
+    "python-jose": [
+     "pyjwt",
+     "joserfc",
+     "jwcrypto"
+    ],
+    "pyjwt": [],
+    "requests": [
+     "httplib2",
+     "webob",
+     "httpx",
+     "httpcore",
+     "aiohttp"
+    ],
+    "httplib2": [
+     "cachecontrol",
+     "requests"
+    ],
+    "aiohttp": [
+     "granian",
+     "waitress",
+     "daphne",
+     "requests",
+     "gunicorn"
+    ],
+    "flask": [
+     "bottle",
+     "authlib",
+     "django",
+     "webob"
+    ],
+    "bottle": [
+     "werkzeug",
+     "webob",
+     "flask",
+     "gunicorn",
+     "pyramid"
+    ],
+    "pyyaml": [
+     "ruamel-yaml"
+    ],
+    "ujson": [
+     "simplejson"
+    ],
+    "simplejson": [
+     "ujson"
+    ],
+    "orjson": [],
+    "pycrypto": [
+     "pycryptodomex",
+     "cryptography"
+    ],
+    "pycryptodome": [
+     "rsa"
+    ],
+    "passlib": [],
+    "bcrypt": [
+     "argon2-cffi"
+    ],
+    "python-dotenv": [],
+    "psycopg2": [
+     "psycopg",
+     "asyncpg",
+     "pg8000",
+     "sqlalchemy",
+     "alembic"
+    ],
+    "pymysql": [
+     "mysqlclient",
+     "mysql-connector-python",
+     "snowflake-connector-python",
+     "clickhouse-driver",
+     "pymongo"
+    ],
+    "mysqlclient": [
+     "pymysql",
+     "aiomysql"
+    ],
+    "pymongo": [
+     "pymysql"
+    ],
+    "redis": [],
+    "sqlalchemy": [
+     "psycopg2"
+    ],
+    "peewee": [],
+    "celery": [
+     "distributed"
+    ],
+    "apscheduler": [
+     "croniter",
+     "dask",
+     "donfig"
+    ],
+    "lxml": [],
+    "beautifulsoup4": [],
+    "html5lib": [],
+    "selenium": [],
+    "click": [
+     "prompt-toolkit",
+     "cleo",
+     "awscli",
+     "wheel"
+    ],
+    "tqdm": [],
+    "colorama": [
+     "termcolor"
+    ],
+    "termcolor": [
+     "colorama"
+    ],
+    "jinja2": [],
+    "mako": [],
+    "markdown": [
+     "markdown2"
+    ],
+    "mistune": [
+     "mdit-py-plugins"
+    ],
+    "bleach": [],
+    "pandas": [],
+    "openpyxl": [
+     "xlsxwriter"
+    ],
+    "xlrd": [],
+    "xlsxwriter": [
+     "openpyxl"
+    ],
+    "pypdf2": [
+     "pypdf"
+    ],
+    "pypdf": [],
+    "pdfminer-six": [],
+    "reportlab": [],
+    "matplotlib": [],
+    "plotly": [
+     "seaborn",
+     "vtk",
+     "gradio"
+    ],
+    "python-dateutil": [],
+    "arrow": [],
+    "pytz": [
+     "tzlocal"
+    ],
+    "pytest": [
+     "nox"
+    ],
+    "black": [],
+    "flake8": [
+     "ruff"
+    ],
+    "pylint": [
+     "ruff",
+     "coverage",
+     "zizmor"
+    ],
+    "mypy": [],
+    "pydantic": [
+     "validators",
+     "jsonschema"
+    ],
+    "marshmallow": [],
+    "jsonschema": [
+     "openapi-pydantic",
+     "jiter",
+     "validators",
+     "pydantic"
+    ],
+    "loguru": [
+     "python-json-logger",
+     "structlog"
+    ],
+    "structlog": [
+     "python-json-logger",
+     "loguru"
+    ],
+    "paramiko": [],
+    "websockets": [
+     "wsproto"
+    ],
+    "websocket-client": [],
+    "gunicorn": [
+     "waitress",
+     "bottle",
+     "pyramid",
+     "werkzeug",
+     "webob"
+    ],
+    "uvicorn": [
+     "daphne",
+     "starlette",
+     "asgiref"
+    ],
+    "waitress": [
+     "gunicorn",
+     "pyramid",
+     "webob",
+     "aiohttp",
+     "werkzeug"
+    ],
+    "xgboost": [],
+    "lightgbm": [],
+    "nltk": [
+     "spacy"
+    ],
+    "spacy": [
+     "nltk"
+    ],
+    "openai": [],
+    "langchain": [],
+    "chromadb": [],
+    "boto3": [],
+    "djangorestframework": [
+     "daphne"
+    ],
+    "djangorestframework-simplejwt": [],
+    "django-allauth": [],
+    "chardet": [
+     "charset-normalizer",
+     "webencodings"
+    ],
+    "toml": [],
+    "tenacity": [],
+    "cachetools": [],
+    "faker": [
+     "openapi-python-client"
+    ],
+    "geopy": [],
+    "elasticsearch": [],
+    "kafka-python": [],
+    "pillow": []
+   }
+  },
+  "1213": {
+   "summary": {
+    "packages": 1213,
+    "versions": 126406,
+    "deps": 18414,
+    "vulns": 6172,
+    "with_candidates": 634,
+    "orig_with_candidates": 339,
+    "orig_with_final": 336,
+    "gold_present": 90,
+    "all3": {
+     "queries": 96,
+     "hit": 39,
+     "correct_shown": 52,
+     "shown": 111
+    },
+    "all5": {
+     "queries": 96,
+     "hit": 41,
+     "correct_shown": 56,
+     "shown": 136
+    },
+    "base3": {
+     "queries": 87,
+     "hit": 37,
+     "correct_shown": 50,
+     "shown": 106
+    },
+    "base5": {
+     "queries": 87,
+     "hit": 39,
+     "correct_shown": 54,
+     "shown": 131
+    },
+    "db_mb": 56.1
+   },
+   "alternatives": {
+    "python-jose": [
+     "pyjwt",
+     "joserfc",
+     "jwcrypto"
+    ],
+    "pyjwt": [],
+    "requests": [
+     "httplib2",
+     "aiohttp",
+     "oauth2client",
+     "httpx",
+     "httpcore"
+    ],
+    "httplib2": [
+     "cachecontrol",
+     "requests",
+     "aiohttp"
+    ],
+    "aiohttp": [
+     "granian",
+     "async-lru",
+     "waitress",
+     "daphne",
+     "requests"
+    ],
+    "flask": [
+     "bottle",
+     "webob",
+     "authlib",
+     "django"
+    ],
+    "bottle": [
+     "werkzeug",
+     "webob",
+     "flask",
+     "gunicorn",
+     "pyramid"
+    ],
+    "pyyaml": [
+     "strictyaml",
+     "ruamel-yaml"
+    ],
+    "ujson": [
+     "simplejson"
+    ],
+    "simplejson": [
+     "ujson"
+    ],
+    "orjson": [
+     "ormsgpack",
+     "dataclasses-json"
+    ],
+    "pycrypto": [
+     "pycryptodomex",
+     "cryptography"
+    ],
+    "pycryptodome": [
+     "rsa"
+    ],
+    "passlib": [],
+    "bcrypt": [
+     "argon2-cffi"
+    ],
+    "python-dotenv": [
+     "configargparse"
+    ],
+    "psycopg2": [
+     "psycopg",
+     "asyncpg",
+     "pg8000",
+     "sqlalchemy",
+     "alembic"
+    ],
+    "pymysql": [
+     "asyncmy",
+     "mysqlclient",
+     "mysql-connector-python",
+     "snowflake-connector-python",
+     "clickhouse-driver"
+    ],
+    "mysqlclient": [
+     "pymysql",
+     "pymssql",
+     "aiomysql"
+    ],
+    "pymongo": [],
+    "redis": [
+     "partd"
+    ],
+    "sqlalchemy": [
+     "psycopg2"
+    ],
+    "peewee": [],
+    "celery": [
+     "huey",
+     "distributed"
+    ],
+    "apscheduler": [
+     "dask",
+     "donfig"
+    ],
+    "lxml": [],
+    "beautifulsoup4": [],
+    "html5lib": [
+     "tinyhtml5"
+    ],
+    "selenium": [],
+    "click": [
+     "logfire",
+     "pyright",
+     "azure-cli",
+     "prompt-toolkit",
+     "fire"
+    ],
+    "docopt": [
+     "configargparse"
+    ],
+    "tqdm": [
+     "progressbar2"
+    ],
+    "colorama": [
+     "termcolor",
+     "ansicolors"
+    ],
+    "termcolor": [
+     "colorama",
+     "colorlog",
+     "ansicolors"
+    ],
+    "jinja2": [
+     "python-liquid"
+    ],
+    "mako": [],
+    "markdown": [
+     "markdown2"
+    ],
+    "mistune": [
+     "mdit-py-plugins"
+    ],
+    "bleach": [],
+    "pandas": [],
+    "openpyxl": [
+     "xlsxwriter",
+     "tifffile",
+     "h5py",
+     "fastavro"
+    ],
+    "xlrd": [],
+    "xlsxwriter": [
+     "openpyxl"
+    ],
+    "pypdf2": [
+     "pypdf"
+    ],
+    "pypdf": [],
+    "pdfminer-six": [
+     "inscriptis"
+    ],
+    "reportlab": [],
+    "matplotlib": [],
+    "plotly": [
+     "seaborn",
+     "vtk",
+     "graphviz",
+     "pydot",
+     "gradio"
+    ],
+    "python-dateutil": [],
+    "arrow": [
+     "pendulum",
+     "humanize",
+     "time-machine",
+     "pyrfc3339"
+    ],
+    "pytz": [
+     "tzlocal"
+    ],
+    "pytest": [
+     "nox",
+     "time-machine"
+    ],
+    "black": [],
+    "flake8": [
+     "ruff"
+    ],
+    "pylint": [
+     "yamllint",
+     "import-linter",
+     "ruff",
+     "ty",
+     "coverage"
+    ],
+    "mypy": [],
+    "pydantic": [
+     "schema",
+     "validators",
+     "jsonschema"
+    ],
+    "marshmallow": [],
+    "jsonschema": [
+     "schema",
+     "genson",
+     "jiter",
+     "openapi-pydantic",
+     "validators"
+    ],
+    "loguru": [
+     "python-json-logger",
+     "structlog"
+    ],
+    "structlog": [
+     "python-json-logger",
+     "loguru"
+    ],
+    "paramiko": [],
+    "websockets": [
+     "wsproto"
+    ],
+    "websocket-client": [],
+    "gunicorn": [
+     "waitress",
+     "bottle",
+     "pyramid",
+     "werkzeug",
+     "webob"
+    ],
+    "uvicorn": [
+     "daphne",
+     "starlette",
+     "asgiref"
+    ],
+    "waitress": [
+     "gunicorn",
+     "pyramid",
+     "webob",
+     "aiohttp",
+     "werkzeug"
+    ],
+    "xgboost": [],
+    "lightgbm": [],
+    "nltk": [
+     "spacy"
+    ],
+    "spacy": [
+     "nltk"
+    ],
+    "openai": [],
+    "langchain": [],
+    "chromadb": [],
+    "boto3": [
+     "aioboto3"
+    ],
+    "djangorestframework": [],
+    "djangorestframework-simplejwt": [
+     "httpcore",
+     "httpcore2"
+    ],
+    "django-allauth": [],
+    "chardet": [
+     "charset-normalizer",
+     "cchardet",
+     "webencodings"
+    ],
+    "toml": [],
+    "retrying": [
+     "retry",
+     "backoff"
+    ],
+    "tenacity": [],
+    "cachetools": [],
+    "faker": [
+     "openapi-python-client"
+    ],
+    "geopy": [],
+    "elasticsearch": [],
+    "kafka-python": [
+     "confluent-kafka"
+    ],
+    "python-magic": [
+     "filetype",
+     "identify"
+    ],
+    "pillow": []
+   }
+  },
+  "1706": {
+   "summary": {
+    "packages": 1706,
+    "versions": 166011,
+    "deps": 24783,
+    "vulns": 7263,
+    "with_candidates": 983,
+    "orig_with_candidates": 383,
+    "orig_with_final": 381,
+    "gold_present": 94,
+    "all3": {
+     "queries": 96,
+     "hit": 42,
+     "correct_shown": 59,
+     "shown": 135
+    },
+    "all5": {
+     "queries": 96,
+     "hit": 45,
+     "correct_shown": 66,
+     "shown": 167
+    },
+    "base3": {
+     "queries": 87,
+     "hit": 37,
+     "correct_shown": 51,
+     "shown": 120
+    },
+    "base5": {
+     "queries": 87,
+     "hit": 40,
+     "correct_shown": 58,
+     "shown": 152
+    },
+    "db_mb": 69.9
+   },
+   "alternatives": {
+    "python-jose": [
+     "pyjwt",
+     "joserfc",
+     "jwcrypto"
+    ],
+    "pyjwt": [],
+    "requests": [
+     "fetch-use",
+     "primp",
+     "pyqwest",
+     "httplib2",
+     "aiohttp"
+    ],
+    "httplib2": [
+     "cachecontrol",
+     "requests",
+     "pyqwest",
+     "aiohttp"
+    ],
+    "aiohttp": [
+     "granian",
+     "async-lru",
+     "waitress",
+     "daphne",
+     "requests"
+    ],
+    "flask": [
+     "bottle",
+     "webob",
+     "django",
+     "authlib"
+    ],
+    "bottle": [
+     "werkzeug",
+     "webob",
+     "flask",
+     "gunicorn",
+     "pyramid"
+    ],
+    "pyyaml": [
+     "strictyaml",
+     "ruamel-yaml",
+     "jsonpath-python"
+    ],
+    "ujson": [
+     "simplejson"
+    ],
+    "simplejson": [
+     "ujson"
+    ],
+    "orjson": [
+     "ormsgpack",
+     "dataclasses-json"
+    ],
+    "pycrypto": [
+     "pycryptodomex",
+     "cryptography"
+    ],
+    "pycryptodome": [
+     "rsa"
+    ],
+    "passlib": [],
+    "bcrypt": [
+     "argon2-cffi"
+    ],
+    "python-dotenv": [
+     "redis",
+     "configargparse"
+    ],
+    "psycopg2": [
+     "psycopg",
+     "asyncpg",
+     "pg8000",
+     "sqlalchemy",
+     "alembic"
+    ],
+    "pymysql": [
+     "asyncmy",
+     "mysqlclient",
+     "mysql-connector-python",
+     "neo4j",
+     "snowflake-connector-python"
+    ],
+    "mysqlclient": [
+     "pymysql",
+     "pymssql",
+     "aiomysql"
+    ],
+    "pymongo": [
+     "pymysql"
+    ],
+    "redis": [
+     "partd",
+     "python-dotenv"
+    ],
+    "sqlalchemy": [
+     "psycopg2"
+    ],
+    "peewee": [],
+    "celery": [
+     "huey",
+     "distributed"
+    ],
+    "rq": [],
+    "apscheduler": [
+     "dask",
+     "croniter",
+     "donfig"
+    ],
+    "lxml": [],
+    "beautifulsoup4": [
+     "xmlsec"
+    ],
+    "html5lib": [
+     "tinyhtml5",
+     "inscriptis"
+    ],
+    "selenium": [],
+    "click": [
+     "logfire",
+     "azure-cli",
+     "pyright",
+     "argparse",
+     "prompt-toolkit"
+    ],
+    "docopt": [
+     "mando",
+     "argparse"
+    ],
+    "tqdm": [
+     "progressbar2"
+    ],
+    "colorama": [
+     "termcolor",
+     "colorclass"
+    ],
+    "termcolor": [
+     "colorama",
+     "colorlog",
+     "blessed",
+     "colorclass",
+     "ansicolors"
+    ],
+    "jinja2": [
+     "python-liquid"
+    ],
+    "mako": [],
+    "markdown": [
+     "markdown2",
+     "rtfde"
+    ],
+    "mistune": [
+     "mdit-py-plugins",
+     "chevron"
+    ],
+    "bleach": [],
+    "pandas": [],
+    "openpyxl": [
+     "xlsxwriter",
+     "tifffile",
+     "fastavro",
+     "h5py",
+     "pyxlsb"
+    ],
+    "xlrd": [
+     "xlwt"
+    ],
+    "xlsxwriter": [
+     "openpyxl",
+     "python-calamine"
+    ],
+    "pypdf2": [
+     "pypdf"
+    ],
+    "pypdf": [],
+    "pdfminer-six": [
+     "inscriptis"
+    ],
+    "reportlab": [],
+    "matplotlib": [],
+    "plotly": [
+     "seaborn",
+     "vtk",
+     "graphviz",
+     "pydot",
+     "gradio"
+    ],
+    "python-dateutil": [],
+    "arrow": [
+     "pendulum",
+     "humanize",
+     "whenever",
+     "time-machine",
+     "pyrfc3339"
+    ],
+    "pytz": [
+     "pytzdata",
+     "tzlocal"
+    ],
+    "pytest": [
+     "parameterized",
+     "nox"
+    ],
+    "black": [
+     "autopep8"
+    ],
+    "flake8": [
+     "ruff"
+    ],
+    "pylint": [
+     "yamllint",
+     "import-linter",
+     "radon",
+     "ruff",
+     "ty"
+    ],
+    "mypy": [],
+    "pydantic": [
+     "schema",
+     "validators",
+     "jsonschema"
+    ],
+    "marshmallow": [],
+    "jsonschema": [
+     "schema",
+     "genson",
+     "jiter",
+     "openapi-pydantic",
+     "validators"
+    ],
+    "loguru": [
+     "python-json-logger",
+     "structlog"
+    ],
+    "structlog": [
+     "python-json-logger",
+     "loguru"
+    ],
+    "paramiko": [],
+    "websockets": [
+     "wsproto"
+    ],
+    "websocket-client": [],
+    "gunicorn": [
+     "waitress",
+     "bottle",
+     "pyramid",
+     "werkzeug",
+     "hypercorn"
+    ],
+    "uvicorn": [
+     "daphne",
+     "mangum",
+     "starlette",
+     "asgiref",
+     "hypercorn"
+    ],
+    "waitress": [
+     "gunicorn",
+     "pyramid",
+     "webob",
+     "aiohttp",
+     "werkzeug"
+    ],
+    "xgboost": [],
+    "lightgbm": [],
+    "nltk": [
+     "spacy"
+    ],
+    "spacy": [
+     "nltk"
+    ],
+    "openai": [],
+    "langchain": [],
+    "chromadb": [],
+    "boto3": [
+     "aioboto3",
+     "awsiotsdk"
+    ],
+    "djangorestframework": [],
+    "djangorestframework-simplejwt": [
+     "httpcore",
+     "httpcore2"
+    ],
+    "django-allauth": [],
+    "fuzzywuzzy": [
+     "thefuzz",
+     "rapidfuzz",
+     "pfzy"
+    ],
+    "thefuzz": [
+     "fuzzywuzzy",
+     "pfzy"
+    ],
+    "chardet": [
+     "charset-normalizer",
+     "cchardet",
+     "webencodings"
+    ],
+    "toml": [],
+    "retrying": [
+     "backoff",
+     "retry"
+    ],
+    "tenacity": [],
+    "cachetools": [],
+    "faker": [
+     "openapi-python-client"
+    ],
+    "geopy": [],
+    "elasticsearch": [],
+    "kafka-python": [
+     "confluent-kafka"
+    ],
+    "pika": [
+     "aio-pika",
+     "pamqp",
+     "kombu"
+    ],
+    "python-magic": [
+     "filetype",
+     "identify",
+     "puremagic"
+    ],
+    "pillow": []
+   }
+  },
+  "2202": {
+   "summary": {
+    "packages": 2202,
+    "versions": 211854,
+    "deps": 29959,
+    "vulns": 7672,
+    "with_candidates": 1317,
+    "orig_with_candidates": 398,
+    "orig_with_final": 396,
+    "gold_present": 96,
+    "all3": {
+     "queries": 96,
+     "hit": 44,
+     "correct_shown": 64,
+     "shown": 152
+    },
+    "all5": {
+     "queries": 96,
+     "hit": 47,
+     "correct_shown": 69,
+     "shown": 188
+    },
+    "base3": {
+     "queries": 87,
+     "hit": 38,
+     "correct_shown": 55,
+     "shown": 133
+    },
+    "base5": {
+     "queries": 87,
+     "hit": 41,
+     "correct_shown": 60,
+     "shown": 169
+    },
+    "db_mb": 79.5
+   },
+   "alternatives": {
+    "python-jose": [
+     "pyjwt",
+     "joserfc",
+     "jwcrypto"
+    ],
+    "pyjwt": [],
+    "requests": [
+     "fetch-use",
+     "primp",
+     "cross-web",
+     "pyqwest",
+     "aiohttp"
+    ],
+    "httplib2": [
+     "cachecontrol",
+     "requests",
+     "pyqwest"
+    ],
+    "aiohttp": [
+     "granian",
+     "async-lru",
+     "waitress",
+     "daphne",
+     "connect-python"
+    ],
+    "flask": [
+     "bottle",
+     "paste",
+     "webob",
+     "django",
+     "authlib"
+    ],
+    "bottle": [
+     "werkzeug",
+     "paste",
+     "webob",
+     "flask",
+     "gunicorn"
+    ],
+    "pyyaml": [
+     "strictyaml",
+     "ruamel-yaml"
+    ],
+    "ujson": [
+     "simplejson",
+     "dirtyjson"
+    ],
+    "simplejson": [
+     "ujson",
+     "dirtyjson"
+    ],
+    "orjson": [
+     "ormsgpack"
+    ],
+    "pycrypto": [
+     "pycryptodomex",
+     "cryptography"
+    ],
+    "pycryptodome": [
+     "rsa"
+    ],
+    "passlib": [],
+    "bcrypt": [
+     "argon2-cffi"
+    ],
+    "python-dotenv": [
+     "configargparse",
+     "redis"
+    ],
+    "python-decouple": [],
+    "psycopg2": [
+     "psycopg",
+     "asyncpg",
+     "pg8000",
+     "sqlalchemy",
+     "alembic"
+    ],
+    "pymysql": [
+     "asyncmy",
+     "mysqlclient",
+     "mysql-connector-python",
+     "neo4j",
+     "snowflake-connector-python"
+    ],
+    "mysqlclient": [
+     "pymysql",
+     "pymssql",
+     "aiomysql"
+    ],
+    "pymongo": [
+     "pymysql"
+    ],
+    "redis": [
+     "valkey",
+     "partd",
+     "eth-keyfile",
+     "python-dotenv"
+    ],
+    "sqlalchemy": [
+     "psycopg2"
+    ],
+    "peewee": [
+     "piccolo"
+    ],
+    "celery": [
+     "arq",
+     "huey",
+     "distributed",
+     "pydocket",
+     "rpyc"
+    ],
+    "rq": [
+     "arq"
+    ],
+    "apscheduler": [
+     "schedule",
+     "croniter",
+     "dask"
+    ],
+    "lxml": [],
+    "beautifulsoup4": [
+     "xmlsec"
+    ],
+    "html5lib": [
+     "tinyhtml5",
+     "inscriptis"
+    ],
+    "selenium": [
+     "webdriver-manager"
+    ],
+    "click": [
+     "logfire",
+     "azure-cli",
+     "pyright",
+     "argparse",
+     "prompt-toolkit"
+    ],
+    "docopt": [
+     "mando",
+     "argparse"
+    ],
+    "tqdm": [
+     "progressbar2",
+     "yaspin"
+    ],
+    "colorama": [
+     "termcolor",
+     "colorclass"
+    ],
+    "termcolor": [
+     "colorama",
+     "colorlog",
+     "blessed",
+     "colorclass",
+     "pastel"
+    ],
+    "jinja2": [
+     "python-liquid"
+    ],
+    "mako": [],
+    "markdown": [
+     "titlecase",
+     "markdown2",
+     "rtfde"
+    ],
+    "mistune": [
+     "mdit-py-plugins",
+     "chevron"
+    ],
+    "bleach": [],
+    "pandas": [],
+    "openpyxl": [
+     "xlsxwriter",
+     "tifffile",
+     "fastavro",
+     "pyxlsb",
+     "h5py"
+    ],
+    "xlrd": [
+     "xlwt"
+    ],
+    "xlsxwriter": [
+     "openpyxl",
+     "python-calamine"
+    ],
+    "pypdf2": [
+     "pypdf"
+    ],
+    "pypdf": [],
+    "pdfminer-six": [
+     "inscriptis"
+    ],
+    "reportlab": [],
+    "matplotlib": [],
+    "plotly": [
+     "seaborn",
+     "vtk",
+     "graphviz",
+     "pydot",
+     "gradio"
+    ],
+    "python-dateutil": [],
+    "arrow": [
+     "pendulum",
+     "humanize",
+     "time-machine",
+     "whenever",
+     "pyrfc3339"
+    ],
+    "pytz": [
+     "pytzdata",
+     "tzlocal"
+    ],
+    "pytest": [
+     "nose",
+     "parameterized",
+     "nox",
+     "unittest-xml-reporting"
+    ],
+    "black": [
+     "yapf",
+     "autopep8"
+    ],
+    "flake8": [
+     "ruff"
+    ],
+    "pylint": [
+     "yamllint",
+     "import-linter",
+     "radon",
+     "ruff",
+     "ty"
+    ],
+    "mypy": [],
+    "pydantic": [
+     "schema",
+     "validators",
+     "voluptuous",
+     "jsonschema"
+    ],
+    "marshmallow": [],
+    "jsonschema": [
+     "schema",
+     "genson",
+     "jiter",
+     "openapi-pydantic",
+     "voluptuous"
+    ],
+    "loguru": [
+     "python-json-logger",
+     "structlog",
+     "proglog"
+    ],
+    "structlog": [
+     "python-json-logger",
+     "loguru"
+    ],
+    "paramiko": [],
+    "websockets": [
+     "wsproto"
+    ],
+    "websocket-client": [],
+    "gunicorn": [
+     "waitress",
+     "paste",
+     "cherrypy",
+     "bottle",
+     "pyramid"
+    ],
+    "uvicorn": [
+     "daphne",
+     "starlette",
+     "mangum",
+     "asgiref"
+    ],
+    "waitress": [
+     "gunicorn",
+     "pyramid",
+     "webob",
+     "paste",
+     "aiohttp"
+    ],
+    "xgboost": [],
+    "lightgbm": [],
+    "nltk": [
+     "stanza",
+     "spacy",
+     "lingua-language-detector"
+    ],
+    "spacy": [
+     "nltk",
+     "lingua-language-detector"
+    ],
+    "openai": [],
+    "langchain": [],
+    "pinecone": [
+     "clickhouse-driver",
+     "snowflake-snowpark-python",
+     "snowflake-sqlalchemy"
+    ],
+    "chromadb": [],
+    "boto3": [
+     "aioboto3",
+     "awsiotsdk"
+    ],
+    "djangorestframework": [],
+    "djangorestframework-simplejwt": [
+     "httpcore",
+     "httpcore2"
+    ],
+    "django-allauth": [],
+    "fuzzywuzzy": [
+     "thefuzz",
+     "rapidfuzz",
+     "pfzy"
+    ],
+    "thefuzz": [
+     "fuzzywuzzy",
+     "pfzy"
+    ],
+    "chardet": [
+     "charset-normalizer",
+     "cchardet",
+     "webencodings"
+    ],
+    "toml": [],
+    "retrying": [
+     "backoff",
+     "retry"
+    ],
+    "tenacity": [],
+    "cachetools": [],
+    "faker": [
+     "fake-useragent",
+     "openapi-python-client"
+    ],
+    "geopy": [],
+    "elasticsearch": [],
+    "kafka-python": [
+     "confluent-kafka"
+    ],
+    "pika": [
+     "aio-pika",
+     "kombu",
+     "pamqp"
+    ],
+    "python-magic": [
+     "filetype",
+     "identify",
+     "puremagic"
+    ],
+    "pillow": []
+   }
+  },
+  "2467": {
+   "summary": {
+    "packages": 2467,
+    "versions": 258727,
+    "deps": 37331,
+    "vulns": 9832,
+    "with_candidates": 1493,
+    "orig_with_candidates": 412,
+    "orig_with_final": 406,
+    "gold_present": 96,
+    "all3": {
+     "queries": 96,
+     "hit": 45,
+     "correct_shown": 63,
+     "shown": 157
+    },
+    "all5": {
+     "queries": 96,
+     "hit": 46,
+     "correct_shown": 67,
+     "shown": 194
+    },
+    "base3": {
+     "queries": 87,
+     "hit": 39,
+     "correct_shown": 54,
+     "shown": 138
+    },
+    "base5": {
+     "queries": 87,
+     "hit": 40,
+     "correct_shown": 58,
+     "shown": 175
+    },
+    "db_mb": 102.4
+   },
+   "alternatives": {
+    "python-jose": [
+     "pyjwt",
+     "joserfc",
+     "python-jwt",
+     "drf-jwt",
+     "jwcrypto"
+    ],
+    "pyjwt": [
+     "python-jwt"
+    ],
+    "requests": [
+     "fetch-use",
+     "zapros",
+     "primp",
+     "cross-web",
+     "pyqwest"
+    ],
+    "httplib2": [
+     "cachecontrol",
+     "requests",
+     "pyqwest"
+    ],
+    "aiohttp": [
+     "granian",
+     "async-lru",
+     "zapros",
+     "waitress",
+     "daphne"
+    ],
+    "flask": [
+     "zope",
+     "bottle",
+     "paste",
+     "wsgidav",
+     "webob"
+    ],
+    "bottle": [
+     "werkzeug",
+     "paste",
+     "wsgidav",
+     "webob",
+     "flask"
+    ],
+    "pyyaml": [
+     "strictyaml",
+     "ruamel-yaml"
+    ],
+    "ujson": [
+     "simplejson",
+     "dirtyjson"
+    ],
+    "simplejson": [
+     "ujson",
+     "dirtyjson"
+    ],
+    "orjson": [
+     "ormsgpack"
+    ],
+    "pycrypto": [
+     "pycryptodomex",
+     "cryptography"
+    ],
+    "pycryptodome": [
+     "rsa"
+    ],
+    "passlib": [],
+    "bcrypt": [
+     "argon2-cffi"
+    ],
+    "python-dotenv": [
+     "redis",
+     "configargparse"
+    ],
+    "python-decouple": [],
+    "psycopg2": [
+     "psycopg",
+     "pygresql",
+     "asyncpg",
+     "surrealdb",
+     "pg8000"
+    ],
+    "pymysql": [
+     "asyncmy",
+     "mysqlclient",
+     "mysql-connector-python",
+     "neo4j",
+     "snowflake-connector-python"
+    ],
+    "mysqlclient": [
+     "pymysql",
+     "pymssql",
+     "aiomysql"
+    ],
+    "pymongo": [
+     "pymysql"
+    ],
+    "redis": [
+     "valkey",
+     "partd",
+     "eth-keyfile",
+     "python-dotenv"
+    ],
+    "sqlalchemy": [
+     "surrealdb",
+     "psycopg2",
+     "pygresql"
+    ],
+    "peewee": [
+     "piccolo"
+    ],
+    "celery": [
+     "arq",
+     "huey",
+     "distributed",
+     "rpyc"
+    ],
+    "rq": [
+     "arq"
+    ],
+    "apscheduler": [
+     "schedule",
+     "croniter",
+     "dask"
+    ],
+    "lxml": [],
+    "beautifulsoup4": [
+     "xmlsec"
+    ],
+    "html5lib": [
+     "tinyhtml5",
+     "inscriptis"
+    ],
+    "selenium": [
+     "webdriver-manager"
+    ],
+    "click": [
+     "logfire",
+     "azure-cli",
+     "pyright",
+     "argparse",
+     "prompt-toolkit"
+    ],
+    "docopt": [
+     "mando",
+     "argparse"
+    ],
+    "tqdm": [
+     "progressbar2",
+     "yaspin"
+    ],
+    "colorama": [
+     "termcolor",
+     "colorclass"
+    ],
+    "termcolor": [
+     "colorama",
+     "colorlog",
+     "blessed",
+     "colorclass",
+     "pastel"
+    ],
+    "jinja2": [
+     "python-liquid"
+    ],
+    "mako": [],
+    "markdown": [
+     "titlecase",
+     "markdown2",
+     "rtfde"
+    ],
+    "mistune": [
+     "mdit-py-plugins",
+     "chevron"
+    ],
+    "bleach": [],
+    "pandas": [],
+    "openpyxl": [
+     "xlsxwriter",
+     "tifffile",
+     "fastavro",
+     "h5py",
+     "pyxlsb"
+    ],
+    "xlrd": [
+     "xlwt",
+     "excel-mcp-server"
+    ],
+    "xlsxwriter": [
+     "openpyxl",
+     "excel-mcp-server"
+    ],
+    "pypdf2": [
+     "pypdf"
+    ],
+    "pypdf": [],
+    "pdfminer-six": [
+     "inscriptis"
+    ],
+    "reportlab": [],
+    "matplotlib": [],
+    "plotly": [
+     "seaborn",
+     "graphviz",
+     "vtk",
+     "pydot",
+     "gradio"
+    ],
+    "python-dateutil": [],
+    "arrow": [
+     "pendulum",
+     "humanize",
+     "time-machine",
+     "whenever",
+     "pyrfc3339"
+    ],
+    "pytz": [
+     "pytzdata",
+     "tzlocal"
+    ],
+    "pytest": [
+     "nose",
+     "parameterized",
+     "nox",
+     "unittest-xml-reporting"
+    ],
+    "black": [
+     "yapf",
+     "autopep8"
+    ],
+    "flake8": [
+     "ruff"
+    ],
+    "pylint": [
+     "yamllint",
+     "import-linter",
+     "ruff",
+     "radon",
+     "ty"
+    ],
+    "mypy": [],
+    "pydantic": [
+     "schema",
+     "validators",
+     "voluptuous",
+     "jsonschema"
+    ],
+    "marshmallow": [],
+    "jsonschema": [
+     "schema",
+     "genson",
+     "jiter",
+     "openapi-pydantic",
+     "msgspec"
+    ],
+    "loguru": [
+     "python-json-logger",
+     "structlog",
+     "proglog"
+    ],
+    "structlog": [
+     "python-json-logger",
+     "loguru"
+    ],
+    "paramiko": [],
+    "websockets": [
+     "wsproto"
+    ],
+    "websocket-client": [],
+    "gunicorn": [
+     "waitress",
+     "paste",
+     "mod-wsgi",
+     "wsgidav",
+     "cherrypy"
+    ],
+    "uvicorn": [
+     "daphne",
+     "starlette",
+     "mangum"
+    ],
+    "waitress": [
+     "gunicorn",
+     "pyramid",
+     "webob",
+     "paste",
+     "mod-wsgi"
+    ],
+    "xgboost": [],
+    "lightgbm": [],
+    "nltk": [
+     "stanza",
+     "spacy",
+     "lingua-language-detector"
+    ],
+    "spacy": [
+     "lingua-language-detector",
+     "nltk"
+    ],
+    "openai": [],
+    "langchain": [],
+    "pinecone": [
+     "clickhouse-driver",
+     "snowflake-snowpark-python",
+     "snowflake-sqlalchemy"
+    ],
+    "chromadb": [],
+    "boto3": [
+     "aioboto3",
+     "awsiotsdk"
+    ],
+    "djangorestframework": [],
+    "djangorestframework-simplejwt": [
+     "drf-jwt",
+     "python-jwt",
+     "httpcore",
+     "httpcore2"
+    ],
+    "django-allauth": [],
+    "fuzzywuzzy": [
+     "thefuzz",
+     "rapidfuzz",
+     "pfzy"
+    ],
+    "thefuzz": [
+     "fuzzywuzzy",
+     "pfzy"
+    ],
+    "chardet": [
+     "charset-normalizer",
+     "cchardet",
+     "webencodings"
+    ],
+    "toml": [],
+    "retrying": [
+     "backoff",
+     "retry"
+    ],
+    "tenacity": [],
+    "cachetools": [],
+    "faker": [
+     "fake-useragent",
+     "openapi-python-client"
+    ],
+    "geopy": [],
+    "elasticsearch": [],
+    "kafka-python": [
+     "confluent-kafka"
+    ],
+    "pika": [
+     "aio-pika",
+     "kombu",
+     "pamqp"
+    ],
+    "python-magic": [
+     "filetype",
+     "identify",
+     "puremagic"
+    ],
+    "pillow": []
+   }
+  }
+ }
+}
