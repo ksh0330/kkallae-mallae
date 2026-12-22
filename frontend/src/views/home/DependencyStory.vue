@@ -108,9 +108,12 @@ onBeforeUnmount(() => {
 .story__step p { max-width: 22em; }
 .story__step .home-title { white-space: pre-line; }
 
+/* 헤더가 위에 붙어 있는 너비에서는 그만큼 내린다 */
+@media (min-width: 768px) { .story__step { padding-top: calc(64px + 7svh); } }
+
 /* 옆으로 넓은 화면: 글은 왼쪽, 블록은 오른쪽 */
 @media (min-aspect-ratio: 8/5) {
-  .story__scene { right: 1vw; bottom: auto; left: auto; top: 50%; height: min(94%, 52vw); transform: translateY(-50%); }
+  .story__scene { right: 1vw; bottom: auto; left: auto; top: calc(50% + 32px); height: min(100% - 72px, 52vw); transform: translateY(-50%); }
   .story__step { align-content: center; padding-top: 0; }
   .story__step .home-title { font-size: min(4vw, 76px); }
   .story__step p { max-width: 15em; }
