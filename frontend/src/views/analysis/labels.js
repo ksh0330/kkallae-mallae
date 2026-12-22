@@ -1,22 +1,22 @@
 // 분석 API의 상태 값을 화면 문구로 바꾼다. 조회 실패와 '취약점 없음'을 같은 문구로 쓰지 않는다.
 export const RUN_STATUS = {
-  completed: { text: '분석 완료', tone: 'ok' },
-  partial: { text: '일부 미확인', tone: 'warn' },
-  failed: { text: '분석 실패', tone: 'err' },
-  pending: { text: '대기 중', tone: 'warn' },
+  completed: { text: '분석 완료', tone: 'pass' },
+  partial: { text: '일부 미확인', tone: 'unknown' },
+  failed: { text: '분석 실패', tone: 'block' },
+  pending: { text: '대기 중', tone: 'unknown' },
 }
 
 export const SECURITY_STATUS = {
-  affected: { text: '취약점 발견', tone: 'err' },
-  unknown: { text: '미확인', tone: 'warn' },
-  not_evaluated: { text: '조회하지 않음', tone: 'warn' },
-  no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'ok' },
+  affected: { text: '취약점 발견', tone: 'block' },
+  unknown: { text: '미확인', tone: 'unknown' },
+  not_evaluated: { text: '조회하지 않음', tone: 'unknown' },
+  no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'pass' },
 }
 
 export const PLAN_STATUS = {
-  resolved: { text: '설치 조건 성립', tone: 'ok' },
-  conflict: { text: '조합 없음', tone: 'err' },
-  unknown: { text: '확인하지 못함', tone: 'warn' },
+  resolved: { text: '설치 조건 성립', tone: 'pass' },
+  conflict: { text: '조합 없음', tone: 'block' },
+  unknown: { text: '확인하지 못함', tone: 'unknown' },
 }
 
 export const STRATEGY = {
@@ -27,10 +27,10 @@ export const STRATEGY = {
 export const PLATFORM = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
 
 export const SEVERITY = {
-  CRITICAL: { text: '심각', tone: 'err' },
-  HIGH: { text: '높음', tone: 'err' },
-  MODERATE: { text: '보통', tone: 'warn' },
-  LOW: { text: '낮음', tone: 'warn' },
+  CRITICAL: { text: '심각', tone: 'block' },
+  HIGH: { text: '높음', tone: 'block' },
+  MODERATE: { text: '보통', tone: 'review' },
+  LOW: { text: '낮음', tone: 'review' },
 }
 const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', '']
 

@@ -8,7 +8,6 @@ import { DEPENDENCY_NOTE, SECURITY, formatDate } from './labels'
 import StatusTag from './StatusTag.vue'
 
 const FIRST = 10
-const TONE = { err: 'block', warn: 'review' }
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -126,7 +125,7 @@ watch(() => props.name, load, { immediate: true })
           <ul v-else>
             <li v-for="group in shownGroups" :key="group.id" class="reason">
               <p class="line">
-                <StatusTag v-if="SEVERITY[group.severity]" :tone="TONE[SEVERITY[group.severity].tone]">
+                <StatusTag v-if="SEVERITY[group.severity]" :tone="SEVERITY[group.severity].tone">
                   {{ SEVERITY[group.severity].text }}
                 </StatusTag>
                 <StatusTag v-else tone="unknown">심각도 미확인</StatusTag>
