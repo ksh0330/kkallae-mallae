@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /projects
+Disallow: /analyses
+Disallow: /community/new

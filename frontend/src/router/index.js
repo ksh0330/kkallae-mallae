@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { BRAND_NAME } from '@/brand'
 import coreRoutes from './coreRoutes'
 import analysisRoutes from './analysisRoutes'
 import NotFoundView from '@/views/NotFoundView.vue'
@@ -13,7 +14,7 @@ const router = createRouter({
   routes: [
     ...coreRoutes,
     ...analysisRoutes,
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { title: '없는 페이지' } },
   ],
   // 다른 화면이나 다른 쪽으로 가면 맨 위부터, 뒤로 가면 보던 위치부터 보여준다.
   scrollBehavior(to, from, savedPosition) {
@@ -54,6 +55,14 @@ router.beforeEach(async (to) => {
     return { name: 'project-list' }
   }
   return true
+})
+
+// 브라우저 탭과 검색 결과에 보이는 제목. 패키지 화면은 패키지 이름을 넣는다.
+const homeTitle = document.title
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  const title = to.name === 'package-detail' ? to.params.name : to.meta.title
+  document.title = title ? `${title} | ${BRAND_NAME}` : homeTitle
 })
 
 export default router

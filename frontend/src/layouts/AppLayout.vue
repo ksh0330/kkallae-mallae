@@ -1,20 +1,25 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { BRAND_NAME } from '@/brand'
 import BrandLogo from '@/components/BrandLogo.vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const authStore = useAuthStore()
 const isLoggingOut = ref(false)
 
-const navItems = [
-  { label: '홈', to: '/' },
-  { label: '프로젝트', to: '/projects' },
-  { label: '패키지', to: '/packages' },
+const publicItems = [
+  { label: '패키지 검색', to: '/packages' },
   { label: '커뮤니티', to: '/community' },
 ]
+// 프로젝트는 로그인해야 볼 수 있으므로 회원에게만 보인다.
+const navItems = computed(() =>
+  authStore.isAuthenticated
+    ? [{ label: '홈', to: '/' }, { label: '내 프로젝트', to: '/projects' }, ...publicItems]
+    : [{ label: '서비스 소개', to: '/' }, ...publicItems],
+)
 
 function isCurrent(to) {
   if (route.path === to) return true
@@ -56,7 +61,7 @@ async function logout() {
           </template>
           <template v-else>
             <RouterLink to="/login" class="account__item">로그인</RouterLink>
-            <RouterLink to="/register" class="account__item">회원가입</RouterLink>
+            <RouterLink to="/register" class="account__item account__join">회원가입</RouterLink>
           </template>
         </div>
       </div>
@@ -67,9 +72,27 @@ async function logout() {
     </main>
 
     <footer class="footer">
-      <p class="footer__in small muted">
-        {{ BRAND_NAME }} · 알려진 취약점 없음은 안전성 보증이 아니며, 수정 버전은 호환성이 보장되지 않은 후보입니다.
-      </p>
+      <div class="footer__in">
+        <div class="footer__about">
+          <p class="footer__brand">{{ BRAND_NAME }}</p>
+          <p>Python 패키지를 설치하기 전에 팀이 함께 확인하고 정하는 곳입니다.</p>
+        </div>
+        <nav aria-label="하단 메뉴">
+          <h2>메뉴</h2>
+          <ul>
+            <li v-for="item in navItems" :key="item.to"><RouterLink :to="item.to">{{ item.label }}</RouterLink></li>
+          </ul>
+        </nav>
+        <div>
+          <h2>데이터 출처</h2>
+          <ul>
+            <li><ExternalLink href="https://pypi.org">PyPI 패키지 정보</ExternalLink></li>
+            <li><ExternalLink href="https://osv.dev">OSV 알려진 취약점</ExternalLink></li>
+          </ul>
+        </div>
+        <p class="footer__note">알려진 취약점이 없다고 해서 안전이 보장되지는 않습니다. 수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다.</p>
+        <p class="footer__copy"><span>만든 사람 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
+      </div>
     </footer>
   </div>
 </template>

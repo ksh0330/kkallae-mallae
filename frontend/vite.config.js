@@ -8,11 +8,25 @@ const hasLoginImage = ['login-720.webp', 'login-1120.webp'].every((name) =>
   existsSync(fileURLToPath(new URL(`./public/images/${name}`, import.meta.url))),
 )
 
+// 공유 미리보기 이미지는 전체 주소가 있어야 보인다. Netlify가 빌드할 때 넣어 주는 사이트 주소를 쓰고, 없으면 넣지 않는다.
+const shareImage = {
+  name: 'share-image',
+  transformIndexHtml() {
+    const site = process.env.URL
+    if (!site?.startsWith('https://')) return []
+    return [
+      { tag: 'meta', attrs: { property: 'og:image', content: `${site}/images/og.jpg` } },
+      { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+      { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+    ]
+  },
+}
+
 export default defineConfig({
   define: {
     __HAS_LOGIN_IMAGE__: JSON.stringify(hasLoginImage),
   },
-  plugins: [vue()],
+  plugins: [vue(), shareImage],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
