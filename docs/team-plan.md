@@ -85,6 +85,10 @@ AI 설명만 김승현으로 옮기고, 나머지 분담은 기존과 같습니�
 | `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
+| `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
+| `PostLike` | 김승현 | `post`, `user`, UNIQUE(`post`, `user`) |
+| `AIExplanation` | 김승현 | `explanations` 앱. `user`, `evidence_key`, `prompt_version`, `status`(`pending`/`succeeded`/`failed`), `error_code`, `content`(JSON), `created_at`. 분석 결과와 추가 요청을 모두 설명하므로 ERD와 달리 `finding` FK가 없음 |
+
 `AnalysisItem`과 `Finding`은 하연주의 ERD v2를 그대로 씁니다.
 
 ### 두 사람의 코드가 만나는 함수
@@ -158,24 +162,35 @@ def evaluate_request(project, dependency_file, requirement): ...
 |---|---|---|---|
 | POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204 |
 | GET | `/api/accounts/me/` | 김승현 | |
-| GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트 |
-| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 삭제는 소유자만 |
-| GET, POST | `/api/projects/{id}/members/` | 김승현 | 사용자명으로 추가 |
+| GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
+| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |
+| GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400 |
-| GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 생성할 때 `evaluate_request()` 호출 |
-| PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 승인·거절, 이미 처리됐으면 409 |
+| GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
+| PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans` 포함 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
-| GET, POST | `/api/community/posts/` | 김승현 | `?package=` 필터 |
+| GET, POST | `/api/community/posts/` | 김승현 | `?package=`, `?page=`. 20개씩 `{count, next, previous, results}` |
 | GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
-| PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음 |
-| POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시 |
+| DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
+| PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
+| POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
+| GET | `/api/ai/status/` | 김승현 | `{enabled}`. `false`이면 화면에서 버튼을 숨김 |
 
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
+
+### AI 설명
+
+- 요청: `{"target": "analysis" 또는 "package_request", "id": 1}`. 근거는 받지 않고 서버가 저장된 판정을 읽습니다. 팀원이 아니면 404입니다.
+- 응답(200): `{target, id, summary, points[], next_steps[], created_at}`. 같은 근거의 설명은 저장한 것을 다시 씁니다.
+- 503의 `code`: `AI_DISABLED`, `AI_NOT_CONFIGURED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `AI_LIMIT_EXCEEDED`, `AI_IN_PROGRESS`
+- AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.
+- `.env`의 `AI_EXPLANATION_ENABLED=True`일 때만 동작하며 기본값은 꺼짐입니다. 시간과 횟수 제한은 `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT`, 모델은 `GMS_API_BASE_URL`, `GMS_MODEL`, `GMS_API_KEY`로 바꿉니다.
+- 화면에서는 `components/AiExplanation.vue`를 붙입니다. 예: `<AiExplanation :key="run.id" target="analysis" :target-id="run.id" />`
 
 ## 6. 조합 계산의 보안 규칙
 
