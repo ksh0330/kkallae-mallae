@@ -4,6 +4,8 @@ import RegisterView from '@/views/auth/RegisterView.vue'
 import ProjectListView from '@/views/projects/ProjectListView.vue'
 import ProjectDetailView from '@/views/projects/ProjectDetailView.vue'
 import CommunityListView from '@/views/community/CommunityListView.vue'
+import PostDetailView from '@/views/community/PostDetailView.vue'
+import PostEditView from '@/views/community/PostEditView.vue'
 
 // 김승현 담당 영역 라우트
 export default [
@@ -41,5 +43,24 @@ export default [
     path: '/community',
     name: 'community-list',
     component: CommunityListView,
+  },
+  {
+    path: '/community/new',
+    name: 'community-new',
+    meta: { requiresAuth: true },
+    component: PostEditView,
+  },
+  {
+    path: '/community/:postId(\\d+)',
+    name: 'community-post',
+    component: PostDetailView,
+    props: true,
+  },
+  {
+    path: '/community/:postId(\\d+)/edit',
+    name: 'community-edit',
+    meta: { requiresAuth: true },
+    component: PostEditView,
+    props: true,
   },
 ]
