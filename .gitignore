@@ -56,3 +56,8 @@ CLAUDE.local.md
 # 원본 응답 캐시 등 대용량 파일의 제외 경로는 데이터 수집 구조 확정 후 추가한다.
 
 googleDrive/
+
+# ===== 커밋 금지 자료 (대외비 명세서, 원본 데이터) =====
+/*.pdf
+depverdict-data.zip
+data/processed/

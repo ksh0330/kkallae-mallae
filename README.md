@@ -11,16 +11,16 @@ Python 프로젝트의 의존성(requirements.txt)을 등록·분석하고, PyPI
 - 알려진 취약점이 없다는 결과는 안전 보증이 아니며, 수정 버전은 호환성이 보장되지 않은 **후보**입니다.
 - 외부 API 조회 실패는 "취약점 없음"이 아니라 "조회 실패/미확인"으로 표시합니다.
 
-> 현재 상태: Backend(Django 5.2 + DRF) 및 Frontend(Vue 3 + Vite) 초기 프로젝트 뼈대 구성 완료. API 계약 및 ERD 확정 후 기능 구현을 진행합니다.
+> 현재 상태: Backend(Django 5.2 + DRF) 및 Frontend(Vue 3 + Vite) 초기 프로젝트 뼈대 구성 완료. 기능 구현은 [`docs/team-plan.md`](docs/team-plan.md) 기준으로 진행합니다.
 
 ## 팀 구성 및 역할
 
 | 이름 | 역할 | 담당 영역 |
 |---|---|---|
-| 하연주 | 팀장 · 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence/GMS, 패키지 탐색·분석·추천 결과 화면 |
-| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community, 인증/권한, 공통 레이아웃, 로그인·프로젝트·커뮤니티 화면, 전체 서비스 통합 |
+| 하연주 | 팀장 · 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 패키지 탐색·분석·추천 결과 화면 |
+| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인·프로젝트·커뮤니티 화면, 전체 서비스 통합 |
 
-공통 모델, settings, root urls, Vue router, package.json, requirements, API 계약은 사전 합의 후 작업별 주 담당자를 지정하고 한 번에 한 명만 수정합니다.
+공통 파일(settings, root urls, Vue router, package.json, requirements 등)은 김승현만 수정합니다. 전체 목록과 모델·API 계약은 [`docs/team-plan.md`](docs/team-plan.md)를 따릅니다.
 
 ## 기술 스택
 

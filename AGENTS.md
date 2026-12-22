@@ -3,6 +3,14 @@
 모든 Codex/Claude Code 세션은 작업 전 이 파일과 Google Drive의 기준 문서를 읽는다.
 이 파일이 모든 에이전트 공통 지침의 원본이다. Claude Code는 `CLAUDE.md`를 통해 이 파일을 불러온다. 규칙 변경은 이 파일에서만 한다.
 
+## 팀 작업 기준 (작업 전 필독)
+
+- 작업을 시작하기 전에 `docs/team-plan.md`를 끝까지 읽는다. 기존 문서와 다르면 그 문서를 따른다.
+- `git config user.name`으로 사용자가 하연주인지 김승현인지 확인하고, 불분명하면 묻는다.
+- 최신 `develop`을 받고 3절 "작업 순서"에서 그 사람의 끝나지 않은 첫 작업부터 진행한다. 이미 구현된 것은 코드로 확인한다.
+- 4절의 담당 범위 밖 파일은 수정하지 않는다. 필요하면 요청할 내용을 사용자에게 알린다.
+- 5절의 계약을 바꿔야 하면 구현하기 전에 사용자에게 알린다.
+
 ## 프로젝트 목표
 Python 프로젝트 의존성을 등록·분석하고 PyPI/OSV 실제 데이터로 패키지 및 알려진 취약점을 검증한다. 대응 후보와 근거를 제시하고 사용자 판단 후 재검증 및 이력을 남긴다. AI는 정형 검증을 대체하지 않고 결과 설명과 검토 가이드를 담당한다.
 
@@ -24,9 +32,9 @@ Python 프로젝트 의존성을 등록·분석하고 PyPI/OSV 실제 데이터�
 - GMS API Key는 서버에서만 사용하고 .env로 관리. .env 커밋 금지.
 
 ## 역할 경계
-- 하연주: 데이터 수집 및 검증 엔진, packages, vulnerabilities, analysis, recommendations, PyPI/OSV, Evidence/GMS, 분석·추천 결과 화면.
-- 김승현: 서비스 기반 및 사용자 기능, accounts, projects, community, 인증/권한, 공통 레이아웃, 전체 통합.
-- 공통 모델, settings, root urls, Vue router, package.json, API 계약은 사전 합의 후 작업별 주 담당자를 지정한다.
+- 하연주: 데이터 수집 및 검증 엔진, packages, vulnerabilities, analysis, recommendations, PyPI/OSV, Evidence, 분석·추천 결과 화면.
+- 김승현: 서비스 기반 및 사용자 기능, accounts, projects, community, 인증/권한, AI 설명(GMS), 공통 레이아웃, 전체 통합.
+- 공통 파일(settings, root urls, Vue router, package.json 등)은 김승현만 수정한다. 전체 목록은 `docs/team-plan.md` 4절, 모델·API 계약은 5절을 따른다.
 - 다른 담당자의 파일을 승인 없이 수정하지 않는다.
 
 ## Git 및 커밋 메시지 규칙
