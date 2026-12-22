@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import RequestDetail from './RequestDetail.vue'
@@ -14,10 +15,16 @@ const props = defineProps({
 })
 const emit = defineEmits(['approved'])
 
+const route = useRoute()
+const router = useRouter()
+// 패키지 화면에서 ?request=이름으로 들어오면 양식을 열고 이름을 채운다. 제출은 사용자가 한다.
+const packageName = computed(() =>
+  typeof route.query.request === 'string' ? route.query.request.slice(0, 500) : '',
+)
 const requests = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
-const isCreating = ref(false)
+const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
 const selected = computed(() => requests.value.find(({ id }) => id === selectedId.value))
@@ -41,12 +48,18 @@ function retry() {
   load()
 }
 
+// 새로고침했을 때 끝난 양식이 다시 열리지 않게 주소에서 이름을 지운다.
+function closeForm() {
+  isCreating.value = false
+  if (route.query.request) router.replace({ query: {} })
+}
+
 function onCreated(request) {
   // 먼저 보낸 목록 요청의 응답이 새 요청을 지우지 않게 한다.
   latestLoad += 1
   isLoading.value = false
   requests.value = [request, ...requests.value]
-  isCreating.value = false
+  closeForm()
   selectedId.value = request.id
   if (errorMessage.value) load()
 }
@@ -82,9 +95,10 @@ watch(() => props.memberCount, load, { immediate: true })
     <RequestForm
       v-if="isCreating"
       :project-id="projectId"
+      :package-name="packageName"
       @created="onCreated"
       @timeout="load"
-      @cancel="isCreating = false"
+      @cancel="closeForm"
     />
     <div v-else class="actions">
       <button class="btn btn--main" type="button" @click="isCreating = true">추가 요청하기</button>
