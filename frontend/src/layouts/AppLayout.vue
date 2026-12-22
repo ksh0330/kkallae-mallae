@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { BRAND_NAME } from '@/brand'
 import BrandLogo from '@/components/BrandLogo.vue'
@@ -10,12 +10,16 @@ const route = useRoute()
 const authStore = useAuthStore()
 const isLoggingOut = ref(false)
 
-const navItems = [
-  { label: '홈', to: '/' },
-  { label: '프로젝트', to: '/projects' },
+const publicItems = [
   { label: '패키지 검색', to: '/packages' },
   { label: '커뮤니티', to: '/community' },
 ]
+// 프로젝트는 로그인해야 볼 수 있으므로 회원에게만 보인다.
+const navItems = computed(() =>
+  authStore.isAuthenticated
+    ? [{ label: '홈', to: '/' }, { label: '내 프로젝트', to: '/projects' }, ...publicItems]
+    : [{ label: '서비스 소개', to: '/' }, ...publicItems],
+)
 
 function isCurrent(to) {
   if (route.path === to) return true
@@ -87,7 +91,7 @@ async function logout() {
           </ul>
         </div>
         <p class="footer__note">알려진 취약점이 없다고 해서 안전이 보장되지는 않습니다. 수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다.</p>
-        <p class="footer__copy"><span>대표 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
+        <p class="footer__copy"><span>만든 사람 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
       </div>
     </footer>
   </div>

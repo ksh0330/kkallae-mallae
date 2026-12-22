@@ -11,8 +11,8 @@ import ScreenDemo from './ScreenDemo.vue'
         <img class="hero__img" src="/images/home-hero-mobile.webp" alt="" fetchpriority="high" />
       </picture>
       <div class="hero__text">
-        <h1>깔기 전에<br />확인하세요</h1>
-        <p>AI가 추천한 Python 패키지가<br />우리 팀 프로젝트에 맞는지 봅니다.</p>
+        <h1>깔까 말까<br />고민될 때</h1>
+        <p>AI가 추천한 Python 패키지,<br />설치하기 전에 먼저 확인해 보세요.</p>
         <div class="home-go">
           <RouterLink class="btn" :to="{ name: 'login' }">로그인</RouterLink>
           <RouterLink class="btn hero__sub" :to="{ name: 'register' }">회원가입</RouterLink>
@@ -22,11 +22,9 @@ import ScreenDemo from './ScreenDemo.vue'
 
     <section class="say">
       <h2>
-        <span class="home-rise">함께 설치되는지.</span>
-        <span class="home-rise">알려진 취약점이 있는지.</span>
-        <span class="home-rise">설치하기 전에 확인합니다.</span>
+        <span class="home-rise">하나만 설치했는데</span> <span class="home-rise">여러 개가 깔렸다면</span>
       </h2>
-      <p class="home-rise">패키지는 다른 사람이 만들어 공개한 코드 묶음입니다. 팀이 쓰는 Python 버전과 운영체제를 정하고 지금 쓰는 패키지 목록(requirements.txt)을 올리면, 새 패키지를 더했을 때 어떻게 되는지 미리 계산합니다.</p>
+      <p class="home-rise">패키지는 누군가 만들어 공개한 코드 묶음입니다. 다른 패키지가 있어야 작동하는 것도 많아서, 내가 고르지 않은 패키지까지 프로젝트에 들어오곤 합니다.</p>
     </section>
 
     <DependencyStory />
@@ -34,11 +32,11 @@ import ScreenDemo from './ScreenDemo.vue'
     <ScreenDemo />
 
     <section class="say">
-      <h2><span class="home-rise">결정은 팀원이 합니다.</span></h2>
-      <p class="home-rise">승인한 패키지는 설치 기준 파일(constraints.txt)과 AI에게 줄 안내문(AGENTS.md)으로 내보냅니다. 팀원과 AI가 같은 기준을 씁니다.</p>
+      <h2><span class="home-rise">팀에서 정한 버전,</span> <span class="home-rise">파일로 나눠 쓰세요</span></h2>
+      <p class="home-rise">승인한 패키지는 설치 기준 파일(constraints.txt)로 내려받아 팀원과 나눌 수 있습니다. AI 코딩 도구에 붙여 넣을 안내문(AGENTS.md)도 만들어 줍니다.</p>
       <div class="home-go">
         <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
-        <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 둘러보기</RouterLink>
+        <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 찾아보기</RouterLink>
       </div>
     </section>
   </div>
@@ -50,6 +48,8 @@ import ScreenDemo from './ScreenDemo.vue'
   min-height: calc(100svh - 88px); border-radius: clamp(20px, 2.6vw, 40px); background: #2f3a78; color: var(--on-brand);
 }
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* 밝은 블록 위에서도 흰 글자가 읽히게 아래쪽을 어둡게 한다 */
+.hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
 .hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: clamp(18px, 1.7vw, 24px); }
 .hero h1 { font-size: clamp(52px, 8.6vw, 132px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 .hero .btn { border-color: var(--on-brand); }
@@ -63,7 +63,10 @@ import ScreenDemo from './ScreenDemo.vue'
 .say h2 span { display: block; }
 .say p { max-width: 30em; text-wrap: pretty; color: var(--ink-2); }
 
-@media (min-aspect-ratio: 1/1) { .hero__img { object-position: 72% 50%; } }
+@media (min-aspect-ratio: 1/1) {
+  .hero__img { object-position: 72% 50%; }
+  .hero picture::after { background: linear-gradient(80deg, rgb(36 45 102 / 0.6) 20%, transparent 60%); }
+}
 @media (max-width: 767px) { .hero { min-height: calc(100svh - 128px); } }
 @media (prefers-reduced-motion: no-preference) {
   .hero__text > * { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }

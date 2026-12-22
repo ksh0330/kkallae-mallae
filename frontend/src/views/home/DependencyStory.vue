@@ -4,9 +4,9 @@ import { poseAt, STEP_POSES, STEP_STARTS, STORY_LENGTH, textAt } from './storyMo
 
 // 예시의 패키지 관계와 취약점은 PyPI와 OSV에서 확인한 값이다 (2026-12-22, requests 2.34.2, urllib3 2.5.0은 2.8.0에서 모두 수정).
 const steps = [
-  { title: ['AI가 requests를', '추천했습니다'], text: '인터넷에서 자료를 받아올 때 쓰는 Python 패키지입니다.' },
-  { title: ['설치하면 네 개가', '더 따라옵니다'], text: '인터넷 연결, 인증서 확인처럼 일을 나눠 맡은 패키지들입니다.' },
-  { title: ['그중 하나에', '취약점이 있습니다'], text: '취약점은 공격에 쓰일 수 있는 보안 결함입니다. urllib3 2.5.0에 있고, 2.8.0에서 고쳐졌습니다.' },
+  { title: ['AI가 requests를', '써 보라고 합니다'], text: '웹에서 자료를 가져올 때 많이 쓰는 Python 패키지입니다.' },
+  { title: ['설치했더니 네 개가', '같이 깔렸습니다'], text: 'requests가 작동하려면 인터넷 연결, 인증서 확인을 맡는 패키지도 있어야 합니다.' },
+  { title: ['그런데 urllib3에서', '취약점이 발견됐습니다'], text: '2.5.0 버전에 알려진 보안 결함이 있습니다. 2.8.0에서 고쳐졌습니다.' },
 ]
 // 뒤에서 앞으로 겹치는 순서
 const layers = [
