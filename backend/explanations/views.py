@@ -8,7 +8,7 @@ from analysis.models import AnalysisRun
 from projects.models import PackageRequest
 
 from .evidence import analysis_evidence, package_request_evidence
-from .ideas import suggest_packages, suggest_projects
+from .ideas import INTERESTS, recent_projects, suggest_packages, suggest_personal, suggest_projects
 from .services import explain, is_available, usage
 
 TARGETS = {
@@ -69,6 +69,28 @@ class ProjectIdeaView(APIView):
         serializer = IdeaRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response({'ideas': suggest_projects(request.user, serializer.validated_data['text'])})
+
+
+class PersonalIdeaRequestSerializer(serializers.Serializer):
+    interests = serializers.ListField(
+        child=serializers.ChoiceField(choices=INTERESTS), required=False, max_length=len(INTERESTS))
+
+
+class PersonalIdeaView(APIView):
+    """내 프로젝트나 고른 관심 분야에 맞는 새 프로젝트를 추천한다. 관심 분야는 계정에 저장하지 않는다."""
+
+    def get(self, request):
+        """무엇을 근거로 추천할지 알린다. AI를 부르지 않는다."""
+        return Response({
+            'projects': [project.name for project in recent_projects(request.user)], 'interests': INTERESTS})
+
+    def post(self, request):
+        serializer = PersonalIdeaRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ideas = suggest_personal(request.user, serializer.validated_data.get('interests'))
+        if ideas is None:
+            raise serializers.ValidationError({'interests': ['관심 분야를 하나 이상 골라 주세요.']})
+        return Response({'ideas': ideas})
 
 
 class PackageIdeaView(APIView):

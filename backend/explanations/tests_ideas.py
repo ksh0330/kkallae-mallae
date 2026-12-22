@@ -6,15 +6,17 @@ import requests
 from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
-from explanations.ideas import InvalidIdea, parse_packages, parse_projects
+from explanations.ideas import InvalidIdea, parse_packages, parse_personal, parse_projects
 from explanations.models import AIExplanation
 from explanations.tests import KEY, ON, POST, reply
-from projects.models import PackageRequest, Project
+from projects.models import PackageRequest, Project, ProjectMember
 from projects.services import add_dependency_file
+from projects.tests import make_project
 from projects.tests_api import ProjectAPITestCase
 from projects.tests_starters import make_package
 
 PROJECT_URL, PACKAGE_URL, USAGE_URL = '/api/ai/project-ideas/', '/api/ai/package-ideas/', '/api/ai/usage/'
+PERSONAL_URL = '/api/ai/personal-ideas/'
 
 
 def idea(**values):
@@ -40,6 +42,14 @@ class ParseIdeasTest(SimpleTestCase):
                  packages=[{'name': 'a b'}, {'name': '--index-url'}, {'name': 3}, 'x', {'name': ' ok '}]))
         self.assertEqual(parsed, [idea(features=['재고 기록', *'abcd'], packages=[{'name': 'ok', 'reason': ''}])])
         self.assertEqual(len(self.parse(*[idea()] * 5)), 3)
+
+    def test_personal_ideas_need_a_reason(self):
+        good = idea(why='여행 기록을 이어 쓸 수 있습니다.')
+        parsed = parse_personal(json.dumps({'ideas': [idea(), idea(why='https://evil.test'), *[good] * 6]}))
+        self.assertEqual(parsed, {'ideas': [good] * 5})
+        self.assertNotIn('why', self.parse(good)[0])
+        with self.assertRaises(InvalidIdea):
+            parse_personal(json.dumps({'ideas': [idea()]}))
 
     def test_rejects_answers_without_ideas(self):
         for answer in ['글', '[]', '{}', '{"ideas": []}', '{"ideas": 3}', '{"ideas": [{}]}']:
@@ -75,6 +85,56 @@ class IdeaAPITest(ProjectAPITestCase):
         self.assertEqual(json.loads(sent.call_args.kwargs['json']['messages'][1]['content']), {'text': '빵집 재고 관리'})
         self.assertNotIn('owner', json.dumps(sent.call_args.kwargs['json'], ensure_ascii=False))
         self.assertEqual((Project.objects.count(), PackageRequest.objects.count()), (before, 0))
+
+    def ask_personal(self, user, body=None, **post):
+        self.client.force_authenticate(user)
+        post = post or {'return_value': reply({'ideas': [
+            {**PROJECTS['ideas'][0], 'why': '이미 쓰는 패키지를 살릴 수 있습니다.'}]})}
+        response, sent = self.ask(PERSONAL_URL, body or {'interests': []}, **post)
+        messages = sent.call_args.kwargs['json']['messages'] if sent.called else None
+        return response, messages and json.loads(messages[1]['content'])
+
+    def test_personal_ideas_use_only_projects_the_user_belongs_to(self):
+        Project.objects.filter(pk=self.project.pk).update(name='우리 팀 여행', description='여행\n기록')
+        add_dependency_file(self.project, '# 비밀 메모\nDjango==5.2\n')
+        hidden = make_project(self.outsider)
+        Project.objects.filter(pk=hidden.pk).update(name='남의 비밀 프로젝트', description='비밀')
+        add_dependency_file(hidden, 'pillow==1.0\n')
+        for user in [self.owner, self.member]:
+            with self.subTest(user=user.username):
+                AIExplanation.objects.all().delete()
+                response, evidence = self.ask_personal(user, {'interests': ['여행']})
+                self.assertEqual(evidence, {'projects': [
+                    {'name': '우리 팀 여행', 'description': '여행 기록', 'packages': ['django']}]})
+                [result] = response.data['ideas']
+                self.assertEqual(result['why'], '이미 쓰는 패키지를 살릴 수 있습니다.')
+                self.assertEqual([item['name'] for item in result['packages']], ['Django'])
+                self.assertEqual(self.client.get(PERSONAL_URL).data['projects'], ['우리 팀 여행'])
+        # 팀에서 나가면 그 프로젝트는 바로 근거에서 빠진다.
+        ProjectMember.objects.filter(user=self.member).delete()
+        self.assertEqual(self.ask_personal(self.member)[0].status_code, 400)
+        self.assertEqual(self.client.get(PERSONAL_URL).data['projects'], [])
+        self.assertEqual(
+            [item['name'] for item in self.ask_personal(self.outsider)[1]['projects']], ['남의 비밀 프로젝트'])
+
+    def test_personal_ideas_from_interests(self):
+        interests = self.client.get(PERSONAL_URL).data['interests']
+        response, evidence = self.ask_personal(self.outsider, {'interests': [interests[1], interests[0], interests[1]]})
+        self.assertEqual((response.status_code, evidence), (200, {'interests': sorted(interests[:2])}))
+        self.assertEqual(self.client.get(USAGE_URL).data['used'], 1)
+        for body in [{'interests': []}, {'interests': ['없는 분야']}, {'interests': '여행'}]:
+            with self.subTest(body=body):
+                response, evidence = self.ask_personal(self.outsider, body)
+                self.assertEqual((response.status_code, evidence), (400, None))
+                self.assertIn('interests', response.data['error']['details'])
+        self.assertEqual(self.client.get(USAGE_URL).data['used'], 1)
+        with override_settings(AI_EXPLANATION_USER_DAILY_LIMIT=1), self.assertLogs('django.request', 'ERROR'):
+            response, evidence = self.ask_personal(self.outsider, {'interests': [interests[2]]})
+            self.assertEqual((response.status_code, evidence), (503, None))
+            self.assertEqual(response.data['error']['code'], 'AI_LIMIT_EXCEEDED')
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(PERSONAL_URL).status_code, 401)
+        self.assertEqual(self.client.post(PERSONAL_URL, {}).status_code, 401)
 
     def test_suggests_packages_not_already_in_the_project(self):
         add_dependency_file(self.project, '# 비밀 메모\nDjango==5.2\n')

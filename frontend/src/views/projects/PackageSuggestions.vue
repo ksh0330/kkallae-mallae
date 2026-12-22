@@ -108,33 +108,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 22px;
-  background: var(--ground);
-  color: var(--ink);
-  font: 500 15px/1.2 var(--font-sans);
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--ink);
-}
-
-.chip[aria-pressed='true'] {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--on-brand);
-}
-
 .ask {
   display: grid;
   gap: 10px;

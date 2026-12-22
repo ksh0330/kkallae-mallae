@@ -5,6 +5,7 @@ from explanations.views import (
     ExplanationStatusView,
     ExplanationView,
     PackageIdeaView,
+    PersonalIdeaView,
     ProjectIdeaView,
     UsageView,
 )
@@ -14,5 +15,6 @@ urlpatterns = [
     path('status/', ExplanationStatusView.as_view(), name='ai-status'),
     path('usage/', UsageView.as_view(), name='ai-usage'),
     path('project-ideas/', ProjectIdeaView.as_view(), name='ai-project-ideas'),
+    path('personal-ideas/', PersonalIdeaView.as_view(), name='ai-personal-ideas'),
     path('package-ideas/', PackageIdeaView.as_view(), name='ai-package-ideas'),
 ]

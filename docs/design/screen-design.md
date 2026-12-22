@@ -142,8 +142,8 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 | 항목 | 내용 |
 |---|---|
 | 목적 | 내가 속한 프로젝트를 보고 새로 만들기 |
-| 주요 요소 | 프로젝트별 이름, 내 역할, 소유자, Python 버전, 운영체제. 새 프로젝트 양식(이름, 설명, 세 자리 Python 버전, 운영체제, 패키지 20개까지). AI의 제안을 고르면 양식이 채워지고 되돌릴 수 있음. 패키지는 이름 자동완성, 용도별 목록 14가지, AI 추천으로 고름. AI를 켜면 남은 횟수 표시 |
-| API | `GET /projects/`, `POST /projects/`, `GET /projects/starters/`, `GET /packages/?q=`(자동완성), `POST /ai/project-ideas/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
+| 주요 요소 | 프로젝트별 이름, 내 역할, 소유자, Python 버전, 운영체제. 새 프로젝트 양식(이름, 설명, 세 자리 Python 버전, 운영체제, 패키지 20개까지). 만들 서비스를 적어 AI의 제안 3개를 받거나, 내 프로젝트(없으면 관심 분야)에 맞춘 추천 5개를 이유와 함께 받음. 고르면 양식이 채워지고 되돌릴 수 있음. 패키지는 이름 자동완성, 용도별 목록 14가지, AI 추천으로 고름. AI를 켜면 남은 횟수 표시 |
+| API | `GET /projects/`, `POST /projects/`, `GET /projects/starters/`, `GET /packages/?q=`(자동완성), `POST /ai/project-ideas/`, `GET`·`POST /ai/personal-ideas/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
 | 접근 | 회원 |
 | 이동 | 프로젝트 이름을 누르거나 새로 만들면 프로젝트 상세. 고른 패키지는 상세 화면에서 하나씩 추가 요청으로 올라감. `?new=1`로 열면 새 프로젝트 양식이 펼쳐짐. 남은 횟수 옆 링크 → AI 사용 한도 |
 
