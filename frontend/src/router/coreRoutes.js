@@ -1,3 +1,4 @@
+import AiUsageView from '@/views/AiUsageView.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import LoginView from '@/views/auth/LoginView.vue'
 import RegisterView from '@/views/auth/RegisterView.vue'
@@ -38,6 +39,12 @@ export default [
     meta: { title: '프로젝트', requiresAuth: true },
     component: ProjectDetailView,
     props: true,
+  },
+  {
+    path: '/ai-usage',
+    name: 'ai-usage',
+    meta: { title: 'AI 사용 한도', requiresAuth: true },
+    component: AiUsageView,
   },
   {
     path: '/community',

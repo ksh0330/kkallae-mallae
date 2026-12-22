@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { isExplanationEnabled, suggestProjects } from '@/api/ai'
 import { getStarters } from '@/api/projects'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -47,6 +48,7 @@ onMounted(async () => {
         <AppIcon name="spark" />{{ isPending ? '제안을 만드는 중…' : '제안받기' }}
       </button>
     </form>
+    <AiQuota v-if="isEnabled" :refresh-key="isPending" />
     <p v-if="isPending" class="small muted" role="status">10초 정도 걸립니다. 기다리는 동안 아래 예시를 골라도 됩니다.</p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
 

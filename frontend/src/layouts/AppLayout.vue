@@ -81,6 +81,7 @@ async function logout() {
           <h2>메뉴</h2>
           <ul>
             <li v-for="item in navItems" :key="item.to"><RouterLink :to="item.to">{{ item.label }}</RouterLink></li>
+            <li v-if="authStore.isAuthenticated"><RouterLink to="/ai-usage">AI 사용 한도</RouterLink></li>
           </ul>
         </nav>
         <div>
