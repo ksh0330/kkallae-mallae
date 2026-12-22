@@ -81,6 +81,7 @@ body { margin: 0; }
 .page { flex: 1; width: 100%; max-width: calc(var(--page) + var(--gutter) * 2); margin: 0 auto; padding: 24px var(--gutter) 64px; }
 /* 본문 + 보조. HTML 순서가 곧 모바일 순서 */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.split > .side { margin-bottom: 28px; }
 
 /* 버튼과 입력 */
 .form-row { display: grid; gap: 16px; }
@@ -157,7 +158,7 @@ textarea.input { resize: vertical; }
 @media (min-width: 1012px) {
   .split { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 56px; }
   .split > * { grid-column: 1; }
-  .split > .side { grid-column: 2; grid-row: 1 / span 9; align-self: start; border-top: 0; }
+  .split > .side { grid-column: 2; grid-row: 1 / span 9; align-self: start; border-top: 0; margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .nav a { transition: background-color .15s, border-color .15s, color .15s; }

@@ -202,6 +202,11 @@ defineExpose({
 </template>
 
 <style scoped>
+/* 패키지 이름은 누르기 쉽게 칸이 높아서 같은 줄의 글자와 가운데를 맞춘다. */
+.reqs tbody td {
+  vertical-align: middle;
+}
+
 .open {
   display: block;
   max-width: 100%;
