@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { createProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import { useProjects } from '@/composables/useProjects'
+import { savePicked } from './pickedPackages'
 import ProjectForm from './ProjectForm.vue'
+import ProjectIdeas from './ProjectIdeas.vue'
 import ProjectSummaryList from './ProjectSummaryList.vue'
 
 const route = useRoute()
@@ -15,16 +17,28 @@ const isCreating = computed(() => route.query.new === '1')
 const createSection = ref(null)
 const createButton = ref(null)
 
-const focusForm = () => createSection.value?.querySelector('input')?.focus()
+// 같은 예시를 다시 골라도 채우도록 매번 새 객체를 넘긴다.
+const idea = ref(null)
+const focusForm = () => createSection.value?.querySelector('h2')?.focus()
+
+async function choose(chosen) {
+  idea.value = { ...chosen }
+  await nextTick()
+  const name = createSection.value?.querySelector('input[name="name"]')
+  name?.focus({ preventScroll: true })
+  name?.form.scrollIntoView({ block: 'start' })
+}
 
 async function cancel() {
+  idea.value = null
   await router.replace({ name: 'project-list' })
   await nextTick()
   createButton.value?.focus()
 }
 
-async function save(values) {
+async function save(values, packages) {
   const { data } = await createProject(values)
+  savePicked(data.id, packages)
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.name === 'project-list') {
     await router.replace({ name: 'project-detail', params: { projectId: data.id } })
@@ -51,8 +65,10 @@ watch(isCreating, focusForm, { flush: 'post' })
       </button>
     </div>
     <section v-else ref="createSection" class="section stack">
-      <h2 class="h2">새 프로젝트</h2>
-      <ProjectForm submit-label="만들기" :save="save" @cancel="cancel" />
+      <h2 class="h2" tabindex="-1">새 프로젝트</h2>
+      <p class="muted">예시나 AI의 제안을 고르면 아래 입력란이 채워집니다. 바로 직접 입력해도 됩니다.</p>
+      <ProjectIdeas @choose="choose" />
+      <ProjectForm class="create-form" submit-label="만들기" :save="save" :idea="idea" @cancel="cancel" />
     </section>
 
     <section class="section" aria-label="내 프로젝트">
@@ -68,3 +84,11 @@ watch(isCreating, focusForm, { flush: 'post' })
     </section>
   </section>
 </template>
+
+<style scoped>
+/* 위에 붙어 있는 메뉴에 가리지 않게 한다. */
+.create-form {
+  margin-top: 12px;
+  scroll-margin-top: 80px;
+}
+</style>

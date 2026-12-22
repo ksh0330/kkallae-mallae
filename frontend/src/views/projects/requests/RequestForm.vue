@@ -5,6 +5,9 @@ import { createPackageRequest } from '@/api/projects'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
+import PackageCombobox from '@/views/packages/PackageCombobox.vue'
+import PackageSuggestions from '../PackageSuggestions.vue'
+import { packageKey } from '../pickedPackages'
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -15,6 +18,15 @@ const emit = defineEmits(['created', 'timeout', 'cancel'])
 
 const form = reactive({ raw_text: props.packageName, purpose: '' })
 const isTimedOut = ref(false)
+let filledPurpose = ''
+
+function pick(item) {
+  form.raw_text = item.name
+  // 직접 쓴 이유는 지우지 않는다.
+  if (item.reason && (!form.purpose.trim() || form.purpose === filledPurpose)) {
+    form.purpose = filledPurpose = item.reason
+  }
+}
 const { isPending, message, fields, submit } = useSubmit(async () => {
   isTimedOut.value = false
   let data
@@ -34,18 +46,20 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
 
 <template>
   <form class="panel stack" @submit.prevent="submit()">
-    <FormField
+    <PackageCombobox
       v-model="form.raw_text"
       label="추가할 패키지"
       name="raw_text"
       placeholder="pip install python-jose"
       maxlength="500"
-      autocomplete="off"
-      autocapitalize="none"
-      spellcheck="false"
       required
       :errors="fields.raw_text"
+      @pick="pick"
     />
+    <details>
+      <summary>패키지 이름을 모르면 용도로 고르기</summary>
+      <PackageSuggestions :project-id="projectId" :picked="[packageKey(form.raw_text)]" @pick="pick" />
+    </details>
     <FormField
       v-model="form.purpose"
       label="필요한 이유"
@@ -69,3 +83,11 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     </div>
   </form>
 </template>
+
+<style scoped>
+summary {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+</style>

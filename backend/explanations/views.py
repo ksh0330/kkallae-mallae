@@ -8,7 +8,8 @@ from analysis.models import AnalysisRun
 from projects.models import PackageRequest
 
 from .evidence import analysis_evidence, package_request_evidence
-from .services import explain, is_available
+from .ideas import suggest_packages, suggest_projects
+from .services import explain, is_available, usage
 
 TARGETS = {
     'analysis': (AnalysisRun, analysis_evidence),
@@ -44,3 +45,38 @@ class ExplanationStatusView(APIView):
 
     def get(self, request):
         return Response({'enabled': is_available()})
+
+
+class UsageView(APIView):
+    """내 계정의 AI 사용량. 모델 정보는 알리지 않는다."""
+
+    def get(self, request):
+        return Response(usage(request.user))
+
+
+class IdeaRequestSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=500, min_length=2)
+
+
+class PackageIdeaRequestSerializer(IdeaRequestSerializer):
+    project = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False, allow_null=True)
+
+
+class ProjectIdeaView(APIView):
+    """만들 서비스를 적으면 이름, 설명, 기능, 패키지를 제안한다. 아무것도 저장하거나 추가하지 않는다."""
+
+    def post(self, request):
+        serializer = IdeaRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response({'ideas': suggest_projects(request.user, serializer.validated_data['text'])})
+
+
+class PackageIdeaView(APIView):
+    """추가할 기능을 적으면 패키지를 제안한다. 쓰려면 추가 요청을 올려 판정을 받아야 한다."""
+
+    def post(self, request):
+        serializer = PackageIdeaRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        project_id = serializer.validated_data.get('project')
+        project = get_project_or_404(request.user, project_id) if project_id else None
+        return Response({'packages': suggest_packages(request.user, serializer.validated_data['text'], project)})

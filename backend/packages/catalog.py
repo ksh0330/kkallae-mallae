@@ -19,6 +19,25 @@ def packages_with_counts():
         'vulnerabilities__alias_group_id', distinct=True, filter=Q(vulnerabilities__withdrawn_at=None)))
 
 
+def find_known(names):
+    """{정규화 이름: 이름, 설명, 최신 버전}. 카탈로그에 없는 이름은 빠진다."""
+    rows = Package.objects.filter(normalized_name__in={canonicalize_name(name) for name in names})
+    return {
+        row['normalized_name']: row
+        for row in rows.values('name', 'normalized_name', 'summary', 'latest_version')
+    }
+
+
+def attach_known(items, known):
+    """[{name, reason}]에서 카탈로그에 있는 것만 남기고 실제 이름과 설명을 붙인다. 겹치는 이름은 하나만 남긴다."""
+    found = {}
+    for item in items:
+        name = canonicalize_name(item['name'])
+        if name in known:
+            found.setdefault(name, {**known[name], 'reason': item['reason']})
+    return list(found.values())
+
+
 def _conditions(word):
     name = canonicalize_name(word).strip('-') or word  # 기호뿐이면 적은 그대로 찾는다
     in_name = Q(normalized_name__contains=name)

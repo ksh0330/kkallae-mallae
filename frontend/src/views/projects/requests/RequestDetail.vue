@@ -85,7 +85,7 @@ onMounted(() => heading.value.focus())
     </template>
 
     <template v-if="detail.environments?.length">
-      <h4 class="sub">팀 환경에서 함께 설치되는지</h4>
+      <h4 class="sub">팀 환경에서 같이 설치되는지</h4>
       <ul>
         <li v-for="(environment, index) in detail.environments" :key="index">
           {{ platformLabels([environment.platform]) || environment.platform }} · Python

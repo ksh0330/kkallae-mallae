@@ -1,0 +1,80 @@
+{
+  "projects": [
+    {
+      "id": "baking", "domain": "베이킹 레시피 분석", "name": "베이킹 레시피 연구소",
+      "description": "구운 기록과 재료 배합을 모아 어떤 조건에서 결과가 좋았는지 찾고, 다음에 시도할 배합을 제안합니다.",
+      "features": ["재료 배합과 굽는 온도, 시간 기록", "엑셀로 적어 둔 기록 불러오기", "결과가 좋았던 조건을 그래프로 비교", "원하는 식감에 맞는 배합 제안"],
+      "packages": [["streamlit", "분석 화면을 Python만으로 만들기"], ["pandas", "배합 기록을 표로 정리하고 비교하기"], ["openpyxl", "엑셀 기록 불러오기"], ["plotly", "온도와 결과의 관계를 그래프로 보여 주기"], ["scikit-learn", "지난 기록으로 결과가 좋을 배합 예측하기"]]
+    },
+    {
+      "id": "access-control", "domain": "웹 접근 권한 보안 점검", "name": "접근 권한 점검 도우미",
+      "description": "우리 팀이 만든 웹서비스에서 로그인하지 않은 사람이나 권한이 없는 사람이 볼 수 있는 화면을 찾아 정리합니다. 허락받은 서비스만 점검합니다.",
+      "features": ["점검할 주소와 역할별 테스트 계정 등록", "역할마다 열리는 주소 비교", "막혀야 하는데 열리는 주소 표시", "점검 결과를 문서로 저장"],
+      "packages": [["django", "로그인과 관리자 화면이 있는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["httpx", "점검할 주소에 역할별로 요청 보내기"], ["playwright", "실제 브라우저로 화면이 열리는지 확인하기"], ["reportlab", "점검 결과를 PDF로 만들기"]]
+    },
+    {
+      "id": "japan-trip", "domain": "일본 여행 루트 추천", "name": "일본 여행 루트 플래너",
+      "description": "가고 싶은 곳과 여행 날짜를 고르면 가까운 곳끼리 묶어 하루씩 돌아볼 순서를 추천합니다.",
+      "features": ["도시와 날짜, 관심사 선택", "가까운 장소끼리 묶어 하루 일정 만들기", "일본 공휴일 표시", "일정을 캘린더 파일로 내려받기"],
+      "packages": [["fastapi", "추천 결과를 보내 주는 API 만들기"], ["uvicorn", "FastAPI로 만든 서비스 실행하기"], ["geopy", "주소를 좌표로 바꾸고 거리 계산하기"], ["scikit-learn", "가까운 장소끼리 묶기"], ["holidays", "일본 공휴일 확인하기"], ["icalendar", "일정을 캘린더 파일로 만들기"]]
+    },
+    {
+      "id": "loan", "domain": "대출 약관 해설과 상환 계산", "name": "대출 약관 풀이와 상환 계산기",
+      "description": "대출 약관 PDF에서 어려운 조항을 쉬운 말로 풀어 주고, 금액과 금리에 따라 매달 갚을 돈을 계산합니다. 금융 상담을 대신하지 않습니다.",
+      "features": ["약관 PDF 올리기", "어려운 조항을 쉬운 말로 설명", "상환 방식별로 매달 갚을 금액 비교", "금리가 바뀔 때의 차이를 그래프로 표시"],
+      "packages": [["streamlit", "계산 화면을 Python만으로 만들기"], ["pdfplumber", "약관 PDF에서 글과 표 꺼내기"], ["openai", "어려운 조항을 쉬운 말로 풀기"], ["pandas", "달마다 갚을 금액을 표로 계산하기"], ["plotly", "상환 방식별 차이를 그래프로 보여 주기"]]
+    },
+    {
+      "id": "jobs", "domain": "맞춤 채용정보와 취업 지원", "name": "맞춤 채용 알리미",
+      "description": "희망 직무와 보유 기술을 적으면 맞는 채용 공고를 모아 보여 주고, 마감 전에 알려 줍니다.",
+      "features": ["희망 직무와 기술 등록", "공개된 채용 정보 API에서 공고 모으기", "내 기술과 맞는 정도로 정렬", "마감 전 알림 보내기", "지원 현황 기록"],
+      "packages": [["django", "회원과 지원 현황을 관리하는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["requests", "채용 정보 API에서 공고 받아 오기"], ["scikit-learn", "내 기술과 공고가 비슷한 정도 계산하기"], ["apscheduler", "정해진 시간에 공고를 모으고 마감 확인하기"], ["slack-sdk", "마감 알림을 Slack으로 보내기"]]
+    },
+    {
+      "id": "housing", "domain": "청약 공고 분석과 자격 판정", "name": "청약 자격 체크",
+      "description": "청약 공고문의 조건을 정리하고 내 정보와 비교해 확인할 항목을 알려 줍니다. 최종 자격은 공고문과 담당 기관에서 확인해야 합니다.",
+      "features": ["공고문 PDF 올리기", "신청 조건과 일정 정리", "내 정보와 조건 비교", "더 확인할 항목 안내"],
+      "packages": [["django", "공고와 내 정보를 관리하는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["pdfplumber", "공고문 PDF에서 글과 표 꺼내기"], ["pydantic", "뽑아낸 조건이 정해진 형식에 맞는지 검사하기"], ["openai", "긴 공고문에서 조건 찾아 정리하기"], ["python-dateutil", "나이와 가입 기간 계산하기"]]
+    },
+    {
+      "id": "pet", "domain": "반려동물 동반 일정 추천", "name": "반려동물이랑 하루",
+      "description": "반려동물과 함께 갈 수 있는 장소를 모아 날씨와 이동 거리에 맞는 하루 일정을 추천합니다.",
+      "features": ["반려동물 크기와 성격 등록", "함께 갈 수 있는 장소 찾기", "날씨와 거리에 맞는 일정 추천", "다녀온 곳의 사진과 후기 남기기"],
+      "packages": [["django", "장소와 후기를 관리하는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["requests", "날씨와 장소 정보 받아 오기"], ["geopy", "장소 사이의 거리 계산하기"], ["pillow", "올린 사진의 크기 줄이기"]]
+    },
+    {
+      "id": "mental-care", "domain": "AI 감정 분석 멘탈 케어", "name": "마음 기록장",
+      "description": "하루를 짧게 적으면 감정의 흐름을 정리해 보여 주는 일기 서비스입니다. 진단이나 치료를 대신하지 않습니다.",
+      "features": ["짧은 일기 쓰기", "글에 드러난 감정 정리", "한 달 동안의 감정 변화를 그래프로 표시", "힘들 때 연락할 수 있는 상담 기관 안내"],
+      "packages": [["fastapi", "일기를 저장하고 보내 주는 API 만들기"], ["uvicorn", "FastAPI로 만든 서비스 실행하기"], ["sqlalchemy", "일기를 데이터베이스에 저장하기"], ["openai", "글에 드러난 감정 정리하기"], ["cryptography", "일기 내용을 암호화해 저장하기"], ["pandas", "날짜별 감정 변화 계산하기"]]
+    },
+    {
+      "id": "movie", "domain": "영화 맥락 분석 큐레이션", "name": "오늘의 영화 큐레이터",
+      "description": "지금 기분이나 상황을 적으면 줄거리와 분위기가 어울리는 영화를 골라 이유와 함께 추천합니다.",
+      "features": ["기분과 상황 적기", "줄거리와 분위기가 비슷한 영화 찾기", "추천한 이유 보여 주기", "본 영화와 별점 기록"],
+      "packages": [["django", "영화와 별점을 관리하는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["requests", "영화 정보 API에서 줄거리 받아 오기"], ["sentence-transformers", "글의 뜻이 비슷한 정도 계산하기"], ["pandas", "영화 목록과 별점 정리하기"]]
+    },
+    {
+      "id": "requirements", "domain": "개발 보드 요구사항 분석", "name": "요구사항 정리 보드",
+      "description": "회의록이나 기획서를 넣으면 할 일을 나눠 보드에 올리고, 빠지거나 겹치는 요구사항을 알려 줍니다.",
+      "features": ["문서에서 요구사항 뽑기", "할 일 카드로 나누고 담당자 정하기", "겹치거나 빠진 요구사항 표시", "보드 변경을 바로 화면에 반영"],
+      "packages": [["django", "보드와 팀원을 관리하는 웹사이트 만들기"], ["djangorestframework", "화면과 데이터를 주고받는 API 만들기"], ["channels", "다른 팀원이 바꾼 내용을 바로 보여 주기"], ["python-docx", "Word 문서에서 글 꺼내기"], ["openai", "문서에서 요구사항 찾아 나누기"], ["rapidfuzz", "비슷한 요구사항 찾기"]]
+    }
+  ],
+  "purposes": [
+    {"id": "web", "label": "웹사이트와 API", "packages": [["django", "로그인과 관리자 화면까지 갖춘 웹사이트 만들기"], ["djangorestframework", "Django로 API 만들기"], ["fastapi", "가벼운 API를 빠르게 만들기"], ["uvicorn", "FastAPI로 만든 서비스 실행하기"], ["streamlit", "Python만으로 간단한 화면 만들기"], ["django-cors-headers", "다른 주소의 화면이 Django API를 쓰게 허용하기"]]},
+    {"id": "login", "label": "로그인과 비밀번호", "packages": [["django-allauth", "구글, 카카오 같은 외부 계정 로그인 넣기"], ["pyjwt", "로그인 토큰(JWT) 만들고 확인하기"], ["authlib", "외부 계정 로그인(OAuth) 연결하기"], ["argon2-cffi", "비밀번호를 알아볼 수 없게 바꿔 저장하기"], ["pyotp", "일회용 인증번호로 한 번 더 확인하기"]]},
+    {"id": "database", "label": "데이터 저장", "packages": [["sqlalchemy", "Python 코드로 데이터베이스 다루기"], ["psycopg", "PostgreSQL에 연결하기"], ["pymysql", "MySQL에 연결하기"], ["redis", "자주 쓰는 데이터를 잠깐 저장해 빠르게 읽기"], ["alembic", "SQLAlchemy의 표 구조 변경 관리하기"]]},
+    {"id": "data", "label": "엑셀과 데이터 정리", "packages": [["pandas", "표 데이터를 정리하고 계산하기"], ["openpyxl", "엑셀 파일 읽고 쓰기"], ["numpy", "많은 숫자를 빠르게 계산하기"], ["polars", "큰 표 데이터를 빠르게 처리하기"]]},
+    {"id": "chart", "label": "그래프", "packages": [["matplotlib", "기본 그래프 그리기"], ["seaborn", "통계 그래프를 보기 좋게 그리기"], ["plotly", "눌러 볼 수 있는 그래프 만들기"], ["altair", "짧은 코드로 그래프 만들기"]]},
+    {"id": "prediction", "label": "예측과 추천", "packages": [["scikit-learn", "데이터로 예측하고 비슷한 것끼리 묶기"], ["xgboost", "표 데이터로 결과 예측하기"], ["sentence-transformers", "글의 뜻이 비슷한 정도 계산하기"], ["torch", "인공지능 모델 직접 만들기"]]},
+    {"id": "ai", "label": "생성형 AI", "packages": [["openai", "OpenAI의 AI에 질문하고 답 받기"], ["anthropic", "Anthropic의 AI에 질문하고 답 받기"], ["google-genai", "Google의 AI에 질문하고 답 받기"], ["langchain", "AI와 문서, 도구를 이어 붙이기"], ["chromadb", "AI가 찾아볼 문서를 저장하고 검색하기"]]},
+    {"id": "collect", "label": "외부 정보 가져오기", "packages": [["requests", "웹사이트나 API에서 데이터 받아 오기"], ["httpx", "여러 요청을 동시에 보내기"], ["beautifulsoup4", "웹 페이지에서 필요한 글 뽑기"], ["feedparser", "뉴스와 블로그의 새 글 목록 받기"], ["playwright", "브라우저를 자동으로 움직이기"]]},
+    {"id": "document", "label": "PDF와 문서", "packages": [["pdfplumber", "PDF에서 글과 표 꺼내기"], ["pypdf", "PDF를 나누고 합치기"], ["python-docx", "Word 문서 읽고 쓰기"], ["reportlab", "PDF 문서 만들기"], ["python-pptx", "PowerPoint 자료 만들기"]]},
+    {"id": "map", "label": "지도와 위치", "packages": [["geopy", "주소를 좌표로 바꾸고 거리 계산하기"], ["geopandas", "지도 데이터를 표처럼 다루기"], ["shapely", "구역 안에 있는지 계산하기"], ["pydeck", "지도 위에 데이터 표시하기"]]},
+    {"id": "schedule", "label": "날짜와 예약 실행", "packages": [["apscheduler", "정해진 시간에 작업 실행하기"], ["celery", "오래 걸리는 작업을 뒤에서 처리하기"], ["python-dateutil", "날짜 계산하기"], ["holidays", "나라별 공휴일 확인하기"], ["icalendar", "캘린더 파일 만들기"]]},
+    {"id": "image", "label": "이미지", "packages": [["pillow", "이미지 크기를 바꾸고 저장하기"], ["opencv-python", "사진에서 얼굴이나 물체 찾기"], ["qrcode", "QR 코드 만들기"]]},
+    {"id": "notify", "label": "알림", "packages": [["slack-sdk", "Slack으로 메시지 보내기"], ["sendgrid", "SendGrid로 이메일 보내기"], ["channels", "Django 화면에 바로 알림 띄우기"]]},
+    {"id": "check", "label": "테스트와 점검", "packages": [["pytest", "코드가 제대로 동작하는지 시험하기"], ["bandit", "내 코드의 위험한 부분 찾기"], ["pip-audit", "설치한 패키지의 알려진 취약점 찾기"], ["python-dotenv", "비밀번호 같은 설정을 코드와 분리하기"]]}
+  ]
+}
