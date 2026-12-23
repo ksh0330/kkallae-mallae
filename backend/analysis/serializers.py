@@ -5,6 +5,7 @@ from rest_framework import serializers
 from projects.models import DependencyFile
 from vulnerabilities.grouping import group_ids
 
+from .comparison import compare
 from .models import AnalysisItem, AnalysisRun, Finding
 
 
@@ -90,9 +91,13 @@ class AnalysisListSerializer(serializers.ModelSerializer):
 class AnalysisDetailSerializer(AnalysisListSerializer):
     project = serializers.SerializerMethodField()
     items = AnalysisItemSerializer(many=True)
+    comparison = serializers.SerializerMethodField()
 
     class Meta(AnalysisListSerializer.Meta):
-        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items']
+        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison']
+
+    def get_comparison(self, run):
+        return compare(run)
 
     def get_project(self, run):
         return {'id': run.project_id, 'name': run.project.name}
