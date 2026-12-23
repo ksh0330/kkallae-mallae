@@ -58,6 +58,9 @@ const counted = (request) => request.finally(() => refreshAiUsage())
 // target: 'analysis' 또는 'package_request'
 export const createExplanation = (target, id) =>
   counted(apiClient.post('/ai/explanations/', { target, id }, AI_CALL))
+// 이미 만든 설명. AI를 부르지 않고 횟수도 줄지 않는다. 없으면 null
+export const getSavedExplanation = (target, id) =>
+  apiClient.get('/ai/explanations/', { params: { target, id } }).then(({ data }) => data.explanation)
 
 // 최근 24시간 동안 내가 AI를 쓴 횟수와 한도
 export const getAiUsage = () => apiClient.get('/ai/usage/')
