@@ -30,7 +30,9 @@ const { isPending, message, fields, submit } = useSubmit(async (personal) => {
   answeredKey.value = personal ? key : null
 })
 
+const MAX_INTERESTS = 6
 function toggle(name) {
+  if (!interests.value.includes(name) && interests.value.length >= MAX_INTERESTS) return
   interests.value = interests.value.includes(name)
     ? interests.value.filter((other) => other !== name)
     : [...interests.value, name]
@@ -87,8 +89,9 @@ onMounted(async () => {
         </details>
       </template>
       <details v-else>
-        <summary>관심 분야로 프로젝트 아이디어 5개 추천받기</summary>
+        <summary>관심 분야로 프로젝트 아이디어 추천받기</summary>
         <div class="stack">
+          <p class="small muted">최대 {{ MAX_INTERESTS }}개까지 고를 수 있어요. {{ interests.length }}/{{ MAX_INTERESTS }}</p>
           <div class="chips" role="group" aria-label="관심 분야">
             <button
               v-for="name in basis.interests"
@@ -96,6 +99,7 @@ onMounted(async () => {
               class="chip"
               type="button"
               :aria-pressed="interests.includes(name)"
+              :disabled="!interests.includes(name) && interests.length >= MAX_INTERESTS"
               @click="toggle(name)"
             >
               {{ name }}

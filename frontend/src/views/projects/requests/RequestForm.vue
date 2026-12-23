@@ -19,6 +19,7 @@ const emit = defineEmits(['created', 'timeout', 'cancel'])
 const form = reactive({ raw_text: props.packageName, purpose: '' })
 const isTimedOut = ref(false)
 let filledPurpose = ''
+const NO_PURPOSE = '이유를 적지 않았어요.'
 
 function pick(item) {
   form.raw_text = item.name
@@ -31,7 +32,8 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   isTimedOut.value = false
   let data
   try {
-    data = (await createPackageRequest(props.projectId, { ...form })).data
+    // 서버는 빈 이유를 받지 않는다.
+    data = (await createPackageRequest(props.projectId, { ...form, purpose: form.purpose.trim() || NO_PURPOSE })).data
   } catch (error) {
     if (!isTimeout(error)) throw error
     isTimedOut.value = true
@@ -62,12 +64,11 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     </details>
     <FormField
       v-model="form.purpose"
-      label="필요한 이유"
+      label="필요한 이유 (선택)"
       name="purpose"
       rows="2"
       maxlength="1000"
       multiline
-      required
       :errors="fields.purpose"
     />
     <TaskProgress

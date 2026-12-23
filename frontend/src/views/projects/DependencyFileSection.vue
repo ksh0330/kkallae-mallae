@@ -6,8 +6,9 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FileDropZone from '@/components/FileDropZone.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { FILE_FORMATS, FILE_HINT, fileSource, findFileProblem, unreadPackages } from './dependencyFile'
+import { FILE_GROUPS, FILE_HINT, fileSource, findFileProblem, unreadPackages } from './dependencyFile'
 import FileHistory from './FileHistory.vue'
+import PackagePicker from './PackagePicker.vue'
 import { formatDateTime } from './format'
 import UnreadItems from './UnreadItems.vue'
 
@@ -46,6 +47,17 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   emit('analyse')
 })
 
+// 파일이 없는 새 프로젝트는 패키지를 골라 requirements.txt를 만든다.
+const picked = ref([])
+const making = useSubmit(async () => {
+  const lines = picked.value.map((item) => item.requirement).join('\n')
+  const made = new File([`${lines}\n`], 'requirements.txt', { type: 'text/plain' })
+  const { data } = await uploadDependencyFile(props.projectId, made)
+  picked.value = []
+  emit('uploaded', data)
+  emit('analyse')
+})
+
 // 다른 파일을 고르면 이전 파일의 결과를 지운다. 올린 뒤에 비울 때는 완료 문구를 남긴다.
 watch(file, (next) => {
   message.value = ''
@@ -57,6 +69,17 @@ watch(file, (next) => {
 <template>
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
+    <div v-if="!latest" class="panel stack">
+      <h3 class="make">패키지를 골라 새로 만들기</h3>
+      <PackagePicker v-model="picked" />
+      <ErrorText v-if="making.message.value">{{ making.message.value }}</ErrorText>
+      <div class="actions">
+        <button class="btn btn--main" type="button" :disabled="!picked.length || making.isPending.value" @click="making.submit()">
+          <span v-if="making.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="plus" />의존성 파일 만들기
+        </button>
+      </div>
+    </div>
+    <h3 v-if="!latest" class="make">쓰던 파일 올리기</h3>
     <p v-if="isUploaded" class="done" role="status">
       <AppIcon name="check" />파일을 저장했어요.
     </p>
@@ -92,18 +115,18 @@ watch(file, (next) => {
         :errors="fields.file"
         :disabled="isPending"
       />
-      <details class="more small">
-        <summary>올릴 수 있는 파일 {{ FILE_FORMATS.length }}가지</summary>
-        <ul class="formats">
-          <li v-for="format in FILE_FORMATS" :key="format.name"><strong>{{ format.name }}</strong> {{ format.reads }}</li>
-        </ul>
-        <p class="lines muted">
-          <span>파일은 읽기만 하고 실행하지 않습니다. </span>
-          <span>읽은 패키지는 requirements.txt로 바꿔 저장합니다. </span>
-          <span>인터넷 주소에 든 아이디와 비밀번호는 가리고 저장합니다. </span>
-        </p>
-        <p v-if="latest" class="muted">지금 파일의 확인값(SHA-256): <code>{{ latest.content_sha256 }}</code></p>
-      </details>
+      <dl class="formats small">
+        <template v-for="group in FILE_GROUPS" :key="group.label">
+          <dt>{{ group.label }}</dt>
+          <dd class="info-tags">
+            <span v-for="name in group.names" :key="name" class="info-tag">{{ name }}</span>
+          </dd>
+        </template>
+      </dl>
+      <p class="small muted lines">
+        <span>파일은 읽기만 하고 실행하지 않습니다. </span>
+        <span>주소에 든 아이디와 비밀번호는 가리고 저장합니다. </span>
+      </p>
       <ErrorText v-if="message && !fields.file">{{ message }}</ErrorText>
       <div class="actions">
         <button class="btn btn--main btn--cta" type="submit" :disabled="isPending || !file">
@@ -116,8 +139,10 @@ watch(file, (next) => {
 </template>
 
 <style scoped>
-.formats { display: grid; gap: 6px; margin-bottom: 12px; }
-.formats strong { display: inline-block; min-width: 10em; }
+.make { margin: 0; font-size: var(--fs-body); }
+.formats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; margin: 0; }
+.formats dt { font-weight: 700; }
+.formats dd { margin: 0; }
 .done {
   display: flex;
   flex-wrap: wrap;

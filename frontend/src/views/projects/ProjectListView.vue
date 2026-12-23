@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { createProject } from '@/api/projects'
+import { createProject, uploadDependencyFile } from '@/api/projects'
+import FileDropZone from '@/components/FileDropZone.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import StepFlow from '@/components/StepFlow.vue'
@@ -9,9 +10,10 @@ import { useProjectOverviews } from '@/composables/useProjectOverviews'
 import { useProjects } from '@/composables/useProjects'
 import { showToast } from '@/composables/useToast'
 import NextSteps from './NextSteps.vue'
-import { savePicked } from './pickedPackages'
+import { FILE_HINT, findFileProblem } from './dependencyFile'
 import ProjectForm from './ProjectForm.vue'
 import ProjectIdeas from './ProjectIdeas.vue'
+import { readProjectInfo } from './projectInfo'
 import ProjectSummaryList from './ProjectSummaryList.vue'
 
 const route = useRoute()
@@ -19,7 +21,7 @@ const router = useRouter()
 const { projects, isLoading, errorMessage, load } = useProjects()
 const { overviews, steps } = useProjectOverviews(projects)
 const START_STEPS = [
-  { icon: 'upload', title: '파일 올리기', text: '쓰는 패키지와 버전을 읽습니다.' },
+  { icon: 'upload', title: '의존성 파일', text: '새로 만들거나 쓰던 파일을 올립니다.' },
   { icon: 'search', title: '분석', text: '알려진 취약점을 찾습니다.' },
   { icon: 'alert', title: '취약점 대응', text: '바꿀 버전을 적용하거나 승인을 요청합니다.' },
 ]
@@ -30,6 +32,31 @@ const FIRST_STEP = [{
 }]
 // 다른 화면에서도 /projects?new=1로 만들기 폼을 바로 열 수 있다.
 const isCreating = computed(() => route.query.new === '1')
+// 처음에 새 프로젝트인지 쓰던 프로젝트인지 고른다.
+const kind = computed(() => (isCreating.value && ['new', 'existing'].includes(route.query.kind) ? route.query.kind : ''))
+const KINDS = [
+  { value: 'new', icon: 'spark', title: '새 프로젝트', text: '아이디어와 패키지를 고르면 의존성 파일을 만들어 드려요.' },
+  { value: 'existing', icon: 'upload', title: '기존 프로젝트', text: '쓰던 의존성 파일을 올리면 정보를 채워 드려요.' },
+]
+const pickKind = (value) => router.push({ name: 'project-list', query: { new: '1', ...(value && { kind: value }) } })
+
+const file = ref(null)
+const prefill = ref(null)
+watch(file, async (next) => {
+  if (!next || findFileProblem(next)) return
+  const info = readProjectInfo(next.name, await next.text())
+  if (file.value === next) prefill.value = info
+})
+watch(kind, () => {
+  file.value = null
+  prefill.value = null
+  idea.value = null
+})
+const blocked = computed(() => {
+  if (kind.value !== 'existing') return ''
+  return !file.value || findFileProblem(file.value) ? '의존성 파일을 먼저 올려 주세요.' : ''
+})
+
 const createSection = ref(null)
 const createButton = ref(null)
 
@@ -53,9 +80,21 @@ async function cancel() {
 }
 
 async function save(values, packages) {
+  const upload = kind.value === 'existing'
+    ? file.value
+    : packages.length
+      ? new File([`${packages.map((item) => item.requirement).join('\n')}\n`], 'requirements.txt', { type: 'text/plain' })
+      : null
   const { data } = await createProject(values)
-  savePicked(data.id, packages)
-  showToast('프로젝트를 만들었어요.')
+  let notice = '프로젝트를 만들었어요.'
+  if (upload) {
+    try {
+      await uploadDependencyFile(data.id, upload)
+    } catch {
+      notice = '프로젝트는 만들었지만 의존성 파일은 저장하지 못했어요. 첫 단계에서 다시 올려 주세요.'
+    }
+  }
+  showToast(notice)
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.name === 'project-list') {
     await router.replace({ name: 'project-detail', params: { projectId: data.id } })
@@ -81,9 +120,39 @@ watch(isCreating, focusForm, { flush: 'post' })
       </button>
     </div>
     <section v-if="isCreating" ref="createSection" class="section stack">
-      <h2 class="h2" tabindex="-1">새 프로젝트</h2>
-      <ProjectIdeas @choose="choose" />
-      <ProjectForm class="create-form" submit-label="프로젝트 만들기" :save="save" :idea="idea" @cancel="cancel" />
+      <h2 class="h2" tabindex="-1">{{ KINDS.find(({ value }) => value === kind)?.title ?? '어떤 프로젝트인가요?' }}</h2>
+      <template v-if="!kind">
+        <div class="kinds">
+          <button v-for="item in KINDS" :key="item.value" class="kind" type="button" @click="pickKind(item.value)">
+            <AppIcon :name="item.icon" :size="28" />
+            <strong>{{ item.title }}</strong>
+            <span class="small muted">{{ item.text }}</span>
+          </button>
+        </div>
+        <div class="actions"><button class="btn btn--text" type="button" @click="cancel">취소</button></div>
+      </template>
+      <template v-else>
+        <div class="actions"><button class="btn btn--text" type="button" @click="pickKind('')">← 다시 고르기</button></div>
+        <template v-if="kind === 'new'">
+          <p class="small muted">만들 서비스를 적어 제안을 받거나, 아래에 직접 적고 쓸 패키지를 고르세요.</p>
+          <ProjectIdeas @choose="choose" />
+        </template>
+        <template v-else>
+          <p class="small muted">쓰는 의존성 파일을 먼저 올리세요. 파일에 적힌 이름, 설명, Python 버전은 자동으로 채웁니다.</p>
+          <FileDropZone v-model="file" label="requirements.txt, pyproject.toml, uv.lock 등" :hint="FILE_HINT" :check="findFileProblem" />
+        </template>
+        <ProjectForm
+          :key="kind"
+          class="create-form"
+          submit-label="프로젝트 만들기"
+          :save="save"
+          :idea="idea"
+          :prefill="prefill"
+          :blocked="blocked"
+          :pickable="kind === 'new'"
+          @cancel="cancel"
+        />
+      </template>
     </section>
 
     <NextSteps v-if="!isCreating" :steps="steps" show-project />
@@ -114,6 +183,44 @@ h2[tabindex='-1']:focus-visible {
 .empty {
   display: grid;
   gap: 24px;
+}
+
+.kinds {
+  display: grid;
+  gap: 16px;
+}
+
+.kind {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 24px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kind:hover {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.kind strong {
+  font-size: var(--fs-lead);
+}
+
+.kind .app-icon {
+  color: var(--brand);
+}
+
+@media (min-width: 768px) {
+  .kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* 위에 붙어 있는 메뉴에 가리지 않게 한다. */

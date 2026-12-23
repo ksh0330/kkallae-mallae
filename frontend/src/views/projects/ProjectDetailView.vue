@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { getAnalysis, getProject, listMembers, updateProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
@@ -29,6 +29,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
 const project = ref(null)
 const members = ref([])
 const isLoading = ref(true)
@@ -39,7 +40,6 @@ const requests = ref()
 const runs = ref()
 const analysisSection = useTemplateRef('analysisSection')
 const isAnalysing = ref(false)
-const settings = useTemplateRef('settings')
 const isOwner = computed(() => project.value?.role === 'owner')
 
 // 최신 분석에서 취약점이 나왔으면 패키지 이름과 바꿀 버전까지 알려 준다.
@@ -65,34 +65,64 @@ const stages = computed(() =>
   findStages({ project: project.value, runs: runs.value, steps: nextSteps.value }),
 )
 
-// 목차. 파일, 분석, 대응은 진행 단계로, 요청은 남은 수로 끝났는지 정한다.
+// 단계마다 한 화면씩 보여 준다. 주소의 #단계, 없으면 마지막에 보던 단계를 연다.
+const GUIDES = {
+  files: '분석할 의존성 파일을 정합니다. 새 프로젝트는 패키지를 골라 만들고, 쓰던 파일이 있으면 올리세요.',
+  analysis: '지금 파일의 패키지에 알려진 취약점이 있는지, 같이 설치되는지 확인합니다.',
+  todo: '분석에서 나온 항목을 처리합니다. 바꿀 버전은 결과 화면에서 고르고 적용하세요.',
+  requests: '패키지를 더 넣을 때 요청을 올리면 먼저 판정하고, 승인하면 파일에 반영됩니다.',
+  downloads: '정한 버전이 담긴 파일을 받아 프로젝트에 넣으세요.',
+  settings: '프로젝트 정보와 팀원을 바꿀 때만 쓰는 곳입니다. 건너뛰어도 됩니다.',
+}
+const seenKey = () => `kkallae_seen_${props.projectId}`
+function readSeen() {
+  try {
+    return JSON.parse(sessionStorage.getItem(seenKey())) ?? {}
+  } catch {
+    return {}
+  }
+}
+const chosen = ref('files')
+const hashStep = computed(() => {
+  if (route.query.request || route.hash.startsWith('#request-')) return 'requests'
+  const id = route.hash.slice(1)
+  return Object.hasOwn(GUIDES, id) ? id : ''
+})
+const step = computed(() => hashStep.value || chosen.value)
+function go(id) {
+  chosen.value = id
+  router.replace({ query: route.query, hash: `#${id}` })
+}
+
+// 목차는 순서대로 하는 일만 담는다. 설정은 위의 설정 버튼으로 연다.
 const outline = computed(() => {
   const [file, analyse, respond] = stages.value
   const waiting = waitingRequests(requests.value).length
   const state = (stage) => ({ done: stage.isDone, isCurrent: stage.isCurrent, note: stage.isCurrent ? '할 일' : '' })
   return [
     { id: 'files', title: '의존성 파일', short: '파일', ...state(file) },
-    { id: 'analysis', title: '취약점 분석', short: '분석', ...state(analyse) },
+    { id: 'analysis', title: '취약점·설치 분석', short: '분석', ...state(analyse) },
     { id: 'todo', title: '취약점 대응', short: '대응', ...state(respond) },
     {
-      id: 'requests', title: '요청 승인', short: '요청',
+      id: 'requests', title: '패키지 추가·승인', short: '승인',
       done: Boolean(requests.value?.length) && !waiting, note: waiting ? `대기 ${waiting}` : '',
     },
     ...(project.value.latest_dependency_file ? [{ id: 'downloads', title: '파일 받기', short: '받기' }] : []),
-    { id: 'settings', title: '프로젝트 설정', short: '설정' },
   ]
 })
+const nextItem = computed(() => {
+  const index = outline.value.findIndex(({ id }) => id === step.value)
+  return index < 0 ? null : outline.value[index + 1]
+})
+const todoSteps = computed(() =>
+  nextSteps.value.filter(({ kind }) => ['vulnerable', 'unpinned', 'unconfirmed', 'failed'].includes(kind)),
+)
 
-function onOutline(id) {
-  if (id === 'settings') settings.value.open = true
-}
-
-// 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 곳으로 옮긴다.
+// 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 단계로 옮긴다.
 async function analyse() {
-  analysisSection.value.run()
-  // 위쪽 양식이 접히고 진행 상황이 나타난 뒤의 위치로 옮긴다.
+  go('analysis')
   await nextTick()
-  document.getElementById('analysis')?.scrollIntoView()
+  analysisSection.value.run()
 }
 
 watch(affectedRunId, async (id) => {
@@ -106,14 +136,25 @@ watch(affectedRunId, async (id) => {
   }
 })
 
-// 다른 화면에서 #files 같은 주소로 들어오면 목록이 다 그려진 뒤에 그 구역으로 이동한다.
+// 처음 다 불러오면 볼 단계를 정하고, 결과 화면에서 돌아왔으면 보던 위치로 옮긴다.
 watch(isReady, async (ready) => {
-  // 패키지 화면에서 ?request=이름으로 들어오면 열린 요청 양식으로 이동한다.
-  const hash = route.hash || (route.query.request && '#requests')
-  if (!ready || !hash) return
+  if (!ready) return
+  const seen = readSeen()
+  const current = outline.value.find(({ isCurrent }) => isCurrent)?.id
+  chosen.value = seen.step ?? current ?? (waitingRequests(requests.value).length ? 'requests' : 'files')
+  const { back, forward } = window.history.state ?? {}
+  const returned = Boolean(forward) || String(back ?? '').startsWith('/analyses/')
   await nextTick()
-  // 요청은 목록보다 먼저 열려 위쪽 내용이 늘어나면 밀려난다. 다 그려진 뒤에 다시 맞춘다.
-  document.getElementById(hash.slice(1))?.scrollIntoView()
+  if (returned && seen.y) window.scrollTo(0, seen.y)
+})
+
+onBeforeRouteLeave(() => {
+  if (!isReady.value) return
+  try {
+    sessionStorage.setItem(seenKey(), JSON.stringify({ step: step.value, y: window.scrollY }))
+  } catch {
+    // 저장소를 쓸 수 없으면 처음 단계를 연다.
+  }
 })
 
 let latestLoad = 0
@@ -168,13 +209,6 @@ async function refreshLatestFile() {
   }
 }
 
-async function openSettings() {
-  settings.value.open = true
-  await nextTick()
-  settings.value.scrollIntoView({ block: 'start' })
-  settings.value.querySelector('summary').focus({ preventScroll: true })
-}
-
 watch(() => props.projectId, load, { immediate: true })
 </script>
 
@@ -189,28 +223,30 @@ watch(() => props.projectId, load, { immediate: true })
     </div>
 
     <template v-else>
-      <h1 class="h1 wrap">{{ project.name }}</h1>
-      <p v-if="project.description" class="wrap description">{{ project.description }}</p>
-      <div class="info-tags environment">
-        <span class="info-tag">Python {{ project.python_version }}</span>
-        <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
-        <span class="info-tag">팀원 {{ members.length }}명</span>
-        <button class="btn btn--small btn--text" type="button" @click="openSettings"><AppIcon name="edit" :size="16" />설정</button>
-      </div>
+      <header class="head">
+        <div class="head__title">
+          <h1 class="h1 wrap">{{ project.name }}</h1>
+          <button class="btn btn--small btn--text" type="button" :aria-pressed="step === 'settings'" @click="go('settings')">
+            <AppIcon name="edit" :size="16" />설정
+          </button>
+        </div>
+        <p v-if="project.description" class="wrap description">{{ project.description }}</p>
+        <div class="info-tags environment">
+          <span class="info-tag">Python {{ project.python_version }}</span>
+          <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
+          <span class="info-tag">팀원 {{ members.length }}명</span>
+        </div>
+      </header>
 
       <div class="layout">
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
-      <ProjectOutline v-if="isReady" class="layout__outline" :items="outline" @go="onOutline" />
+      <ProjectOutline v-if="isReady" class="layout__outline" :items="outline" :selected="step" @go="go" />
       <div class="layout__main">
-      <div id="todo" class="todo-area">
-        <template v-if="isReady">
-          <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
-          <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없어요.</p>
-        </template>
-      </div>
+      <p class="guide">{{ GUIDES[step] }}</p>
 
       <div class="sections">
         <DependencyFileSection
+          v-show="step === 'files'"
           id="files"
           :key="`file-${projectId}`"
           :project-id="projectId"
@@ -220,6 +256,7 @@ watch(() => props.projectId, load, { immediate: true })
           @analyse="analyse"
         />
         <AnalysisSection
+          v-show="step === 'analysis'"
           id="analysis"
           ref="analysisSection"
           :key="`analyses-${projectId}`"
@@ -229,7 +266,17 @@ watch(() => props.projectId, load, { immediate: true })
           @change="runs = $event"
           @running="isAnalysing = $event"
         />
+        <section v-show="step === 'todo'" id="todo" class="section stack">
+          <h2 class="h2">취약점 대응</h2>
+          <NextSteps v-if="todoSteps.length" :steps="todoSteps" />
+          <p v-else-if="!stages[1].done" class="muted">먼저 분석을 마치면 여기에 할 일이 나옵니다.</p>
+          <p v-else class="muted">지금 대응할 항목이 없어요.</p>
+          <div v-if="reportRunId" class="actions">
+            <RouterLink class="btn" :to="{ name: 'analysis-detail', params: { analysisId: reportRunId } }">결과 보기</RouterLink>
+          </div>
+        </section>
         <PackageRequests
+          v-show="step === 'requests'"
           id="requests"
           :key="`requests-${projectId}`"
           :project-id="projectId"
@@ -239,7 +286,7 @@ watch(() => props.projectId, load, { immediate: true })
           @change="requests = $event"
           @analyse="analyse"
         />
-        <section v-if="project.latest_dependency_file" id="downloads" class="section stack">
+        <section v-if="project.latest_dependency_file" v-show="step === 'downloads'" id="downloads" class="section stack">
           <h2 class="h2">파일 받기</h2>
           <div><FileDownloads
             :key="`export-${projectId}-${project.latest_dependency_file.id}`"
@@ -249,10 +296,7 @@ watch(() => props.projectId, load, { immediate: true })
           /></div>
         </section>
 
-        <details id="settings" ref="settings" class="section">
-          <summary>
-            <span class="h2">프로젝트 설정</span>
-          </summary>
+        <div v-show="step === 'settings'" id="settings" class="stack">
           <section class="section stack">
             <h2 class="h2">프로젝트 정보</h2>
             <ProjectForm
@@ -286,7 +330,10 @@ watch(() => props.projectId, load, { immediate: true })
             @added="members.push($event)"
           />
           <ProjectDelete v-if="isOwner" :key="`delete-${projectId}`" :project="project" />
-        </details>
+        </div>
+      </div>
+      <div v-if="nextItem" class="actions actions--end">
+        <button class="btn btn--text" type="button" @click="go(nextItem.id)">다음: {{ nextItem.title }} →</button>
       </div>
       </div>
       </div>
@@ -303,29 +350,42 @@ watch(() => props.projectId, load, { immediate: true })
   align-content: start;
 }
 
-.todo-area {
-  scroll-margin-top: calc(var(--topbar) + 8px);
+.head {
+  display: grid;
+  gap: 10px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--brand-tint);
 }
 
-.todo-area:empty {
-  display: none;
+.head__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* 구역마다 같은 제목 표시와 간격을 둔다. */
-.sections > :deep(.section) {
-  padding-block: 40px;
+.head .info-tag {
+  background: var(--ground);
 }
 
-.sections > :deep(.section > .h2),
-.sections > :deep(.section > summary > .h2) {
-  padding-left: 12px;
+.guide {
+  padding: 12px 16px;
   border-left: 4px solid var(--brand);
-  line-height: 1.3;
+  border-radius: 8px;
+  background: var(--brand-tint);
+}
+
+/* 단계를 바꿔도 위의 목차가 보이게 한다. */
+.sections > * {
+  scroll-margin-top: calc(var(--topbar) + 180px);
 }
 
 @media (min-width: 1012px) {
   .layout {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: 40px;
   }
 
@@ -346,18 +406,5 @@ watch(() => props.projectId, load, { immediate: true })
 
 .environment {
   align-items: center;
-}
-
-summary {
-  min-height: 44px;
-  font-size: var(--fs-h2);
-}
-
-details {
-  scroll-margin-top: calc(var(--topbar) + 16px);
-}
-
-details[open] > summary {
-  margin-bottom: 16px;
 }
 </style>
