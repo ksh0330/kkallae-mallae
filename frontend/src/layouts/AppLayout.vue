@@ -2,6 +2,7 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { aiUsage, refreshAiUsage } from '@/api/ai'
+import AiUsageSummary from '@/components/AiUsageSummary.vue'
 import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
@@ -16,8 +17,8 @@ const isLoggingOut = ref(false)
 // 로그인하지 않아도 같은 메뉴를 보여준다. 로그인이 필요한 메뉴는 누르면 그 자리에서 안내한다.
 const navItems = [
   { label: '홈', to: '/' },
-  { label: '패키지 검색', to: '/packages' },
   { label: '내 프로젝트', to: '/projects', needsLogin: true },
+  { label: '패키지 검색', to: '/packages' },
   { label: '커뮤니티', to: '/community' },
   { label: '.gitignore', to: '/gitignore' },
 ]
@@ -35,6 +36,10 @@ const drawer = useTemplateRef('drawer')
 const closeDrawer = () => drawer.value?.close()
 watch(() => route.fullPath, closeDrawer)
 
+// 남은 횟수 말풍선. popover가 Esc와 바깥 누르기로 닫기를 맡는다.
+const bubble = useTemplateRef('bubble')
+watch(() => route.fullPath, () => bubble.value?.matches(':popover-open') && bubble.value.hidePopover())
+
 function guide(event, item) {
   if (!item.needsLogin || authStore.isAuthenticated) return
   event.preventDefault()
@@ -43,6 +48,8 @@ function guide(event, item) {
 }
 
 function isCurrent(to) {
+  // 분석 결과는 내 프로젝트에 속한다.
+  if (to === '/projects' && route.path.startsWith('/analyses/')) return true
   if (route.path === to) return true
   return to !== '/' && route.path.startsWith(`${to}/`)
 }
@@ -78,10 +85,11 @@ async function logout() {
         </nav>
         <div class="account">
           <template v-if="authStore.isAuthenticated">
-            <RouterLink v-if="aiUsage?.enabled" :to="{ name: 'ai-usage' }" class="account__ai" :title="`AI를 ${aiUsage.remaining}번 더 쓸 수 있습니다`">
+            <button v-if="aiUsage?.enabled" type="button" class="account__ai" popovertarget="ai-bubble" @click="refreshAiUsage">
               AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span>
-            </RouterLink>
-            <span class="account__name" :title="authStore.user?.username">{{ authStore.user?.username }}</span>
+            </button>
+            <div id="ai-bubble" ref="bubble" popover class="bubble"><AiUsageSummary /></div>
+            <RouterLink :to="{ name: 'account' }" class="account__name" :title="`${authStore.user?.username ?? ''} 내 정보`">{{ authStore.user?.username }}</RouterLink>
             <button type="button" class="account__item" :disabled="isLoggingOut" @click="logout">로그아웃</button>
           </template>
           <template v-else>
@@ -98,7 +106,7 @@ async function logout() {
     <dialog ref="drawer" class="drawer" aria-label="메뉴" @click.self="closeDrawer">
       <div class="drawer__in">
         <button type="button" class="burger drawer__close" aria-label="메뉴 닫기" @click="closeDrawer"><AppIcon name="close" :size="26" /></button>
-        <p v-if="authStore.isAuthenticated" class="drawer__user">{{ authStore.user?.username }}</p>
+        <RouterLink v-if="authStore.isAuthenticated" :to="{ name: 'account' }" class="drawer__user" @click="closeDrawer">{{ authStore.user?.username }}<span class="small muted">내 정보</span></RouterLink>
         <nav class="drawer__nav" aria-label="주요 메뉴">
           <RouterLink
             v-for="item in navItems"
@@ -110,10 +118,8 @@ async function logout() {
           >
             {{ item.label }}
           </RouterLink>
-          <RouterLink v-if="authStore.isAuthenticated && aiUsage?.enabled" :to="{ name: 'ai-usage' }" @click="closeDrawer">
-            AI 남은 횟수 <strong>{{ aiUsage.remaining }}번</strong>
-          </RouterLink>
         </nav>
+        <AiUsageSummary v-if="authStore.isAuthenticated && aiUsage?.enabled" class="drawer__ai" />
         <div class="drawer__account">
           <button v-if="authStore.isAuthenticated" type="button" class="btn" :disabled="isLoggingOut" @click="logout">로그아웃</button>
           <template v-else>
@@ -131,7 +137,7 @@ async function logout() {
     <footer class="footer">
       <div class="footer__in">
         <p class="footer__brand">KKALLAE MALLAE</p>
-        <p>Python 프로젝트의 의존성을 분석하고 취약점에 대응합니다.</p>
+        <p>Python 패키지, 깔기 전에 확인하세요.</p>
         <nav class="footer__links" aria-label="하단 메뉴">
           <RouterLink to="/#how">사용 방법</RouterLink>
           <RouterLink v-if="authStore.isAuthenticated" to="/ai-usage">AI 사용 한도</RouterLink>

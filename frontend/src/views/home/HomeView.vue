@@ -45,7 +45,7 @@ const WAYS = [
       </HomeSection>
     </div>
 
-    <HomeSection class="dark" title="할 수 있는 일" lead="판정은 AI가 아니라 PyPI와 OSV의 데이터로 합니다.">
+    <HomeSection class="dark" title="깔래말래는 이런 일을 해요" lead="의존성 분석부터 취약점 대응까지. 판정은 PyPI와 OSV의 데이터로 합니다.">
       <ul class="features">
         <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
           <RouterLink class="features__card" :to="feature.to">
@@ -58,7 +58,7 @@ const WAYS = [
       </ul>
     </HomeSection>
 
-    <HomeSection title="혼자서도, 팀과 함께도" lead="팀원을 초대하지 않아도 모든 분석을 쓸 수 있습니다.">
+    <HomeSection title="혼자서도, 팀으로도" lead="팀원을 초대하지 않아도 모든 분석을 쓸 수 있습니다.">
       <div class="ways">
         <article v-for="(way, index) in WAYS" :key="way.title" v-reveal="index * 150">
           <img :src="`/images/home-${way.image}.webp`" width="960" height="720" alt="" loading="lazy" />

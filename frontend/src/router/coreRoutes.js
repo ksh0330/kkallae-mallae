@@ -1,3 +1,4 @@
+import AccountView from '@/views/account/AccountView.vue'
 import AiUsageView from '@/views/AiUsageView.vue'
 import HomeView from '@/views/home/HomeView.vue'
 import LoginView from '@/views/auth/LoginView.vue'
@@ -39,6 +40,12 @@ export default [
     meta: { title: '프로젝트', requiresAuth: true },
     component: ProjectDetailView,
     props: true,
+  },
+  {
+    path: '/account',
+    name: 'account',
+    meta: { title: '내 정보', requiresAuth: true },
+    component: AccountView,
   },
   {
     path: '/ai-usage',
