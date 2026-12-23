@@ -249,6 +249,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - 요청: `{"target": "analysis" 또는 "package_request", "id": 1}`. 근거는 받지 않고 서버가 저장된 판정을 읽습니다. 팀원이 아니면 404입니다.
 - 응답(200): `{target, id, summary, points[], next_steps[], created_at}`. 같은 근거의 설명은 저장한 것을 다시 씁니다.
+- 분석 설명의 `summary`는 분석 상세의 `recommendation`이 고른 안을 추천합니다. 다른 안을 추천하는 답은 버립니다. AI가 실패하면 화면은 `recommendation`의 `title`과 `reasons`를 보여 줍니다. 프롬프트와 실제 답: [`ai-plan-prompt.md`](ai-plan-prompt.md)
 - 503의 `code`: `AI_DISABLED`, `AI_NOT_CONFIGURED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `AI_LIMIT_EXCEEDED`, `AI_IN_PROGRESS`
 - AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.
 - `.env`의 `AI_EXPLANATION_ENABLED=True`일 때만 동작하며 기본값은 꺼짐입니다. 시간과 횟수 제한은 `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT`, 모델은 `GMS_API_BASE_URL`, `GMS_MODEL`, `GMS_API_KEY`로 바꿉니다.

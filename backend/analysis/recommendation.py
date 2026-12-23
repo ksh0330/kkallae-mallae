@@ -45,8 +45,15 @@ def recommend_plan(plans):
         reasons.append(
             f'남는 취약점 기록이 {chosen["remaining_records"]}건으로, '
             f'{TITLES[other]} 안의 {measured[other]["remaining_records"]}건보다 적습니다.')
+    elif measured[other]['unclear_records'] != chosen['unclear_records']:
+        reasons.append(
+            f'두 안에 남는 취약점 기록 수가 같고, 판정하지 못한 기록은 {chosen["unclear_records"]}건으로 '
+            f'{TITLES[other]} 안의 {measured[other]["unclear_records"]}건보다 적습니다.')
+    elif measured[other] != chosen:
+        less = '주 버전이 바뀌는' if measured[other]['major_changes'] != chosen['major_changes'] else '바꾸는'
+        reasons.append(f'두 안에 남는 취약점 기록 수가 같아, {less} 패키지가 적은 쪽을 골랐습니다.')
     else:
-        reasons.append(f'두 안 모두 취약점 기록이 {chosen["remaining_records"]}건 남아, 바꾸는 부담이 적은 쪽을 골랐습니다.')
+        reasons.append('두 안에 남는 취약점 기록 수와 바꾸는 패키지 수가 같습니다.')
     reasons.append(
         f'패키지 {chosen["major_changes"]}개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다.' if chosen['major_changes']
         else '주 버전이 바뀌는 패키지가 없습니다.')

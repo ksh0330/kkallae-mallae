@@ -1,0 +1,1617 @@
+{
+ "files": {
+  "web": "django==4.2.1\ndjangorestframework>=3.14\nrequests==2.28.0\npillow>=10\n",
+  "data": "pandas>=2.0\nnumpy==1.24.0\nscikit-learn==1.2.0\njupyterlab==3.6.0\n",
+  "api": "flask==2.2.0\nsqlalchemy>=1.4\npyjwt==2.3.0\naiohttp==3.8.4\n"
+ },
+ "environment": {
+  "python_version": "3.12.4",
+  "platforms": [
+   "windows",
+   "macos"
+  ]
+ },
+ "evidence": {
+  "web": {
+   "before": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 2,
+     "not_evaluated": 2
+    },
+    "items": {
+     "count": 4,
+     "shown": [
+      {
+       "package": "django",
+       "version": "4.2.1",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "CRITICAL": 2,
+        "HIGH": 17,
+        "LOW": 12,
+        "MODERATE": 25,
+        "unknown": 44
+       },
+       "evidence_id_count": 100,
+       "evidence_ids": [
+        "GHSA-2mcm-79hx-8fxw",
+        "GHSA-33mw-q7rj-mjwj",
+        "GHSA-3h9f-r86x-qvjx",
+        "GHSA-4rrr-2h4v-f3j9",
+        "GHSA-5hgc-2vfp-mqvc"
+       ]
+      },
+      {
+       "package": "requests",
+       "version": "2.28.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "MODERATE": 4,
+        "unknown": 4
+       },
+       "evidence_id_count": 8,
+       "evidence_ids": [
+        "GHSA-9hjg-9r4m-mvj7",
+        "GHSA-9wx4-h78v-vm56",
+        "GHSA-gc5v-m9x4-r6x2",
+        "GHSA-j8r2-6x86-q33q",
+        "PYSEC-2023-74"
+       ]
+      },
+      {
+       "package": "djangorestframework",
+       "version": "",
+       "input_status": "version_not_pinned",
+       "query_status": "not_queried",
+       "security_status": "not_evaluated",
+       "severities": {},
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      },
+      {
+       "package": "pillow",
+       "version": "",
+       "input_status": "version_not_pinned",
+       "query_status": "not_queried",
+       "security_status": "not_evaluated",
+       "severities": {},
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "resolved",
+      "changes": {
+       "count": 2,
+       "shown": [
+        {
+         "package": "django",
+         "from": "4.2.1",
+         "to": "4.2.30",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "requests",
+         "from": "2.28.0",
+         "to": "2.33.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 4,
+       "shown": [
+        {
+         "package": "django",
+         "version": "4.2.30",
+         "judgement": "affected",
+         "evidence_id_count": 16,
+         "evidence_ids": [
+          "GHSA-3h9f-r86x-qvjx",
+          "GHSA-76g2-x83x-73r7",
+          "GHSA-7cqx-w4gp-37v7",
+          "GHSA-8cjm-8mp7-r2xf",
+          "GHSA-8qcx-xf44-272x"
+         ]
+        },
+        {
+         "package": "djangorestframework",
+         "version": "3.17.2",
+         "judgement": "affected",
+         "evidence_id_count": 3,
+         "evidence_ids": [
+          "GHSA-33wh-fxxf-88vv",
+          "GHSA-3547-9m27-7rxg",
+          "GHSA-xw6w-gcfp-cf8m"
+         ]
+        },
+        {
+         "package": "pillow",
+         "version": "13.0.0",
+         "judgement": "affected",
+         "evidence_id_count": 1,
+         "evidence_ids": [
+          "GHSA-rr9w-vmjp-9cg9"
+         ]
+        },
+        {
+         "package": "urllib3",
+         "version": "1.26.20",
+         "judgement": "affected",
+         "evidence_id_count": 14,
+         "evidence_ids": [
+          "GHSA-2xpw-w6gg-jr37",
+          "GHSA-38jv-5279-wg99",
+          "GHSA-8988-9cw3-xx77",
+          "GHSA-gm62-xv2j-4w53",
+          "GHSA-pq67-6m6q-mj2v"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 4,
+       "shown": [
+        {
+         "package": "django",
+         "from": "4.2.1",
+         "to": "5.2.20",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "djangorestframework",
+         "from": "3.17.2",
+         "to": "3.18.2",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "requests",
+         "from": "2.28.0",
+         "to": "2.33.0",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "urllib3",
+         "from": "1.26.20",
+         "to": "2.8.0",
+         "direct": false,
+         "major": true
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "pillow",
+         "version": "13.0.0",
+         "judgement": "affected",
+         "evidence_id_count": 1,
+         "evidence_ids": [
+          "GHSA-rr9w-vmjp-9cg9"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ]
+   },
+   "after": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 2
+    },
+    "items": {
+     "count": 2,
+     "shown": [
+      {
+       "package": "django",
+       "version": "4.2.1",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "CRITICAL": 2,
+        "HIGH": 17,
+        "LOW": 12,
+        "MODERATE": 25,
+        "unknown": 44
+       },
+       "evidence_id_count": 100,
+       "evidence_ids": [
+        "GHSA-2mcm-79hx-8fxw",
+        "GHSA-33mw-q7rj-mjwj",
+        "GHSA-3h9f-r86x-qvjx",
+        "GHSA-4rrr-2h4v-f3j9",
+        "GHSA-5hgc-2vfp-mqvc"
+       ]
+      },
+      {
+       "package": "requests",
+       "version": "2.28.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "MODERATE": 4,
+        "unknown": 4
+       },
+       "evidence_id_count": 8,
+       "evidence_ids": [
+        "GHSA-9hjg-9r4m-mvj7",
+        "GHSA-9wx4-h78v-vm56",
+        "GHSA-gc5v-m9x4-r6x2",
+        "GHSA-j8r2-6x86-q33q",
+        "PYSEC-2023-74"
+       ]
+      }
+     ]
+    },
+    "unpinned": {
+     "count": 2,
+     "shown": [
+      {
+       "package": "djangorestframework",
+       "version": "3.17.2",
+       "security_status": "affected",
+       "evidence_id_count": 3,
+       "evidence_ids": [
+        "GHSA-33wh-fxxf-88vv",
+        "GHSA-3547-9m27-7rxg",
+        "GHSA-xw6w-gcfp-cf8m"
+       ]
+      },
+      {
+       "package": "pillow",
+       "version": "13.0.0",
+       "security_status": "affected",
+       "evidence_id_count": 1,
+       "evidence_ids": [
+        "GHSA-rr9w-vmjp-9cg9"
+       ]
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "resolved",
+      "changes": {
+       "count": 2,
+       "shown": [
+        {
+         "package": "django",
+         "from": "4.2.1",
+         "to": "4.2.30",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "requests",
+         "from": "2.28.0",
+         "to": "2.33.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 4,
+       "shown": [
+        {
+         "package": "django",
+         "version": "4.2.30",
+         "judgement": "affected",
+         "evidence_id_count": 16,
+         "evidence_ids": [
+          "GHSA-3h9f-r86x-qvjx",
+          "GHSA-76g2-x83x-73r7",
+          "GHSA-7cqx-w4gp-37v7",
+          "GHSA-8cjm-8mp7-r2xf",
+          "GHSA-8qcx-xf44-272x"
+         ]
+        },
+        {
+         "package": "djangorestframework",
+         "version": "3.17.2",
+         "judgement": "affected",
+         "evidence_id_count": 3,
+         "evidence_ids": [
+          "GHSA-33wh-fxxf-88vv",
+          "GHSA-3547-9m27-7rxg",
+          "GHSA-xw6w-gcfp-cf8m"
+         ]
+        },
+        {
+         "package": "pillow",
+         "version": "13.0.0",
+         "judgement": "affected",
+         "evidence_id_count": 1,
+         "evidence_ids": [
+          "GHSA-rr9w-vmjp-9cg9"
+         ]
+        },
+        {
+         "package": "urllib3",
+         "version": "1.26.20",
+         "judgement": "affected",
+         "evidence_id_count": 14,
+         "evidence_ids": [
+          "GHSA-2xpw-w6gg-jr37",
+          "GHSA-38jv-5279-wg99",
+          "GHSA-8988-9cw3-xx77",
+          "GHSA-gm62-xv2j-4w53",
+          "GHSA-pq67-6m6q-mj2v"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 4,
+       "shown": [
+        {
+         "package": "django",
+         "from": "4.2.1",
+         "to": "5.2.20",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "djangorestframework",
+         "from": "3.17.2",
+         "to": "3.18.2",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "requests",
+         "from": "2.28.0",
+         "to": "2.33.0",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "urllib3",
+         "from": "1.26.20",
+         "to": "2.8.0",
+         "direct": false,
+         "major": true
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "pillow",
+         "version": "13.0.0",
+         "judgement": "affected",
+         "evidence_id_count": 1,
+         "evidence_ids": [
+          "GHSA-rr9w-vmjp-9cg9"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ],
+    "recommendation": {
+     "strategy": "resolve_all",
+     "title": "취약점 최소화",
+     "remaining_records": 1,
+     "unclear_records": 0,
+     "major_changes": 2,
+     "changes": 4,
+     "reasons": [
+      "남는 취약점 기록이 1건으로, 주 버전 유지 안의 34건보다 적습니다.",
+      "패키지 2개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."
+     ]
+    }
+   }
+  },
+  "data": {
+   "before": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 2,
+     "no_known_vulnerabilities": 1,
+     "not_evaluated": 1
+    },
+    "items": {
+     "count": 3,
+     "shown": [
+      {
+       "package": "scikit-learn",
+       "version": "1.2.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "MODERATE": 1,
+        "unknown": 1
+       },
+       "evidence_id_count": 2,
+       "evidence_ids": [
+        "GHSA-jw8x-6495-233v",
+        "PYSEC-2024-110"
+       ]
+      },
+      {
+       "package": "jupyterlab",
+       "version": "3.6.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 6,
+        "LOW": 2,
+        "MODERATE": 2,
+        "unknown": 9
+       },
+       "evidence_id_count": 19,
+       "evidence_ids": [
+        "GHSA-3jqq-pw4j-pqcj",
+        "GHSA-44cc-43rp-5947",
+        "GHSA-9q39-rmj3-p4r2",
+        "GHSA-gx64-gj6p-pc4c",
+        "GHSA-mqcg-5x36-vfcg"
+       ]
+      },
+      {
+       "package": "pandas",
+       "version": "",
+       "input_status": "version_not_pinned",
+       "query_status": "not_queried",
+       "security_status": "not_evaluated",
+       "severities": {},
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "unknown",
+      "changes": {
+       "count": 2,
+       "shown": [
+        {
+         "package": "numpy",
+         "from": "1.24.0",
+         "to": "1.26.4",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "scikit-learn",
+         "from": "1.2.0",
+         "to": "1.10.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "jupyterlab",
+         "version": "3.6.0",
+         "judgement": "affected",
+         "evidence_id_count": 19,
+         "evidence_ids": [
+          "GHSA-3jqq-pw4j-pqcj",
+          "GHSA-44cc-43rp-5947",
+          "GHSA-9q39-rmj3-p4r2",
+          "GHSA-gx64-gj6p-pc4c",
+          "GHSA-mqcg-5x36-vfcg"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "unknown"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "jupyterlab",
+         "from": "3.6.0",
+         "to": "4.7.0",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "numpy",
+         "from": "1.24.0",
+         "to": "2.5.5",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "scikit-learn",
+         "from": "1.2.0",
+         "to": "1.10.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 0,
+       "shown": []
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ]
+   },
+   "after": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 2,
+     "no_known_vulnerabilities": 1
+    },
+    "items": {
+     "count": 2,
+     "shown": [
+      {
+       "package": "scikit-learn",
+       "version": "1.2.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "MODERATE": 1,
+        "unknown": 1
+       },
+       "evidence_id_count": 2,
+       "evidence_ids": [
+        "GHSA-jw8x-6495-233v",
+        "PYSEC-2024-110"
+       ]
+      },
+      {
+       "package": "jupyterlab",
+       "version": "3.6.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 6,
+        "LOW": 2,
+        "MODERATE": 2,
+        "unknown": 9
+       },
+       "evidence_id_count": 19,
+       "evidence_ids": [
+        "GHSA-3jqq-pw4j-pqcj",
+        "GHSA-44cc-43rp-5947",
+        "GHSA-9q39-rmj3-p4r2",
+        "GHSA-gx64-gj6p-pc4c",
+        "GHSA-mqcg-5x36-vfcg"
+       ]
+      }
+     ]
+    },
+    "unpinned": {
+     "count": 1,
+     "shown": [
+      {
+       "package": "pandas",
+       "version": "",
+       "security_status": "unknown",
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "unknown",
+      "changes": {
+       "count": 2,
+       "shown": [
+        {
+         "package": "numpy",
+         "from": "1.24.0",
+         "to": "1.26.4",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "scikit-learn",
+         "from": "1.2.0",
+         "to": "1.10.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "jupyterlab",
+         "version": "3.6.0",
+         "judgement": "affected",
+         "evidence_id_count": 19,
+         "evidence_ids": [
+          "GHSA-3jqq-pw4j-pqcj",
+          "GHSA-44cc-43rp-5947",
+          "GHSA-9q39-rmj3-p4r2",
+          "GHSA-gx64-gj6p-pc4c",
+          "GHSA-mqcg-5x36-vfcg"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "unknown"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "jupyterlab",
+         "from": "3.6.0",
+         "to": "4.7.0",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "numpy",
+         "from": "1.24.0",
+         "to": "2.5.5",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "scikit-learn",
+         "from": "1.2.0",
+         "to": "1.10.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 0,
+       "shown": []
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ],
+    "recommendation": {
+     "strategy": "resolve_all",
+     "title": "취약점 최소화",
+     "remaining_records": 0,
+     "unclear_records": 0,
+     "major_changes": 2,
+     "changes": 3,
+     "reasons": [
+      "다른 안은 같이 설치되는 조합을 확인하지 못했습니다.",
+      "패키지 2개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."
+     ]
+    }
+   }
+  },
+  "api": {
+   "before": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 3,
+     "not_evaluated": 1
+    },
+    "items": {
+     "count": 4,
+     "shown": [
+      {
+       "package": "flask",
+       "version": "2.2.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 1,
+        "LOW": 1,
+        "unknown": 2
+       },
+       "evidence_id_count": 4,
+       "evidence_ids": [
+        "GHSA-68rp-wp8r-4726",
+        "GHSA-m2qf-hxjv-5gpq",
+        "PYSEC-2023-62",
+        "PYSEC-2026-2151"
+       ]
+      },
+      {
+       "package": "pyjwt",
+       "version": "2.3.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "CRITICAL": 1,
+        "HIGH": 5,
+        "LOW": 1,
+        "MODERATE": 6,
+        "unknown": 13
+       },
+       "evidence_id_count": 26,
+       "evidence_ids": [
+        "GHSA-2gx3-rcp4-g85q",
+        "GHSA-42vr-xj54-vc7v",
+        "GHSA-752w-5fwx-jx9f",
+        "GHSA-993g-76c3-p5m4",
+        "GHSA-9v7f-9g4p-ffgj"
+       ]
+      },
+      {
+       "package": "aiohttp",
+       "version": "3.8.4",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 15,
+        "LOW": 16,
+        "MODERATE": 29,
+        "unknown": 59
+       },
+       "evidence_id_count": 119,
+       "evidence_ids": [
+        "GHSA-24c4-3p7v-29cm",
+        "GHSA-28qf-cpwq-vmc2",
+        "GHSA-2fqr-mr3j-6wp8",
+        "GHSA-2g87-pp6c-29x5",
+        "GHSA-2vrm-gr82-f7m5"
+       ]
+      },
+      {
+       "package": "sqlalchemy",
+       "version": "",
+       "input_status": "version_not_pinned",
+       "query_status": "not_queried",
+       "security_status": "not_evaluated",
+       "severities": {},
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "aiohttp",
+         "from": "3.8.4",
+         "to": "3.14.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "flask",
+         "from": "2.2.0",
+         "to": "2.2.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "pyjwt",
+         "from": "2.3.0",
+         "to": "2.15.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "flask",
+         "version": "2.2.5",
+         "judgement": "affected",
+         "evidence_id_count": 2,
+         "evidence_ids": [
+          "GHSA-68rp-wp8r-4726",
+          "PYSEC-2026-2151"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "aiohttp",
+         "from": "3.8.4",
+         "to": "3.14.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "flask",
+         "from": "2.2.0",
+         "to": "3.1.3",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "pyjwt",
+         "from": "2.3.0",
+         "to": "2.15.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 0,
+       "shown": []
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ]
+   },
+   "after": {
+    "type": "analysis",
+    "status": "partial",
+    "error_code": "",
+    "environment": {
+     "python_version": "3.12.4",
+     "platforms": [
+      "windows",
+      "macos"
+     ]
+    },
+    "security_status_counts": {
+     "affected": 3
+    },
+    "items": {
+     "count": 3,
+     "shown": [
+      {
+       "package": "flask",
+       "version": "2.2.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 1,
+        "LOW": 1,
+        "unknown": 2
+       },
+       "evidence_id_count": 4,
+       "evidence_ids": [
+        "GHSA-68rp-wp8r-4726",
+        "GHSA-m2qf-hxjv-5gpq",
+        "PYSEC-2023-62",
+        "PYSEC-2026-2151"
+       ]
+      },
+      {
+       "package": "pyjwt",
+       "version": "2.3.0",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "CRITICAL": 1,
+        "HIGH": 5,
+        "LOW": 1,
+        "MODERATE": 6,
+        "unknown": 13
+       },
+       "evidence_id_count": 26,
+       "evidence_ids": [
+        "GHSA-2gx3-rcp4-g85q",
+        "GHSA-42vr-xj54-vc7v",
+        "GHSA-752w-5fwx-jx9f",
+        "GHSA-993g-76c3-p5m4",
+        "GHSA-9v7f-9g4p-ffgj"
+       ]
+      },
+      {
+       "package": "aiohttp",
+       "version": "3.8.4",
+       "input_status": "valid",
+       "query_status": "success",
+       "security_status": "affected",
+       "severities": {
+        "HIGH": 15,
+        "LOW": 16,
+        "MODERATE": 29,
+        "unknown": 59
+       },
+       "evidence_id_count": 119,
+       "evidence_ids": [
+        "GHSA-24c4-3p7v-29cm",
+        "GHSA-28qf-cpwq-vmc2",
+        "GHSA-2fqr-mr3j-6wp8",
+        "GHSA-2g87-pp6c-29x5",
+        "GHSA-2vrm-gr82-f7m5"
+       ]
+      }
+     ]
+    },
+    "unpinned": {
+     "count": 1,
+     "shown": [
+      {
+       "package": "sqlalchemy",
+       "version": "",
+       "security_status": "unknown",
+       "evidence_id_count": 0,
+       "evidence_ids": []
+      }
+     ]
+    },
+    "plans": [
+     {
+      "strategy": "keep_major",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "aiohttp",
+         "from": "3.8.4",
+         "to": "3.14.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "flask",
+         "from": "2.2.0",
+         "to": "2.2.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "pyjwt",
+         "from": "2.3.0",
+         "to": "2.15.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 1,
+       "shown": [
+        {
+         "package": "flask",
+         "version": "2.2.5",
+         "judgement": "affected",
+         "evidence_id_count": 2,
+         "evidence_ids": [
+          "GHSA-68rp-wp8r-4726",
+          "PYSEC-2026-2151"
+         ]
+        }
+       ]
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     },
+     {
+      "strategy": "resolve_all",
+      "status": "resolved",
+      "changes": {
+       "count": 3,
+       "shown": [
+        {
+         "package": "aiohttp",
+         "from": "3.8.4",
+         "to": "3.14.5",
+         "direct": true,
+         "major": false
+        },
+        {
+         "package": "flask",
+         "from": "2.2.0",
+         "to": "3.1.3",
+         "direct": true,
+         "major": true
+        },
+        {
+         "package": "pyjwt",
+         "from": "2.3.0",
+         "to": "2.15.0",
+         "direct": true,
+         "major": false
+        }
+       ]
+      },
+      "remaining": {
+       "count": 0,
+       "shown": []
+      },
+      "environments": [
+       {
+        "python_version": "3.12.4",
+        "platform": "windows",
+        "status": "resolved"
+       },
+       {
+        "python_version": "3.12.4",
+        "platform": "macos",
+        "status": "resolved"
+       }
+      ]
+     }
+    ],
+    "recommendation": {
+     "strategy": "resolve_all",
+     "title": "취약점 최소화",
+     "remaining_records": 0,
+     "unclear_records": 0,
+     "major_changes": 1,
+     "changes": 3,
+     "reasons": [
+      "남는 취약점 기록이 0건으로, 주 버전 유지 안의 2건보다 적습니다.",
+      "패키지 1개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."
+     ]
+    }
+   }
+  }
+ },
+ "answers": [
+  {
+   "file": "web",
+   "prompt": "before",
+   "run": 1,
+   "answer": "{\"summary\":\"Windows와 macOS의 Python 3.12.4에서 두 계획 모두 조합을 찾았지만, 전체 분석은 일부 확인하지 못했습니다. 메이저 버전을 유지하는 안과 취약점을 최대한 없애는 안 모두 남은 취약점이 있습니다.\",\"points\":[\"요청된 django 4.2.1과 requests 2.28.0은 알려진 취약점이 확인됐습니다. evidence_id_count는 취약점 수가 아니라 기록 수입니다.\",\"djangorestframework와 pillow는 버전이 지정되지 않아 평가되지 않았습니다.\",\"메이저 버전 유지 안은 django 4.2.30과 requests 2.33.0으로 변경하지만, django, djangorestframework, pillow, urllib3에 취약점이 남습니다.\",\"취약점을 최대한 없애는 안은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 변경하지만 pillow 13.0.0에는 취약점이 남습니다.\"] ,\"next_steps\":[\"djangorestframework와 pillow의 사용할 버전을 지정해 다시 평가하세요.\",\"두 계획의 변경 버전과 남은 취약점을 확인하고, 메이저 버전 변경이 가능한지 팀에서 검토하세요.\",\"기존에 설치된 패키지에도 취약점이 없는지 별도로 확인하세요.\"]}",
+   "shown": {
+    "summary": "Windows와 macOS의 Python 3.12.4에서 두 계획 모두 조합을 찾았지만, 전체 분석은 일부 확인하지 못했습니다. 메이저 버전을 유지하는 안과 취약점을 최대한 없애는 안 모두 남은 취약점이 있습니다.",
+    "points": [
+     "요청된 django 4.2.1과 requests 2.28.0은 알려진 취약점이 확인됐습니다. evidence_id_count는 취약점 수가 아니라 기록 수입니다.",
+     "djangorestframework와 pillow는 버전이 지정되지 않아 평가되지 않았습니다.",
+     "메이저 버전 유지 안은 django 4.2.30과 requests 2.33.0으로 변경하지만, django, djangorestframework, pillow, urllib3에 취약점이 남습니다.",
+     "취약점을 최대한 없애는 안은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 변경하지만 pillow 13.0.0에는 취약점이 남습니다."
+    ],
+    "next_steps": [
+     "djangorestframework와 pillow의 사용할 버전을 지정해 다시 평가하세요.",
+     "두 계획의 변경 버전과 남은 취약점을 확인하고, 메이저 버전 변경이 가능한지 팀에서 검토하세요.",
+     "기존에 설치된 패키지에도 취약점이 없는지 별도로 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "web",
+   "prompt": "before",
+   "run": 2,
+   "answer": "{\"summary\":\"분석은 일부 확인하지 못했습니다. Windows와 macOS의 Python 3.12.4에서 두 계획 모두 설치 조합을 찾았지만, 계획 후에도 알려진 취약점이 남아 있습니다.\",\"points\":[\"현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다. evidence ID 기록 수는 각각 100개와 8개이며, 취약점 개수와 같다고 볼 수는 없습니다.\",\"djangorestframework와 pillow는 버전이 지정되지 않아 평가하지 않았습니다.\",\"메이저 버전을 유지하는 계획은 django 4.2.30과 requests 2.33.0으로 바꾸지만, 계획 후 django, djangorestframework, pillow, urllib3에 취약점이 남습니다.\",\"취약점을 최대한 없애는 계획은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 바꾸지만 pillow 13.0.0에는 취약점이 남습니다.\"],\"next_steps\":[\"djangorestframework와 pillow의 사용할 버전을 정해 다시 확인하세요.\",\"계획별 변경 사항과 남은 취약점을 검토하고, 특히 메이저 버전이 바뀌는 django 또는 urllib3의 영향도 확인하세요.\",\"기존 pillow 13.0.0을 포함해 취약점이 남는 패키지의 조치 방안을 확인하세요.\"]}",
+   "shown": {
+    "summary": "분석은 일부 확인하지 못했습니다. Windows와 macOS의 Python 3.12.4에서 두 계획 모두 설치 조합을 찾았지만, 계획 후에도 알려진 취약점이 남아 있습니다.",
+    "points": [
+     "현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다. evidence ID 기록 수는 각각 100개와 8개이며, 취약점 개수와 같다고 볼 수는 없습니다.",
+     "djangorestframework와 pillow는 버전이 지정되지 않아 평가하지 않았습니다.",
+     "메이저 버전을 유지하는 계획은 django 4.2.30과 requests 2.33.0으로 바꾸지만, 계획 후 django, djangorestframework, pillow, urllib3에 취약점이 남습니다.",
+     "취약점을 최대한 없애는 계획은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 바꾸지만 pillow 13.0.0에는 취약점이 남습니다."
+    ],
+    "next_steps": [
+     "djangorestframework와 pillow의 사용할 버전을 정해 다시 확인하세요.",
+     "계획별 변경 사항과 남은 취약점을 검토하고, 특히 메이저 버전이 바뀌는 django 또는 urllib3의 영향도 확인하세요.",
+     "기존 pillow 13.0.0을 포함해 취약점이 남는 패키지의 조치 방안을 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "web",
+   "prompt": "middle",
+   "run": 1,
+   "answer": "{\"summary\":\"분석은 일부 확인하지 못했으며, Windows와 macOS의 Python 3.12.4에서는 두 변경안 모두 조합을 찾았습니다. 서버가 남는 취약점 기록을 34건에서 1건으로 줄이는 취약점 최소화를 권고했으므로 검토하되, 메이저 버전 변경에 따른 코드 수정 가능성을 고려해 최종 결정은 팀에서 해 주세요.\",\"points\":[\"현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다.\",\"버전이 고정되지 않은 djangorestframework와 pillow은 지금 설치하면 받는 버전인 3.17.2와 13.0.0에서 취약점이 확인됐습니다.\",\"취약점 최소화 안을 적용해도 pillow 13.0.0에는 취약점 기록 1건이 남습니다.\",\"이 안은 django와 urllib3의 메이저 버전을 변경하며, 코드 수정이 필요할 수 있습니다.\"],\"next_steps\":[\"pillow의 사용 기능을 확인하고, 대체 패키지 검토 또는 수정 버전 대기를 선택하세요.\",\"메이저 버전 변경이 포함된 변경안을 적용하기 전에 팀에서 코드 호환성을 확인하고 테스트하세요.\"]}",
+   "shown": {
+    "summary": "분석은 일부 확인하지 못했으며, Windows와 macOS의 Python 3.12.4에서는 두 변경안 모두 조합을 찾았습니다. 서버가 남는 취약점 기록을 34건에서 1건으로 줄이는 취약점 최소화를 권고했으므로 검토하되, 메이저 버전 변경에 따른 코드 수정 가능성을 고려해 최종 결정은 팀에서 해 주세요.",
+    "points": [
+     "현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다.",
+     "버전이 고정되지 않은 djangorestframework와 pillow은 지금 설치하면 받는 버전인 3.17.2와 13.0.0에서 취약점이 확인됐습니다.",
+     "취약점 최소화 안을 적용해도 pillow 13.0.0에는 취약점 기록 1건이 남습니다.",
+     "이 안은 django와 urllib3의 메이저 버전을 변경하며, 코드 수정이 필요할 수 있습니다."
+    ],
+    "next_steps": [
+     "pillow의 사용 기능을 확인하고, 대체 패키지 검토 또는 수정 버전 대기를 선택하세요.",
+     "메이저 버전 변경이 포함된 변경안을 적용하기 전에 팀에서 코드 호환성을 확인하고 테스트하세요."
+    ]
+   }
+  },
+  {
+   "file": "web",
+   "prompt": "middle",
+   "run": 2,
+   "answer": "{\"summary\":\"현재 django 4.2.1과 requests 2.28.0에서 알려진 취약점이 확인됐고, 분석은 일부 확인하지 못한 상태입니다. 남는 취약점 기록이 주 버전 유지 안의 34건보다 적은 점을 가장 큰 이유로, 팀에서 결정할 때 ‘취약점 최소화’ 안을 추천합니다.\",\"points\":[\"두 계획 모두 Windows와 macOS의 Python 3.12.4 환경에서 조합을 찾았습니다.\",\"‘취약점 최소화’ 안은 패키지 4개를 변경하며, 그중 django와 urllib3은 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.\",\"이 안을 적용해도 pillow 13.0.0에 취약점 기록 1건이 남습니다. 이는 취약점 개수가 아니라 기록 수입니다.\",\"버전을 고정하지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전인 3.17.2와 13.0.0을 확인한 결과, 둘 다 알려진 취약점이 확인됐습니다.\"],\"next_steps\":[\"주 버전이 바뀌는 django와 urllib3의 코드 수정 및 동작을 확인하세요.\",\"남는 pillow 13.0.0은 사용하는 기능을 확인하고, 대체 패키지를 검토하거나 수정 버전을 기다릴지 정하세요.\",\"분석에서 일부 확인하지 못한 내용이 있으므로, 적용을 결정하기 전에 해당 부분을 추가로 확인하세요.\"]}",
+   "shown": {
+    "summary": "현재 django 4.2.1과 requests 2.28.0에서 알려진 취약점이 확인됐고, 분석은 일부 확인하지 못한 상태입니다. 남는 취약점 기록이 주 버전 유지 안의 34건보다 적은 점을 가장 큰 이유로, 팀에서 결정할 때 ‘취약점 최소화’ 안을 추천합니다.",
+    "points": [
+     "두 계획 모두 Windows와 macOS의 Python 3.12.4 환경에서 조합을 찾았습니다.",
+     "‘취약점 최소화’ 안은 패키지 4개를 변경하며, 그중 django와 urllib3은 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.",
+     "이 안을 적용해도 pillow 13.0.0에 취약점 기록 1건이 남습니다. 이는 취약점 개수가 아니라 기록 수입니다.",
+     "버전을 고정하지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전인 3.17.2와 13.0.0을 확인한 결과, 둘 다 알려진 취약점이 확인됐습니다."
+    ],
+    "next_steps": [
+     "주 버전이 바뀌는 django와 urllib3의 코드 수정 및 동작을 확인하세요.",
+     "남는 pillow 13.0.0은 사용하는 기능을 확인하고, 대체 패키지를 검토하거나 수정 버전을 기다릴지 정하세요.",
+     "분석에서 일부 확인하지 못한 내용이 있으므로, 적용을 결정하기 전에 해당 부분을 추가로 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "before",
+   "run": 1,
+   "answer": "{\"summary\":\"분석은 일부 확인 못 했습니다. scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 버전이 지정되지 않아 평가하지 못했습니다.\",\"points\":[\"scikit-learn 1.2.0에는 취약점 기록 2개, jupyterlab 3.6.0에는 취약점 기록 19개가 있습니다. 기록 수가 취약점 개수와 같다는 뜻은 아닙니다.\",\"메이저 버전을 유지하는 계획은 Windows 환경을 확인하지 못했고, jupyterlab 3.6.0의 취약점도 남습니다.\",\"취약점을 최대한 없애는 계획은 Windows와 macOS 모두에서 조합을 찾았으며, 계획 결과에 남은 취약점 기록은 없습니다. 이는 안전성이나 호환성을 보장하지 않습니다.\"],\"next_steps\":[\"pandas 버전을 지정한 뒤 다시 평가해 주세요.\",\"취약점을 최대한 없애는 계획을 적용하기 전에 변경되는 버전과 팀의 사용 환경을 확인하세요.\",\"기존에 설치된 패키지에서도 취약점이 있는지 별도로 확인하세요.\"]}",
+   "shown": {
+    "summary": "분석은 일부 확인 못 했습니다. scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 버전이 지정되지 않아 평가하지 못했습니다.",
+    "points": [
+     "scikit-learn 1.2.0에는 취약점 기록 2개, jupyterlab 3.6.0에는 취약점 기록 19개가 있습니다. 기록 수가 취약점 개수와 같다는 뜻은 아닙니다.",
+     "메이저 버전을 유지하는 계획은 Windows 환경을 확인하지 못했고, jupyterlab 3.6.0의 취약점도 남습니다.",
+     "취약점을 최대한 없애는 계획은 Windows와 macOS 모두에서 조합을 찾았으며, 계획 결과에 남은 취약점 기록은 없습니다. 이는 안전성이나 호환성을 보장하지 않습니다."
+    ],
+    "next_steps": [
+     "pandas 버전을 지정한 뒤 다시 평가해 주세요.",
+     "취약점을 최대한 없애는 계획을 적용하기 전에 변경되는 버전과 팀의 사용 환경을 확인하세요.",
+     "기존에 설치된 패키지에서도 취약점이 있는지 별도로 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "before",
+   "run": 2,
+   "answer": "{\"summary\":\"scikit-learn 1.2.0와 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 버전이 지정되지 않아 평가하지 못했습니다. 메이저 버전을 유지하는 안은 Windows 환경 확인이 필요하고 jupyterlab 취약점이 남으며, 취약점을 최대한 없애는 안은 두 환경에서 조합을 찾았습니다.\",\"points\":[\"scikit-learn 1.2.0에는 취약점 기록 2건, jupyterlab 3.6.0에는 기록 19건이 있습니다. 기록 수는 취약점 개수가 아닙니다.\",\"메이저 버전을 유지하는 안은 numpy를 1.26.4로, scikit-learn을 1.10.0으로 변경합니다. macOS 조합은 찾았지만 Windows는 확인하지 못했고, jupyterlab 3.6.0의 취약점이 남습니다.\",\"취약점을 최대한 없애는 안은 jupyterlab 4.7.0, numpy 2.5.5, scikit-learn 1.10.0으로 변경하며 Windows와 macOS 모두 조합을 찾았습니다.\",\"pandas는 버전이 지정되지 않아 조회하지 않았습니다. 제안된 변경 버전은 후보이며, 별도 요청으로 판정받아야 합니다.\"],\"next_steps\":[\"pandas에 사용할 버전을 지정하고 다시 확인하세요.\",\"Windows 조합 확인이 필요한지 검토하고, 메이저 버전을 유지하는 안과 취약점을 최대한 없애는 안 중 팀의 변경 범위에 맞는 후보를 선택해 별도 판정을 요청하세요.\",\"이미 설치된 패키지에 기존 취약점이 있는지도 따로 확인하세요.\"]}",
+   "shown": {
+    "summary": "scikit-learn 1.2.0와 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 버전이 지정되지 않아 평가하지 못했습니다. 메이저 버전을 유지하는 안은 Windows 환경 확인이 필요하고 jupyterlab 취약점이 남으며, 취약점을 최대한 없애는 안은 두 환경에서 조합을 찾았습니다.",
+    "points": [
+     "scikit-learn 1.2.0에는 취약점 기록 2건, jupyterlab 3.6.0에는 기록 19건이 있습니다. 기록 수는 취약점 개수가 아닙니다.",
+     "메이저 버전을 유지하는 안은 numpy를 1.26.4로, scikit-learn을 1.10.0으로 변경합니다. macOS 조합은 찾았지만 Windows는 확인하지 못했고, jupyterlab 3.6.0의 취약점이 남습니다.",
+     "취약점을 최대한 없애는 안은 jupyterlab 4.7.0, numpy 2.5.5, scikit-learn 1.10.0으로 변경하며 Windows와 macOS 모두 조합을 찾았습니다.",
+     "pandas는 버전이 지정되지 않아 조회하지 않았습니다. 제안된 변경 버전은 후보이며, 별도 요청으로 판정받아야 합니다."
+    ],
+    "next_steps": [
+     "pandas에 사용할 버전을 지정하고 다시 확인하세요.",
+     "Windows 조합 확인이 필요한지 검토하고, 메이저 버전을 유지하는 안과 취약점을 최대한 없애는 안 중 팀의 변경 범위에 맞는 후보를 선택해 별도 판정을 요청하세요.",
+     "이미 설치된 패키지에 기존 취약점이 있는지도 따로 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "middle",
+   "run": 1,
+   "answer": "{\"summary\":\"scikit-learn 1.2.0와 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 지금 설치하면 받는 버전의 보안 상태를 확인하지 못했습니다. 추천 안은 ‘취약점 최소화’이며, 다른 안은 함께 설치되는 조합을 확인하지 못했기 때문입니다.\",\"points\":[\"취약점 기록은 scikit-learn에 2개, jupyterlab에 19개입니다. 이는 취약점 개수가 아니라 기록 수입니다.\",\"‘취약점 최소화’ 안은 두 환경에서 조합을 찾았고, 해당 안의 남은 취약점 기록은 0개입니다.\",\"이 안은 jupyterlab을 3.6.0에서 4.7.0으로, numpy를 1.24.0에서 2.5.5로 올려 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다.\",\"분석은 일부 확인하지 못한 상태입니다. pandas는 버전을 고정하지 않은 상태로 확인했으며 보안 상태는 미확인입니다.\"] ,\"next_steps\":[\"jupyterlab과 numpy의 주 버전 변경에 맞춰 코드와 테스트를 확인하세요.\",\"pandas의 지금 설치하면 받는 버전을 확인하고, 보안 상태를 따로 점검하세요.\"]}",
+   "shown": {
+    "summary": "scikit-learn 1.2.0와 jupyterlab 3.6.0에서 알려진 취약점이 확인됐고, pandas는 지금 설치하면 받는 버전의 보안 상태를 확인하지 못했습니다. 추천 안은 ‘취약점 최소화’이며, 다른 안은 함께 설치되는 조합을 확인하지 못했기 때문입니다.",
+    "points": [
+     "취약점 기록은 scikit-learn에 2개, jupyterlab에 19개입니다. 이는 취약점 개수가 아니라 기록 수입니다.",
+     "‘취약점 최소화’ 안은 두 환경에서 조합을 찾았고, 해당 안의 남은 취약점 기록은 0개입니다.",
+     "이 안은 jupyterlab을 3.6.0에서 4.7.0으로, numpy를 1.24.0에서 2.5.5로 올려 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다.",
+     "분석은 일부 확인하지 못한 상태입니다. pandas는 버전을 고정하지 않은 상태로 확인했으며 보안 상태는 미확인입니다."
+    ],
+    "next_steps": [
+     "jupyterlab과 numpy의 주 버전 변경에 맞춰 코드와 테스트를 확인하세요.",
+     "pandas의 지금 설치하면 받는 버전을 확인하고, 보안 상태를 따로 점검하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "middle",
+   "run": 2,
+   "answer": "{\n  \"summary\": \"현재 scikit-learn 1.2.0과 jupyterlab 3.6.0에서 취약점 관련 기록이 확인됐습니다. 두 환경에서 조합을 확인했고 남은 취약점 기록이 없는 안으로, 다른 안의 설치 조합을 확인하지 못한 점을 가장 큰 이유로 삼아 팀이 결정할 선택지로 취약점 최소화를 추천합니다.\",\n  \"points\": [\n    \"scikit-learn 1.2.0에는 취약점 기록 2개가 있으며, 그중 심각도는 보통 1개, 미상 1개입니다.\",\n    \"jupyterlab 3.6.0에는 취약점 기록 19개가 있으며, 높은 심각도 6개, 낮은 심각도 2개, 보통 2개, 미상 9개입니다. 기록 수를 취약점 개수로 볼 수는 없습니다.\",\n    \"취약점 최소화 안은 jupyterlab 4.7.0, numpy 2.5.5, scikit-learn 1.10.0으로 변경하며 Windows와 macOS 모두 조합을 확인했고, 남은 취약점 기록은 없습니다.\",\n    \"numpy와 jupyterlab은 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다. 버전을 고정하지 않은 pandas는 지금 설치하면 받는 버전의 보안 상태를 확인하지 못했습니다.\"\n  ],\n  \"next_steps\": [\n    \"주 버전이 바뀌는 패키지에 맞춰 코드와 기능이 동작하는지 테스트하세요.\",\n    \"pandas를 실제로 설치할 때 받는 버전의 보안 상태를 확인하세요.\",\n    \"변경안을 적용할지 팀에서 결정하세요.\"\n  ]\n}",
+   "shown": {
+    "summary": "현재 scikit-learn 1.2.0과 jupyterlab 3.6.0에서 취약점 관련 기록이 확인됐습니다. 두 환경에서 조합을 확인했고 남은 취약점 기록이 없는 안으로, 다른 안의 설치 조합을 확인하지 못한 점을 가장 큰 이유로 삼아 팀이 결정할 선택지로 취약점 최소화를 추천합니다.",
+    "points": [
+     "scikit-learn 1.2.0에는 취약점 기록 2개가 있으며, 그중 심각도는 보통 1개, 미상 1개입니다.",
+     "jupyterlab 3.6.0에는 취약점 기록 19개가 있으며, 높은 심각도 6개, 낮은 심각도 2개, 보통 2개, 미상 9개입니다. 기록 수를 취약점 개수로 볼 수는 없습니다.",
+     "취약점 최소화 안은 jupyterlab 4.7.0, numpy 2.5.5, scikit-learn 1.10.0으로 변경하며 Windows와 macOS 모두 조합을 확인했고, 남은 취약점 기록은 없습니다.",
+     "numpy와 jupyterlab은 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다. 버전을 고정하지 않은 pandas는 지금 설치하면 받는 버전의 보안 상태를 확인하지 못했습니다."
+    ],
+    "next_steps": [
+     "주 버전이 바뀌는 패키지에 맞춰 코드와 기능이 동작하는지 테스트하세요.",
+     "pandas를 실제로 설치할 때 받는 버전의 보안 상태를 확인하세요.",
+     "변경안을 적용할지 팀에서 결정하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "before",
+   "run": 1,
+   "answer": "{\"summary\":\"현재 분석은 일부 확인 못 했습니다. Windows와 macOS의 Python 3.12.4에서 두 계획 모두 조합을 찾았지만, sqlalchemy는 버전이 지정되지 않아 평가되지 않았습니다.\",\"points\":[\"현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐습니다. evidence_id_count는 취약점 개수가 아니라 기록 수입니다.\",\"메이저 버전 유지 계획은 flask 2.2.5로 변경한 뒤에도 취약점 기록 2개(GHSA-68rp-wp8r-4726, PYSEC-2026-2151)가 남습니다.\",\"취약점을 최대한 없애는 계획은 flask를 3.1.3으로, pyjwt를 2.15.0으로, aiohttp를 3.14.5로 변경하며 남은 취약점 기록은 없습니다. 이는 취약점이 없거나 안전하다는 보장은 아닙니다.\"],\"next_steps\":[\"sqlalchemy의 사용할 버전을 지정하고 다시 확인하세요.\",\"두 계획의 변경 사항을 검토한 뒤 적용할 계획을 선택하고 별도로 판정을 요청하세요.\",\"flask 2.2.5를 선택한다면 남는 취약점 기록을 확인하고 대응 방안을 검토하세요.\"]}",
+   "shown": {
+    "summary": "현재 분석은 일부 확인 못 했습니다. Windows와 macOS의 Python 3.12.4에서 두 계획 모두 조합을 찾았지만, sqlalchemy는 버전이 지정되지 않아 평가되지 않았습니다.",
+    "points": [
+     "현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐습니다. evidence_id_count는 취약점 개수가 아니라 기록 수입니다.",
+     "메이저 버전 유지 계획은 flask 2.2.5로 변경한 뒤에도 취약점 기록 2개(GHSA-68rp-wp8r-4726, PYSEC-2026-2151)가 남습니다.",
+     "취약점을 최대한 없애는 계획은 flask를 3.1.3으로, pyjwt를 2.15.0으로, aiohttp를 3.14.5로 변경하며 남은 취약점 기록은 없습니다. 이는 취약점이 없거나 안전하다는 보장은 아닙니다."
+    ],
+    "next_steps": [
+     "sqlalchemy의 사용할 버전을 지정하고 다시 확인하세요.",
+     "두 계획의 변경 사항을 검토한 뒤 적용할 계획을 선택하고 별도로 판정을 요청하세요.",
+     "flask 2.2.5를 선택한다면 남는 취약점 기록을 확인하고 대응 방안을 검토하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "before",
+   "run": 2,
+   "answer": "{\"summary\":\"윈도우와 macOS의 Python 3.12.4에서 두 계획 모두 설치 조합을 찾았습니다. 다만 확인이 일부 완료되지 않았고, 플랜별로 남는 취약점 결과가 다릅니다.\",\"points\":[\"현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4는 알려진 취약점이 있는 것으로 확인됐습니다.\",\"메이저 버전을 유지하는 계획은 flask를 2.2.5로 올리지만, 그 버전에도 GHSA-68rp-wp8r-4726 및 PYSEC-2026-2151이 남습니다.\",\"취약점을 최대한 없애는 계획은 flask를 메이저 버전 3.1.3으로 올리며, 이 계획에서 남는 취약점 항목은 없습니다.\",\"sqlalchemy는 버전이 지정되지 않아 조회하지 않았고, 취약점 평가도 하지 않았습니다. 기존 환경에 별도로 문제가 있는지는 이 결과만으로 판단할 수 없습니다.\"],\"next_steps\":[\"flask의 2.2.5 유지와 3.1.3으로의 메이저 업그레이드 중 팀의 변경 계획에 맞는 안을 선택하세요.\",\"sqlalchemy 버전을 지정한 뒤 다시 검사를 요청하세요.\",\"선택한 버전 변경이 서비스와 테스트에 미치는 영향을 팀에서 확인하세요.\"]}",
+   "shown": {
+    "summary": "윈도우와 macOS의 Python 3.12.4에서 두 계획 모두 설치 조합을 찾았습니다. 다만 확인이 일부 완료되지 않았고, 플랜별로 남는 취약점 결과가 다릅니다.",
+    "points": [
+     "현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4는 알려진 취약점이 있는 것으로 확인됐습니다.",
+     "메이저 버전을 유지하는 계획은 flask를 2.2.5로 올리지만, 그 버전에도 GHSA-68rp-wp8r-4726 및 PYSEC-2026-2151이 남습니다.",
+     "취약점을 최대한 없애는 계획은 flask를 메이저 버전 3.1.3으로 올리며, 이 계획에서 남는 취약점 항목은 없습니다.",
+     "sqlalchemy는 버전이 지정되지 않아 조회하지 않았고, 취약점 평가도 하지 않았습니다. 기존 환경에 별도로 문제가 있는지는 이 결과만으로 판단할 수 없습니다."
+    ],
+    "next_steps": [
+     "flask의 2.2.5 유지와 3.1.3으로의 메이저 업그레이드 중 팀의 변경 계획에 맞는 안을 선택하세요.",
+     "sqlalchemy 버전을 지정한 뒤 다시 검사를 요청하세요.",
+     "선택한 버전 변경이 서비스와 테스트에 미치는 영향을 팀에서 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "middle",
+   "run": 1,
+   "answer": "{\"summary\":\"현재 Flask 2.2.0, PyJWT 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐고, 분석 중 일부는 확인하지 못했습니다. 팀이 결정하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 「취약점 최소화」를 추천합니다.\",\"points\":[\"「취약점 최소화」 안은 aiohttp를 3.14.5, Flask를 3.1.3, PyJWT를 2.15.0으로 변경하며, Flask는 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.\",\"이 안은 Python 3.12.4의 Windows와 macOS에서 조합을 찾았고, 남는 취약점 기록은 0건입니다.\",\"주 버전 유지 안도 두 환경에서 조합을 찾았지만, Flask 2.2.5에 취약점 기록 2건이 남습니다.\",\"SQLAlchemy는 버전을 고정하지 않았으며, 지금 설치하면 받는 버전에 대한 보안 결과는 미확인입니다. 취약점 기록 수는 취약점 개수와 같지 않을 수 있습니다.\"],\"next_steps\":[\"Flask 주 버전 변경에 따라 코드 수정이 필요한지 팀에서 확인하세요.\",\"SQLAlchemy를 지금 설치하면 받는 버전의 보안 결과를 확인하세요.\",\"추천안을 적용할지 팀에서 결정하고, 적용 후 변경된 패키지 버전을 점검하세요.\"]}",
+   "shown": {
+    "summary": "현재 Flask 2.2.0, PyJWT 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐고, 분석 중 일부는 확인하지 못했습니다. 팀이 결정하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 「취약점 최소화」를 추천합니다.",
+    "points": [
+     "「취약점 최소화」 안은 aiohttp를 3.14.5, Flask를 3.1.3, PyJWT를 2.15.0으로 변경하며, Flask는 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.",
+     "이 안은 Python 3.12.4의 Windows와 macOS에서 조합을 찾았고, 남는 취약점 기록은 0건입니다.",
+     "주 버전 유지 안도 두 환경에서 조합을 찾았지만, Flask 2.2.5에 취약점 기록 2건이 남습니다.",
+     "SQLAlchemy는 버전을 고정하지 않았으며, 지금 설치하면 받는 버전에 대한 보안 결과는 미확인입니다. 취약점 기록 수는 취약점 개수와 같지 않을 수 있습니다."
+    ],
+    "next_steps": [
+     "Flask 주 버전 변경에 따라 코드 수정이 필요한지 팀에서 확인하세요.",
+     "SQLAlchemy를 지금 설치하면 받는 버전의 보안 결과를 확인하세요.",
+     "추천안을 적용할지 팀에서 결정하고, 적용 후 변경된 패키지 버전을 점검하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "middle",
+   "run": 2,
+   "answer": "{\"summary\":\"현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐고, 두 계획 모두 Windows와 macOS의 Python 3.12.4에서 조합을 찾았습니다. ‘취약점 최소화’ 안을 추천합니다. 가장 큰 이유는 이 안에서 남는 취약점 기록이 0건으로, 주 버전 유지 안의 2건보다 적기 때문입니다.\",\"points\":[\"분석은 일부 확인하지 못한 상태입니다. 버전을 고정하지 않은 sqlalchemy는 지금 설치하면 받는 버전을 기준으로 확인했으며, 보안 상태는 미확인입니다.\",\"추천 안은 aiohttp를 3.14.5, flask를 3.1.3, pyjwt를 2.15.0으로 변경합니다. flask는 주 버전이 바뀌므로 코드를 고쳐야 할 수 있습니다.\",\"주 버전 유지 안은 flask 2.2.5에서 취약점 기록 2건이 남습니다.\",\"기록 수는 취약점 개수가 아닙니다. 패키지별 기록은 flask 4건, pyjwt 26건, aiohttp 119건입니다.\"],\"next_steps\":[\"flask 주 버전 변경에 따른 코드 수정 여부를 확인하고, Windows와 macOS에서 테스트하세요.\",\"sqlalchemy를 사용하는 기능과 지금 설치하면 받는 버전을 확인한 뒤 별도로 판정을 요청하세요.\"]}",
+   "shown": {
+    "summary": "현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐고, 두 계획 모두 Windows와 macOS의 Python 3.12.4에서 조합을 찾았습니다. ‘취약점 최소화’ 안을 추천합니다. 가장 큰 이유는 이 안에서 남는 취약점 기록이 0건으로, 주 버전 유지 안의 2건보다 적기 때문입니다.",
+    "points": [
+     "분석은 일부 확인하지 못한 상태입니다. 버전을 고정하지 않은 sqlalchemy는 지금 설치하면 받는 버전을 기준으로 확인했으며, 보안 상태는 미확인입니다.",
+     "추천 안은 aiohttp를 3.14.5, flask를 3.1.3, pyjwt를 2.15.0으로 변경합니다. flask는 주 버전이 바뀌므로 코드를 고쳐야 할 수 있습니다.",
+     "주 버전 유지 안은 flask 2.2.5에서 취약점 기록 2건이 남습니다.",
+     "기록 수는 취약점 개수가 아닙니다. 패키지별 기록은 flask 4건, pyjwt 26건, aiohttp 119건입니다."
+    ],
+    "next_steps": [
+     "flask 주 버전 변경에 따른 코드 수정 여부를 확인하고, Windows와 macOS에서 테스트하세요.",
+     "sqlalchemy를 사용하는 기능과 지금 설치하면 받는 버전을 확인한 뒤 별도로 판정을 요청하세요."
+    ]
+   }
+  },
+  {
+   "file": "web",
+   "prompt": "after",
+   "run": 1,
+   "answer": "{\"summary\":\"분석은 일부 확인하지 못했으며, 두 안 모두 Windows와 macOS에서 Python 3.12.4 조합을 찾았고 추천 안에는 Pillow의 취약점 기록이 남습니다. 결정은 팀이 하되, 남는 취약점 기록이 주 버전 유지 안의 34건보다 적은 1건인 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다. 기록 수는 서로 겹치는 취약점이 있을 수 있어 취약점 개수와 같지 않습니다.\",\"주 버전 유지 안에서는 django 4.2.30, requests 2.33.0으로 변경해도 django, djangorestframework, pillow, urllib3에 총 34건의 취약점 기록이 남습니다.\",\"'취약점 최소화' 안은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 변경하며, pillow 13.0.0에 기록 1건이 남습니다. django와 urllib3는 주 버전 변경입니다.\",\"버전을 고정하지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전으로 확인됐으며, 각각 3.17.2와 13.0.0에서 취약점이 확인됐습니다.\"] ,\"next_steps\":[\"주 버전 변경에 따라 django와 urllib3를 사용하는 코드의 수정 필요 여부를 팀에서 확인하세요.\",\"남는 취약점이 있는 pillow 13.0.0은 사용 기능을 확인하고, 대체 패키지 검토 또는 수정 버전 대기 중 선택하세요.\",\"기존 프로젝트에 이미 포함된 djangorestframework와 pillow도 별도로 확인하세요.\"]}",
+   "shown": {
+    "summary": "분석은 일부 확인하지 못했으며, 두 안 모두 Windows와 macOS에서 Python 3.12.4 조합을 찾았고 추천 안에는 Pillow의 취약점 기록이 남습니다. 결정은 팀이 하되, 남는 취약점 기록이 주 버전 유지 안의 34건보다 적은 1건인 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "현재 django 4.2.1과 requests 2.28.0은 알려진 취약점이 있는 것으로 확인됐습니다. 기록 수는 서로 겹치는 취약점이 있을 수 있어 취약점 개수와 같지 않습니다.",
+     "주 버전 유지 안에서는 django 4.2.30, requests 2.33.0으로 변경해도 django, djangorestframework, pillow, urllib3에 총 34건의 취약점 기록이 남습니다.",
+     "'취약점 최소화' 안은 django 5.2.20, djangorestframework 3.18.2, requests 2.33.0, urllib3 2.8.0으로 변경하며, pillow 13.0.0에 기록 1건이 남습니다. django와 urllib3는 주 버전 변경입니다.",
+     "버전을 고정하지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전으로 확인됐으며, 각각 3.17.2와 13.0.0에서 취약점이 확인됐습니다."
+    ],
+    "next_steps": [
+     "주 버전 변경에 따라 django와 urllib3를 사용하는 코드의 수정 필요 여부를 팀에서 확인하세요.",
+     "남는 취약점이 있는 pillow 13.0.0은 사용 기능을 확인하고, 대체 패키지 검토 또는 수정 버전 대기 중 선택하세요.",
+     "기존 프로젝트에 이미 포함된 djangorestframework와 pillow도 별도로 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "web",
+   "prompt": "after",
+   "run": 2,
+   "answer": "{\"summary\":\"현재 django 4.2.1과 requests 2.28.0에서 알려진 취약점이 확인됐고, 두 계획 모두 Windows와 macOS의 Python 3.12.4 조합을 찾았습니다. 결정은 팀이 하되, 남는 취약점 기록이 1건으로 주 버전 유지 안의 34건보다 적은 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"취약점 기록 수는 취약점 개수가 아닙니다. 현재 django는 100건, requests는 8건의 기록이 확인됐습니다.\",\"추천안은 django를 5.2.20, djangorestframework를 3.18.2, requests를 2.33.0, urllib3을 2.8.0으로 변경하며, 패키지 2개의 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.\",\"추천안을 적용해도 pillow 13.0.0에 취약점 기록 1건이 남습니다.\",\"버전이 고정되지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전인 3.17.2와 13.0.0에서 취약점이 확인됐습니다. 분석은 일부 확인하지 못한 항목이 있습니다.\"],\"next_steps\":[\"주 버전 변경이 필요한 패키지의 영향을 검토하고, 적용 전 테스트하세요.\",\"pillow에서 사용하는 기능을 확인한 뒤 대체 패키지를 검토하거나 수정 버전을 기다릴지 정하세요.\"]}",
+   "shown": {
+    "summary": "현재 django 4.2.1과 requests 2.28.0에서 알려진 취약점이 확인됐고, 두 계획 모두 Windows와 macOS의 Python 3.12.4 조합을 찾았습니다. 결정은 팀이 하되, 남는 취약점 기록이 1건으로 주 버전 유지 안의 34건보다 적은 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "취약점 기록 수는 취약점 개수가 아닙니다. 현재 django는 100건, requests는 8건의 기록이 확인됐습니다.",
+     "추천안은 django를 5.2.20, djangorestframework를 3.18.2, requests를 2.33.0, urllib3을 2.8.0으로 변경하며, 패키지 2개의 주 버전이 바뀌어 코드 수정이 필요할 수 있습니다.",
+     "추천안을 적용해도 pillow 13.0.0에 취약점 기록 1건이 남습니다.",
+     "버전이 고정되지 않은 djangorestframework와 pillow는 지금 설치하면 받는 버전인 3.17.2와 13.0.0에서 취약점이 확인됐습니다. 분석은 일부 확인하지 못한 항목이 있습니다."
+    ],
+    "next_steps": [
+     "주 버전 변경이 필요한 패키지의 영향을 검토하고, 적용 전 테스트하세요.",
+     "pillow에서 사용하는 기능을 확인한 뒤 대체 패키지를 검토하거나 수정 버전을 기다릴지 정하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "after",
+   "run": 1,
+   "answer": "{\"summary\":\"scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점 기록이 확인됐으며, 기록 수는 각각 2개와 19개입니다. 결정은 팀이 하되, 다른 안은 함께 설치할 조합을 확인하지 못했으므로 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"‘메이저 버전 유지’ 안은 macOS 조합을 찾았지만 Windows 조합은 확인하지 못했고, jupyterlab 3.6.0의 취약점 기록 19개가 남습니다.\",\"‘취약점 최소화’ 안은 Windows와 macOS 조합을 모두 찾았으며, 남는 취약점 기록은 없습니다.\",\"추천 안에서는 jupyterlab이 3.6.0에서 4.7.0으로, numpy가 1.24.0에서 2.5.5로 바뀝니다. 주 버전 변경으로 코드 수정이 필요할 수 있습니다.\",\"pandas는 설치되는 버전을 정하지 못해 취약점을 확인하지 못했습니다.\"] ,\"next_steps\":[\"추천 안의 주 버전 변경이 팀 코드와 사용 기능에 미치는 영향을 확인하세요.\",\"pandas 버전을 정하고, 그 버전에 대한 취약점 확인을 요청하세요.\"]}",
+   "shown": {
+    "summary": "scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점 기록이 확인됐으며, 기록 수는 각각 2개와 19개입니다. 결정은 팀이 하되, 다른 안은 함께 설치할 조합을 확인하지 못했으므로 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "‘메이저 버전 유지’ 안은 macOS 조합을 찾았지만 Windows 조합은 확인하지 못했고, jupyterlab 3.6.0의 취약점 기록 19개가 남습니다.",
+     "‘취약점 최소화’ 안은 Windows와 macOS 조합을 모두 찾았으며, 남는 취약점 기록은 없습니다.",
+     "추천 안에서는 jupyterlab이 3.6.0에서 4.7.0으로, numpy가 1.24.0에서 2.5.5로 바뀝니다. 주 버전 변경으로 코드 수정이 필요할 수 있습니다.",
+     "pandas는 설치되는 버전을 정하지 못해 취약점을 확인하지 못했습니다."
+    ],
+    "next_steps": [
+     "추천 안의 주 버전 변경이 팀 코드와 사용 기능에 미치는 영향을 확인하세요.",
+     "pandas 버전을 정하고, 그 버전에 대한 취약점 확인을 요청하세요."
+    ]
+   }
+  },
+  {
+   "file": "data",
+   "prompt": "after",
+   "run": 2,
+   "answer": "{\"summary\":\"scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점이 확인됐습니다. 결정은 팀이 하되, 다른 안은 함께 설치되는 조합을 확인하지 못했으므로 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"scikit-learn에는 기록 ID 2개, jupyterlab에는 기록 ID 19개가 있습니다. 이는 기록 수이며 취약점 개수와 같다고 볼 수 없습니다.\",\"추천안은 jupyterlab을 4.7.0으로, numpy를 2.5.5로, scikit-learn을 1.10.0으로 변경하며, 두 환경에서 조합을 찾았습니다.\",\"추천안에 남는 취약점 기록은 없습니다. 다른 안은 Windows 환경에서 설치 조합을 확인하지 못했고 jupyterlab 3.6.0의 취약점 기록이 남습니다.\",\"pandas는 버전을 정하지 않아 설치되는 버전의 보안 상태를 확인하지 못했습니다.\"] ,\"next_steps\":[\"jupyterlab과 numpy의 주 버전 변경으로 코드 수정이 필요한지 확인하고, Windows와 macOS에서 추천안으로 테스트하세요.\",\"pandas는 설치되는 버전을 정한 뒤 보안 상태를 확인하세요.\"]}",
+   "shown": {
+    "summary": "scikit-learn 1.2.0과 jupyterlab 3.6.0에서 알려진 취약점이 확인됐습니다. 결정은 팀이 하되, 다른 안은 함께 설치되는 조합을 확인하지 못했으므로 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "scikit-learn에는 기록 ID 2개, jupyterlab에는 기록 ID 19개가 있습니다. 이는 기록 수이며 취약점 개수와 같다고 볼 수 없습니다.",
+     "추천안은 jupyterlab을 4.7.0으로, numpy를 2.5.5로, scikit-learn을 1.10.0으로 변경하며, 두 환경에서 조합을 찾았습니다.",
+     "추천안에 남는 취약점 기록은 없습니다. 다른 안은 Windows 환경에서 설치 조합을 확인하지 못했고 jupyterlab 3.6.0의 취약점 기록이 남습니다.",
+     "pandas는 버전을 정하지 않아 설치되는 버전의 보안 상태를 확인하지 못했습니다."
+    ],
+    "next_steps": [
+     "jupyterlab과 numpy의 주 버전 변경으로 코드 수정이 필요한지 확인하고, Windows와 macOS에서 추천안으로 테스트하세요.",
+     "pandas는 설치되는 버전을 정한 뒤 보안 상태를 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "after",
+   "run": 1,
+   "answer": "{\"summary\":\"현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐으며, 일부 분석은 확인하지 못했습니다. 결정은 팀이 하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"확인된 취약점 기록은 flask 2.2.0에서 4건, pyjwt 2.3.0에서 26건, aiohttp 3.8.4에서 119건입니다. 기록 수는 취약점 개수가 아닐 수 있습니다.\",\"두 안 모두 Windows와 macOS의 Python 3.12.4에서 조합을 찾았습니다.\",\"추천 안은 flask를 3.1.3으로 올려 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다.\",\"sqlalchemy는 설치되는 버전을 정하지 못해 취약점을 확인하지 못했습니다. \"],\"next_steps\":[\"sqlalchemy에서 실제 설치할 버전을 정한 뒤 그 버전의 취약점 확인을 요청하세요.\",\"flask를 3.1.3으로 올릴 때 코드 수정이 필요한지 확인하세요.\"]}",
+   "shown": {
+    "summary": "현재 flask 2.2.0, pyjwt 2.3.0, aiohttp 3.8.4에서 알려진 취약점이 확인됐으며, 일부 분석은 확인하지 못했습니다. 결정은 팀이 하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "확인된 취약점 기록은 flask 2.2.0에서 4건, pyjwt 2.3.0에서 26건, aiohttp 3.8.4에서 119건입니다. 기록 수는 취약점 개수가 아닐 수 있습니다.",
+     "두 안 모두 Windows와 macOS의 Python 3.12.4에서 조합을 찾았습니다.",
+     "추천 안은 flask를 3.1.3으로 올려 주 버전이 바뀌므로 코드 수정이 필요할 수 있습니다.",
+     "sqlalchemy는 설치되는 버전을 정하지 못해 취약점을 확인하지 못했습니다."
+    ],
+    "next_steps": [
+     "sqlalchemy에서 실제 설치할 버전을 정한 뒤 그 버전의 취약점 확인을 요청하세요.",
+     "flask를 3.1.3으로 올릴 때 코드 수정이 필요한지 확인하세요."
+    ]
+   }
+  },
+  {
+   "file": "api",
+   "prompt": "after",
+   "run": 2,
+   "answer": "{\"summary\":\"현재 지정된 버전의 flask, pyjwt, aiohttp에서 알려진 취약점이 확인됐고, 두 운영체제에서 두 계획 모두 설치 조합을 찾았습니다. 결정은 팀이 하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 '취약점 최소화' 안을 추천합니다.\",\"points\":[\"현재 버전에서 확인된 취약점 기록은 flask 4건, pyjwt 26건, aiohttp 119건입니다. 기록 수는 취약점 개수와 같지 않을 수 있습니다.\",\"추천안은 flask를 2.2.0에서 3.1.3으로 올리는 주 버전 변경을 포함하며, 코드 수정이 필요할 수 있습니다.\",\"분석은 일부 확인하지 못했습니다. sqlalchemy는 버전을 정하지 않아 설치되는 버전의 취약점을 확인하지 못했습니다.\"],\"next_steps\":[\"flask 주 버전 변경으로 코드 수정이 필요한지 팀에서 확인하세요.\",\"sqlalchemy에 사용할 버전을 정한 뒤 취약점 확인을 요청하세요.\"]}",
+   "shown": {
+    "summary": "현재 지정된 버전의 flask, pyjwt, aiohttp에서 알려진 취약점이 확인됐고, 두 운영체제에서 두 계획 모두 설치 조합을 찾았습니다. 결정은 팀이 하되, 남는 취약점 기록이 0건으로 주 버전 유지 안의 2건보다 적은 '취약점 최소화' 안을 추천합니다.",
+    "points": [
+     "현재 버전에서 확인된 취약점 기록은 flask 4건, pyjwt 26건, aiohttp 119건입니다. 기록 수는 취약점 개수와 같지 않을 수 있습니다.",
+     "추천안은 flask를 2.2.0에서 3.1.3으로 올리는 주 버전 변경을 포함하며, 코드 수정이 필요할 수 있습니다.",
+     "분석은 일부 확인하지 못했습니다. sqlalchemy는 버전을 정하지 않아 설치되는 버전의 취약점을 확인하지 못했습니다."
+    ],
+    "next_steps": [
+     "flask 주 버전 변경으로 코드 수정이 필요한지 팀에서 확인하세요.",
+     "sqlalchemy에 사용할 버전을 정한 뒤 취약점 확인을 요청하세요."
+    ]
+   }
+  }
+ ]
+}
