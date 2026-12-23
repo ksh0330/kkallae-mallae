@@ -75,6 +75,8 @@ SAMPLES = (
     },
     {
         'name': '이미지 변환 서버', 'icon': 'image', 'description': 'requirements.txt와 Dockerfile을 함께 분석합니다.',
+        # 예전 설명으로 만든 것도 --reset이 지워야 같은 이름이 둘이 되지 않는다.
+        'old_descriptions': ('requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',),
         'python_version': '3.11.9', 'kind': 'existing', 'team': False,
         'files': {
             'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',
@@ -169,7 +171,8 @@ class Command(BaseCommand):
     @staticmethod
     def _samples_of(leader, sample):
         # 팀장이 직접 만든 같은 이름의 프로젝트와 구분하려고 설명까지 맞춰 본다.
-        return Project.objects.filter(owner=leader, name=sample['name'], description=sample['description'])
+        descriptions = (sample['description'], *sample.get('old_descriptions', ()))
+        return Project.objects.filter(owner=leader, name=sample['name'], description__in=descriptions)
 
     @transaction.atomic
     def _reset(self, leader):
