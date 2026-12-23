@@ -134,6 +134,44 @@ class PlanTests(TestCase):
         self.assertEqual(self.moves(keep), [('rest', '3.16', '3.17', True, False)])
         self.assertEqual(keep['remaining'][0]['evidence_ids'], ['GHSA-2'])
 
+    def test_vulnerable_version_in_only_one_environment_is_improved(self):
+        # 실제 사례: pillow 9.5.0은 macOS용 wheel이 없어 macOS에서만 새 버전이 설치되었다.
+        advisories = [advisory('GHSA-1', 'core', ('introduced', '0'), ('fixed', '2.0'))]
+        world = World({'core': {'1.0': [], '2.0': []}}, advisories)
+        real = resolver.solve
+
+        def without_old_core_on_macos(requirements, python_version, platform, constraints=(), *rest):
+            extra = ['core>=2'] if platform == 'macos' else []
+            return real(requirements, python_version, platform, [*constraints, *extra], *rest)
+
+        with patch.object(resolver, 'solve', without_old_core_on_macos):
+            keep, everything = self.plans(world, 'core==1.0')
+        self.assertEqual([e['status'] for e in keep['environments']], ['resolved', 'conflict'])
+        self.assertEqual(self.moves(everything), [('core', '1.0', '2.0', True, True)])
+        self.assertNotIn('environments', everything['changes'][0])
+        self.assertEqual((everything['status'], everything['remaining']), ('resolved', []))
+
+    def test_versions_that_must_differ_are_listed_with_their_environments(self):
+        world = World({
+            'web': {'1.0': ['core==1.0'],
+                    '1.1': ['core==1.1 ; sys_platform == "win32"', 'core==1.2 ; sys_platform != "win32"']},
+            'core': {'1.0': [], '1.1': [], '1.2': []},
+        }, [advisory('GHSA-1', 'web', ('introduced', '0'), ('fixed', '1.1'))])
+        changes = self.plans(world, 'web==1.0')[0]['changes']
+        self.assertEqual([(c['package'], c['from'], c['to'], c.get('environments')) for c in changes], [
+            ('web', '1.0', '1.1', None),
+            ('core', '1.0', '1.1', [{'python_version': '3.11.9', 'platform': 'windows'}]),
+            ('core', '1.0', '1.2', [{'python_version': '3.11.9', 'platform': 'macos'}]),
+        ])
+
+    def test_versions_that_already_differed_are_not_changes(self):
+        world = World({
+            'web': {'1.0': ['core==1.1 ; sys_platform == "win32"', 'core==1.2 ; sys_platform != "win32"']},
+            'core': {'1.1': [], '1.2': []},
+        })
+        for plan in self.plans(world, 'web==1.0'):
+            self.assertEqual((plan['status'], plan['changes']), ('resolved', []))
+
     def test_conflict(self):
         world = World({'web': {'1.0': ['core<2']}, 'core': {'1.0': [], '2.0': []}})
         for plan in self.plans(world, 'web==1.0\ncore==2.0'):

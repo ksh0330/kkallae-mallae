@@ -60,7 +60,9 @@ def _plan(plan):
         'strategy': plan.get('strategy'),
         'status': plan.get('status'),
         'changes': _rows([
-            {key: change.get(key) for key in ('package', 'from', 'to', 'direct', 'major')}
+            # environments는 환경마다 버전이 다를 때만 있다.
+            {key: change.get(key) for key in ('package', 'from', 'to', 'direct', 'major', 'environments')
+             if key != 'environments' or key in change}
             for change in plan.get('changes') or []
         ]),
         'remaining': _rows([

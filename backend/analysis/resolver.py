@@ -292,10 +292,14 @@ class _Planner:
         for _ in range(MAX_ROUNDS):
             if any(solution.status != RESOLVED for solution in solutions):
                 break
-            pins = {name: version for s in solutions for name, version in s.pins.items()}
-            self.source.advisories(sorted(pins))
+            found = {pin for solution in solutions for pin in solution.pins.items()}
+            self.source.advisories(sorted({name for name, _ in found}))
+            # 환경마다 버전이 다르면 알려진 취약점이 가장 많은 버전을 기준으로 더 나은 버전을 찾는다.
+            worst = {}
+            for name, version in sorted(found, key=lambda pin: (self._score(*pin), pin)):
+                worst[name] = version
             added = {}
-            for name, version in sorted(pins.items()):
+            for name, version in sorted(worst.items()):
                 if name not in tried and self._score(name, version)[0]:
                     tried.add(name)
                     better = self._better(name, version, strategy)
@@ -307,11 +311,36 @@ class _Planner:
             solutions, constraints, preferences = improved
         return self._describe(strategy, solutions)
 
+    def _changes(self, solutions):
+        """바뀌는 버전 목록. 환경마다 결과가 다르면 버전별로 나누고 해당하는 환경을 적는다."""
+        moves, installed = {}, {}
+        for environment, now, solution in zip(self.environments, self.current, solutions):
+            before = {**self.before, **now.pins, **self.pinned}
+            for name, version in solution.pins.items():
+                if name not in before:
+                    continue
+                installed[name] = installed.get(name, 0) + 1
+                if not same_version(before[name], version):
+                    moves.setdefault((name, before[name], version), []).append(environment)
+        changes = []
+        for (name, old, new), environments in sorted(
+            moves.items(), key=lambda move: (move[0][0] not in self.direct, move[0][0]),
+        ):
+            change = {
+                'package': name, 'from': old, 'to': new, 'direct': name in self.direct,
+                'major': _major(old) != _major(new),
+            }
+            if len(environments) != installed[name]:
+                change['environments'] = [
+                    {'python_version': python_version, 'platform': platform}
+                    for python_version, platform in environments
+                ]
+            changes.append(change)
+        return changes
+
     def _describe(self, strategy, solutions):
         statuses = [solution.status for solution in solutions]
-        status, after, remaining = overall(statuses), {}, []
-        for solution in solutions:
-            after = {**solution.pins, **after}
+        status, remaining = overall(statuses), []
         found = sorted({pin for solution in solutions for pin in solution.pins.items()})
         advisories = self.source.advisories(sorted({name for name, _ in found}))
         for name, version in found:
@@ -323,16 +352,8 @@ class _Planner:
             self.incomplete_input or not all(item.complete for item in advisories.values())
         ):
             status = UNKNOWN
-        changes = [
-            {
-                'package': name, 'from': self.before[name], 'to': version, 'direct': name in self.direct,
-                'major': _major(self.before[name]) != _major(version),
-            }
-            for name, version in sorted(after.items(), key=lambda pin: (pin[0] not in self.direct, pin[0]))
-            if name in self.before and not same_version(self.before[name], version)
-        ]
         return {
-            'strategy': strategy, 'status': status, 'changes': changes, 'remaining': remaining,
+            'strategy': strategy, 'status': status, 'changes': self._changes(solutions), 'remaining': remaining,
             'environments': [
                 {'python_version': python_version, 'platform': platform, 'status': solution.status}
                 for (python_version, platform), solution in zip(self.environments, solutions)
