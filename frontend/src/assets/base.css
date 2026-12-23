@@ -58,7 +58,7 @@
   --fs-h1: clamp(26px, calc(26px + (100vw - 390px) * 0.021), 34px);       /* 본문의 1.9배 */
   --fs-h2: clamp(19px, calc(19px + (100vw - 390px) * 0.008), 22px);
   --fs-key: clamp(20px, calc(20px + (100vw - 390px) * 0.021), 28px);      /* 판정과 핵심 숫자 */
-  --control: 42px;        /* 입력창 높이 */
+  --control: 48px;        /* 입력창과 그 옆 단추의 높이. 모서리도 --radius-btn으로 같다. */
   --control-small: 32px;
   --icon-tag: 15px;
   --icon-round: clamp(36px, calc(36px + (100vw - 390px) * 0.011), 40px);
@@ -112,8 +112,8 @@ body { margin: 0; }
 .app [open] > summary::before { vertical-align: 0.24em; transform: rotate(45deg); }
 .more > summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--brand); font-weight: 600; cursor: pointer; }
 /* 본문 링크는 색과 밑줄로 일반 글자와 구분 */
-.page a:not(.btn) { color: var(--brand); text-decoration: underline; }
-.page a:not(.btn):hover { color: var(--brand-hover); }
+.page a:not(.btn, .back) { color: var(--brand); text-decoration: underline; }
+.page a:not(.btn, .back):hover { color: var(--brand-hover); }
 
 /* 상단: 좁으면 메뉴가 아래 줄 네 칸, 768px부터 한 줄 */
 .topbar { background: var(--ground); border-bottom: 1px solid var(--line); }
@@ -150,8 +150,8 @@ body { margin: 0; }
 .field label, .field legend { font-weight: 600; font-size: var(--fs-label); }
 fieldset.field { margin: 0; padding: 0; border: 0; }
 .field legend { padding: 0; }
-.input { width: 100%; min-height: var(--control); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ground); color: var(--ink); font: 400 var(--fs-body)/1.5 var(--font-sans); }
-textarea.input { resize: vertical; }
+.input { width: 100%; height: var(--control); padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--ground); color: var(--ink); font: 400 var(--fs-body)/1.4 var(--font-sans); }
+textarea.input { height: auto; min-height: var(--control); resize: vertical; }
 .app .input:focus { border-color: var(--brand); outline: 3px solid var(--brand-tint); outline-offset: 0; }
 .input[aria-invalid="true"] { border-color: var(--block); }
 .input::placeholder { color: #5d6873; }

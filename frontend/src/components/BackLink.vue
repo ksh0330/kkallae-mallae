@@ -19,5 +19,9 @@ defineProps({
   align-items: center;
   gap: 4px;
   min-height: 44px;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
 }
+.back:hover { color: var(--brand); }
 </style>
