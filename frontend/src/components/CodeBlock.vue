@@ -4,7 +4,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { showToast } from '@/composables/useToast'
 
-// GitHub처럼 파일 이름, 줄 수, 복사 단추, 줄 번호를 보여 주는 코드 상자
+// GitHub처럼 파일 이름, 복사 단추, 줄 번호를 보여 주는 코드 상자
 const props = defineProps({
   code: { type: String, required: true },
   filename: { type: String, required: true },
@@ -36,7 +36,6 @@ async function copy() {
     <figcaption class="codeblock__head">
       <AppIcon name="file" :size="18" />
       <strong class="codeblock__name">{{ filename }}</strong>
-      <span class="codeblock__count">{{ lines.length }}줄</span>
       <button class="btn btn--small btn--text codeblock__copy" type="button" @click="copy"><AppIcon name="copy" :size="18" />복사</button>
     </figcaption>
     <pre tabindex="0" :aria-label="`${filename} 내용`"><code><span
@@ -52,7 +51,6 @@ async function copy() {
 .codeblock { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ground); }
 .codeblock__head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); background: #f6f8fa; font-size: var(--fs-small); }
 .codeblock__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.codeblock__count { color: var(--ink-2); white-space: nowrap; }
 .codeblock__copy { flex: none; margin-left: auto; }
 .codeblock pre code, .codeblock pre { font-family: ui-monospace, Consolas, "Pretendard Variable", monospace; }
 .codeblock pre { max-height: min(440px, 60svh); margin: 0; padding: 8px 0; overflow: auto; font-size: var(--fs-small); line-height: 1.6; }

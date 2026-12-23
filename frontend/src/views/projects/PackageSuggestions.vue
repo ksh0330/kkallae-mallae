@@ -2,11 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { isExplanationEnabled, suggestPackages } from '@/api/ai'
 import { getStarters } from '@/api/projects'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
-import AiUse from '@/views/analysis/AiUse.vue'
 import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 
@@ -77,9 +77,10 @@ onMounted(async () => {
         @keydown.enter="onEnter"
       />
       <button class="btn" type="button" :disabled="isPending || text.trim().length < 2" @click="ask()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '찾는 중' : '추천받기' }}<AiUse v-if="!isPending" />
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '찾는 중' : '추천받기' }}
       </button>
     </div>
+    <AiQuota v-if="isEnabled" :refresh-key="isPending" />
     <TaskProgress
       :pending="isPending"
       title="AI가 패키지를 찾는 중"

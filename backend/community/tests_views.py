@@ -1,14 +1,9 @@
 from datetime import timedelta
-from unittest.mock import patch
 
-from django.test import override_settings
 from django.utils import timezone
 
 from community.models import Comment, Post, PostLike, PostView
 from community.tests import LIST, CommunityTestCase
-
-PROXY = {'SECURE_PROXY_SSL_HEADER': ('HTTP_X_FORWARDED_PROTO', 'https')}
-
 
 class PostViewCountTest(CommunityTestCase):
     def open(self, **headers):
@@ -16,24 +11,11 @@ class PostViewCountTest(CommunityTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response.data['view_count']
 
-    def test_member_is_counted_once(self):
+    def test_every_opening_counts(self):
         self.login(self.other)
-        self.assertEqual([self.open(), self.open(REMOTE_ADDR='10.0.0.9')], [1, 1])
-        self.login(self.author)
-        self.assertEqual([self.open(), self.open()], [2, 2])
-
-    def test_guest_is_counted_once_per_address_and_browser(self):
-        first = {'REMOTE_ADDR': '10.0.0.1', 'HTTP_USER_AGENT': 'A'}
-        self.assertEqual([self.open(**first), self.open(**first)], [1, 1])
-        self.assertEqual(self.open(**{**first, 'REMOTE_ADDR': '10.0.0.2'}), 2)
-        self.assertEqual(self.open(**{**first, 'HTTP_USER_AGENT': 'B'}), 3)
-
-    def test_forwarded_address_is_used_only_behind_a_proxy(self):
-        self.assertEqual([self.open(HTTP_X_FORWARDED_FOR=ip) for ip in ['1.1.1.1', '2.2.2.2']], [1, 1])
-        PostView.objects.all().delete()
-        with override_settings(**PROXY):
-            addresses = ['1.1.1.1, 10.0.0.1', '1.1.1.1, 10.0.0.2', '2.2.2.2, 10.0.0.1']
-            self.assertEqual([self.open(HTTP_X_FORWARDED_FOR=ip) for ip in addresses], [1, 1, 2])
+        self.assertEqual([self.open(), self.open()], [1, 2])
+        self.client.logout()
+        self.assertEqual(self.open(), 3)
 
     def test_address_and_user_are_not_stored(self):
         self.open(REMOTE_ADDR='10.0.0.1', HTTP_USER_AGENT='Browser')
@@ -42,25 +24,11 @@ class PostViewCountTest(CommunityTestCase):
         for view in PostView.objects.all():
             self.assertRegex(view.viewer_key, r'\A[0-9a-f]{64}\Z')
 
-    def test_same_viewer_arriving_at_the_same_time_is_counted_once(self):
-        self.login(self.other)
-        self.open()
-        # 다른 요청이 방금 저장해, 확인할 때는 없었지만 저장할 때는 있는 상황
-        real_get, calls = PostView.objects.none().__class__.get, []
-
-        def get(queryset, *args, **kwargs):
-            if queryset.model is PostView and not calls:
-                calls.append(1)
-                raise PostView.DoesNotExist
-            return real_get(queryset, *args, **kwargs)
-        with patch('django.db.models.query.QuerySet.get', get):
-            self.assertEqual(self.open(), 1)
-        self.assertEqual((calls, PostView.objects.count()), ([1], 1))
-
     def test_only_opening_the_post_counts(self):
         self.login(self.author)
         self.client.get(LIST)
         self.client.head(self.url)
+        self.client.get(self.url, {'peek': 1})
         self.assertEqual(self.client.patch(self.url, {'title': '수정'}, format='json').data['view_count'], 0)
         self.assertEqual(self.client.get(f'{LIST}9999/').status_code, 404)
         self.assertEqual(PostView.objects.count(), 0)

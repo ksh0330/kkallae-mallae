@@ -149,10 +149,10 @@ class PostDetailView(RetrieveUpdateDestroyAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         post = self.get_object()
-        if request.method == 'GET':
-            # 동시에 열어도 UNIQUE 제약이 한 번만 남긴다.
-            _, is_new = PostView.objects.get_or_create(post=post, viewer_key=viewer_key(request))
-            post.view_count += is_new
+        # 열 때마다(새로고침 포함) 1씩 센다. 고치려고 불러올 때(?peek=1)는 세지 않는다.
+        if request.method == 'GET' and not request.query_params.get('peek'):
+            PostView.objects.create(post=post, viewer_key=viewer_key(request))
+            post.view_count += 1
         return Response(self.get_serializer(post).data)
 
 

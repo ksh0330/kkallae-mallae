@@ -325,9 +325,7 @@ textarea.input { height: auto; min-height: var(--control); resize: vertical; }
 .app:has(.drawer[open]) { overflow: hidden; }
 .account__name { display: inline-block; max-width: 8em; overflow: hidden; color: var(--ink); line-height: 40px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .account__name:hover { text-decoration: underline; }
-.bubble { position: fixed; inset: calc(var(--topbar) + 6px) max(var(--gutter), (100% - var(--frame)) / 2) auto auto; width: min(300px, calc(100% - 32px)); margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--ground); color: var(--ink); box-shadow: 0 12px 32px rgb(23 33 43 / 0.16); }
 html { scroll-padding-top: calc(var(--topbar) + 12px); }
-.drawer__ai { margin-top: 12px; padding: 14px; border-radius: 12px; background: var(--brand-tint); }
 @media (max-width: 767px) {
   .btn--small { min-height: 40px; }
   .btn--small.btn--icon { width: 40px; }
@@ -347,7 +345,6 @@ html { scroll-padding-top: calc(var(--topbar) + 12px); }
 .footer__links a:hover { color: #fff; text-decoration: underline; }
 .footer :focus-visible { outline-color: #fff; }
 .footer .footer__copy { justify-self: stretch; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 0.14); }
-.account__ai { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 0; border-radius: 99px; cursor: pointer; font-family: var(--font-sans); background: var(--brand-tint); color: var(--brand); font-size: var(--fs-small); font-weight: 700; text-decoration: none; white-space: nowrap; }
 
 /* 로딩·빈·오류 상태 */
 .state { padding: 32px 20px; text-align: center; color: var(--ink-2); }
@@ -395,9 +392,3 @@ html { scroll-padding-top: calc(var(--topbar) + 12px); }
 .app :is(h1, h2, h3) { text-wrap: balance; }
 /* 넓은 화면에서도 "내 프로젝트" 밑줄은 다른 메뉴와 같은 높이 */
 .account .account__item.account__projects { min-height: var(--topbar); }
-.account__ai { margin-right: 8px; }
-.account__ai-long { display: none; }
-@media (min-width: 1012px) {
-  .account__ai-long { display: inline; }
-  .account__ai-short { display: none; }
-}

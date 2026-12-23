@@ -1,9 +1,7 @@
 <script setup>
 import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { aiUsage, refreshAiUsage } from '@/api/ai'
-import { aiKey } from '@/api/aiKey'
-import AiUsageSummary from '@/components/AiUsageSummary.vue'
+import { aiUsage } from '@/api/ai'
 import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
@@ -26,21 +24,13 @@ const navItems = [
 const projects = { label: '내 프로젝트', to: '/projects', needsLogin: true }
 const loginDialog = ref(null)
 
-// 화면을 옮길 때마다 AI 남은 횟수를 다시 본다.
-watch(
-  () => [route.path, authStore.token],
-  () => (authStore.isAuthenticated ? refreshAiUsage() : (aiUsage.value = null)),
-  { immediate: true },
-)
+// 계정이 바뀌면 앞 계정의 AI 남은 횟수를 버린다.
+watch(() => authStore.token, () => (aiUsage.value = null))
 
 // 좁은 화면의 오른쪽 메뉴. dialog가 Esc로 닫기와 포커스 가두기를 맡는다.
 const drawer = useTemplateRef('drawer')
 const closeDrawer = () => drawer.value?.close()
 watch(() => route.fullPath, closeDrawer)
-
-// 남은 횟수 말풍선. popover가 Esc와 바깥 누르기로 닫기를 맡는다.
-const bubble = useTemplateRef('bubble')
-watch(() => route.fullPath, () => bubble.value?.matches(':popover-open') && bubble.value.hidePopover())
 
 function guide(event, item) {
   if (!item.needsLogin || authStore.isAuthenticated) return
@@ -88,14 +78,6 @@ async function logout() {
         <div class="account">
           <RouterLink :to="projects.to" class="account__item account__projects" :aria-current="isCurrent(projects.to) ? 'page' : undefined" @click.capture="guide($event, projects)">{{ projects.label }}</RouterLink>
           <template v-if="authStore.isAuthenticated">
-            <button v-if="aiUsage?.enabled" type="button" class="account__ai" popovertarget="ai-bubble" @click="refreshAiUsage">
-              <template v-if="aiKey">AI 내 키<span class="sr-only"> 사용 중</span></template>
-              <template v-else>
-                <span class="account__ai-long">AI {{ aiUsage.remaining }}회 남음</span>
-                <span class="account__ai-short">AI {{ aiUsage.remaining }}<span class="sr-only">회 남음</span></span>
-              </template>
-            </button>
-            <div id="ai-bubble" ref="bubble" popover class="bubble"><AiUsageSummary /></div>
             <RouterLink :to="{ name: 'account' }" class="account__name" :title="`${authStore.user?.username ?? ''} 내 정보`">{{ authStore.user?.username }}</RouterLink>
             <button type="button" class="account__item" :disabled="isLoggingOut" @click="logout">로그아웃</button>
           </template>
@@ -126,7 +108,6 @@ async function logout() {
             {{ item.label }}
           </RouterLink>
         </nav>
-        <AiUsageSummary v-if="authStore.isAuthenticated && aiUsage?.enabled" class="drawer__ai" />
         <nav class="drawer__nav drawer__mine" aria-label="내 메뉴">
           <RouterLink :to="projects.to" :aria-current="isCurrent(projects.to) ? 'page' : undefined" @click.capture="guide($event, projects)" @click="closeDrawer">{{ projects.label }}</RouterLink>
         </nav>
