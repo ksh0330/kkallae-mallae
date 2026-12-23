@@ -25,7 +25,8 @@ _URL_CREDENTIALS = re.compile(
 
 
 @transaction.atomic
-def create_project(owner, *, name, python_version, platforms, description='', kind=Project.Kind.EXISTING):
+def create_project(owner, *, name, python_version, platforms, description='', kind=Project.Kind.EXISTING,
+                   icon=Project.Icon.FOLDER):
     """프로젝트를 만들고 소유자를 role=owner 멤버로 함께 등록한다."""
     project = Project(
         owner=owner,
@@ -34,6 +35,7 @@ def create_project(owner, *, name, python_version, platforms, description='', ki
         python_version=python_version,
         platforms=platforms,
         kind=kind,
+        icon=icon,
     )
     project.full_clean()
     project.save()

@@ -7,6 +7,7 @@ import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import PackagePicker from './PackagePicker.vue'
 import { currentPlatform, PLATFORMS } from './platforms'
+import { DEFAULT_ICON, PROJECT_ICONS } from './projectIcons'
 import { checkPythonVersion } from './pythonVersion'
 
 const props = defineProps({
@@ -30,6 +31,7 @@ const form = reactive({
   description: props.project?.description ?? '',
   python_version: props.project?.python_version ?? '',
   platforms: [...(props.project?.platforms ?? [])],
+  icon: props.project?.icon ?? DEFAULT_ICON,
 })
 const packages = ref([])
 // 채우기 전의 입력. 직접 쓰던 글을 되돌릴 수 있게 한다.
@@ -158,6 +160,23 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
       required
       :errors="fields.name"
     />
+    <fieldset class="field">
+      <legend>아이콘</legend>
+      <div class="icons">
+        <button
+          v-for="option in PROJECT_ICONS"
+          :key="option.value"
+          class="icons__item"
+          type="button"
+          :aria-pressed="form.icon === option.value"
+          :aria-label="option.label"
+          :title="option.label"
+          @click="form.icon = option.value"
+        >
+          <AppIcon :name="option.value" :size="22" />
+        </button>
+      </div>
+    </fieldset>
     <FormField
       v-model="form.description"
       label="설명 (선택)"
@@ -210,6 +229,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
 </template>
 
 <style scoped>
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-top: 8px; }
+.icons__item {
+  display: grid; place-items: center; min-height: 44px; border: 2px solid var(--line); border-radius: 8px;
+  background: var(--ground); color: var(--brand); cursor: pointer;
+}
+.icons__item[aria-pressed='true'] { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+
 .os {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 10rem));
