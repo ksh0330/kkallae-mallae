@@ -90,3 +90,17 @@ class PostLike(models.Model):
 
     def natural_key(self):
         return self.user.username, *self.post.natural_key()
+
+
+class PostView(models.Model):
+    """글을 본 사람. 한 사람은 한 번만 남는다. 사용자 ID나 IP 대신 비밀 키로 만든 해시만 저장한다."""
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='views')
+    viewer_key = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['post', 'viewer_key'], name='uq_post_view')]
+
+    def __str__(self):
+        return f'{self.post_id}:{self.viewer_key[:8]}'
