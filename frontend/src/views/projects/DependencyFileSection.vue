@@ -58,7 +58,7 @@ watch(file, (next) => {
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
     <p v-if="isUploaded" class="done" role="status">
-      <AppIcon name="check" />파일을 저장했습니다.
+      <AppIcon name="check" />파일을 저장했어요.
     </p>
     <div v-if="latest" class="latest">
       <p class="info-tags">

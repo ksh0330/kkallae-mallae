@@ -54,16 +54,16 @@ function download() {
   const { requirements_txt: content, skipped } = file.value
   saveFile(content, 'requirements.txt')
   showToast(skipped.length
-    ? `내려받았습니다. 한 줄로 고칠 수 없는 패키지는 그대로 두었습니다: ${skipped.join(', ')}`
-    : '파일에 적은 패키지의 버전을 고쳐 내려받았습니다.')
+    ? `내려받았어요. 한 줄로 고칠 수 없는 패키지는 그대로 두었어요: ${skipped.join(', ')}`
+    : '파일에 적은 패키지의 버전을 고쳐 내려받았어요.')
 }
 
 async function copy() {
   try {
     await navigator.clipboard.writeText(props.plan.changes.map(pinLine).join('\n'))
-    showToast('바뀐 버전을 복사했습니다.')
+    showToast('바뀐 버전을 복사했어요.')
   } catch {
-    showToast('복사하지 못했습니다.', { failed: true })
+    showToast('복사하지 못했어요.', { failed: true })
   }
 }
 </script>

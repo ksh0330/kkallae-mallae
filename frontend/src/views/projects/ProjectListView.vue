@@ -55,7 +55,7 @@ async function cancel() {
 async function save(values, packages) {
   const { data } = await createProject(values)
   savePicked(data.id, packages)
-  showToast('프로젝트를 만들었습니다.')
+  showToast('프로젝트를 만들었어요.')
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.name === 'project-list') {
     await router.replace({ name: 'project-detail', params: { projectId: data.id } })
@@ -96,7 +96,7 @@ watch(isCreating, focusForm, { flush: 'post' })
       </div>
       <div v-else-if="!projects.length" class="empty">
         <NextSteps :steps="FIRST_STEP" />
-        <h2 class="h2">만든 뒤에는 이렇게 진행합니다</h2>
+        <h2 class="h2">만든 뒤에는 이렇게 진행해요</h2>
         <StepFlow :steps="START_STEPS" />
         <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>
       </div>

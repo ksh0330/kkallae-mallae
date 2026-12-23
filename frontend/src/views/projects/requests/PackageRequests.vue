@@ -84,7 +84,7 @@ function addRequest(request) {
 }
 
 function onCreated(request) {
-  showToast('추가 요청을 올렸습니다.')
+  showToast('추가 요청을 올렸어요.')
   addRequest(request)
   closeForm()
   selectedId.value = request.id
@@ -97,7 +97,7 @@ async function decide(id, body) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
-    showToast(data.status === 'approved' ? '요청을 승인했습니다.' : '요청을 거절했습니다.')
+    showToast(data.status === 'approved' ? '요청을 승인했어요.' : '요청을 거절했어요.')
     if (data.status === 'approved') {
       isFileChanged.value = true
       emit('approved')
@@ -117,7 +117,7 @@ async function reevaluate(id) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
-    showToast('다시 판정했습니다.')
+    showToast('다시 판정했어요.')
   } catch (error) {
     if (error.response?.status === 409) load()
     throw error
@@ -178,7 +178,7 @@ watch(
   <section class="section stack">
     <h2 class="h2">요청 승인</h2>
     <p v-if="isFileChanged" class="changed" role="status">
-      <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨습니다.
+      <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨어요.
       <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 시작</button>
     </p>
     <PickedRequests
