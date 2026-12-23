@@ -129,13 +129,17 @@ async function logout() {
       <div class="footer__in">
         <p class="footer__brand">KKALLAE MALLAE</p>
         <p>Python 패키지, 깔기 전에 확인하세요.</p>
+        <ol class="footer__steps" aria-label="사용 방법">
+          <li>의존성 파일 올리기</li>
+          <li>취약점과 충돌 분석</li>
+          <li>변경할 버전 적용</li>
+        </ol>
         <nav class="footer__links" aria-label="하단 메뉴">
-          <RouterLink to="/#how">사용 방법</RouterLink>
           <RouterLink v-if="authStore.isAuthenticated" to="/ai-usage">AI 사용 한도</RouterLink>
           <ExternalLink href="https://pypi.org">PyPI</ExternalLink>
           <ExternalLink href="https://osv.dev">OSV</ExternalLink>
           <ExternalLink href="https://github.com/github/gitignore">gitignore 템플릿</ExternalLink>
-          <ExternalLink href="https://lab.ssafy.com/yeondyu0219/final-pjt">저장소</ExternalLink>
+          <ExternalLink href="https://github.com/ksh0330/kkallae-mallae">저장소</ExternalLink>
         </nav>
         <p class="footer__copy">© 2026 KKALLAE MALLAE, 하연주 김승현</p>
       </div>

@@ -210,4 +210,4 @@
 - 항목은 여러 개를 고르므로 `toggles`, 미리 볼 파일은 하나만 고르므로 `tabs`를 쓴다.
 
 ## 푸터
-- 영어 이름 `KKALLAE MALLAE`, 마지막 줄 `© 2026 KKALLAE MALLAE · 하연주 김승현`.
+- 영어 이름 `KKALLAE MALLAE`, 마지막 줄 `© 2026 KKALLAE MALLAE, 하연주 김승현`. 사용 방법은 링크 대신 세 단계를 번호로 적고, 저장소 링크는 <https://github.com/ksh0330/kkallae-mallae>이다.

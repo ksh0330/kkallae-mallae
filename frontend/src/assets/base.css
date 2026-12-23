@@ -347,6 +347,9 @@ html { scroll-padding-top: calc(var(--topbar) + 12px); }
 .footer__in { display: grid; justify-items: center; gap: 12px; max-width: var(--frame); margin: 0 auto; padding: 40px var(--gutter) 28px; }
 .footer__in p { margin: 0; }
 .footer__brand { color: #fff; font-size: var(--fs-lead); font-weight: 800; letter-spacing: 0.08em; }
+.footer__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: 0; padding: 0; list-style: none; counter-reset: step; color: #fff; }
+.footer__steps li { display: flex; align-items: center; gap: 8px; counter-increment: step; }
+.footer__steps li::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 50%; font-size: var(--fs-tag); }
 .footer__links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; }
 .footer__links a { display: inline-flex; align-items: center; min-height: 36px; color: #c9d0f0; text-decoration: none; }
 .footer__links a:hover { color: #fff; text-decoration: underline; }
