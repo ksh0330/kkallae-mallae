@@ -5,6 +5,7 @@
 """
 
 from .common import Converted, UnreadableFile
+from .poetry_lock import read_poetry_lock
 from .pyproject import read_pyproject
 from .uv_lock import read_uv_lock
 
@@ -12,6 +13,7 @@ from .uv_lock import read_uv_lock
 _FORMATS = [
     (lambda name: name == 'pyproject.toml', 'pyproject.toml', read_pyproject),
     (lambda name: name == 'uv.lock', 'uv.lock', read_uv_lock),
+    (lambda name: name == 'poetry.lock', 'poetry.lock', read_poetry_lock),
 ]
 # 설정 파일이지만 지원하지 않는 형식. requirements 줄로 읽으면 엉뚱한 오류만 나온다.
 _OTHER_CONFIG = ('.toml', '.lock', '.json', '.yml', '.yaml')

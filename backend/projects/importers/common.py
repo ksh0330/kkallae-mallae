@@ -15,6 +15,7 @@ URL_REASON = '인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패
 OTHER_INDEX_REASON = 'PyPI가 아닌 저장소에서 설치하는 패키지라 확인할 수 없습니다.'
 SYNTAX_REASON = '패키지 이름이나 버전 조건을 읽을 수 없습니다.'
 GROUP_REASON = '기본 설치에 들어가지 않는 묶음이라 넣지 않았습니다. 확인하려면 따로 올려 주세요.'
+UNGROUPED_REASON = '개발용 묶음이 구분되어 있지 않은 파일이라 모든 패키지를 넣었습니다.'
 
 
 class UnreadableFile(ValueError):
