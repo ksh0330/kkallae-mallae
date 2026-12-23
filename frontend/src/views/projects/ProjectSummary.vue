@@ -52,7 +52,7 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
         </li>
       </ul>
       <p v-if="group.items.length > VISIBLE_REQUESTS" class="small muted">
-        이 밖에 {{ group.items.length - VISIBLE_REQUESTS }}개가 더 있습니다.
+        {{ group.items.length - VISIBLE_REQUESTS }}개 더 있습니다.
       </p>
     </section>
 
@@ -64,7 +64,8 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
         {{ latestFileId ? '아직 분석하지 않았습니다.' : '의존성 파일을 올리면 분석할 수 있습니다.' }}
       </p>
       <template v-else>
-        <p>{{ RUN_STATUS[latestRun.status]?.text ?? latestRun.status }} · {{ runSummary(latestRun) }}</p>
+        <p v-if="latestRun.status !== 'partial'">{{ RUN_STATUS[latestRun.status]?.text }}</p>
+        <p v-for="part in runSummary(latestRun)" :key="part">{{ part }}</p>
         <p v-if="latestFileId && latestRun.dependency_file !== latestFileId" class="lines small">
           <span>그 뒤에 의존성 파일이 바뀌었습니다. </span>
           <span>다시 분석해 보세요. </span>
@@ -94,7 +95,7 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
 .summary { margin-top: 12px; padding: 4px 20px; border-radius: 12px; background: var(--brand-tint); }
 section { padding-block: 18px; }
 section + section { border-top: 1px solid var(--line); }
-h2 { margin-bottom: 8px; font-size: 16px; font-weight: 700; }
+h2 { margin-bottom: 8px; font-size: var(--fs-side); font-weight: 700; }
 .count { margin-left: 4px; color: var(--brand); }
 p { overflow-wrap: anywhere; }
 .request {
@@ -113,6 +114,6 @@ p { overflow-wrap: anywhere; }
   .waiting + section { border-top: 0; }
 }
 @media (min-width: 1012px) {
-  .summary { position: sticky; top: 88px; margin-top: 28px; }
+  .summary { position: sticky; top: calc(var(--topbar) + 24px); margin-top: 28px; }
 }
 </style>

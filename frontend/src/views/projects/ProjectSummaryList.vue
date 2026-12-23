@@ -64,7 +64,7 @@ function latestSummary(id) {
 
 .card__name {
   justify-self: start;
-  font-size: 18px;
+  font-size: max(18px, var(--fs-name));
   font-weight: 700;
 }
 
@@ -82,13 +82,4 @@ function latestSummary(id) {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .card {
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-
-  .card:hover {
-    box-shadow: 0 6px 20px rgb(23 33 43 / 0.08);
-  }
-}
 </style>

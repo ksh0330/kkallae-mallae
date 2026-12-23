@@ -5,6 +5,7 @@ import { parseApiError } from '@/api/errors'
 import { getAnalysis, getProject, listMembers, updateProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import BackLink from '@/components/BackLink.vue'
+import { countSummary } from '@/views/analysis/labels'
 import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
@@ -42,7 +43,7 @@ const isOwner = computed(() => project.value?.role === 'owner')
 const analysis = ref(null)
 const affectedRunId = computed(() => {
   const run = project.value && findCurrentRun(project.value, runs.value)
-  return run?.summary.affected ? run.id : null
+  return run && countSummary(run.summary).affected ? run.id : null
 })
 // 요청과 분석을 모두 확인한 뒤에 보여준다. 하나씩 나타나 순서가 바뀌지 않게 한다.
 const isReady = computed(() => requests.value !== undefined && runs.value !== undefined)
@@ -67,7 +68,9 @@ watch(affectedRunId, async (id) => {
 watch(isReady, async (ready) => {
   if (!ready || !route.hash) return
   await nextTick()
-  document.getElementById(route.hash.slice(1))?.scrollIntoView()
+  // 요청은 목록보다 먼저 열려 위쪽 내용이 늘어나면 밀려난다. 다 그려진 뒤에 다시 맞춘다.
+  const id = route.hash.startsWith('#request-') ? 'request-heading' : route.hash.slice(1)
+  document.getElementById(id)?.scrollIntoView()
 })
 
 let latestLoad = 0
@@ -249,7 +252,7 @@ summary .small {
 }
 
 details {
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--topbar) + 16px);
 }
 
 details[open] > summary {

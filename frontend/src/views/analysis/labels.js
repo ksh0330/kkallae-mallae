@@ -10,6 +10,8 @@ export const SECURITY_STATUS = {
   affected: { text: '취약점 발견', tone: 'block' },
   unknown: { text: '미확인', tone: 'unknown' },
   not_evaluated: { text: '조회하지 않음', tone: 'unknown' },
+  // 지금 설치되는 버전에서는 찾지 못했지만 버전이 바뀔 수 있어 통과로 보여주지 않는다.
+  unpinned: { text: '버전 미고정', tone: 'review' },
   no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'pass' },
 }
 
@@ -20,8 +22,8 @@ export const PLAN_STATUS = {
 }
 
 export const STRATEGY = {
-  keep_major: { title: '주 버전 유지', hint: '파일에 적은 패키지는 버전 맨 앞 숫자를 그대로 둡니다. 코드 수정 부담을 줄이고 싶을 때' },
-  resolve_all: { title: '취약점 최소화', hint: '버전 맨 앞 숫자가 바뀌는 것도 허용합니다. 사용법이 달라질 수 있습니다' },
+  keep_major: { title: '주 버전 유지', hint: '파일에 적은 패키지는 버전 맨 앞 숫자를 그대로 유지합니다. 코드를 적게 고치고 싶을 때 알맞습니다.' },
+  resolve_all: { title: '취약점 최소화', hint: '버전 맨 앞 숫자가 바뀌는 것도 허용합니다. 사용법이 달라질 수 있습니다.' },
 }
 
 export const PLATFORM = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
@@ -44,11 +46,11 @@ const ERROR_REASON = {
   package_not_found: '공개 저장소 PyPI에 없는 패키지입니다. 이름을 확인하세요.',
   version_not_found: 'PyPI에 없는 버전입니다. 버전을 확인하세요.',
   pypi_check_failed: 'PyPI 조회에 실패했습니다. 잠시 후 다시 분석하세요.',
-  osv_timeout: '취약점 조회 시간이 초과되었습니다. 잠시 후 다시 분석하세요.',
+  osv_timeout: '취약점 조회 시간이 너무 오래 걸렸습니다. 잠시 후 다시 분석하세요.',
   osv_failed: '취약점 조회에 실패했습니다. 잠시 후 다시 분석하세요.',
 }
 
-const RUN_ERROR = {
+export const RUN_ERROR = {
   no_requirements: '파일에 분석할 패키지가 없습니다.',
   too_many_lines: '100줄 이하의 파일만 분석할 수 있습니다.',
   file_too_large: '100KB 이하의 파일만 분석할 수 있습니다.',
@@ -72,16 +74,39 @@ export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }
 
-// 분석 한 번의 결과를 한 줄로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
+// 분석 요약을 화면에 보여줄 개수로 바꾼다. 버전을 고정하지 않은 줄은 not_evaluated에도 들어 있어 확인을 마친 만큼 뺀다.
+// summary.unpinned가 없는 응답이면 나눌 수 없으므로 미확인과 버전 미고정을 함께 적는다.
+export function countSummary({ affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear, unpinned }) {
+  const checked = unpinned ? unpinned.affected + unpinned.no_known_vulnerabilities : 0
+  return {
+    affected: affected + (unpinned?.affected ?? 0),
+    unconfirmed: unknown + skipped - checked,
+    unpinnedClear: unpinned?.no_known_vulnerabilities ?? 0,
+    clear,
+    checked,
+    label: skipped && !unpinned ? '미확인 또는 버전 미고정' : '미확인',
+    // 나눌 수 없으면 버전 미고정 줄에 취약점이 있을 수 있다.
+    mayHideAffected: skipped > 0 && !unpinned,
+  }
+}
+
+export function listStatus({ status, summary }) {
+  if (status !== 'partial') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
+  const { unconfirmed, checked, label } = countSummary(summary)
+  if (unconfirmed) return { text: `${label} ${unconfirmed}개`, tone: 'unknown' }
+  return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
+}
+
+// 분석 한 번의 결과를 짧은 문구 목록으로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
 export function runSummary({ status, error_code: errorCode, summary }) {
-  if (status === 'failed') return runErrorMessage(errorCode)
-  const unconfirmed = summary.unknown + summary.not_evaluated
-  if (unconfirmed && unconfirmed === summary.items) return `패키지 ${summary.items}개 · 모두 미확인`
+  if (status === 'failed') return [runErrorMessage(errorCode)]
+  const { affected, unconfirmed, unpinnedClear, label, mayHideAffected } = countSummary(summary)
+  if (unconfirmed && unconfirmed === summary.items) return [`모두 ${label} ${unconfirmed}개`]
   return [
-    `패키지 ${summary.items}개`,
-    `취약점 발견 ${summary.affected}개`,
-    ...(unconfirmed ? [`미확인 ${unconfirmed}개`] : []),
-  ].join(' · ')
+    ...(affected || !mayHideAffected ? [`취약점 발견 ${affected}개`] : []),
+    ...(unconfirmed ? [`${label} ${unconfirmed}개`] : []),
+    ...(unpinnedClear ? [`버전 미고정 중 미발견 ${unpinnedClear}개`] : []),
+  ]
 }
 
 // 한 가지 안을 적용한 조합에 남는, 이 패키지의 취약점 기록 수
@@ -119,7 +144,15 @@ export function installedStatus(entries) {
   return ['affected', 'unknown', 'no_known_vulnerabilities'].find((status) => found.includes(status))
 }
 
-function unpinnedLines({ unpinned = [] }) {
+// 화면에 보여줄 한 줄의 판정. 버전을 고정하지 않은 줄은 지금 설치되는 버전으로 확인한 결과를 쓴다.
+export function itemStatus(item, unpinned = []) {
+  const installed = unpinned.filter((entry) => entry.line_number === item.line_number)
+  if (!installed.length) return item.security_status
+  const status = installedStatus(installed)
+  return status === 'no_known_vulnerabilities' ? 'unpinned' : status
+}
+
+export function unpinnedLines({ unpinned = [] }) {
   const byLine = {}
   for (const entry of unpinned) (byLine[entry.line_number] ||= []).push(entry)
   return Object.values(byLine)
@@ -130,11 +163,11 @@ function installedHeadline(lines) {
   const count = (status) => lines.filter((entries) => installedStatus(entries) === status).length
   const parts = [
     [count('affected'), '개에 알려진 취약점이 있고'],
-    [count('no_known_vulnerabilities'), '개는 찾지 못했고'],
+    [count('no_known_vulnerabilities'), '개에서는 알려진 취약점을 찾지 못했고'],
     [count('unknown'), '개는 확인하지 못했고'],
   ].filter(([number]) => number).map(([number, text]) => `${number}${text}`)
   const sentence = parts.join(', ').replace(/있고$/, '있습니다').replace(/했고$/, '했습니다')
-  return `버전을 정하지 않은 패키지를 지금 설치되는 버전으로 보면 ${sentence}.`
+  return `버전을 정하지 않은 패키지 ${lines.length}개는 지금 설치되는 버전으로 살펴봤습니다. 그중 ${sentence}.`
 }
 
 // 패키지별 결과에는 없고 버전 조합을 계산해서 찾은 취약점. 버전을 정하지 않은 패키지와 간접 의존성이 여기에 나온다.
@@ -174,7 +207,7 @@ export function runHeadline(run) {
   } else if (!unconfirmed) {
     first = `${label} ${items}개에서 알려진 취약점을 찾지 못했습니다.`
   } else if (confirmed) {
-    first = `확인한 ${confirmed}개에서는 알려진 취약점을 찾지 못했고, ${unconfirmed}개는 확인하지 못했습니다.`
+    first = `확인한 ${confirmed}개에서는 알려진 취약점을 찾지 못했습니다. ${unconfirmed}개는 확인하지 못했습니다.`
   } else if (
     run.items
       .filter((item) => !lineNumbers.has(item.line_number))

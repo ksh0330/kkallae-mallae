@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.label-text { font-weight: 600; font-size: 15px; }
+.label-text { font-weight: 600; font-size: var(--fs-label); }
 .drop {
   display: grid; justify-items: center; gap: 12px; padding: 24px 16px; text-align: center;
   border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--ground);
@@ -151,8 +151,4 @@ onBeforeUnmount(() => {
 .drop__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 /* 휴대폰처럼 끌어다 놓을 수 없는 기기에는 버튼만 보여준다. */
 @media (hover: none) and (pointer: coarse) { .drop__guide { display: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .drop, .drop__icon { transition: background-color .15s, border-color .15s, color .15s, transform .15s; }
-  .drop--over .drop__icon { transform: translateY(-4px); }
-}
 </style>

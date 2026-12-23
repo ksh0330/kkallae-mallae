@@ -153,7 +153,7 @@ onMounted(async () => {
 
 .sub {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 
 .cards {

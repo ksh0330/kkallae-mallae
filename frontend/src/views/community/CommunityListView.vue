@@ -144,6 +144,7 @@ watch([query, packageName, page], load, { immediate: true })
 
 <style scoped>
 .title {
+  font-size: max(var(--fs-body), var(--fs-lead) - 1px);
   font-weight: 600;
   padding-block: 8px;
 }

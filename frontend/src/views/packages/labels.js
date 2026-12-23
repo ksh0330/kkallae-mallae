@@ -23,6 +23,12 @@ export function historyText(item) {
   return item.osv_status === 'no_known_vulnerabilities' ? '없음' : '미확인'
 }
 
+// 이력은 지난 버전까지 합친 수라서 있어도 '차단' 색을 쓰지 않는다.
+export function historyTone(item) {
+  if (item.vulnerability_count) return 'review'
+  return item.osv_status === 'no_known_vulnerabilities' ? 'pass' : 'unknown'
+}
+
 export function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('ko-KR', { dateStyle: 'medium' }) : '미확인'
 }

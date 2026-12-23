@@ -1,0 +1,64 @@
+import { RUN_ERROR, RUN_STATUS, installedStatus, itemStatus, unpinnedLines } from './labels'
+
+const VISIBLE_PACKAGES = 2
+
+// 막대그래프 항목. 아래 패키지별 결과에 붙은 판정과 같은 기준으로 센다.
+export function resultSegments({ items, unpinned }) {
+  const count = (...statuses) => items.filter((item) => statuses.includes(itemStatus(item, unpinned))).length
+  return [
+    { tone: 'block', label: '취약점 발견', count: count('affected') },
+    { tone: 'unknown', label: '미확인', count: count('unknown', 'not_evaluated') },
+    { tone: 'review', label: '버전 미고정 중 미발견', count: count('unpinned') },
+    { tone: 'pass', label: '알려진 취약점 미발견', count: count('no_known_vulnerabilities') },
+  ]
+}
+
+// 버전을 고정하지 않았지만 지금 설치되는 버전으로 확인을 마친 줄
+const checkedLines = (run) => unpinnedLines(run).filter((entries) => installedStatus(entries) !== 'unknown')
+
+// 서버는 버전을 고정하지 않은 줄이 있으면 partial로 준다. 정말 확인하지 못한 것이 있을 때만 미확인이라고 쓴다.
+export function resultStatus(run) {
+  if (run.status !== 'partial') return RUN_STATUS[run.status]
+  const unconfirmed = resultSegments(run).find(({ tone }) => tone === 'unknown').count
+  if (unconfirmed) return { text: `미확인 ${unconfirmed}개`, tone: 'unknown' }
+  const checked = checkedLines(run).length
+  return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
+}
+
+// 분석 결과에서 이어서 할 일. 저장된 결과에 근거가 있을 때만 돌려준다.
+export function resultSteps(run) {
+  const steps = []
+  const add = (kind, icon, title, text, to) => steps.push({ key: kind, kind, icon, title, text, to })
+
+  if (run.status === 'failed') {
+    // 파일 때문에 실패했을 때만 파일을 고치라고 한다. 다른 이유면 위의 다시 분석 버튼을 쓴다.
+    if (RUN_ERROR[run.error_code]) {
+      add('failed', 'upload', '의존성 파일을 고쳐서 다시 올리기', '새 파일을 올린 뒤 다시 분석하세요.', {
+        name: 'project-detail', params: { projectId: run.project.id }, hash: '#files',
+      })
+    }
+    return steps
+  }
+
+  const [affected, unconfirmed] = resultSegments(run).map(({ count }) => count)
+  const changes = run.plans.find((plan) => plan.status === 'resolved' && plan.changes.length)?.changes
+  if (changes) {
+    const names = changes.slice(0, VISIBLE_PACKAGES).map((change) => `${change.package} ${change.from} → ${change.to} 후보`)
+    const rest = changes.length - names.length
+    add('vulnerable', 'refresh', '바꿀 버전 후보 비교하기', names.join(', ') + (rest ? ` 외 ${rest}개` : ''), { hash: '#plans' })
+  } else if (affected) {
+    add('vulnerable', 'alert', `취약점이 있는 패키지 ${affected}개 확인하기`, '패키지별 취약점 기록을 확인하세요.', { hash: '#items' })
+  }
+  if (unconfirmed) {
+    add('unconfirmed', 'info', `확인하지 못한 패키지 ${unconfirmed}개 보기`, '이유와 해결 방법을 확인하세요.', { hash: '#items' })
+  }
+  const checked = checkedLines(run)
+  if (checked.length) {
+    const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>
+      `${entries[0].package} ${entries.map(({ version }) => version).join(' 또는 ')}`)
+    const rest = checked.length - names.length
+    add('unpinned', 'info', `버전을 고정하지 않은 패키지 ${checked.length}개 보기`,
+      `지금 설치하면 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}`, { hash: '#items' })
+  }
+  return steps
+}

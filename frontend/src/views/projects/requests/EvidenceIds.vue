@@ -29,7 +29,7 @@ const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
         <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>
       </li>
     </ul>
-    <details v-if="rest.length">
+    <details v-if="rest.length" class="more">
       <summary>나머지 {{ rest.length }}건 보기</summary>
       <ul class="ids">
         <li v-for="id in rest" :key="id">
@@ -45,10 +45,5 @@ const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-}
-
-summary {
-  padding-block: 11px;
-  cursor: pointer;
 }
 </style>

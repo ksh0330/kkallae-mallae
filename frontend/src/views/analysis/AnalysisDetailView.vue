@@ -6,11 +6,15 @@ import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import NextSteps from '@/views/projects/NextSteps.vue'
+import StatusBar from '@/views/projects/StatusBar.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PlanComparison from './PlanComparison.vue'
-import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage, runHeadline } from './labels'
+import { PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
+import { resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -35,7 +39,9 @@ const environment = computed(() => {
   return python ? `Python ${python}, ${platforms.map((name) => PLATFORM[name] || name).join(', ')}` : ''
 })
 
-const headline = computed(() => runHeadline(run.value))
+const headline = computed(() =>
+  run.value.status === 'failed' ? runErrorMessage(run.value.error_code) : runHeadline(run.value),
+)
 
 function describe(failure) {
   const status = failure.response?.status
@@ -93,15 +99,18 @@ watch(() => props.analysisId, load, { immediate: true })
   <div v-else-if="run" class="stack">
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
-    <p class="status">
-      <StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag>
-      <strong class="headline">{{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}</strong>
+    <p class="result"><StatusTag :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag></p>
+    <p class="headline"><SentenceLines :text="headline" /></p>
+    <StatusBar :segments="resultSegments(run)" large />
+    <p v-if="run.status !== 'failed'" class="lines small muted">
+      <span>공개된 취약점 목록(OSV)과 비교한 결과입니다. </span>
+      <span>취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. </span>
+      <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
     </p>
-    <p class="small muted">
-      취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. 공개된 취약점 목록(OSV)과 비교한 결과이며, 찾지 못했다고 해서
-      안전하다는 뜻은 아닙니다.
+    <p class="info-tags">
+      <span v-if="environment" class="info-tag">{{ environment }}</span>
+      <span class="info-tag">{{ formatTime(run.completed_at || run.created_at) }}</span>
     </p>
-    <p class="muted">{{ environment }} · {{ formatTime(run.completed_at || run.created_at) }}</p>
     <div class="links">
       <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
         <AppIcon name="refresh" />{{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
@@ -111,6 +120,7 @@ watch(() => props.analysisId, load, { immediate: true })
       </RouterLink>
     </div>
     <ErrorText v-if="rerunError">{{ rerunError }}</ErrorText>
+    <NextSteps :steps="resultSteps(run)" />
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
     <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
@@ -121,10 +131,23 @@ watch(() => props.analysisId, load, { immediate: true })
 
 <style scoped>
 .headline {
-  white-space: pre-line;
+  font-size: var(--fs-lead);
+  font-weight: 700;
 }
 
-.status,
+@media (min-width: 1012px) {
+  .result .tag {
+    font-size: var(--fs-key);
+    line-height: 1.35;
+    font-weight: 800;
+  }
+
+  .result .tag :deep(svg) {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;

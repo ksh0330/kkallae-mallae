@@ -6,12 +6,14 @@ import { findVerdict } from './requests/verdicts'
 const props = defineProps({
   // [{ tone, label, count }]. tone은 block, review, unknown, pass
   segments: { type: Array, required: true },
+  // 분석 결과처럼 개수가 핵심인 화면에서 숫자를 크게 보여준다.
+  large: { type: Boolean, default: false },
 })
 const shown = computed(() => props.segments.filter(({ count }) => count > 0))
 </script>
 
 <template>
-  <div v-if="shown.length" class="status-bar">
+  <div v-if="shown.length" class="status-bar" :class="{ 'status-bar--large': large }">
     <div class="bar" aria-hidden="true">
       <span v-for="item in shown" :key="item.label" :class="`v-${item.tone}`" :style="{ flexGrow: item.count }" />
     </div>
@@ -20,7 +22,7 @@ const shown = computed(() => props.segments.filter(({ count }) => count > 0))
         <svg viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
           <path :d="findVerdict(item.tone).icon" />
         </svg>
-        {{ item.label }} {{ item.count }}개
+        {{ item.label }} <strong>{{ item.count }}개</strong>
       </li>
     </ul>
   </div>
@@ -31,11 +33,15 @@ const shown = computed(() => props.segments.filter(({ count }) => count > 0))
 .bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 5px; }
 /* 한 개뿐인 결과도 보이도록 최소 너비를 준다. */
 .bar span { flex: 1 0 6px; background: var(--v); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-tag); font-weight: 600; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--v); }
-.legend svg { width: 14px; height: 14px; flex: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .bar { animation: grow .5s ease-out; transform-origin: left; }
+.legend svg { width: var(--icon-tag); height: var(--icon-tag); flex: none; }
+.legend strong { font-weight: inherit; }
+@media (min-width: 1012px) {
+  .bar { height: 16px; border-radius: 8px; }
+  .legend { gap: 6px 24px; }
+  .status-bar--large .legend { gap: 4px 36px; font-size: var(--fs-body); }
+  .status-bar--large .legend strong { font-size: var(--fs-key); font-weight: 800; line-height: 1.3; }
+  .status-bar--large .legend svg { width: 26px; height: 26px; }
 }
-@keyframes grow { from { transform: scaleX(0); } }
 </style>

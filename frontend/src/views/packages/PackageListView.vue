@@ -6,8 +6,9 @@ import { listPackages } from '@/api/packages'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { formatDate, historyText } from './labels'
+import { formatDate, historyText, historyTone } from './labels'
 import { plainSummary } from './plainNames'
+import StatusTag from './StatusTag.vue'
 
 const PAGE_SIZE = 20
 
@@ -65,13 +66,6 @@ watch(
   <section class="stack">
     <h1 class="h1">패키지 검색</h1>
     <p class="muted">많이 쓰는 Python 패키지의 용도와 알려진 취약점을 찾아보세요.</p>
-    <details class="more small">
-      <summary>패키지가 뭔가요?</summary>
-      <p class="lines muted">
-        <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
-        <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
-      </p>
-    </details>
 
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
@@ -111,7 +105,6 @@ watch(
             <tr>
               <th scope="col" class="c-name">패키지</th>
               <th scope="col" class="c-version">최신 버전</th>
-              <th scope="col" class="c-date wide-only">배포일</th>
               <th scope="col" class="c-count">취약점 이력</th>
             </tr>
           </thead>
@@ -121,11 +114,13 @@ watch(
                 <RouterLink class="name" :to="{ name: 'package-detail', params: { name: item.normalized_name } }">
                   {{ item.name }}
                 </RouterLink>
-                <p class="small muted">{{ plainSummary(item.normalized_name) || item.summary || '설명 없음' }}</p>
+                <p class="summary muted">{{ plainSummary(item.normalized_name) || item.summary || '설명 없음' }}</p>
               </td>
-              <td class="pkg">{{ item.latest_version }}</td>
-              <td class="pkg wide-only">{{ formatDate(item.latest_released_at) }}</td>
-              <td class="pkg">{{ historyText(item) }}</td>
+              <td class="pkg">
+                <span class="version">{{ item.latest_version }}</span>
+                <span class="date small muted">{{ formatDate(item.latest_released_at) }} 배포</span>
+              </td>
+              <td class="pkg"><StatusTag :tone="historyTone(item)">{{ historyText(item) }}</StatusTag></td>
             </tr>
           </tbody>
         </table>
@@ -137,6 +132,13 @@ watch(
           </p>
         </details>
         <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
+        <details class="more small">
+          <summary>패키지가 뭔가요?</summary>
+          <p class="lines muted">
+            <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
+            <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
+          </p>
+        </details>
       </template>
     </section>
   </section>
@@ -156,15 +158,56 @@ watch(
 }
 
 @media (min-width: 768px) {
-  .packages .c-version,
-  .packages .c-date,
-  .packages .c-count {
-    width: 15%;
+  .packages .c-version {
+    width: 22%;
   }
 
-  /* 두 자리 월과 일도 한 줄에 들어가는 너비 */
-  .packages .c-date {
-    width: 18%;
+  .packages .c-count {
+    width: 16%;
+  }
+}
+
+.summary {
+  font-size: var(--fs-small);
+}
+
+.date {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .date {
+    display: block;
+  }
+}
+
+/* 발표 화면에서 검색창과 결과가 가장 먼저 보이게 한다. */
+@media (min-width: 1012px) {
+  .search {
+    max-width: 960px;
+  }
+
+  .search .input,
+  .search .btn {
+    min-height: 68px;
+    font-size: var(--fs-lead);
+  }
+
+  .summary {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--fs-body);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .version {
+    font-size: var(--fs-lead);
+    font-weight: 600;
+  }
+
+  .packages .tag {
+    font-size: var(--fs-body);
   }
 }
 </style>
