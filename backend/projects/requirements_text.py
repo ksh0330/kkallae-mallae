@@ -142,6 +142,31 @@ def apply_requirement(content, requirement):
     return ''.join(parts)
 
 
+def find_existing(content, requirement):
+    """파일에 이미 있는 같은 패키지 {line_number, requirement, is_same}. 없으면 None.
+
+    is_same은 요청을 반영해도 파일이 바뀌지 않는지이다. 여러 줄에 있으면 첫 줄을 알린다.
+    """
+    new = Requirement(requirement)
+    try:
+        matches = [line for line in _named_lines(content) if line.normalized_name == canonicalize_name(new.name)]
+    except RequirementsFileError:
+        return None
+    if not matches:
+        return None
+    changed = parse_requirements(apply_requirement(content, requirement))
+    before = [(line.extras, line.specifier, line.environment_marker) for line in matches]
+    after = [
+        (line.extras, line.specifier, line.environment_marker) for line in changed
+        if line.normalized_name == matches[0].normalized_name]
+    first = matches[0]
+    return {
+        'line_number': first.line_number,
+        'requirement': _format(first.package_name, first.extras, first.specifier, first.environment_marker),
+        'is_same': before == after,
+    }
+
+
 def can_pin(content, requirement):
     """버전과 환경 조건 없이 요청했고 파일에도 없는 패키지인지. 사용자가 적은 조건은 바꾸지 않는다."""
     new = Requirement(requirement)

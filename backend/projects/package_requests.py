@@ -44,15 +44,18 @@ def _unknown_detail(project, requirement):
 
 def evaluate(project, requirement):
     """판정 JSON. 판정에 실패하면 통과로 보이지 않도록 unknown을 돌려준다."""
+    # 판정하는 동안 파일이 바뀌어도 알 수 있도록 어느 파일로 판정했는지 함께 남긴다.
+    latest = project.dependency_files.first()
+    judged = {'dependency_file': latest.pk if latest else None}
     try:
-        detail = evaluate_request(project, project.dependency_files.first(), requirement)
+        detail = evaluate_request(project, latest, requirement)
         if detail['verdict'] not in PackageRequest.Verdict.values:
             raise ValueError(f'알 수 없는 판정: {detail["verdict"]!r}')
         json.dumps(detail)
     except Exception:
         logger.exception('추가 요청 판정 실패 (project=%s)', project.pk)
-        return _unknown_detail(project, requirement)
-    return detail
+        return {**_unknown_detail(project, requirement), **judged}
+    return {**detail, **judged}
 
 
 def create_request(project, requester, *, raw_text, requirement, purpose):
@@ -64,16 +67,30 @@ def create_request(project, requester, *, raw_text, requirement, purpose):
     )
 
 
-def _is_current(package_request, project, latest):
+def reevaluate_request(package_request):
+    """지금 파일과 팀 환경으로 다시 판정해 저장한다. 대기 중인 요청만 할 수 있다."""
+    if package_request.status != PackageRequest.Status.PENDING:
+        _refuse('이미 처리된 요청입니다.', 'ALREADY_DECIDED')
+    detail = evaluate(package_request.project, package_request.requirement)
+    # 판정하는 동안 다른 팀원이 처리했으면 그 기록을 바꾸지 않는다.
+    updated = PackageRequest.objects.filter(
+        pk=package_request.pk, status=PackageRequest.Status.PENDING,
+    ).update(verdict=detail['verdict'], verdict_detail=detail)
+    if not updated:
+        _refuse('이미 처리된 요청입니다.', 'ALREADY_DECIDED')
+    package_request.refresh_from_db()
+    return package_request
+
+
+def is_current(package_request, project, latest):
     """판정한 뒤로 의존성 파일과 팀 환경이 그대로인지."""
-    judged = [
-        (row['python_version'], row['platform'])
-        for row in package_request.verdict_detail.get('environments', [])
-    ]
-    return (
-        judged == [(project.python_version, platform) for platform in project.platforms]
-        and (latest is None or latest.created_at < package_request.created_at)
-    )
+    detail = package_request.verdict_detail
+    judged = [(row['python_version'], row['platform']) for row in detail.get('environments', [])]
+    if judged != [(project.python_version, platform) for platform in project.platforms]:
+        return False
+    if 'dependency_file' in detail:
+        return detail['dependency_file'] == (latest.pk if latest else None)
+    return latest is None or latest.created_at < package_request.created_at  # 파일을 기록하기 전의 판정
 
 
 def _version_to_record(package_request, latest):
@@ -88,7 +105,7 @@ def _version_to_record(package_request, latest):
             return ''
     except RequirementsFileError:
         return ''
-    if _is_current(package_request, project, latest):
+    if is_current(package_request, project, latest):
         return detail.get('resolved_version', '')
     fresh = evaluate(project, package_request.requirement)
     seen = {(reason['code'], reason['package']) for reason in detail.get('reasons', [])}
