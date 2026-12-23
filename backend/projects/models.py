@@ -13,6 +13,29 @@ class Project(models.Model):
         NEW = 'new', '새 프로젝트'
         EXISTING = 'existing', '기존 프로젝트'
 
+    class Icon(models.TextChoices):
+        # 그림은 프런트의 components/icons.js에 있고 여기에는 이름만 저장한다.
+        FOLDER = 'folder', '폴더'
+        CODE = 'code', '코드'
+        TERMINAL = 'terminal', '터미널'
+        GLOBE = 'globe', '지구본'
+        CHART = 'chart', '그래프'
+        BOOK = 'book', '책'
+        CAP = 'cap', '학사모'
+        MONEY = 'money', '돈'
+        CART = 'cart', '장바구니'
+        CALENDAR = 'calendar', '달력'
+        PLANE = 'plane', '비행기'
+        IMAGE = 'image', '사진'
+        MUSIC = 'music', '음악'
+        PALETTE = 'palette', '팔레트'
+        BRIEFCASE = 'briefcase', '가방'
+        HEART = 'heart', '하트'
+        COMMENT = 'comment', '말풍선'
+        WRENCH = 'wrench', '도구'
+        FLASK = 'flask', '실험'
+        PAW = 'paw', '반려동물'
+
     # 계정 삭제로 팀의 프로젝트와 이력이 함께 지워지지 않게 한다.
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='owned_projects',
@@ -26,6 +49,7 @@ class Project(models.Model):
         validators=[validate_platforms], help_text='예: ["windows", "macos"]',
     )
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.EXISTING)
+    icon = models.CharField(max_length=20, choices=Icon.choices, default=Icon.FOLDER)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

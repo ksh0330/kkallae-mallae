@@ -229,7 +229,7 @@ watch(() => props.projectId, load, { immediate: true })
     <template v-else>
       <header class="head">
         <div class="head__title">
-          <h1 class="h1 wrap">{{ project.name }}</h1>
+          <h1 class="h1 wrap"><AppIcon class="head__icon" :name="project.icon" :size="32" />{{ project.name }}</h1>
           <button class="btn btn--small btn--text" type="button" :aria-pressed="step === 'settings'" @click="go('settings')">
             <AppIcon name="edit" :size="16" />설정
           </button>
@@ -353,6 +353,7 @@ watch(() => props.projectId, load, { immediate: true })
 </template>
 
 <style scoped>
+.head__icon { margin-right: 10px; vertical-align: -0.14em; color: var(--brand); }
 .layout,
 .layout__main {
   display: grid;

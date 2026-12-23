@@ -26,7 +26,7 @@ TEAM = (
 OLD_USERNAMES = {LEADER[1]: ('시연팀장', '김승현'), MATE[1]: ('시연팀원', '하연주')}
 PROJECT = {
     'name': '여행 일정 공유', 'description': '팀원과 여행 일정을 함께 짜는 서비스입니다.',
-    'python_version': '3.12.9', 'platforms': ['windows', 'macos'],
+    'python_version': '3.12.9', 'platforms': ['windows', 'macos'], 'icon': 'plane',
 }
 # 알려진 취약점이 있고 두 가지 안의 결과가 서로 다른 버전이다(docs/presentation-evidence.md 3절).
 REQUIREMENTS = 'djangorestframework==3.16.1\nrequests==2.32.3\nurllib3==1.26.5\n'
@@ -38,13 +38,13 @@ REQUEST = {
 # team이면 시연 계정 6개가 모두 팀원이고, 아니면 팀장 혼자이다.
 SAMPLES = (
     {
-        'name': '개인 지출 기록', 'description': '혼자 쓰는 지출 기록 도구를 새로 시작합니다.',
+        'name': '개인 지출 기록', 'icon': 'money', 'description': '혼자 쓰는 지출 기록 도구를 새로 시작합니다.',
         'python_version': '3.12.10', 'kind': 'new', 'team': False,
         'files': {'requirements.txt': 'openpyxl==3.1.5\npython-dotenv==1.2.4\nschedule==1.2.2\n'},
         'requests': (),
     },
     {
-        'name': '독서 모임 서비스', 'description': '읽을 책과 모임 일정을 함께 정하는 서비스입니다.',
+        'name': '독서 모임 서비스', 'icon': 'book', 'description': '읽을 책과 모임 일정을 함께 정하는 서비스입니다.',
         'python_version': '3.12.10', 'kind': 'new', 'team': True,
         'files': {'requirements.txt': 'python-dotenv==1.2.4\n'},
         # (요청자 순번, 패키지, 이유, 처리). 순번 0이 팀장이고, 처리가 없으면 승인 대기로 둔다.
@@ -59,7 +59,7 @@ SAMPLES = (
         ),
     },
     {
-        'name': '오래된 Flask 서비스', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
+        'name': '오래된 Flask 서비스', 'icon': 'flask', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
         'python_version': '3.11.9', 'kind': 'existing', 'team': True,
         'files': {
             'Dockerfile': 'FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\n'
@@ -74,7 +74,7 @@ SAMPLES = (
         ),
     },
     {
-        'name': '이미지 변환 서버', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
+        'name': '이미지 변환 서버', 'icon': 'image', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
         'python_version': '3.11.9', 'kind': 'existing', 'team': False,
         'files': {
             'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',
@@ -160,6 +160,13 @@ class Command(BaseCommand):
         Project.objects.filter(owner=leader, name=PROJECT['name']).update(description=PROJECT['description'])
 
     @staticmethod
+    def _set_icon(project, icon):
+        # 아이콘이 생기기 전에 만든 프로젝트에만 넣는다. 직접 고른 아이콘은 그대로 둔다.
+        if project.icon == Project.Icon.FOLDER:
+            project.icon = icon
+            project.save(update_fields=['icon'])
+
+    @staticmethod
     def _samples_of(leader, sample):
         # 팀장이 직접 만든 같은 이름의 프로젝트와 구분하려고 설명까지 맞춰 본다.
         return Project.objects.filter(owner=leader, name=sample['name'], description=sample['description'])
@@ -176,6 +183,7 @@ class Command(BaseCommand):
         project = Project.objects.filter(owner=leader, name=PROJECT['name']).first()
         self._report('프로젝트', PROJECT['name'], project is None)
         project = project or create_project(leader, **PROJECT)
+        self._set_icon(project, PROJECT['icon'])
         for mate in mates:
             if not project.members.filter(user=mate).exists():
                 add_member(project, mate)
@@ -190,7 +198,9 @@ class Command(BaseCommand):
             self._report('프로젝트', sample['name'], project is None)
             project = project or create_project(
                 leader, name=sample['name'], description=sample['description'],
-                python_version=sample['python_version'], platforms=PROJECT['platforms'], kind=sample['kind'])
+                python_version=sample['python_version'], platforms=PROJECT['platforms'], kind=sample['kind'],
+                icon=sample['icon'])
+            self._set_icon(project, sample['icon'])
             for mate in mates if sample['team'] else ():
                 if not project.members.filter(user=mate).exists():
                     add_member(project, mate)
