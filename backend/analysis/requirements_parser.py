@@ -62,6 +62,10 @@ def _mask_url(match):
     return f'://{host}{slash}{path}' + ('?***' if question else '')
 
 
+def mask_urls(text):
+    return _URL.sub(_mask_url, text)
+
+
 def _logical_lines(content):
     """(시작 줄 번호, 원문, 이어 붙인 내용). 줄 끝의 역슬래시는 다음 줄로 이어진다."""
     physical = re.split(r'\r\n|\r|\n', content)
@@ -150,5 +154,5 @@ def parse_requirements(content):
     for number, raw, joined in _logical_lines(content.removeprefix('\ufeff')):
         text = _COMMENT.sub('', joined).strip()
         if text:
-            lines.append(RequirementLine(number, _URL.sub(_mask_url, raw), **_parse(text)))
+            lines.append(RequirementLine(number, mask_urls(raw), **_parse(text)))
     return lines

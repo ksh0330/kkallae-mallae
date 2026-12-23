@@ -147,6 +147,33 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 판정은 코드가 하고, AI는 설명만 합니다. AI가 결과를 바꾸지 않습니다.
 
+### 다른 설치 파일 읽기 (`projects/importers`)
+
+`dependency-files/`에 올린 파일의 이름으로 형식을 정하고, requirements.txt가 아니면 requirements 줄로 바꿔 저장합니다. 그 뒤의 분석, 추가 요청, 고정 버전 추천, 내보내기는 requirements.txt와 같습니다. 파일은 읽기만 하며 적힌 명령을 실행하거나 다른 파일과 주소를 열지 않습니다.
+
+| 파일 | 읽는 것 |
+|---|---|
+| `pyproject.toml` | `[project].dependencies`, `[tool.poetry.dependencies]` |
+
+응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다.
+
+```json
+{"line_number": 4, "text": "tool @ https://example.com/tool.whl", "reason": "인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패키지라 PyPI 기록으로 확인할 수 없습니다.", "is_package": true}
+```
+
+- `line_number`는 찾지 못하면 `null`입니다.
+- `is_package`가 `true`이면 실제로 설치되는 패키지를 확인하지 못한 것이라 분석은 `partial`, 두 가지 안은 `unknown`입니다. `false`는 개발용 묶음처럼 기본 설치에 들어가지 않는 항목입니다.
+- 크기는 원래 파일이 100KB 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
+- 분석 상세의 `source_file`(`{format, unread[]}`)에 같은 내용이 있습니다. 파일을 지웠으면 `null`입니다.
+
+### 안을 적용한 requirements.txt (분석 상세 응답의 `plan_files`)
+
+```json
+[{"strategy": "resolve_all", "requirements_txt": "django==5.2.20\n", "skipped": []}]
+```
+
+모든 팀 환경에서 조합을 찾은 안만 담습니다. 파일에 적은 패키지만 고치고 딸려 오는 패키지는 더하지 않습니다. `skipped`는 환경마다 버전이 달라 고치지 않은 패키지입니다. 저장된 파일은 바꾸지 않습니다.
+
 ### 두 가지 안 JSON (`AnalysisRun.plans`)
 
 ```json
@@ -280,7 +307,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - 서버에서 사용자 패키지를 설치하거나 실행하지 않습니다. 가상 환경은 보안 경계가 아닙니다.
 - 업로드 원문을 `uv`에 넘기지 않습니다. `packaging.Requirement`로 해석한 이름, extras, 버전 조건, marker만 다시 씁니다.
-- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다.
+- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다. 다른 형식은 바꾼 뒤의 줄 수를 셉니다.
 - `--only-binary :all: --no-config`를 항상 쓰고, 셸 없이 임시 폴더에서 20초 제한과 최소 환경 변수로 실행합니다.
 - Python 버전은 `3.11`이 아니라 `3.11.9`처럼 넘깁니다.
 - 설치 조건이 성립한다는 뜻일 뿐입니다. "안전합니다"나 "호환성을 보장합니다"라고 표시하지 않습니다.

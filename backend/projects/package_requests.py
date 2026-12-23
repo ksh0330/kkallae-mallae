@@ -157,7 +157,10 @@ def _approve(package_request, user, checked_file, version):
     problem = find_content_problem(content)
     if problem:
         _refuse(f'승인하면 파일 제한을 넘습니다. {problem[0]}', 'DEPENDENCY_FILE_INVALID')
-    add_dependency_file(project, content, source=DependencyFile.Source.REQUEST)
+    add_dependency_file(
+        project, content, source=DependencyFile.Source.REQUEST,
+        # 승인해도 처음 파일에서 읽지 못한 항목은 여전히 확인하지 못한 것이다.
+        format=latest.format if latest else '', unread=latest.unread if latest else ())
 
 
 def can_approve(package_request, user, member_count):

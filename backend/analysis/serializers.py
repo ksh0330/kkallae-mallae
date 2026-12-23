@@ -7,6 +7,7 @@ from vulnerabilities.grouping import group_ids
 
 from .comparison import compare
 from .models import AnalysisItem, AnalysisRun, Finding
+from .plan_file import plan_files
 from .recommendation import recommend_plan
 
 
@@ -108,15 +109,26 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     items = AnalysisItemSerializer(many=True)
     comparison = serializers.SerializerMethodField()
     recommendation = serializers.SerializerMethodField()
+    plan_files = serializers.SerializerMethodField()
+    source_file = serializers.SerializerMethodField()
 
     class Meta(AnalysisListSerializer.Meta):
-        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison', 'recommendation']
+        fields = [
+            *AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison',
+            'recommendation', 'plan_files', 'source_file']
 
     def get_comparison(self, run):
         return compare(run)
 
     def get_recommendation(self, run):
         return recommend_plan(run.plans)
+
+    def get_plan_files(self, run):
+        return plan_files(run.snapshot_content, run.plans)
+
+    def get_source_file(self, run):
+        file = run.dependency_file
+        return {'format': file.format, 'unread': file.unread} if file else None
 
     def get_project(self, run):
         return {'id': run.project_id, 'name': run.project.name}
