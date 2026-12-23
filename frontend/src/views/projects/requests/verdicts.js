@@ -29,5 +29,7 @@ export const VERDICTS = [
 export const findVerdict = (value) =>
   VERDICTS.find((verdict) => verdict.value === value) ?? VERDICTS.find(({ value: v }) => v === 'unknown')
 
+export const STATUS_ICONS = { pending: 'clock', approved: 'check', rejected: 'close' }
 export const STATUS_LABELS = { pending: '대기', approved: '승인', rejected: '거절' }
+export const ENVIRONMENT_TONES = { resolved: 'pass', conflict: 'block', unknown: 'unknown' }
 export const ENVIRONMENT_LABELS = { resolved: '같이 설치 가능', conflict: '같이 설치 불가', unknown: '미확인' }

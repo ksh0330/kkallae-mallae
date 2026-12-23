@@ -2,13 +2,15 @@
 import { computed, onMounted, ref } from 'vue'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
+import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { formatDateTime } from '../format'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
 import RequestDecision from './RequestDecision.vue'
 import VerdictLabel from './VerdictLabel.vue'
-import { ENVIRONMENT_LABELS, findVerdict, STATUS_LABELS, VERDICTS } from './verdicts'
+import { ENVIRONMENT_LABELS, ENVIRONMENT_TONES, findVerdict, STATUS_ICONS, STATUS_LABELS, VERDICTS } from './verdicts'
 
 const props = defineProps({
   request: { type: Object, required: true },
@@ -21,7 +23,6 @@ const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
-
 
 // 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 결정하기 전에 알린다.
 const isOutdated = computed(() => {
@@ -48,7 +49,7 @@ onMounted(() => heading.value.focus())
 
     <div class="verdict" :class="`v-${verdict.value}`">
       <p class="verdict__word">{{ verdict.label }}</p>
-      <p class="verdict__why">{{ verdict.summary }}</p>
+      <p class="verdict__why"><SentenceLines :text="verdict.summary" /></p>
       <ul class="scale" aria-label="판정 단계">
         <li
           v-for="step in VERDICTS"
@@ -75,7 +76,7 @@ onMounted(() => heading.value.focus())
     <template v-if="detail.existing_reasons?.length">
       <h4 class="sub">요청 전부터 있던 취약점</h4>
       <p class="lines small muted">
-        <span>이미 쓰고 있는 패키지의 문제라서 이번 판정에는 넣지 않았습니다. </span>
+        <span>이미 쓰는 패키지의 문제라서 이번 판정에서는 뺐습니다. </span>
         <span>취약점 분석을 실행해 바꿀 버전을 확인하세요. </span>
       </p>
       <ul>
@@ -90,10 +91,14 @@ onMounted(() => heading.value.focus())
     <template v-if="detail.environments?.length">
       <h4 class="sub">팀 환경에서 같이 설치되는지</h4>
       <ul>
-        <li v-for="(environment, index) in detail.environments" :key="index">
-          {{ platformLabels([environment.platform]) || environment.platform }} · Python
-          {{ environment.python_version }}:
-          {{ ENVIRONMENT_LABELS[environment.status] ?? ENVIRONMENT_LABELS.unknown }}
+        <li v-for="(environment, index) in detail.environments" :key="index" class="environment">
+          <span>
+            {{ platformLabels([environment.platform]) || environment.platform }} · Python
+            {{ environment.python_version }}
+          </span>
+          <StatusTag :tone="ENVIRONMENT_TONES[environment.status] ?? ENVIRONMENT_TONES.unknown">
+            {{ ENVIRONMENT_LABELS[environment.status] ?? ENVIRONMENT_LABELS.unknown }}
+          </StatusTag>
         </li>
       </ul>
     </template>
@@ -107,8 +112,8 @@ onMounted(() => heading.value.focus())
         </li>
       </ul>
       <p class="lines small muted">
-        <span>용도가 비슷한 후보일 뿐입니다. </span>
-        <span>쓰려면 따로 추가 요청을 올려 판정을 받으세요. </span>
+        <span>용도가 비슷한 패키지입니다. </span>
+        <span>쓰려면 추가 요청을 따로 올려 판정을 받으세요. </span>
       </p>
     </template>
 
@@ -120,19 +125,11 @@ onMounted(() => heading.value.focus())
       <dd class="purpose">{{ request.purpose }}</dd>
       <dt>요청자</dt>
       <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.created_at) }}</dd>
-      <dt>입력한 내용</dt>
-      <dd>{{ request.raw_text }}</dd>
-      <template v-if="detail.resolved_version">
-        <dt>판정에서 확인한 버전</dt>
-        <dd>{{ detail.resolved_version }}</dd>
-      </template>
-      <template v-if="detail.checked_at">
-        <dt>판정 시각</dt>
-        <dd>{{ formatDateTime(detail.checked_at) }}</dd>
-      </template>
       <dt>상태</dt>
       <dd>
-        {{ STATUS_LABELS[request.status] }}
+        <span class="info-tag">
+          <AppIcon :name="STATUS_ICONS[request.status]" :size="16" />{{ STATUS_LABELS[request.status] }}
+        </span>
         <template v-if="request.decided_at">
           · {{ request.decided_by?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.decided_at) }}
         </template>
@@ -142,10 +139,25 @@ onMounted(() => heading.value.focus())
         <dd class="purpose">{{ request.decision_note }}</dd>
       </template>
     </dl>
+    <details class="more">
+      <summary>입력한 내용과 판정 기록</summary>
+      <dl class="facts">
+        <dt>입력</dt>
+        <dd>{{ request.raw_text }}</dd>
+        <template v-if="detail.resolved_version">
+          <dt>확인한 버전</dt>
+          <dd>{{ detail.resolved_version }}</dd>
+        </template>
+        <template v-if="detail.checked_at">
+          <dt>판정 시각</dt>
+          <dd>{{ formatDateTime(detail.checked_at) }}</dd>
+        </template>
+      </dl>
+    </details>
 
     <p v-if="request.status === 'pending' && isOutdated" class="lines panel">
-      <span>이 판정을 받은 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
-      <span>승인하기 전에 같은 패키지로 다시 요청해 최신 기준의 판정을 확인하세요. </span>
+      <span>판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
+      <span>승인하기 전에 같은 패키지를 다시 요청해 최신 판정을 확인하세요. </span>
     </p>
     <RequestDecision
       v-if="request.status === 'pending'"
@@ -173,6 +185,14 @@ onMounted(() => heading.value.focus())
 
 .purpose {
   white-space: pre-line;
+}
+
+.environment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 6px;
 }
 
 .alternatives {

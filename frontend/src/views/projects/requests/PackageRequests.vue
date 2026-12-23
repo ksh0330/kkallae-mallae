@@ -5,13 +5,20 @@ import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import StepFlow from '@/components/StepFlow.vue'
+import StatusBar from '../StatusBar.vue'
 import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
-import { findVerdict, STATUS_LABELS } from './verdicts'
+import { findVerdict, STATUS_ICONS, STATUS_LABELS, VERDICTS } from './verdicts'
 
 const PAGE_SIZE = 10
+const REQUEST_STEPS = [
+  { icon: 'plus', title: '요청', text: '추가할 패키지와 이유를 적습니다.' },
+  { icon: 'search', title: '판정', text: '취약점과 팀 환경에서의 설치 여부를 확인합니다.' },
+  { icon: 'check', title: '승인', text: '팀원이 결과를 보고 결정합니다.' },
+]
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -28,6 +35,7 @@ const router = useRouter()
 const packageName = computed(() =>
   typeof route.query.request === 'string' ? route.query.request.slice(0, 500) : '',
 )
+const REQUEST_HASH = /^#request-(\d+)$/
 const requests = ref([])
 const page = ref(1)
 const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
@@ -38,6 +46,13 @@ const hasLoaded = ref(false)
 const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
+const verdictSegments = computed(() =>
+  VERDICTS.map(({ value, label }) => ({
+    tone: value,
+    label,
+    count: requests.value.filter((request) => findVerdict(request.verdict).value === value).length,
+  })),
+)
 const selected = computed(() => requests.value.find(({ id }) => id === selectedId.value))
 let latestLoad = 0
 
@@ -101,6 +116,7 @@ async function decide(id, body) {
 async function close() {
   const id = selectedId.value
   selectedId.value = null
+  if (REQUEST_HASH.test(route.hash)) router.replace({ query: route.query })
   // 그사이 다른 쪽을 보고 있었으면 닫은 요청이 있는 쪽으로 돌아가 초점을 둔다.
   const index = requests.value.findIndex((item) => item.id === id)
   if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
@@ -109,6 +125,15 @@ async function close() {
 }
 
 watch(() => props.memberCount, load, { immediate: true })
+// 다음에 할 일에서 #request-번호로 들어오면 그 요청을 연다.
+watch(
+  () => route.hash,
+  (hash) => {
+    const id = hash.match(REQUEST_HASH)?.[1]
+    if (id) selectedId.value = Number(id)
+  },
+  { immediate: true },
+)
 // 프로젝트 요약에 같은 목록을 쓴다. 불러오는 중이면 undefined, 실패하면 null이다.
 watch(
   () => (isLoading.value ? undefined : errorMessage.value ? null : requests.value),
@@ -126,7 +151,7 @@ defineExpose({
 <template>
   <section class="section stack">
     <h2 class="h2">패키지 추가 요청</h2>
-    <p class="small muted">새 패키지를 설치하기 전에 문제가 있는지 확인하고 팀원의 승인을 받습니다.</p>
+    <p class="small muted">새 패키지는 설치하기 전에 확인하고 팀에서 승인합니다.</p>
     <PickedRequests
       v-if="hasLoaded"
       :project-id="projectId"
@@ -151,11 +176,15 @@ defineExpose({
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
-    <p v-else-if="!requests.length" class="lines state">
-      <span>아직 추가 요청이 없습니다. </span>
-      <span>AI가 추천한 패키지를 설치하기 전에 올려 보세요. </span>
-    </p>
-    <table v-else ref="list" class="table reqs">
+    <div v-else-if="!requests.length" class="state empty">
+      <p class="lines">
+        <strong>아직 추가 요청이 없습니다. </strong>
+        <span>AI가 추천한 패키지를 설치하기 전에 올려 보세요. </span>
+      </p>
+      <StepFlow :steps="REQUEST_STEPS" />
+    </div>
+    <StatusBar v-if="requests.length > 1" :segments="verdictSegments" />
+    <table v-if="requests.length && !isLoading && !errorMessage" ref="list" class="table reqs">
       <thead>
         <tr>
           <th class="c1" scope="col">패키지</th>
@@ -184,7 +213,12 @@ defineExpose({
               <VerdictLabel :value="request.verdict" />
             </span>
           </td>
-          <td class="c5">{{ STATUS_LABELS[request.status] }}</td>
+          <td class="c5">
+            <span class="status">
+              <AppIcon class="status__icon" :name="STATUS_ICONS[request.status]" :size="16" />
+              {{ STATUS_LABELS[request.status] }}
+            </span>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -205,6 +239,24 @@ defineExpose({
 /* 패키지 이름은 누르기 쉽게 칸이 높아서 같은 줄의 글자와 가운데를 맞춘다. */
 .reqs tbody td {
   vertical-align: middle;
+}
+
+.empty {
+  display: grid;
+  gap: 24px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 좁은 화면에서는 글자만 보여 칸을 넘지 않게 한다. */
+@media (max-width: 767px) {
+  .status__icon {
+    display: none;
+  }
 }
 
 .open {

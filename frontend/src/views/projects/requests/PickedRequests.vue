@@ -86,9 +86,9 @@ onBeforeUnmount(() => (isGone = true))
   <div v-if="items.length || finished" class="panel stack">
     <p role="status">
       <strong v-if="items.some(({ state }) => state !== 'failed')">
-        고른 패키지를 판정하는 중입니다. {{ finished }}개 끝남, {{ items.length }}개 남음
+        고른 패키지를 판정하는 중… {{ finished }}개 완료, {{ items.length }}개 남음
       </strong>
-      <strong v-else-if="finished">판정이 {{ finished }}개 끝났습니다. 아래에서 결과를 확인하고 승인하세요.</strong>
+      <strong v-else-if="finished">{{ finished }}개를 판정했습니다. 아래에서 결과를 확인하세요.</strong>
       <strong v-else>아직 요청하지 못한 패키지가 있습니다.</strong>
     </p>
     <ul v-if="items.length">

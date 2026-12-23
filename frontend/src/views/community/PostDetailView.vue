@@ -45,7 +45,7 @@ async function load() {
     if (current !== latestLoad) return
     const parsed = parseApiError(error)
     isMissing.value = parsed.status === 404
-    errorMessage.value = isMissing.value ? '글이 없거나 삭제되었습니다.' : parsed.message
+    errorMessage.value = isMissing.value ? '없거나 삭제된 글입니다.' : parsed.message
   } finally {
     if (current === latestLoad) isLoading.value = false
   }

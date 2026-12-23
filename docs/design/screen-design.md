@@ -112,8 +112,8 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 | 항목 | 내용 |
 |---|---|
 | 목적 | 최근 프로젝트로 바로 이동 |
-| 주요 요소 | 새 프로젝트 버튼, 최근에 만든 순서로 프로젝트 5개까지(이름, 내 역할, 소유자, Python 버전, 운영체제), 전체 프로젝트 보기 |
-| API | `GET /projects/` |
+| 주요 요소 | 새 프로젝트 버튼, 다음에 할 일(3개까지), 최근에 만든 순서로 프로젝트 5개까지(이름, 내 역할, 소유자, Python 버전, 운영체제), 전체 프로젝트 보기 |
+| API | `GET /projects/`, 최근 5개는 `GET /projects/{id}/`와 추가 요청·분석 목록 |
 | 접근 | 회원. 내가 속한 프로젝트만 표시 |
 | 이동 | 프로젝트 이름 → 프로젝트 상세, 전체 프로젝트 보기 → 프로젝트 목록, 새 프로젝트 → `/projects?new=1` |
 
@@ -142,8 +142,8 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 | 항목 | 내용 |
 |---|---|
 | 목적 | 내가 속한 프로젝트를 보고 새로 만들기 |
-| 주요 요소 | 프로젝트별 이름, 내 역할, 소유자, Python 버전, 운영체제. 새 프로젝트 양식(이름, 설명, 세 자리 Python 버전, 운영체제, 패키지 20개까지). 만들 서비스를 적어 AI의 제안 3개를 받거나, 내 프로젝트(없으면 관심 분야)에 맞춘 추천 5개를 이유와 함께 받음. 고르면 양식이 채워지고 되돌릴 수 있음. 패키지는 이름 자동완성, 용도별 목록 14가지, AI 추천으로 고름. AI를 켜면 남은 횟수 표시 |
-| API | `GET /projects/`, `POST /projects/`, `GET /projects/starters/`, `GET /packages/?q=`(자동완성), `POST /ai/project-ideas/`, `GET`·`POST /ai/personal-ideas/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
+| 주요 요소 | 최근 프로젝트 5개에서 모은 다음에 할 일(3개까지). 프로젝트별 이름, 내 역할, 소유자, Python 버전, 운영체제, 기다리는 요청 수와 최신 분석 비율(최근 5개). 새 프로젝트 양식(이름, 설명, 세 자리 Python 버전, 운영체제, 패키지 20개까지). 만들 서비스를 적어 AI의 제안 3개를 받거나, 내 프로젝트(없으면 관심 분야)에 맞춘 추천 5개를 이유와 함께 받음. 고르면 양식이 채워지고 되돌릴 수 있음. 패키지는 이름 자동완성, 용도별 목록 14가지, AI 추천으로 고름. AI를 켜면 남은 횟수 표시 |
+| API | `GET /projects/`, 최근 5개는 `GET /projects/{id}/`와 추가 요청·분석 목록, `POST /projects/`, `GET /projects/starters/`, `GET /packages/?q=`(자동완성), `POST /ai/project-ideas/`, `GET`·`POST /ai/personal-ideas/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
 | 접근 | 회원 |
 | 이동 | 프로젝트 이름을 누르거나 새로 만들면 프로젝트 상세. 고른 패키지는 상세 화면에서 하나씩 추가 요청으로 올라감. `?new=1`로 열면 새 프로젝트 양식이 펼쳐짐. 남은 횟수 옆 링크 → AI 사용 한도 |
 
@@ -158,10 +158,11 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 | 영역 | 주요 요소 | API |
 |---|---|---|
 | 제목 | 이름, 설명 | `GET /projects/{id}/`, `GET /projects/{id}/members/` |
+| 다음에 할 일 | 파일 올리기, 취약점이 있는 패키지, 내가 결정할 요청, 분석하지 않은 파일, 확인하지 못한 패키지 중 해당하는 것을 급한 순서로 3개까지. 없으면 표시하지 않음. `#files`, `#analysis`, `#request-번호`로 해당 구역을 엶 | 추가 요청과 분석 목록의 응답, `GET /analyses/{id}/` |
 | 요약(넓은 화면은 오른쪽) | 승인을 기다리는 요청(3개까지, 누르면 요청 상세), 최근 분석 결과와 다시 분석할지 안내, 팀 환경(Python 버전, 운영체제, 팀원 수) | 추가 요청과 분석 목록의 응답을 함께 사용 |
 | 패키지 추가 요청 | 요청 양식(이름 자동완성, 용도별 목록, 기능으로 AI 추천받기), 프로젝트를 만들 때 고른 패키지의 진행 상태, 요청 목록, 판정과 이유, 판정에서 확인한 버전, 요청 전부터 있던 취약점, 환경별 결과, 대체 후보, 결정 메모, 승인·거절 | `GET`·`POST /projects/{id}/package-requests/`, `PATCH /projects/{id}/package-requests/{rid}/`, `GET /packages/?q=`, `GET /projects/starters/`, `POST /ai/package-ideas/`, `GET /ai/usage/` |
-| 취약점 분석 | 분석 실행, 결과 목록 | `GET`·`POST /projects/{id}/analyses/` |
-| 의존성 파일 | 최근 등록 시각, 등록 방법, 내용 해시, 파일 올리기 | `POST /projects/{id}/dependency-files/` |
+| 취약점 분석 | 분석 실행, 결과 목록과 결과별 비율 막대 | `GET`·`POST /projects/{id}/analyses/` |
+| 의존성 파일 | 최근 등록 시각, 등록 방법, 내용 해시, 파일을 끌어다 놓거나 골라서 올리기(.txt, 100KB·100줄까지) | `POST /projects/{id}/dependency-files/` |
 | 팀 기준 내보내기 | `constraints.txt`와 `AGENTS.md` 문구 만들기, 복사, 파일로 저장 | `GET /projects/{id}/baseline/?type=` |
 | 프로젝트 설정 | 정보 수정, 팀원 목록, 사용자명이나 이메일로 팀원을 찾아 추가, 삭제 | `PATCH`·`DELETE /projects/{id}/`, `GET /projects/{id}/member-candidates/?q=`, `POST /projects/{id}/members/` |
 | AI 설명 | 추가 요청의 판정 설명. 서버에서 켰을 때만 표시 | `GET /ai/status/`, `POST /ai/explanations/` |

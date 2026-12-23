@@ -66,9 +66,10 @@ const { isPending, message, submit } = useSubmit(async (username) => {
   <section class="section stack">
     <h2 class="h2">팀원</h2>
     <ul class="member-list">
-      <li v-for="member in members" :key="member.user.id">
-        {{ member.user.username }}
-        <span class="small muted">{{ member.role === 'owner' ? '소유자' : '팀원' }}</span>
+      <li v-for="member in members" :key="member.user.id" class="member">
+        <AppIcon name="user" />
+        <span>{{ member.user.username }}</span>
+        <span class="info-tag">{{ member.role === 'owner' ? '소유자' : '팀원' }}</span>
       </li>
     </ul>
 
@@ -87,8 +88,10 @@ const { isPending, message, submit } = useSubmit(async (username) => {
       <ErrorText v-if="searchError">{{ searchError }}</ErrorText>
       <div role="status">
         <p v-if="addedName">{{ addedName }} 님을 추가했습니다.</p>
-        <p v-else-if="candidates && !candidates.length" class="small">
-          추가할 수 있는 사용자가 없습니다. 이미 팀원인지 확인하세요. 이메일은 전체 주소를 입력해야 찾을 수 있습니다.
+        <p v-else-if="candidates && !candidates.length" class="lines small">
+          <span>추가할 수 있는 사용자가 없습니다. </span>
+          <span>이미 팀원인지 확인하세요. </span>
+          <span>이메일은 전체 주소를 입력해야 합니다. </span>
         </p>
       </div>
       <ul v-if="candidates?.length" aria-label="찾은 사용자">
@@ -113,6 +116,17 @@ const { isPending, message, submit } = useSubmit(async (username) => {
 <style scoped>
 .member-list {
   overflow-wrap: anywhere;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+}
+
+.member .app-icon {
+  color: var(--ink-2);
 }
 
 .candidate {

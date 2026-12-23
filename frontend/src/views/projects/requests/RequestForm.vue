@@ -77,7 +77,8 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     </p>
     <p class="lines" v-if="isTimedOut" role="alert">
       <span>응답이 늦어지고 있습니다. </span>
-      <span>요청이 이미 등록됐을 수 있으니 다시 올리기 전에 아래 목록을 확인하세요. </span>
+      <span>요청이 이미 등록됐을 수 있습니다. </span>
+      <span>다시 올리기 전에 아래 목록을 확인하세요. </span>
     </p>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
