@@ -30,14 +30,14 @@
 5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
 6. **확인.** 가입 → 프로젝트 → 파일 업로드 → 분석을 한 번 실행하고, 프로젝트 화면에서 새로고침해 봅니다.
 
-관리자 계정이나 커뮤니티 예시 글이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
+관리자 계정이나 커뮤니티 시연 글이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
 
 ```powershell
 pip install -r backend/requirements-prod.txt
 $env:DATABASE_URL = "Neon 연결 주소"
 cd backend
 python manage.py createsuperuser
-python manage.py loaddata community_examples
+python manage.py seed_community
 Remove-Item Env:DATABASE_URL
 ```
 

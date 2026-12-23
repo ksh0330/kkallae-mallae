@@ -191,7 +191,7 @@ class PostLikeAPITest(CommunityTestCase):
 
 class CommunityFixtureTest(TestCase):
     def load(self):
-        call_command('loaddata', 'community_examples', verbosity=0)
+        call_command('loaddata', 'legacy_examples', verbosity=0)
 
     def test_loads_into_empty_database_and_is_marked_as_example(self):
         self.load()
@@ -217,7 +217,7 @@ class RenameExampleAuthorsTest(TestCase):
     migration = import_module('community.migrations.0003_rename_example_authors')
 
     def load(self):
-        call_command('loaddata', 'community_examples', verbosity=0)
+        call_command('loaddata', 'legacy_examples', verbosity=0)
 
     def names(self):
         return set(User.objects.values_list('username', flat=True))
@@ -248,7 +248,7 @@ class RefreshExamplePostsTest(TestCase):
 
     def setUp(self):
         """예전 예시 글을 적재한 DB와 같은 상태로 만든다."""
-        call_command('loaddata', 'community_examples', verbosity=0)
+        call_command('loaddata', 'legacy_examples', verbosity=0)
         for _, old_title, old_body, title, _ in self.migration.POSTS:
             Post.objects.filter(title=title).update(title=old_title, body=old_body)
         for _, _, old_body, body in self.migration.COMMENTS:
@@ -266,7 +266,7 @@ class RefreshExamplePostsTest(TestCase):
         self.migration.forward(apps, None)
         migrated = self.rows()
         self.assertEqual(set(Post.objects.values_list('pk', flat=True)), ids)
-        call_command('loaddata', 'community_examples', verbosity=0)
+        call_command('loaddata', 'legacy_examples', verbosity=0)
         self.assertEqual(self.rows(), migrated)  # 다시 적재해도 늘거나 바뀌지 않는다
         self.assertEqual((len(migrated[0]), len(migrated[1]), migrated[2]), (3, 3, 2))
 
