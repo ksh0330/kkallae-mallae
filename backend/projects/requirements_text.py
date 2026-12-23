@@ -210,7 +210,7 @@ def build_constraints(lines):
     open_names = sorted({line.normalized_name for line in named if not line.specifier})
     excluded = [line.line_number for line in lines if not line.normalized_name]
 
-    header = ['# 팀의 의존성 기준. 안전이나 호환성을 보장하지 않습니다.']
+    header = ['# 팀의 의존성 기준']
     if open_names:
         header.append(f'# 버전 조건이 없는 패키지: {", ".join(open_names)}')
     if excluded:
@@ -252,7 +252,6 @@ def build_agents(lines, python_version, platforms, security=None, *, still_affec
         *([
             '- 이 목록은 바뀐 뒤에 아직 분석하지 않았다. 취약점 표시는 지난 분석의 결과이다.' if has_affected
             else '- 이 목록의 취약점은 아직 확인하지 않았다.'] if security is None else []),
-        '- 이 목록은 안전이나 호환성을 보장하지 않는다.',
         '',
         '### 패키지',
         '',
