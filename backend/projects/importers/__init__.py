@@ -6,10 +6,12 @@
 
 from .common import Converted, UnreadableFile
 from .pyproject import read_pyproject
+from .uv_lock import read_uv_lock
 
 # (파일 이름을 고르는 함수, 화면에 보여줄 형식 이름, 읽는 함수). 이름은 소문자로 비교한다.
 _FORMATS = [
     (lambda name: name == 'pyproject.toml', 'pyproject.toml', read_pyproject),
+    (lambda name: name == 'uv.lock', 'uv.lock', read_uv_lock),
 ]
 # 설정 파일이지만 지원하지 않는 형식. requirements 줄로 읽으면 엉뚱한 오류만 나온다.
 _OTHER_CONFIG = ('.toml', '.lock', '.json', '.yml', '.yaml')

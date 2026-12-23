@@ -154,6 +154,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | 파일 | 읽는 것 |
 |---|---|
 | `pyproject.toml` | `[project].dependencies`, `[tool.poetry.dependencies]` |
+| `uv.lock` | 기본 의존성에서 이어지는 패키지의 버전과 설치 조건 |
 
 응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다.
 

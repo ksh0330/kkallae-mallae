@@ -1,3 +1,5 @@
+import time
+
 from django.test import SimpleTestCase
 
 from analysis.models import AnalysisRun
@@ -111,6 +113,112 @@ pytest = "*"
     def test_too_many_packages(self):
         names = ', '.join(f'"p{n}==1"' for n in range(101))
         self.assertUnreadable('pyproject.toml', f'[project]\ndependencies = [{names}]', 'too_many_lines')
+
+
+PYPI = 'source = { registry = "https://pypi.org/simple" }'
+
+
+def locked(name, version, *rest, source=PYPI):
+    return '\n'.join(['[[package]]', f'name = "{name}"', f'version = "{version}"', source, *rest, ''])
+
+
+class UvLockTests(ImporterTestCase):
+    ROOT = 'source = { virtual = "." }'
+
+    def lock(self, *packages):
+        return read('uv.lock', 'version = 1\n' + '\n'.join(packages))
+
+    def test_reads_installed_packages_with_the_conditions_on_the_way(self):
+        lines, unread = self.lock(
+            locked('demo', '0.1', 'dependencies = [{ name = "web" }, { name = "win", marker = "sys_platform == \'win32\'" }]',
+                   '[package.dev-dependencies]', 'dev = [{ name = "tester" }]', source=self.ROOT),
+            locked('web', '1.0', 'dependencies = [{ name = "shared" }, { name = "old", marker = "python_full_version < \'3.12\'" }]'),
+            locked('win', '2.0', 'dependencies = [{ name = "winonly" }, { name = "shared" },'
+                                 ' { name = "old", marker = "python_full_version < \'3.12\'" }]'),
+            locked('winonly', '3.0', 'dependencies = [{ name = "win" }]'), locked('shared', '4.0'), locked('old', '5.0'),
+            locked('tester', '6.0'))
+        self.assertEqual(lines, [
+            'old==5.0 ; python_full_version < "3.12"', 'shared==4.0', 'web==1.0', 'win==2.0 ; sys_platform == "win32"',
+            'winonly==3.0 ; sys_platform == "win32"'])
+        self.assertEqual(list(unread), ['dev-dependencies: dev'])
+
+    def test_joins_conditions_from_different_ways(self):
+        lines, _ = self.lock(
+            locked('demo', '0.1', 'dependencies = [{ name = "a", marker = "os_name == \'nt\' or os_name == \'java\'" },'
+                                  ' { name = "b", marker = "sys_platform == \'darwin\'" }]', source=self.ROOT),
+            locked('a', '1', 'dependencies = [{ name = "c", marker = "python_full_version < \'3.12\'" }]'),
+            locked('b', '1', 'dependencies = [{ name = "c" }]'), locked('c', '1'))
+        self.assertEqual(
+            lines[2], 'c==1 ; (os_name == "nt" or os_name == "java") and python_full_version < "3.12" or sys_platform == "darwin"')
+
+    def test_follows_extras_and_the_chosen_version(self):
+        lines, _ = self.lock(
+            locked('demo', '0.1', 'dependencies = [{ name = "web", extra = ["fast"] },'
+                                  ' { name = "num", version = "1.0", marker = "python_full_version < \'3.12\'" },'
+                                  ' { name = "num", version = "2.0", marker = "python_full_version >= \'3.12\'" }]', source=self.ROOT),
+            locked('web', '1.0', '[package.optional-dependencies]', 'fast = [{ name = "speed" }]', 'slow = [{ name = "sloth" }]'),
+            locked('speed', '1.0'), locked('sloth', '1.0'), locked('num', '1.0'), locked('num', '2.0'))
+        self.assertEqual(lines, [
+            'num==1.0 ; python_full_version < "3.12"', 'num==2.0 ; python_full_version >= "3.12"', 'speed==1.0', 'web==1.0'])
+
+    def test_packages_outside_pypi_are_reported(self):
+        lines, unread = self.lock(
+            locked('demo', '0.1', 'dependencies = [{ name = "web" }, { name = "gitted" }, { name = "torch" }, { name = "member" }]',
+                   source=self.ROOT),
+            locked('web', '1.0'), locked('gitted', '1.0', source='source = { git = "https://github.com/o/r?rev=1#abc" }'),
+            locked('torch', '2.0', source='source = { registry = "https://download.pytorch.org/whl/cu118" }'),
+            locked('member', '0.1', 'dependencies = [{ name = "leaf" }]', source='source = { editable = "libs/member" }'),
+            locked('leaf', '1.0'))
+        self.assertEqual(lines, ['leaf==1.0', 'web==1.0'])
+        self.assertEqual({text: reason.split(' ')[0] for text, reason in unread.items()},
+                         {'gitted 1.0': '인터넷', 'torch 2.0': 'PyPI가'})
+
+    def test_many_conditions_end_with_a_wider_one(self):
+        names = [f'p{n}' for n in range(12)]
+        lines, _ = self.lock(
+            locked('demo', '0.1', 'dependencies = [' + ', '.join(
+                f'{{ name = "{name}", marker = "sys_platform == \'win32\' and python_full_version != \'3.12.{n}\'" }}'
+                for n, name in enumerate(names)) + ']', source=self.ROOT),
+            *(locked(name, '1', 'dependencies = [{ name = "end" }]') for name in names), locked('end', '1'))
+        self.assertEqual(lines[0], 'end==1')
+
+    def test_wrong_shapes_are_a_readable_error(self):
+        for content in ['package = 1', '[[package]]\nname = 1', '[[package]]\nname = "a"\nversion = "1"\nsource = 1\ndependencies = 3',
+                        'package = [1]', '[package]\nname = "x"', locked('demo', '1', 'dependencies = [{ name = 3 }, 4]')[:-1] + '\nx']:
+            with self.subTest(content=content), self.assertRaises(UnreadableFile):
+                convert('uv.lock', content)
+
+
+class LargeFileTests(ImporterTestCase):
+    """크거나 일부러 복잡하게 만든 파일도 오래 걸리지 않아야 한다. 느린 PC를 생각해 넉넉하게 잡는다."""
+
+    SECONDS = 10
+
+    def assertQuick(self, name, content, code=None):
+        started = time.monotonic()
+        try:
+            convert(name, content)
+        except UnreadableFile as exc:
+            self.assertEqual(exc.code, code)
+        else:
+            self.assertIsNone(code)
+        self.assertLess(time.monotonic() - started, self.SECONDS)
+
+    def test_real_sized_uv_lock(self):
+        wheel = '{ url = "https://files.pythonhosted.org/packages/aa/bb/' + 'c' * 60 + '.whl", hash = "sha256:' + 'd' * 64 + '" },'
+        names = [f'p{n}' for n in range(90)]
+        self.assertQuick('uv.lock', locked(
+            'demo', '1', 'dependencies = [' + ', '.join(f'{{ name = "{name}" }}' for name in names) + ']', source=UvLockTests.ROOT,
+        ) + ''.join(locked(name, '1', 'wheels = [', *[wheel] * 100, ']') for name in names))
+
+    def test_crowded_uv_lock_is_refused_quickly(self):
+        def everyone(count, fan):
+            return ''.join(locked(f'p{n}', '1', 'dependencies = [' + ', '.join(
+                f'{{ name = "p{(n + 1 + k * k) % count}", marker = "os_name != \'{n}-{k}\'" }}' for k in range(fan)) + ']')
+                for n in range(count))
+        root = locked('demo', '1', 'dependencies = [{ name = "p0" }]', source=UvLockTests.ROOT)
+        self.assertQuick('uv.lock', root + everyone(300, 80), 'too_complex')
+        self.assertQuick('uv.lock', root + everyone(9000, 1), 'too_many_lines')
 
 
 class ImportAPITests(ProjectAPITestCase):

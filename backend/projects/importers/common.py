@@ -1,3 +1,4 @@
+import re
 import tomllib
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -8,6 +9,7 @@ from analysis.requirements_parser import (
 
 MAX_TEXT = 200
 MAX_UNREAD = 100
+MAX_READ = 1000  # 이보다 많으면 세지 않고 멈춘다
 
 URL_REASON = '인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패키지라 PyPI 기록으로 확인할 수 없습니다.'
 OTHER_INDEX_REASON = 'PyPI가 아닌 저장소에서 설치하는 패키지라 확인할 수 없습니다.'
@@ -27,8 +29,13 @@ class Converted:
     """바꾼 결과. lines는 requirements 줄, unread는 읽지 못한 항목."""
 
     def __init__(self, label, content):
-        self.label, self.lines, self.unread = label, [], []
+        self.label, self.unread, self._seen = label, [], {}
         self.source_lines = content.splitlines()
+
+    @property
+    def lines(self):
+        return list(self._seen)
+
 
     def _find_line(self, text):
         """따옴표 안에 그 값이 있는 첫 줄. 찾지 못하면 None."""
@@ -38,7 +45,8 @@ class Converted:
     def skip(self, text, reason, *, is_package=True, line_number=None):
         """is_package는 실제로 설치되는 패키지를 확인하지 못했는지. 분석을 '일부 미확인'으로 만든다."""
         text = ' '.join(str(text).split())
-        number = line_number or self._find_line(text)
+        # 항목마다 파일을 다시 훑으므로 보여줄 만큼만 줄 번호를 찾는다.
+        number = line_number or (self._find_line(text) if len(self.unread) < MAX_UNREAD else None)
         text = mask_urls(text)
         self.unread.append({
             'line_number': number, 'text': text if len(text) <= MAX_TEXT else f'{text[:MAX_TEXT - 1]}…',
@@ -52,7 +60,9 @@ class Converted:
             parsed = parse_requirements(text) if isinstance(text, str) and '\n' not in text else []
         except RequirementsFileError:
             parsed = []
-        if len(parsed) != 1 or parsed[0].input_status == PARSE_ERROR or '===' in parsed[0].specifier:
+        if len(parsed) != 1 or parsed[0].input_status == PARSE_ERROR or '===' in parsed[0].specifier or (
+            re.search(r'\bextra\b', parsed[0].environment_marker)  # 함께 쓰지 않는 묶음의 조건. 줄로 옮기면 뜻이 달라진다
+        ):
             self.skip(shown, SYNTAX_REASON, line_number=line_number)
         elif parsed[0].input_status == UNSUPPORTED:
             self.skip(shown, URL_REASON, line_number=line_number)
@@ -61,8 +71,9 @@ class Converted:
             extras = f'[{",".join(line.extras)}]' if line.extras else ''
             marker = f' ; {line.environment_marker}' if line.environment_marker else ''
             line = f'{line.package_name}{extras}{line.specifier}{marker}'
-            if line not in self.lines:
-                self.lines.append(line)
+            self._seen[line] = None
+            if len(self._seen) > MAX_READ:
+                raise UnreadableFile('too_many_lines', f'패키지가 {MAX_READ}개보다 많습니다. {MAX_LINES - 1}개까지 분석할 수 있습니다.')
 
     def finish(self):
         if not self.lines:
