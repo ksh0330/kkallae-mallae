@@ -101,7 +101,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   const run = findCurrentRun(project, runs)
 
   if (!file) {
-    add('upload', 'upload', '의존성 파일 올리기', '프로젝트가 쓰는 패키지를 읽어 취약점을 찾습니다.', '파일 올리기', page('#files'))
+    add('upload', 'upload', '의존성 파일 준비하기', '패키지를 골라 새로 만들거나 쓰던 파일을 올립니다.', '파일 준비', page('#files'))
   } else if (runs && !run) {
     if (runs.some((item) => item.dependency_file === file.id)) {
       add('analyse', 'search', '바뀐 팀 환경으로 다시 분석하기', 'Python 버전이나 운영체제가 바뀌었어요.', '분석 시작', page('#analysis'))
@@ -165,7 +165,7 @@ export function findStages({ project, runs, steps }) {
   const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
   const page = (hash) => ({ hash })
   return [
-    { icon: 'upload', title: '파일 올리기', done: hasFile, to: page('#files') },
+    { icon: 'upload', title: '의존성 파일', done: hasFile, to: page('#files') },
     { icon: 'search', title: '분석', done: isAnalysed, to: page('#analysis') },
     {
       icon: 'alert', title: '취약점 대응',

@@ -188,6 +188,7 @@ erDiagram
         text description
         varchar python_version
         json platforms
+        varchar kind
         datetime created_at
     }
     ProjectMember {
@@ -562,6 +563,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | `name`, `description` | Char(100), Text | `description`은 1,000자까지 |
 | `python_version` | Char(20) | `3.11.9`처럼 세 자리만 허용 |
 | `platforms` | JSON | `windows` / `macos` / `linux` 중 1개 이상, 중복 불가 |
+| `kind` | Char(10) | `new`(새 프로젝트), `existing`(기존 프로젝트, 기본값) |
 | `created_at` | DateTime | |
 
 ### ProjectMember — `projects` 앱

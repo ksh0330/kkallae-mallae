@@ -1,57 +1,27 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 
-// 프로젝트 화면의 목차. 구역마다 끝났는지, 남은 것이 있는지 보여주고 누르면 그 구역으로 이동한다.
-const props = defineProps({
-  // { id, title, short, done, note, isCurrent }. id는 화면 구역의 id.
+// 프로젝트의 진행 단계. 누르면 그 단계의 화면을 연다. 끝난 단계, 지금 할 일, 보고 있는 단계를 다르게 보여 준다.
+defineProps({
+  // { id, title, short, done, note, isCurrent }
   items: { type: Array, required: true },
+  selected: { type: String, required: true },
 })
 const emit = defineEmits(['go'])
-
-const active = ref('')
-// 누른 항목은 이동이 끝날 때까지 그대로 강조한다. 화면 아래쪽 구역은 맨 위까지 올라오지 못한다.
-let holdUntil = 0
-
-function follow() {
-  if (Date.now() < holdUntil) return
-  let found = props.items[0]?.id ?? ''
-  for (const { id } of props.items) {
-    const section = document.getElementById(id)
-    if (section && section.getBoundingClientRect().top < window.innerHeight * 0.35) found = id
-  }
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) found = props.items.at(-1)?.id
-  active.value = found
-}
-
-async function go(id) {
-  active.value = id
-  holdUntil = Date.now() + 800
-  emit('go', id)
-  await nextTick()
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
-}
-
-onMounted(() => {
-  window.addEventListener('scroll', follow, { passive: true })
-  follow()
-})
-onBeforeUnmount(() => window.removeEventListener('scroll', follow))
 </script>
 
 <template>
   <nav class="outline" aria-label="프로젝트 진행도">
     <ol>
-      <li v-for="item in items" :key="item.id">
+      <li v-for="(item, index) in items" :key="item.id">
         <button
           type="button"
           class="step"
-          :class="{ 'step--active': item.id === active, 'step--done': item.done, 'step--now': item.isCurrent }"
-          :aria-current="item.id === active ? 'location' : undefined"
-          @click="go(item.id)"
+          :class="{ 'step--active': item.id === selected, 'step--done': item.done, 'step--now': item.isCurrent }"
+          :aria-current="item.id === selected ? 'step' : undefined"
+          @click="emit('go', item.id)"
         >
-          <span class="step__mark" aria-hidden="true"><AppIcon v-if="item.done" name="check" :size="14" /></span>
+          <span class="step__mark" aria-hidden="true"><AppIcon v-if="item.done" name="check" :size="14" /><template v-else>{{ index + 1 }}</template></span>
           <span class="step__title"><span class="full">{{ item.title }}</span><span class="short" aria-hidden="true">{{ item.short }}</span></span>
           <span v-if="item.done" class="sr-only">완료</span>
           <span v-if="item.note" class="step__note">{{ item.note }}</span>
@@ -64,7 +34,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', follow))
 <style scoped>
 ol {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -99,8 +70,10 @@ ol {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 700;
   border: 2px solid var(--line-strong);
   border-radius: 50%;
 }
@@ -128,7 +101,8 @@ ol {
 
 @media (min-width: 1012px) {
   ol {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
     gap: 2px;
   }
 
@@ -144,7 +118,17 @@ ol {
 
   .step--active {
     border-left-color: var(--brand);
-    background: var(--brand-tint);
+    border-radius: 8px;
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+
+  .step--active .step__note {
+    color: var(--on-brand);
+  }
+
+  .step--active .step__mark {
+    border-color: var(--on-brand);
   }
 
   .step__note {

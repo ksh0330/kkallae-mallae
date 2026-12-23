@@ -59,6 +59,19 @@ export const cancelPackageRequest = (id, requestId) =>
 export const reevaluatePackageRequest = (id, requestId) =>
   apiClient.post(`${projectUrl(id)}package-requests/${requestId}/reevaluate/`, {}, { timeout: EVALUATION_TIMEOUT })
 
+// 문제가 있는 요청 대신 쓸 버전이나 패키지 하나. 아무것도 저장하지 않는다.
+export const recommendReplacement = (id, requestId) =>
+  apiClient.post(`${projectUrl(id)}package-requests/${requestId}/recommendation/`, {}, { timeout: EVALUATION_TIMEOUT, aiKey: true })
+// 함께 분석하는 파일에서 뺀다. 기록은 남는다.
+export const removeDependencyFile = (id, fileId) => apiClient.delete(`${projectUrl(id)}dependency-files/${fileId}/`)
+
+// pyproject.toml에서 프로젝트를 만들 때 채울 값을 읽는다. 저장하지 않는다.
+export function readPyproject(file) {
+  const form = new FormData()
+  form.append('file', file)
+  return apiClient.post('/projects/pyproject-info/', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
+
 export const getBaseline = (id, type) =>
   apiClient.get(`${projectUrl(id)}baseline/`, { params: { type } })
 
