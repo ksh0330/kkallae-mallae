@@ -79,10 +79,10 @@ async function copy() {
       :prepare="() => planFile(run, plan.changes)"
     />
     <button v-if="canRequest" class="btn" type="button" @click="askTeam"><AppIcon name="users" />팀에 승인 요청</button>
-    <button v-if="file" class="btn btn--icon" type="button" aria-label="고친 파일 받기" title="고친 파일 받기" @click="download">
+    <button v-if="file" class="btn btn--icon btn--text" type="button" aria-label="고친 파일 받기" title="고친 파일 받기" @click="download">
       <AppIcon name="download" />
     </button>
-    <button class="btn btn--icon" type="button" aria-label="바뀐 줄 복사" title="바뀐 줄 복사" @click="copy">
+    <button class="btn btn--icon btn--text" type="button" aria-label="바뀐 줄 복사" title="바뀐 줄 복사" @click="copy">
       <AppIcon name="copy" />
     </button>
   </div>

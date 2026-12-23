@@ -12,7 +12,7 @@ import AnalysisSection from './AnalysisSection.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import FileDownloads from './FileDownloads.vue'
 import { formatDateTime } from './format'
-import { findCurrentRun, findNextSteps, findStages, isUnfixable } from './nextSteps'
+import { findCurrentRun, findNextSteps, findStages } from './nextSteps'
 import NextSteps from './NextSteps.vue'
 import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
@@ -51,13 +51,6 @@ const affectedRunId = computed(() => {
 const reportRunId = computed(() => {
   const run = project.value && findCurrentRun(project.value, runs.value)
   return run && run.status !== 'failed' ? run.id : null
-})
-const downloadWarning = computed(() => {
-  if (!reportRunId.value) return '지금 파일과 팀 환경으로는 아직 분석하지 않았어요.'
-  if (!affectedRunId.value) return ''
-  return analysis.value && isUnfixable(analysis.value)
-    ? '고친 버전이 아직 없는 취약점이 남아 있어요.'
-    : '취약한 패키지가 남아 있어요.'
 })
 // 요청과 분석을 모두 확인한 뒤에 보여준다. 하나씩 나타나 순서가 바뀌지 않게 한다.
 const isReady = computed(() => requests.value !== undefined && runs.value !== undefined)
@@ -181,7 +174,7 @@ watch(() => props.projectId, load, { immediate: true })
         <span class="info-tag">Python {{ project.python_version }}</span>
         <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
         <span class="info-tag">팀원 {{ members.length }}명</span>
-        <button class="btn btn--small" type="button" @click="openSettings"><AppIcon name="edit" :size="16" />설정</button>
+        <button class="btn btn--small btn--text" type="button" @click="openSettings"><AppIcon name="edit" :size="16" />설정</button>
       </div>
 
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
@@ -227,7 +220,6 @@ watch(() => props.projectId, load, { immediate: true })
             :project-id="projectId"
             :project-name="project.name"
             :run-id="reportRunId"
-            :warning="downloadWarning"
           />
         </section>
 

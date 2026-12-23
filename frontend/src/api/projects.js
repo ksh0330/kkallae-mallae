@@ -29,9 +29,11 @@ export const addMember = (id, username) => apiClient.post(`${projectUrl(id)}memb
 export const searchMemberCandidates = (id, q) =>
   apiClient.get(`${projectUrl(id)}member-candidates/`, { params: { q } })
 
-export function uploadDependencyFile(id, file) {
+// source는 분석 결과의 버전을 적용해 만든 파일이면 'version'
+export function uploadDependencyFile(id, file, source) {
   const form = new FormData()
   form.append('file', file)
+  if (source) form.append('source', source)
   return apiClient.post(`${projectUrl(id)}dependency-files/`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
@@ -40,11 +42,19 @@ export function uploadDependencyFile(id, file) {
 // 분석, 판정, 승인은 외부 조회와 조합 계산을 동기로 실행해 공통 제한 시간보다 오래 걸린다.
 const EVALUATION_TIMEOUT = 120000
 
+export const listDependencyFiles = (id) => apiClient.get(`${projectUrl(id)}dependency-files/`)
+export const getDependencyFile = (id, fileId) => apiClient.get(`${projectUrl(id)}dependency-files/${fileId}/`)
+export const restoreDependencyFile = (id, fileId) =>
+  apiClient.post(`${projectUrl(id)}dependency-files/${fileId}/restore/`)
+
 export const listPackageRequests = (id) => apiClient.get(`${projectUrl(id)}package-requests/`)
 export const createPackageRequest = (id, body) =>
   apiClient.post(`${projectUrl(id)}package-requests/`, body, { timeout: EVALUATION_TIMEOUT })
 export const decidePackageRequest = (id, requestId, body) =>
   apiClient.patch(`${projectUrl(id)}package-requests/${requestId}/`, body, { timeout: EVALUATION_TIMEOUT })
+
+export const reevaluatePackageRequest = (id, requestId) =>
+  apiClient.post(`${projectUrl(id)}package-requests/${requestId}/reevaluate/`, {}, { timeout: EVALUATION_TIMEOUT })
 
 export const getBaseline = (id, type) =>
   apiClient.get(`${projectUrl(id)}baseline/`, { params: { type } })

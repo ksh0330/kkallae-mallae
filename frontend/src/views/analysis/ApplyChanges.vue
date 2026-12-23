@@ -80,6 +80,7 @@ async function apply() {
     await uploadDependencyFile(
       props.run.project.id,
       new File([file.value.content], DEPENDENCY_FILE.name, { type: 'text/plain' }),
+      'version',
     )
   } catch (error) {
     message.value = isTimeout(error)
