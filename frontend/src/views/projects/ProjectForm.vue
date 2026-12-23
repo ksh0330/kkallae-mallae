@@ -201,7 +201,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
     </template>
     <ErrorText v-if="message || blockedError">{{ message || blockedError }}</ErrorText>
     <div class="actions actions--end">
-      <button class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>
+      <button v-if="project" class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
         <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : submitLabel }}
       </button>

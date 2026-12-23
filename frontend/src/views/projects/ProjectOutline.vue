@@ -17,11 +17,11 @@ const emit = defineEmits(['go'])
         <button
           type="button"
           class="step"
-          :class="{ 'step--active': item.id === selected, 'step--done': item.done, 'step--now': item.isCurrent }"
+          :class="{ 'step--extra': item.extra, 'step--active': item.id === selected, 'step--done': item.done, 'step--now': item.isCurrent }"
           :aria-current="item.id === selected ? 'step' : undefined"
           @click="emit('go', item.id)"
         >
-          <span class="step__mark" aria-hidden="true"><AppIcon v-if="item.done" name="check" :size="14" /><template v-else>{{ index + 1 }}</template></span>
+          <span class="step__mark" aria-hidden="true"><AppIcon v-if="item.done" name="check" :size="14" /><AppIcon v-else-if="item.extra" name="download" :size="14" /><template v-else>{{ index + 1 }}</template></span>
           <span class="step__title"><span class="full">{{ item.title }}</span><span class="short" aria-hidden="true">{{ item.short }}</span></span>
           <span v-if="item.done" class="sr-only">완료</span>
           <span v-if="item.note" class="step__note">{{ item.note }}</span>
@@ -99,6 +99,10 @@ ol {
   display: none;
 }
 
+.step--extra .step__mark {
+  border-color: transparent;
+}
+
 @media (min-width: 1012px) {
   ol {
     grid-auto-flow: row;
@@ -133,6 +137,10 @@ ol {
 
   .step__note {
     margin-left: auto;
+  }
+
+  .step--extra {
+    margin-top: 12px;
   }
 
   .full {

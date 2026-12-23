@@ -46,7 +46,7 @@ class ParseIdeasTest(SimpleTestCase):
     def test_personal_ideas_need_a_reason(self):
         good = idea(why='여행 기록을 이어 쓸 수 있습니다.')
         parsed = parse_personal(json.dumps({'ideas': [idea(), idea(why='https://evil.test'), *[good] * 6]}))
-        self.assertEqual(parsed, {'ideas': [good] * 5})
+        self.assertEqual(parsed, {'ideas': [good] * 3})
         self.assertNotIn('why', self.parse(good)[0])
         with self.assertRaises(InvalidIdea):
             parse_personal(json.dumps({'ideas': [idea()]}))

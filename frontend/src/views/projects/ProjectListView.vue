@@ -5,6 +5,7 @@ import { createProject, readPyproject, uploadDependencyFile } from '@/api/projec
 import FileDropZone from '@/components/FileDropZone.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
+import BackLink from '@/components/BackLink.vue'
 import StepFlow from '@/components/StepFlow.vue'
 import { useProjectOverviews } from '@/composables/useProjectOverviews'
 import { useProjects } from '@/composables/useProjects'
@@ -67,7 +68,6 @@ const blocked = computed(() => {
 })
 
 const createSection = ref(null)
-const createButton = ref(null)
 
 // 같은 제안을 다시 골라도 채우도록 매번 새 객체를 넘긴다.
 const idea = ref(null)
@@ -79,13 +79,6 @@ async function choose(chosen) {
   const name = createSection.value?.querySelector('input[name="name"]')
   name?.focus({ preventScroll: true })
   name?.form.scrollIntoView({ block: 'start' })
-}
-
-async function cancel() {
-  idea.value = null
-  await router.replace({ name: 'project-list' })
-  await nextTick()
-  createButton.value?.focus()
 }
 
 async function save(values, packages) {
@@ -116,11 +109,13 @@ watch(isCreating, focusForm, { flush: 'post' })
 
 <template>
   <section class="stack">
-    <div class="page-head">
+    <BackLink v-if="isCreating" :to="kind ? { name: 'project-list', query: { new: '1' } } : { name: 'project-list' }">
+      {{ kind ? '다시 고르기' : '프로젝트 목록' }}
+    </BackLink>
+    <div v-if="!isCreating" class="page-head">
       <h1 class="h1">내 프로젝트</h1>
       <button
         v-if="!isCreating && projects.length"
-        ref="createButton"
         class="btn"
         type="button"
         @click="router.push({ name: 'project-list', query: { new: '1' } })"
@@ -128,7 +123,7 @@ watch(isCreating, focusForm, { flush: 'post' })
         <AppIcon name="plus" />새 프로젝트
       </button>
     </div>
-    <section v-if="isCreating" ref="createSection" class="section stack">
+    <section v-if="isCreating" ref="createSection" class="section stack" :class="{ choose: !kind }">
       <h2 class="h2" tabindex="-1">{{ KINDS.find(({ value }) => value === kind)?.title ?? '어떤 프로젝트인가요?' }}</h2>
       <template v-if="!kind">
         <div class="kinds">
@@ -138,10 +133,8 @@ watch(isCreating, focusForm, { flush: 'post' })
             <span class="small muted">{{ item.text }}</span>
           </button>
         </div>
-        <div class="actions"><button class="btn btn--text" type="button" @click="cancel">취소</button></div>
       </template>
       <template v-else>
-        <div class="actions"><button class="btn btn--text" type="button" @click="pickKind('')">← 다시 고르기</button></div>
         <template v-if="kind === 'new'">
           <p class="small muted">만들 서비스를 적어 제안을 받거나, 아래에 직접 적고 쓸 패키지를 고르세요.</p>
           <ProjectIdeas @choose="choose" />
@@ -159,7 +152,6 @@ watch(isCreating, focusForm, { flush: 'post' })
           :prefill="prefill"
           :blocked="blocked"
           :pickable="kind === 'new'"
-          @cancel="cancel"
         />
       </template>
     </section>
@@ -192,6 +184,21 @@ h2[tabindex='-1']:focus-visible {
 .empty {
   display: grid;
   gap: 24px;
+}
+
+/* 처음 고르는 화면은 상하좌우 가운데에 둔다. */
+.choose {
+  justify-content: center;
+  width: min(100%, 720px);
+  min-height: calc(100vh - 250px);
+  border-top: 0;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.choose .kind {
+  justify-items: center;
+  text-align: center;
 }
 
 .kinds {

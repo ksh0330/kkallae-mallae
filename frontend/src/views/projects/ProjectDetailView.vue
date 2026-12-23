@@ -89,9 +89,10 @@ const hashStep = computed(() => {
   return Object.hasOwn(GUIDES, id) ? id : ''
 })
 const step = computed(() => hashStep.value || chosen.value)
+// 단계를 바꿀 때 화면이 움직이지 않게 주소의 #를 지우고 여기서 기억한다.
 function go(id) {
   chosen.value = id
-  router.replace({ query: route.query, hash: `#${id}` })
+  if (route.hash || route.query.request) router.replace({ query: {} })
 }
 
 // 목차는 순서대로 하는 일만 담는다. 설정은 위의 설정 버튼으로 연다.
@@ -107,13 +108,14 @@ const outline = computed(() => {
       id: 'requests', title: '패키지 추가·승인', short: '승인',
       done: Boolean(requests.value?.length) && !waiting, note: waiting ? `대기 ${waiting}` : '',
     },
-    ...(project.value.latest_dependency_file ? [{ id: 'downloads', title: '파일 받기', short: '받기' }] : []),
+    // 파일 받기는 순서와 상관없이 언제든 할 수 있다.
+    ...(project.value.latest_dependency_file ? [{ id: 'downloads', title: '파일 받기', short: '받기', extra: true }] : []),
   ]
 })
-const nextItem = computed(() => {
-  const index = outline.value.findIndex(({ id }) => id === step.value)
-  return index < 0 ? null : outline.value[index + 1]
-})
+const sequence = computed(() => outline.value.filter(({ extra }) => !extra))
+const position = computed(() => sequence.value.findIndex(({ id }) => id === step.value))
+const previousItem = computed(() => (position.value > 0 ? sequence.value[position.value - 1] : null))
+const nextItem = computed(() => (position.value < 0 ? null : sequence.value[position.value + 1]))
 const todoSteps = computed(() =>
   nextSteps.value.filter(({ kind }) => ['vulnerable', 'unpinned', 'unconfirmed', 'failed'].includes(kind)),
 )
@@ -341,8 +343,9 @@ watch(() => props.projectId, load, { immediate: true })
           <ProjectDelete v-if="isOwner" :key="`delete-${projectId}`" :project="project" />
         </div>
       </div>
-      <div v-if="nextItem" class="actions actions--end">
-        <button class="btn btn--text" type="button" @click="go(nextItem.id)">다음: {{ nextItem.title }} →</button>
+      <div v-if="previousItem || nextItem" class="moves">
+        <button v-if="previousItem" class="btn btn--text" type="button" @click="go(previousItem.id)">← {{ previousItem.title }}</button>
+        <button v-if="nextItem" class="btn btn--text moves__next" type="button" @click="go(nextItem.id)">{{ nextItem.title }} →</button>
       </div>
       </div>
       </div>
@@ -378,6 +381,21 @@ watch(() => props.projectId, load, { immediate: true })
 
 .head .info-tag {
   background: var(--ground);
+}
+
+/* 짧은 단계로 바꿔도 페이지가 줄어 화면이 밀리지 않게 한다. */
+.layout__main {
+  min-height: 100vh;
+}
+
+.moves {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.moves__next {
+  margin-left: auto;
 }
 
 .guide {

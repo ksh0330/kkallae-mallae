@@ -5,22 +5,22 @@ import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import AiUse from '@/views/analysis/AiUse.vue'
-import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
+import { STARTER_IDEAS } from './starterIdeas'
 
 // AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
 const emit = defineEmits(['choose'])
 
 const isEnabled = ref(false)
-const text = useKept('ideas:text', '')
-const ideas = useKept('ideas:ideas', [])
+const text = ref('')
+const ideas = ref([])
 // 맞춤 추천의 근거. 받지 못하면 직접 적는 제안만 보여준다.
 const basis = ref(null)
-const interests = useKept('ideas:interests', [])
+const interests = ref([])
 const interestKey = computed(() => [...interests.value].sort().join())
-const isPersonal = useKept('ideas:isPersonal', false)
+const isPersonal = ref(false)
 // 근거가 같으면 답도 같으므로 다시 누르지 못하게 한다.
-const answeredKey = useKept('ideas:answeredKey', null)
+const answeredKey = ref(null)
 
 const { isPending, message, fields, submit } = useSubmit(async (personal) => {
   isPersonal.value = personal
@@ -38,14 +38,6 @@ function toggle(name) {
     : [...interests.value, name]
 }
 
-// 한 줄에 최대 세 개. 다섯 개면 세 개와 두 개로 나눠 줄마다 너비를 꽉 채운다(여섯 칸 기준).
-const span = (index) => {
-  const count = ideas.value.length
-  if (count === 4) return 3
-  if (count === 5) return index < 3 ? 2 : 3
-  return 6 / count
-}
-
 onMounted(async () => {
   isEnabled.value = await isExplanationEnabled()
   if (!isEnabled.value) return
@@ -58,6 +50,18 @@ onMounted(async () => {
 </script>
 
 <template>
+  <section class="stack" aria-label="바로 쓰는 예시">
+    <h3 class="sub">바로 쓰는 예시</h3>
+    <ul class="starters">
+      <li v-for="item in STARTER_IDEAS" :key="item.name">
+        <button class="starter" type="button" @click="emit('choose', item)">
+          <span class="small why">{{ item.theme }}</span>
+          <strong>{{ item.name }}</strong>
+          <span class="small muted">{{ item.description }}</span>
+        </button>
+      </li>
+    </ul>
+  </section>
   <div v-if="isEnabled" class="stack ideas">
     <form class="ask" @submit.prevent="submit(false)">
       <FormField
@@ -78,7 +82,7 @@ onMounted(async () => {
     <div v-if="basis" class="stack">
       <template v-if="basis.projects.length">
         <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
-          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞는 아이디어 5개 추천받기' }}<AiUse v-if="!isPending" />
+          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞는 아이디어 추천받기' }}<AiUse v-if="!isPending" />
         </button>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
@@ -127,9 +131,9 @@ onMounted(async () => {
     </TaskProgress>
 
     <section v-if="ideas.length" class="stack" aria-label="AI의 제안">
-      <h3 class="sub">AI의 제안 {{ ideas.length }}개</h3>
+      <h3 class="sub">AI의 제안</h3>
       <ul class="cards">
-        <li v-for="(idea, index) in ideas" :key="index" class="card stack" :style="{ '--span': span(index) }">
+        <li v-for="(idea, index) in ideas.slice(0, 3)" :key="index" class="card stack">
           <strong>{{ idea.name }}</strong>
           <p v-if="idea.why" class="small why">{{ idea.why }}</p>
           <p class="small">{{ idea.description }}</p>
@@ -164,6 +168,32 @@ onMounted(async () => {
 .ask {
   display: grid;
   gap: 10px;
+}
+
+.starters {
+  display: grid;
+  gap: 12px;
+}
+
+.starter {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.starter:hover {
+  border-color: var(--brand);
+  background: var(--brand-tint);
 }
 
 .sub {
@@ -229,11 +259,11 @@ summary {
 @media (min-width: 768px) {
   /* 제안이 몇 개든 줄마다 아래 입력란과 너비를 맞춘다. */
   .cards {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .card {
-    grid-column: span var(--span);
+  .starters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .ask {
