@@ -38,3 +38,23 @@ class AIExplanation(models.Model):
 
     def __str__(self):
         return f'{self.evidence_key[:12]} ({self.status})'
+
+
+class OwnKeyUsage(models.Model):
+    """본인 키로 AI를 부른 날짜별 기록. 키와 질문, 답은 저장하지 않는다."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='own_key_usages')
+    date = models.DateField(help_text='한국 시간의 날짜')
+    provider = models.CharField(max_length=20)
+    model = models.CharField(max_length=100)
+    requests = models.PositiveIntegerField(default=0, help_text='회사로 보낸 횟수. 실패와 다시 물은 것도 센다.')
+    tokens = models.PositiveBigIntegerField(null=True, help_text='응답에 적힌 토큰 수의 합. 한 번도 없었으면 null')
+
+    class Meta:
+        ordering = ['-date', 'provider', 'model']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'date', 'provider', 'model'], name='uq_own_key_usage_day'),
+        ]
+
+    def __str__(self):
+        return f'{self.date} {self.provider}/{self.model}: {self.requests}'

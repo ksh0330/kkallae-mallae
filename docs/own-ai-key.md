@@ -17,7 +17,13 @@
 | Claude | `https://api.anthropic.com/v1/messages` | `x-api-key` |
 | Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `Authorization: Bearer` |
 
-DB, 로그, 오류 메시지, 응답에는 키를 남기지 않는다(`explanations/tests_own_key.py`). DB에는 호출 기록에 "본인 키였는지"만 남는다.
+DB, 로그, 오류 메시지, 응답에는 키를 남기지 않는다(`explanations/tests_own_key.py`). DB에는 호출 기록에 "본인 키였는지"와 아래의 사용 기록만 남는다.
+
+사용 기록(`OwnKeyUsage`)은 사용자, 날짜(한국 시간), 회사, 모델, 횟수, 토큰 수다. 키와 질문, 답은 넣지 않는다.
+
+- 횟수는 회사로 보낸 요청 수다. 실패한 것과 형식이 틀려 다시 물은 것도 센다. "연결 확인"과 저장된 답을 다시 본 것은 세지 않는다.
+- 토큰 수는 응답에 있을 때만 더한다. 한 번도 없었으면 "알 수 없음"으로 보인다.
+- `/api/ai/usage/`의 `own_key`로 본인에게만 주고, 내 AI 키 칸에 최근 7일을 표로 보여 준다.
 
 개발 모드(`DJANGO_DEBUG=True`)의 오류 화면도 같다.
 

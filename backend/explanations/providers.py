@@ -76,10 +76,31 @@ def _send(method, own, path, *, timeout, **kwargs):
     return response
 
 
+def _count(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10**9 else None
+
+
+def _tokens(provider, data):
+    """응답에 적힌 토큰 수. 없거나 알 수 없는 모양이면 None."""
+    usage = data.get('usage') if isinstance(data, dict) else None
+    if not isinstance(usage, dict):
+        return None
+    if provider != 'anthropic' and _count(usage.get('total_tokens')) is not None:
+        return usage['total_tokens']
+    names = (
+        ('input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')
+        if provider == 'anthropic' else ('prompt_tokens', 'completion_tokens'))
+    counts = [count for name in names if (count := _count(usage.get(name))) is not None]
+    return sum(counts) if counts else None
+
+
 @keeps_secrets
 @sensitive_variables()
-def complete(own, messages):
-    """gms.complete와 같이 답 글을 돌려주고, 실패하면 GMSError를 낸다."""
+def complete(own, messages, on_tokens=lambda tokens: None):
+    """gms.complete와 같이 답 글을 돌려주고, 실패하면 GMSError를 낸다.
+
+    답을 쓸 수 없어도 요금은 나가므로, 응답을 받으면 답을 읽기 전에 on_tokens에 토큰 수를 알린다.
+    """
     timeout = settings.AI_EXPLANATION_TIMEOUT_SECONDS
     if own.provider == 'anthropic':
         body = {
@@ -95,6 +116,7 @@ def complete(own, messages):
         response = _send('POST', own, '/chat/completions', timeout=timeout, json=body)
     try:
         data = response.json()
+        on_tokens(_tokens(own.provider, data))
         if own.provider == 'anthropic':
             if data.get('stop_reason') == 'refusal':
                 raise GMSError('empty')
