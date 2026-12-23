@@ -71,7 +71,7 @@ class DependencyFileHistorySerializer(serializers.ModelSerializer):
 
     def get_latest_analysis(self, dependency_file):
         run = next(iter(dependency_file.analysis_runs.all()), None)
-        return {'id': run.pk, 'status': run.status} if run else None
+        return {'id': run.pk, 'status': run.status, 'completed_at': run.completed_at} if run else None
 
 
 class ProjectSerializer(serializers.ModelSerializer):
