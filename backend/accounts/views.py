@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts import login_limit
 from accounts.serializers import LoginSerializer, RegisterSerializer, UserSerializer
 from config.exceptions import AppAPIException
 
@@ -43,14 +44,18 @@ class LoginView(APIView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        username = serializer.validated_data['username']
+        login_limit.check(request, username)
         # 비활성 계정도 None이 된다. 계정 존재 여부를 알 수 없도록 같은 오류를 준다.
         user = authenticate(request, **serializer.validated_data)
         if user is None:
+            login_limit.record_failure(request, username)
             raise AppAPIException(
                 '사용자명 또는 비밀번호가 올바르지 않습니다.',
                 code='INVALID_CREDENTIALS',
                 status_code=status.HTTP_401_UNAUTHORIZED,
             )
+        login_limit.reset(request, username)
         return Response(_auth_payload(user))
 
 

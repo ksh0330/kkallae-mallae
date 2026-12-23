@@ -1,6 +1,8 @@
+import time
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import override_settings
 from rest_framework.authtoken.models import Token
@@ -134,6 +136,8 @@ class RegisterTest(AccountAPITestCase):
 
 class LoginTest(AccountAPITestCase):
     def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
         self.user = self.create_user()
 
     def test_login_returns_token_and_user_without_password(self):
@@ -161,6 +165,26 @@ class LoginTest(AccountAPITestCase):
                 User.objects.create_user(username=username, email=f'{username[:9]}@old.com', password=password)
                 response = self.client.post(LOGIN, {'username': username, 'password': password})
                 self.assertEqual(response.status_code, 200, response.data)
+
+    def test_repeated_failures_are_blocked_for_that_username_only(self):
+        wrong = {'username': 'tester', 'password': 'wrong'}
+        right = {'username': 'tester', 'password': PASSWORD}
+        for _ in range(10):
+            self.assert_error(self.client.post(LOGIN, wrong), 401, 'INVALID_CREDENTIALS')
+        self.assert_error(self.client.post(LOGIN, right), 429, 'RATE_LIMITED')
+        self.create_user('other')
+        self.assertEqual(self.client.post(LOGIN, {'username': 'other', 'password': PASSWORD}).status_code, 200)
+        self.assertEqual(self.client.post(LOGIN, right, REMOTE_ADDR='10.0.0.9').status_code, 200)
+        with mock.patch('accounts.login_limit.time.time', return_value=time.time() + 301):
+            self.assertEqual(self.client.post(LOGIN, right).status_code, 200)
+
+    def test_successful_login_resets_the_failure_count(self):
+        wrong = {'username': 'tester', 'password': 'wrong'}
+        for _ in range(9):
+            self.client.post(LOGIN, wrong)
+        self.assertEqual(self.client.post(LOGIN, {'username': 'tester', 'password': PASSWORD}).status_code, 200)
+        self.assert_error(self.client.post(LOGIN, wrong), 401, 'INVALID_CREDENTIALS')
+        self.assert_error(self.client.post(LOGIN, wrong), 401, 'INVALID_CREDENTIALS')
 
     def test_too_long_username_returns_400(self):
         response = self.client.post(LOGIN, {'username': 'a' * 151, 'password': PASSWORD})
