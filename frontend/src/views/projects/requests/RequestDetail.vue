@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { refreshAiUsage } from '@/api/ai'
 import { getBaseline, recommendReplacement } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppDialog from '@/components/AppDialog.vue'
@@ -36,7 +37,8 @@ const cancelling = useSubmit(async () => {
 // 추천은 서버가 실제 버전을 검사해 통과한 것만 돌려준다.
 const advice = ref(null)
 const asking = useSubmit(async () => {
-  advice.value = (await recommendReplacement(props.project.id, props.request.id)).data
+  // 실패해도 횟수는 줄 수 있으므로 끝나면 남은 횟수를 다시 본다.
+  advice.value = (await recommendReplacement(props.project.id, props.request.id).finally(refreshAiUsage)).data
 })
 const applying = useSubmit(() => props.useRecommendation(props.request, advice.value.recommendation.requirement))
 const canRecommend = computed(() =>
