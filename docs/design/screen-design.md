@@ -1,7 +1,7 @@
 # 화면 설계
 
 > 2026-12-22, `develop` 20ff895의 라우터(`frontend/src/router/`)와 화면 코드를 보고 정리했습니다. 개발 전에 만든 와이어프레임이 아니라 **지금 구현된 화면**의 설명입니다.
-> 화면 캡처는 2026-12-24에 `develop` 6960840을 너비 1440px로 찍었습니다. 시연용 계정과 데이터이며, 판정과 분석은 실제 조회 결과입니다.
+> 화면 캡처는 2026-12-24에 `develop` 9abb833을 너비 1440px로 찍었습니다. 시연용 계정과 데이터이며, 판정과 분석은 실제 조회 결과입니다.
 
 ## 화면 목록
 
@@ -193,7 +193,7 @@ AI 버튼은 서버에서 AI를 켰을 때만 보입니다. 버튼이 있는 화
 
 분석 요약
 
-![이미지 변환 서버의 버전 충돌 2건. Dockerfile과 requirements.txt의 gunicorn, werkzeug 버전이 다르다](../images/screen-conflict.jpg)
+![여행 사진 꾸미기의 버전 충돌 2건. Dockerfile과 requirements.txt의 gunicorn, werkzeug 버전이 다르다](../images/screen-conflict.jpg)
 
 버전 충돌
 
