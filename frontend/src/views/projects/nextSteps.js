@@ -19,6 +19,10 @@ export function runSegments(summary) {
   ]
 }
 
+// 승인을 기다리는 요청. 차단된 요청은 승인할 수 없으므로 어느 화면에서도 세지 않는다.
+export const waitingRequests = (requests) =>
+  (requests ?? []).filter(({ status, verdict }) => status === 'pending' && verdict !== 'block')
+
 // 최신 의존성 파일을 분석한 가장 최근 결과. 파일이 바뀌기 전의 결과로는 할 일을 정하지 않는다.
 export const findCurrentRun = (project, runs) =>
   runs?.find((run) => run.dependency_file === project.latest_dependency_file?.id)
@@ -76,10 +80,8 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     }
   }
 
-  // 내가 지금 처리할 수 있는 요청만. 차단된 요청은 누구나 거절할 수 있다.
-  const waiting = (requests ?? []).filter(
-    (request) => request.status === 'pending' && (request.can_approve || request.verdict === 'block'),
-  )
+  // 내가 지금 승인할 수 있는 요청만
+  const waiting = waitingRequests(requests).filter((request) => request.can_approve)
   const oldest = waiting.at(-1)
   if (oldest) {
     add(

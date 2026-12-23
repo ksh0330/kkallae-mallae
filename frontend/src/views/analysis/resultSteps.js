@@ -16,10 +16,14 @@ export function resultSegments({ items, unpinned }) {
 // 버전을 고정하지 않았지만 지금 설치되는 버전으로 확인을 마친 줄
 const checkedLines = (run) => unpinnedLines(run).filter((entries) => installedStatus(entries) !== 'unknown')
 
+// 결과 화면에서 가장 크게 보여줄 말. 분석이 끝났다는 상태가 아니라 무엇을 찾았는지 쓴다.
+// 찾지 못했을 때는 tone을 비워 안전하다는 뜻의 초록색으로 보이지 않게 한다.
 // 서버는 버전을 고정하지 않은 줄이 있으면 partial로 준다. 정말 확인하지 못한 것이 있을 때만 미확인이라고 쓴다.
 export function resultStatus(run) {
-  if (run.status !== 'partial') return RUN_STATUS[run.status]
-  const unconfirmed = resultSegments(run).find(({ tone }) => tone === 'unknown').count
+  if (run.status !== 'partial' && run.status !== 'completed') return RUN_STATUS[run.status]
+  const [affected, unconfirmed] = resultSegments(run).map(({ count }) => count)
+  if (affected) return { text: `취약점 발견 ${affected}개`, tone: 'block' }
+  if (run.status === 'completed') return { text: '알려진 취약점을 찾지 못함', tone: '' }
   if (unconfirmed) return { text: `미확인 ${unconfirmed}개`, tone: 'unknown' }
   const checked = checkedLines(run).length
   return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial

@@ -1,6 +1,6 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
-import { findCurrentRun, runSegments } from './nextSteps'
+import { findCurrentRun, runSegments, waitingRequests } from './nextSteps'
 import { platformLabels } from './platforms'
 import StatusBar from './StatusBar.vue'
 
@@ -10,7 +10,7 @@ const props = defineProps({
   overviews: { type: Object, default: () => ({}) },
 })
 
-const pendingCount = (id) => props.overviews[id]?.requests?.filter(({ status }) => status === 'pending').length
+const waitingCount = (id) => waitingRequests(props.overviews[id]?.requests).length
 
 function latestSummary(id) {
   const overview = props.overviews[id]
@@ -32,8 +32,8 @@ function latestSummary(id) {
         </li>
         <li class="info-tag">Python {{ project.python_version }}</li>
         <li class="info-tag">{{ platformLabels(project.platforms) }}</li>
-        <li v-if="pendingCount(project.id)" class="info-tag">
-          <AppIcon name="clock" :size="16" />승인을 기다리는 요청 {{ pendingCount(project.id) }}개
+        <li v-if="waitingCount(project.id)" class="info-tag">
+          <AppIcon name="clock" :size="16" />승인을 기다리는 요청 {{ waitingCount(project.id) }}개
         </li>
       </ul>
       <StatusBar v-if="latestSummary(project.id)" :segments="runSegments(latestSummary(project.id))" />
