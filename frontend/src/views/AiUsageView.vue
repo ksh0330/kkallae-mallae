@@ -11,7 +11,7 @@ const usage = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const percent = computed(() =>
-  usage.value.limit ? Math.min(100, (usage.value.used / usage.value.limit) * 100) : 100,
+  usage.value.limit ? Math.max(0, Math.min(100, (usage.value.remaining / usage.value.limit) * 100)) : 0,
 )
 
 const COUNTED = [
@@ -51,11 +51,6 @@ onMounted(load)
 <template>
   <section class="stack">
     <h1 class="h1">AI 사용 한도</h1>
-    <p class="lines muted">
-      <span>여러 사람이 함께 쓰는 서비스라 계정마다 AI 사용 횟수에 한도가 있습니다. </span>
-      <span>한도는 모든 계정이 같습니다. </span>
-    </p>
-
     <AppSkeleton v-if="isLoading" kind="rows" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>

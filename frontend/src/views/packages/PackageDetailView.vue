@@ -10,12 +10,13 @@ import SentenceLines from '@/components/SentenceLines.vue'
 import { useAuthStore } from '@/stores/auth'
 import { SEVERITY, groupFindings } from '@/views/analysis/labels'
 import AlternativeSection from './AlternativeSection.vue'
-import { DEPENDENCY_NOTE, SECURITY, formatDate } from './labels'
+import { DEPENDENCY_NOTE, LAST_QUERY, SECURITY, formatDate } from './labels'
 import { plainSummary } from './plainNames'
 import RequestLink from './RequestLink.vue'
 import StatusTag from './StatusTag.vue'
 
 const FIRST = 10
+const lastQuery = JSON.parse(sessionStorage.getItem(LAST_QUERY) || '{}')
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -78,7 +79,7 @@ watch(() => props.name, load, { immediate: true })
 
 <template>
   <section class="stack">
-    <BackLink :to="{ name: 'package-list' }">패키지 목록</BackLink>
+    <BackLink :to="{ name: 'package-list', query: lastQuery }">패키지 목록</BackLink>
 
     <AppSkeleton v-if="isLoading" kind="article" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
