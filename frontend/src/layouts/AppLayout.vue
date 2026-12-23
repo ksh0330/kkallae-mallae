@@ -18,6 +18,7 @@ const navItems = [
   { label: '패키지 검색', to: '/packages' },
   { label: '내 프로젝트', to: '/projects', needsLogin: true },
   { label: '커뮤니티', to: '/community' },
+  { label: '.gitignore', to: '/gitignore' },
 ]
 const loginDialog = ref(null)
 
@@ -99,6 +100,7 @@ async function logout() {
           <ul>
             <li><ExternalLink href="https://pypi.org">PyPI 패키지 정보</ExternalLink></li>
             <li><ExternalLink href="https://osv.dev">OSV 알려진 취약점</ExternalLink></li>
+            <li><ExternalLink href="https://github.com/github/gitignore">.gitignore 템플릿</ExternalLink></li>
           </ul>
         </div>
         <p class="footer__note lines">
