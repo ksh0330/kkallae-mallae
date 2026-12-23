@@ -50,5 +50,6 @@ export const getBaseline = (id, type) =>
   apiClient.get(`${projectUrl(id)}baseline/`, { params: { type } })
 
 export const listAnalyses = (id) => apiClient.get(`${projectUrl(id)}analyses/`)
+export const getAnalysis = (analysisId) => apiClient.get(`/analyses/${encodeURIComponent(analysisId)}/`)
 export const runAnalysis = (id) =>
   apiClient.post(`${projectUrl(id)}analyses/`, {}, { timeout: EVALUATION_TIMEOUT })

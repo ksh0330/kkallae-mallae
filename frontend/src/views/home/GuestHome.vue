@@ -1,4 +1,5 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue'
 import DependencyStory from './DependencyStory.vue'
 import ScreenDemo from './ScreenDemo.vue'
 </script>
@@ -37,11 +38,16 @@ import ScreenDemo from './ScreenDemo.vue'
 
     <section class="say">
       <h2><span class="home-rise">팀에서 정한 버전,</span> <span class="home-rise">파일로 나눠 쓰세요</span></h2>
-      <p class="lines home-rise">
-        <span>승인한 패키지는 설치 기준 파일(constraints.txt)로 내려받아 </span>
-        <span>팀원과 나눌 수 있습니다. </span>
-        <span>AI 코딩 도구에 붙여 넣을 안내문(AGENTS.md)도 만들어 줍니다. </span>
-      </p>
+      <ul class="exports home-rise">
+        <li>
+          <AppIcon name="users" :size="28" />
+          <span><strong>팀원에게는 constraints.txt</strong> 승인한 버전대로 설치하는 기준 파일입니다.</span>
+        </li>
+        <li>
+          <AppIcon name="spark" :size="28" />
+          <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
+        </li>
+      </ul>
       <div class="home-go">
         <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
         <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 찾아보기</RouterLink>
@@ -69,7 +75,11 @@ import ScreenDemo from './ScreenDemo.vue'
 .say { font-size: 18px; }
 .say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
 .say h2 span { display: block; }
-.say p { color: var(--ink-2); }
+.say p, .exports { color: var(--ink-2); }
+.exports { display: grid; gap: 20px; }
+.exports li { display: flex; gap: 14px; }
+.exports .app-icon, .exports strong { color: var(--brand); }
+.exports strong { display: block; }
 
 @media (min-aspect-ratio: 1/1) {
   .hero__img { object-position: 72% 50%; }

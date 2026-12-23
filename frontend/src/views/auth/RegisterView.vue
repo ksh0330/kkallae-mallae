@@ -2,6 +2,7 @@
 import { reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthImage from '@/components/AuthImage.vue'
+import AuthLead from '@/components/AuthLead.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useFocusInvalid } from '@/composables/useFocusInvalid'
@@ -28,10 +29,7 @@ const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가
     <div class="auth__body">
       <div class="stack">
         <h1 class="h1">회원가입</h1>
-        <p class="muted auth__lead">
-          <span>깔기 전에 확인하세요.</span>
-          <span>우리 팀에 맞는 버전인지, 알려진 취약점은 없는지.</span>
-        </p>
+        <AuthLead />
       </div>
 
       <form ref="formRef" class="auth__form" @submit.prevent="send">

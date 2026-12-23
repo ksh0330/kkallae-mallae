@@ -1,10 +1,14 @@
 <script setup>
-import { ref, useId } from 'vue'
+import { ref, watch } from 'vue'
 import { uploadDependencyFile } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import FileDropZone from '@/components/FileDropZone.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { formatDateTime } from './format'
+
+// 서버의 projects/validators.py와 같은 크기. 줄 수와 글자 형식은 서버가 확인한다.
+const MAX_FILE_BYTES = 100 * 1024
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -12,8 +16,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['uploaded'])
 
-const inputId = useId()
-const input = ref(null)
 const file = ref(null)
 const isUploaded = ref(false)
 const { isPending, message, fields, submit } = useSubmit(async () => {
@@ -21,66 +23,65 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   const { data } = await uploadDependencyFile(props.projectId, file.value)
   isUploaded.value = true
   file.value = null
-  input.value.value = ''
   emit('uploaded', data)
+})
+
+// 다른 파일을 고르면 이전 파일의 결과를 지운다. 올린 뒤에 비울 때는 완료 문구를 남긴다.
+watch(file, (next) => {
+  message.value = ''
+  fields.value = {}
+  if (next) isUploaded.value = false
 })
 </script>
 
 <template>
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
-    <p class="lines small muted">
-      <span>프로젝트가 쓰는 패키지와 버전을 적은 목록입니다. </span>
-      <span>Python에서는 보통 requirements.txt라고 부릅니다. </span>
-    </p>
-    <dl v-if="latest" class="facts">
-      <dt>최근 등록</dt>
-      <dd>{{ formatDateTime(latest.created_at) }}</dd>
-      <dt>등록 방법</dt>
-      <dd>{{ latest.source === 'request' ? '추가 요청 승인' : '파일 업로드' }}</dd>
-      <dt>내용 확인값</dt>
-      <dd><code :title="latest.content_sha256">{{ latest.content_sha256.slice(0, 12) }}…</code></dd>
-    </dl>
-    <p v-else class="lines state">
-      <span>아직 등록한 파일이 없습니다. </span>
-      <span>requirements.txt를 올려 주세요. </span>
-    </p>
+    <p class="small muted">프로젝트가 쓰는 패키지와 버전을 적은 목록(requirements.txt)입니다.</p>
+    <div v-if="latest" class="latest">
+      <p class="info-tags">
+        <span class="info-tag"><AppIcon name="clock" :size="16" />{{ formatDateTime(latest.created_at) }}</span>
+        <span class="info-tag">
+          <AppIcon :name="latest.source === 'request' ? 'check' : 'upload'" :size="16" />
+          {{ latest.source === 'request' ? '추가 요청 승인으로 등록' : '파일 업로드로 등록' }}
+        </span>
+      </p>
+      <details class="more small">
+        <summary>파일 내용 확인값</summary>
+        <p class="lines muted">
+          <span>내용이 같은 파일은 이 값(SHA-256)도 같습니다. </span>
+          <span><code>{{ latest.content_sha256 }}</code></span>
+        </p>
+      </details>
+    </div>
+    <p v-else>아직 등록한 파일이 없습니다.</p>
 
     <form class="stack" @submit.prevent="submit()">
-      <div class="field">
-        <label :for="inputId">requirements.txt 파일</label>
-        <input
-          :id="inputId"
-          ref="input"
-          class="input file-input"
-          type="file"
-          accept=".txt,text/plain"
-          required
-          :aria-describedby="fields.file ? `${inputId}-hint ${inputId}-error` : `${inputId}-hint`"
-          :aria-invalid="fields.file ? 'true' : undefined"
-          @change="file = $event.target.files[0] || null"
-        />
-        <p :id="`${inputId}-hint`" class="lines small muted">
-          <span>텍스트 파일(UTF-8), 100KB와 100줄까지 올릴 수 있습니다. </span>
-          <span>인터넷 주소에 든 아이디와 비밀번호는 가린 뒤 저장합니다. </span>
-        </p>
-        <ErrorText v-if="fields.file" :id="`${inputId}-error`" class="small">
-          {{ fields.file.join(' ') }}
-        </ErrorText>
-      </div>
+      <FileDropZone
+        v-model="file"
+        :label="latest ? '새 파일로 바꾸기' : 'requirements.txt 파일'"
+        hint=".txt(UTF-8) · 100KB, 100줄까지"
+        :extensions="['.txt']"
+        :max-bytes="MAX_FILE_BYTES"
+        :errors="fields.file"
+        :disabled="isPending"
+      />
       <ErrorText v-if="message && !fields.file">{{ message }}</ErrorText>
-      <p v-if="isUploaded" role="status">파일을 등록했습니다.</p>
+      <p v-if="isUploaded" class="done" role="status"><AppIcon name="check" />파일을 등록했습니다.</p>
       <div class="actions">
         <button class="btn btn--main" type="submit" :disabled="isPending || !file">
           <AppIcon name="upload" />{{ isPending ? '올리는 중…' : '파일 올리기' }}
         </button>
       </div>
+      <p class="small muted">인터넷 주소에 든 아이디와 비밀번호는 가리고 저장합니다.</p>
     </form>
   </section>
 </template>
 
 <style scoped>
-.file-input {
-  max-width: 100%;
+.done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

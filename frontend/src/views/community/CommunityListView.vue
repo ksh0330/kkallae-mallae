@@ -6,8 +6,9 @@ import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import FormField from '@/components/FormField.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { formatDateTime } from '@/views/projects/format'
-import { describePost } from './outcomes'
+import { postTags } from './outcomes'
 
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20
@@ -30,7 +31,7 @@ let latestLoad = 0
 
 const emptyMessage = computed(() => {
   if (query.value) return `'${query.value}'에 맞는 글이 없습니다. 단어를 줄이거나 다른 말로 찾아보세요.`
-  if (packageName.value) return '이 패키지에 대한 글이 없습니다. 이름이 정확한지 확인하세요.'
+  if (packageName.value) return '이 패키지를 다룬 글이 없습니다. 이름이 정확한지 확인하세요.'
   return '아직 글이 없습니다.'
 })
 
@@ -74,12 +75,8 @@ watch([query, packageName, page], load, { immediate: true })
 
 <template>
   <section class="stack">
-    <h1 class="h1">커뮤니티</h1>
-    <p class="lines muted">
-      <span>패키지를 설치하거나 취약점에 대응한 경험을 나눕니다. </span>
-      <span>글의 내용은 검증된 판정이 아닙니다. </span>
-    </p>
-    <div class="actions">
+    <div class="page-head">
+      <h1 class="h1">커뮤니티</h1>
       <RouterLink
         class="btn btn--main"
         :to="{ name: 'community-new', query: packageName ? { package: packageName } : {} }"
@@ -87,6 +84,10 @@ watch([query, packageName, page], load, { immediate: true })
         <AppIcon name="edit" />글쓰기
       </RouterLink>
     </div>
+    <p class="lines muted">
+      <span>패키지를 설치하고 취약점에 대응한 경험을 나눕니다. </span>
+      <span>작성자의 경험이며 검증된 판정은 아닙니다. </span>
+    </p>
 
     <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, { q: text.trim() }))">
       <FormField
@@ -113,7 +114,7 @@ watch([query, packageName, page], load, { immediate: true })
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
     <p v-else-if="!posts.length" class="state">
-      {{ emptyMessage }}
+      <SentenceLines :text="emptyMessage" />
     </p>
     <template v-else>
       <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개, 관련도가 높은 순서` : `글 ${count}개` }}</p>
@@ -122,7 +123,11 @@ watch([query, packageName, page], load, { immediate: true })
           <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
             {{ post.title }}
           </RouterLink>
-          <span v-if="describePost(post)">{{ describePost(post) }}</span>
+          <ul v-if="postTags(post).length" class="info-tags">
+            <li v-for="tag in postTags(post)" :key="tag.text" class="info-tag">
+              <AppIcon v-if="tag.icon" :name="tag.icon" :size="16" />{{ tag.text }}
+            </li>
+          </ul>
           <span class="small muted meta">
             <span>{{ post.author.username }} · {{ formatDateTime(post.created_at) }}</span>
             <span class="counts">

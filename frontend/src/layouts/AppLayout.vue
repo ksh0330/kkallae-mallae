@@ -91,7 +91,10 @@ async function logout() {
             <li><ExternalLink href="https://osv.dev">OSV 알려진 취약점</ExternalLink></li>
           </ul>
         </div>
-        <p class="footer__note">알려진 취약점이 없다고 해서 안전이 보장되지는 않습니다. 수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다.</p>
+        <p class="footer__note lines">
+          <span>알려진 취약점이 없어도 안전을 보장하지는 않습니다. </span>
+          <span>수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다. </span>
+        </p>
         <p class="footer__copy"><span>만든 사람 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
       </div>
     </footer>

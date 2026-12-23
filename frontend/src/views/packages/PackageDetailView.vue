@@ -5,6 +5,7 @@ import { parseApiError } from '@/api/errors'
 import { getPackage } from '@/api/packages'
 import BackLink from '@/components/BackLink.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { useAuthStore } from '@/stores/auth'
 import { SEVERITY, groupFindings } from '@/views/analysis/labels'
 import AlternativeSection from './AlternativeSection.vue'
@@ -80,7 +81,7 @@ watch(() => props.name, load, { immediate: true })
 
     <p v-if="isLoading" class="state" role="status">패키지를 불러오는 중…</p>
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
-      <p>{{ errorMessage }}</p>
+      <p><SentenceLines :text="errorMessage" /></p>
       <button v-if="!isMissing" class="btn" type="button" @click="load">다시 시도</button>
     </div>
 
@@ -132,9 +133,11 @@ watch(() => props.name, load, { immediate: true })
         <section class="section stack" aria-labelledby="vulnerabilities-title">
           <h2 id="vulnerabilities-title" class="h2">알려진 취약점 {{ groups.length || '' }}</h2>
           <p v-if="!groups.length" class="state">
-            {{ item.osv_status === 'no_known_vulnerabilities'
-              ? '공개 취약점 목록(OSV)에서 찾지 못했습니다. 안전을 보증하는 결과는 아닙니다.'
-              : '취약점 정보를 조회하지 못했습니다.' }}
+            <SentenceLines
+              :text="item.osv_status === 'no_known_vulnerabilities'
+                ? '공개 취약점 목록(OSV)에서 찾지 못했습니다. 안전을 보장하는 결과는 아닙니다.'
+                : '취약점 정보를 조회하지 못했습니다.'"
+            />
           </p>
           <ul v-else>
             <li v-for="group in shownGroups" :key="group.id" class="reason">
@@ -184,7 +187,7 @@ watch(() => props.name, load, { immediate: true })
             </li>
           </ul>
           <h2 class="h2">같이 설치되는 패키지</h2>
-          <p class="small muted">이 패키지가 동작하는 데 필요하다고 적어 둔 패키지입니다.</p>
+          <p class="small muted">이 패키지가 동작하는 데 필요한 패키지입니다.</p>
           <ul v-if="item.dependencies.length">
             <li v-for="dependency in item.dependencies" :key="dependency.requirement">
               <RouterLink

@@ -59,9 +59,9 @@ const { isPending, message, fields, submit } = useSubmit(() =>
 <template>
   <form class="panel stack" @submit.prevent="submit()">
     <div v-if="previous" class="filled" role="status">
-      <p>
-        '{{ previous.ideaName }}'(으)로 채웠습니다. 자유롭게 고치세요. Python 버전과 운영체제는 우리 팀이 쓰는 것과 같은지
-        확인하세요.
+      <p class="lines">
+        <span>'{{ previous.ideaName }}' 제안으로 채웠습니다. </span>
+        <span>Python 버전과 운영체제가 우리 팀과 같은지 확인하세요. </span>
       </p>
       <button class="btn btn--small" type="button" @click="undo">되돌리기</button>
     </div>
@@ -107,8 +107,9 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       </ErrorText>
     </fieldset>
     <PackagePicker v-if="!project" v-model="packages" />
-    <p v-if="packages.length" class="small muted">
-      프로젝트를 만들면 고른 패키지 {{ packages.length }}개를 추가 요청으로 올려 하나씩 판정합니다. 승인하기 전에는 추가되지 않습니다.
+    <p v-if="packages.length" class="lines small muted">
+      <span>프로젝트를 만들면 고른 패키지 {{ packages.length }}개를 추가 요청으로 올립니다. </span>
+      <span>판정을 보고 승인해야 추가됩니다. </span>
     </p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">

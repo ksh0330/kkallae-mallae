@@ -56,14 +56,11 @@ onMounted(async () => {
 
 <template>
   <div v-if="isEnabled" class="stack ideas">
-    <p class="lines muted">
-      <span>AI의 제안을 고르면 아래 입력란이 채워집니다. </span>
-      <span>바로 직접 입력해도 됩니다. </span>
-    </p>
+    <p class="muted">AI의 제안으로 시작하거나, 아래에 직접 입력하세요.</p>
     <form class="ask" @submit.prevent="submit(false)">
       <FormField
         v-model="text"
-        label="만들고 싶은 서비스를 적으면 AI가 제안합니다"
+        label="만들고 싶은 서비스"
         name="idea"
         placeholder="예: 동네 빵집 재고를 관리하고 내일 만들 양을 알려 주는 서비스"
         maxlength="500"
@@ -81,9 +78,13 @@ onMounted(async () => {
         <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
           <AppIcon name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중…' : '내 프로젝트에 맞춰 5개 추천받기' }}
         </button>
-        <p class="small muted">
-          최근 프로젝트 {{ basis.projects.length }}개({{ basis.projects.join(', ') }})의 이름, 설명, 패키지를 AI에 보냅니다.
-        </p>
+        <details class="more small">
+          <summary>AI에 보내는 정보</summary>
+          <p class="lines muted">
+            <span>최근 프로젝트 {{ basis.projects.length }}개의 이름, 설명, 패키지를 보냅니다. </span>
+            <span>{{ basis.projects.join(', ') }}</span>
+          </p>
+        </details>
       </template>
       <details v-else>
         <summary>관심 분야에 맞춰 5개 추천받기</summary>
@@ -114,7 +115,7 @@ onMounted(async () => {
     <AiQuota :refresh-key="isPending" />
     <p v-if="isPending" class="lines small muted" role="status">
       <span>{{ isPersonal ? '15초' : '10초' }} 정도 걸립니다. </span>
-      <span>기다리는 동안 아래에 직접 입력해도 됩니다. </span>
+      <span>기다리면서 아래에 직접 입력할 수 있습니다. </span>
     </p>
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
 
@@ -128,7 +129,9 @@ onMounted(async () => {
           <ul class="small muted features">
             <li v-for="feature in idea.features" :key="feature">{{ feature }}</li>
           </ul>
-          <p v-if="idea.packages.length" class="small">패키지: {{ idea.packages.map((item) => item.name).join(', ') }}</p>
+          <ul v-if="idea.packages.length" class="info-tags" aria-label="패키지">
+            <li v-for="item in idea.packages" :key="item.name" class="info-tag">{{ item.name }}</li>
+          </ul>
           <button class="btn" type="button" :aria-label="`${idea.name} 제안으로 채우기`" @click="emit('choose', idea)">
             이 제안으로 채우기
           </button>

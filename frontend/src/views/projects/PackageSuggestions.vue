@@ -6,6 +6,7 @@ import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
 // 패키지 이름을 모를 때 용도나 만들 기능으로 고른다. 다른 폼 안에서 쓰므로 form을 만들지 않는다.
@@ -82,8 +83,10 @@ onMounted(async () => {
     <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
     <div role="status">
       <p v-if="ideas && !purposeId" class="small muted">
-        {{ ideas.length ? 'AI의 제안이라 틀릴 수 있습니다. 고른 뒤 추가 요청에서 판정을 확인하세요.'
-          : '수집한 목록에 맞는 패키지가 없습니다. 기능을 다르게 적거나 용도로 찾아보세요.' }}
+        <SentenceLines
+          :text="ideas.length ? 'AI의 제안이라 틀릴 수 있습니다. 추가 요청에서 판정을 확인하세요.'
+            : '수집한 목록에 맞는 패키지가 없습니다. 기능을 다르게 적거나 용도로 찾아보세요.'"
+        />
       </p>
     </div>
     <ul v-if="packages.length">

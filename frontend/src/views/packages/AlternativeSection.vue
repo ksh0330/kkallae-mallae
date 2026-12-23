@@ -73,7 +73,7 @@ watch(
     <template v-else>
       <p class="lines small muted">
         <span>PyPI의 설명과 분류가 비슷한 패키지입니다. </span>
-        <span>사용법이 달라 바꾸려면 코드를 고쳐야 할 수 있습니다. </span>
+        <span>사용법이 달라서 바꾸려면 코드를 고쳐야 할 수 있습니다. </span>
       </p>
       <div v-if="projects.length" class="field project">
         <label for="alternative-project">같이 설치되는지 확인할 내 프로젝트</label>
@@ -92,7 +92,7 @@ watch(
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
       <p v-else-if="!alternatives.length" class="state">
-        수집한 패키지 중에는 추천할 만큼 비슷한 후보가 없습니다.
+        수집한 패키지 중에 추천할 만큼 비슷한 것이 없습니다.
       </p>
       <ul v-else>
         <li v-for="item in alternatives" :key="item.package" class="reason">
