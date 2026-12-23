@@ -27,6 +27,10 @@ class Post(models.Model):
         INSTALLED = 'installed', '설치 성공'
         FAILED = 'failed', '설치 실패'
         WORKAROUND = 'workaround', '우회 방법'
+        CONFLICT = 'conflict', '버전 충돌'
+        SECURITY = 'security', '취약점'
+        QUESTION = 'question', '질문'
+        INFO = 'info', '정보'
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posts')
     # 카탈로그를 다시 적재하다 지워져도 글은 남긴다.
@@ -41,7 +45,8 @@ class Post(models.Model):
     body = models.TextField(max_length=10000)
     package_version = models.CharField(max_length=100, blank=True)
     python_version = models.CharField(max_length=20, blank=True)
-    platform = models.CharField(max_length=10, choices=Platform.choices, blank=True)
+    # 여러 개면 'windows,linux'처럼 쉼표로 잇는다.
+    platform = models.CharField(max_length=30, blank=True)
     outcome = models.CharField(max_length=10, choices=Outcome.choices, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

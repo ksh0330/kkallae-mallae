@@ -10,7 +10,7 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
-import { outcomeLabel, postTags } from './outcomes'
+import { OUTCOMES, outcomeLabel, postTags } from './outcomes'
 
 const SORTS = [
   { value: 'relevance', label: '관련도순' },
@@ -19,6 +19,8 @@ const SORTS = [
   { value: 'comments', label: '댓글순' },
   { value: 'views', label: '조회순' },
 ]
+// 말머리 탭. none은 말머리를 고르지 않은 글이다.
+const CATEGORIES = [{ value: '', label: '전체' }, { value: 'none', label: '일반' }, ...OUTCOMES]
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20
 
@@ -29,7 +31,14 @@ const loginDialog = ref(null)
 
 const single = (value) => (typeof value === 'string' ? value : '')
 const packageName = computed(() => single(route.query.package))
-const writeLink = computed(() => ({ name: 'community-new', query: packageName.value ? { package: packageName.value } : {} }))
+const category = computed(() => (CATEGORIES.some(({ value }) => value === route.query.outcome) ? route.query.outcome : ''))
+const writeLink = computed(() => ({
+  name: 'community-new',
+  query: {
+    ...(packageName.value && { package: packageName.value }),
+    ...(category.value && category.value !== 'none' && { outcome: category.value }),
+  },
+}))
 const query = computed(() => single(route.query.q).trim())
 // 관련도는 검색어가 있을 때만 뜻이 있다. 고르지 않았으면 서버의 기본 순서와 같다.
 const sorts = computed(() => (query.value ? SORTS : SORTS.slice(1)))
@@ -65,6 +74,7 @@ const titleTags = (post) => postTags({ ...post, outcome: '' })
 const emptyMessage = computed(() => {
   if (query.value) return `'${query.value}'에 맞는 글이 없습니다. 단어를 줄이거나 다른 말로 찾아보세요.`
   if (packageName.value) return '이 패키지를 다룬 글이 없습니다. 이름이 정확한지 확인하세요.'
+  if (category.value) return '이 말머리의 글이 아직 없습니다.'
   return '아직 글이 없습니다.'
 })
 
@@ -77,6 +87,7 @@ async function load() {
     const { data } = await listPosts({
       q: query.value || undefined,
       package: packageName.value || undefined,
+      outcome: category.value || undefined,
       sort: sort.value,
       page: page.value,
     })
@@ -97,40 +108,34 @@ async function load() {
   }
 }
 
-function pageLink(number, { q = query.value, name = packageName.value, by = sort.value } = {}) {
+function pageLink(number, { q = query.value, name = packageName.value, by = sort.value, kind = category.value } = {}) {
   return {
     name: 'community-list',
     query: {
       ...(q && { q }),
       ...(name && { package: name }),
+      ...(kind && { outcome: kind }),
       ...(by !== defaultSort.value && { sort: by }),
       ...(number > 1 && { page: number }),
     },
   }
 }
 
-watch([query, packageName, sort, page], load, { immediate: true })
+watch([query, packageName, category, sort, page], load, { immediate: true })
 </script>
 
 <template>
   <section class="stack">
-    <div class="page-head">
-      <h1 class="h1">커뮤니티</h1>
-      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main write" :to="writeLink">
-        <AppIcon name="edit" />글쓰기
-      </RouterLink>
-      <button v-else class="btn btn--main write" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
-    </div>
+    <h1 class="h1">커뮤니티</h1>
     <LoginDialog ref="loginDialog" text="글은 로그인하면 쓸 수 있습니다." :to="router.resolve(writeLink).fullPath" />
     <div class="toolbar">
-      <div class="sorts" role="group" aria-label="정렬">
+      <div class="tabs" role="group" aria-label="말머리">
         <button
-          v-for="option in sorts"
+          v-for="option in CATEGORIES"
           :key="option.value"
-          class="sorts__item"
           type="button"
-          :aria-pressed="sort === option.value"
-          @click="router.push(pageLink(1, { by: option.value }))"
+          :aria-pressed="category === option.value"
+          @click="router.push(pageLink(1, { kind: option.value }))"
         >
           {{ option.label }}
         </button>
@@ -156,6 +161,17 @@ watch([query, packageName, sort, page], load, { immediate: true })
       <RouterLink :to="pageLink(1, { name: '' })">모든 패키지의 글 보기</RouterLink>
     </p>
 
+    <div class="sorts tabs" role="group" aria-label="정렬">
+      <button
+        v-for="option in sorts"
+        :key="option.value"
+        type="button"
+        :aria-pressed="sort === option.value"
+        @click="router.push(pageLink(1, { by: option.value }))"
+      >
+        {{ option.label }}
+      </button>
+    </div>
     <AppSkeleton v-if="isLoading && !posts.length" kind="posts" :rows="5" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
@@ -163,10 +179,11 @@ watch([query, packageName, sort, page], load, { immediate: true })
     </div>
     <div v-else-if="!posts.length" class="state stack">
       <p><SentenceLines :text="emptyMessage" /></p>
-      <RouterLink v-if="query || packageName" class="btn btn--text" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
+      <RouterLink v-if="query || packageName || category" class="btn btn--text" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
+      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main write" :to="writeLink"><AppIcon name="edit" />글쓰기</RouterLink>
+      <button v-else class="btn btn--main write" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
     </div>
     <template v-else>
-      <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>
       <div class="board" :class="{ 'board--views': hasViews }" :aria-busy="isLoading">
         <div class="board__head" aria-hidden="true">
           <span>말머리</span><span>제목</span><span>작성자</span><span>작성일</span><span v-if="hasViews">조회</span><span>좋아요</span>
@@ -194,6 +211,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
           </li>
         </ul>
       </div>
+      <div class="write-row">
+        <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main write" :to="writeLink"><AppIcon name="edit" />글쓰기</RouterLink>
+        <button v-else class="btn btn--main write" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
+      </div>
       <AppPagination :page="page" :total-pages="totalPages" :to="(number) => pageLink(number)" label="글 목록 페이지" />
     </template>
   </section>
@@ -201,13 +222,13 @@ watch([query, packageName, sort, page], load, { immediate: true })
 
 <style scoped>
 .write { min-height: var(--control); }
-/* 정렬은 왼쪽, 검색은 오른쪽에 한 줄. 좁으면 검색이 윗줄로 간다. */
+.write-row { display: flex; justify-content: flex-end; }
+/* 말머리는 왼쪽, 검색은 오른쪽에 한 줄. 좁으면 검색이 윗줄로 간다. */
 .toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.sorts { display: flex; max-width: 100%; gap: 18px; overflow-x: auto; }
-.sorts__item { flex: none; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: 500 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
-.sorts__item:hover { color: var(--brand); }
-.sorts__item[aria-pressed='true'] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 800; }
-.sorts__item:focus-visible { outline-offset: -2px; }
+.toolbar .tabs { min-width: 0; }
+/* 정렬은 표 오른쪽 위에 붙인다. */
+.sorts { align-self: flex-end; margin-bottom: -10px; }
+.sorts.tabs > button { min-height: 32px; font-size: var(--fs-tag); }
 .search { position: relative; display: flex; flex: 0 1 320px; }
 .search .input { flex: 1; min-width: 0; padding-right: 48px; }
 .search__go { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: var(--control); padding: 0; border: 0; border-radius: var(--radius-btn); background: none; color: var(--ink-2); cursor: pointer; }

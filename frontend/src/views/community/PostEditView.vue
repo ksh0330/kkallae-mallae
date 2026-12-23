@@ -15,6 +15,8 @@ import { useAuthStore } from '@/stores/auth'
 import { PLATFORMS } from '@/views/projects/platforms'
 import { OUTCOMES } from './outcomes'
 import { checkPackage, checkPackageVersion, checkPythonVersion, checkVulnerability } from './postRules'
+import { useLimitNotice } from './useLimitNotice'
+import VulnerabilityPicker from './VulnerabilityPicker.vue'
 
 const props = defineProps({
   // 없으면 새 글
@@ -27,7 +29,6 @@ const authStore = useAuthStore()
 const isNew = computed(() => !props.postId)
 const isLoading = ref(false)
 const errorMessage = ref('')
-const NONE = { value: '', label: '선택 안 함' }
 const EMPTY = {
   title: '',
   body: '',
@@ -35,10 +36,12 @@ const EMPTY = {
   package: '',
   package_version: '',
   vulnerability: '',
-  platform: '',
+  platforms: [],
   python_version: '',
 }
 const form = reactive({ ...EMPTY })
+useLimitNotice('제목', () => form.title, 200)
+useLimitNotice('내용', () => form.body, 10000)
 let latestLoad = 0
 
 // 마지막으로 불러오거나 저장한 내용과 다르면 나가기 전에 묻는다.
@@ -56,6 +59,8 @@ async function load() {
   if (isNew.value) {
     isLoading.value = false
     form.package = typeof route.query.package === 'string' ? route.query.package : ''
+    // 말머리 탭에서 글쓰기를 누르면 그 말머리로 시작한다.
+    form.outcome = OUTCOMES.some(({ value }) => value === route.query.outcome) ? route.query.outcome : ''
     markSaved()
     return
   }
@@ -104,7 +109,7 @@ watch(() => props.postId, load, { immediate: true })
     </div>
     <form v-else class="split" @submit.prevent="submit()">
       <div class="stack">
-        <FormField v-model="form.title" label="제목" name="title" maxlength="200" counter required :errors="fields.title" />
+        <FormField v-model="form.title" label="제목" name="title" maxlength="200" required :errors="fields.title" />
         <FormField
           v-model="form.body"
           label="내용"
@@ -112,7 +117,7 @@ watch(() => props.postId, load, { immediate: true })
           hint="비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
           rows="14"
           maxlength="10000"
-          counter
+          placeholder="코드나 오류 메시지는 ``` 줄 사이에 적으면 코드 블록으로 보입니다."
           multiline
           required
           :errors="fields.body"
@@ -142,19 +147,20 @@ watch(() => props.postId, load, { immediate: true })
           autocapitalize="none"
           :errors="fields.package_version"
         />
+        <VulnerabilityPicker :package-name="form.package" @pick="form.vulnerability = $event" />
         <FormField
           v-model="form.vulnerability"
           label="취약점 ID"
           name="vulnerability"
           placeholder="CVE-2024-47081"
-          hint="GHSA나 CVE 번호를 씁니다. CVE는 같은 취약점의 GHSA 번호로 저장합니다."
+          hint="몰라도 됩니다. 비워 두고 내용에 겪은 문제를 적어 주세요."
           :check="checkVulnerability"
           maxlength="64"
           autocapitalize="none"
           spellcheck="false"
           :errors="fields.vulnerability"
         />
-        <ChoiceField v-model="form.platform" label="운영체제" name="platform" :options="[NONE, ...PLATFORMS]" :errors="fields.platform" />
+        <ChoiceField v-model="form.platforms" multiple label="운영체제" name="platforms" :options="PLATFORMS" :errors="fields.platforms" />
         <FormField
           v-model="form.python_version"
           label="Python 버전"
@@ -192,7 +198,7 @@ watch(() => props.postId, load, { immediate: true })
 </template>
 
 <style scoped>
-/* 고를 것이 넷이라 두 칸씩 맞춘다. */
+/* 두 칸씩 맞춘다. */
 .side :deep(.choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .end {
   margin-top: 16px;
