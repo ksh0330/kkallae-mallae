@@ -158,6 +158,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | `poetry.lock` | 기본 묶음(main)의 패키지 버전과 설치 조건. 예전 형식도 읽음 |
 | `Pipfile.lock` | 기본 묶음(default)의 패키지 버전과 설치 조건 |
 | `pylock.toml`, `pylock.이름.toml` | 묶음을 고르지 않고 설치할 때의 패키지 버전과 설치 조건 |
+| `pdm.lock` | 기본 묶음(default)의 패키지 버전과 설치 조건 |
 
 응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다.
 
