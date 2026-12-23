@@ -18,7 +18,7 @@ from config.settings import _get_bool, _get_list
 # 로그인 없이 쓰는 것이 확정된 주소(docs/team-plan.md 5절). <>는 경로 변수. 늘릴 때는 의도한 공개인지 확인한다.
 PUBLIC = {
     # 고를 수 있는 .gitignore 항목과 합친 내용. 사용자나 프로젝트의 정보는 없다.
-    'api/gitignore/', 'api/gitignore/templates/',
+    'api/gitignore/', 'api/gitignore/templates/', 'api/gitignore/download/',
     'api/health/', 'api/accounts/register/', 'api/accounts/login/',
     'api/packages/', 'api/packages/<>/',
 }

@@ -1,6 +1,8 @@
 import shutil
 import subprocess
 import tempfile
+import zipfile
+from io import BytesIO
 from pathlib import Path
 from unittest import skipUnless
 
@@ -11,6 +13,8 @@ from rest_framework.test import APITestCase
 from projects.models import DependencyFile, ProjectMember
 from projects.services import create_project
 
+from . import env_example
+from .env_example import build_env_example
 from .library import ALIASES, EDITORS, EXTRA, LANGUAGES, MAX_TEMPLATES, NAMES, OS, POPULAR, _without_repeats, build, library, source
 from .suggestion import PACKAGES
 
@@ -68,6 +72,12 @@ class GitBehaviourTests(SimpleTestCase):
             with self.subTest(keys=keys):
                 self.assertEqual(self.ignored(keys, [*secrets, '.env.example', 'backend/.env.example']), secrets)
 
+    def test_example_file_is_never_ignored(self):
+        keys = list(library())
+        for start in range(0, len(keys), MAX_TEMPLATES):
+            chosen = keys[start:start + MAX_TEMPLATES]
+            self.assertEqual(self.ignored(chosen, ['.env', '.env.example']), {'.env'})
+
     def test_django_and_vite_project(self):
         ignored = {
             'backend/venv/a.py', 'backend/db.sqlite3', 'backend/media/a.png', 'backend/app/__pycache__/a.pyc',
@@ -79,6 +89,30 @@ class GitBehaviourTests(SimpleTestCase):
         ]
         keys = ['windows', 'macos', 'visualstudiocode', 'django', 'vite', 'agents']
         self.assertEqual(self.ignored(keys, [*ignored, *kept]), ignored)
+
+
+class EnvExampleTests(SimpleTestCase):
+    def assignments(self, content):
+        return [line for line in content.splitlines() if line and not line.startswith('#')]
+
+    def test_every_value_is_empty(self):
+        content, names = build_env_example(env_example.TEMPLATES, env_example.PACKAGES)
+        self.assertEqual(self.assignments(content), [f'{name}=' for name in names])
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_every_group_has_a_source_and_known_key(self):
+        for group in [*env_example.TEMPLATES.values(), *env_example.PACKAGES.values()]:
+            self.assertTrue(group['source'].startswith('https://'))
+        self.assertEqual(set(env_example.TEMPLATES) - set(library()), set())
+
+    def test_packages_sharing_a_name_add_it_once(self):
+        content, names = build_env_example(['django'], ['openai', 'langchain-openai'])
+        self.assertEqual(names, ['SECRET_KEY', 'OPENAI_API_KEY'])
+        self.assertEqual(content.count('OPENAI_API_KEY'), 1)
+
+    def test_without_known_names_only_comments_are_written(self):
+        content, names = build_env_example(['java'])
+        self.assertEqual((self.assignments(content), names), ([], []))
 
 
 class GitignoreAPITests(APITestCase):
@@ -102,6 +136,27 @@ class GitignoreAPITests(APITestCase):
         self.assertEqual((body['filename'], body['templates']), ('.gitignore', ['windows', 'java']))
         self.assertIn('Thumbs.db', body['content'])
         self.assertIn('*.class', body['content'])
+        self.assertEqual(body['env_example']['names'], [])
+
+    def test_env_example_uses_items_and_packages(self):
+        body = self.client.get(URL, {'templates': 'django', 'packages': 'openai'}).json()
+        self.assertEqual(body['env_example']['filename'], '.env.example')
+        self.assertEqual(body['env_example']['names'], ['SECRET_KEY', 'OPENAI_API_KEY'])
+
+    def test_download_has_both_files_with_leading_dots(self):
+        params = {'templates': 'django', 'packages': 'openai'}
+        response = self.client.get(f'{URL}download/', params)
+        self.assertEqual((response.status_code, response['Content-Type']), (200, 'application/zip'))
+        body = self.client.get(URL, params).json()
+        with zipfile.ZipFile(BytesIO(response.content)) as archive:
+            files = {name: archive.read(name).decode('utf-8') for name in archive.namelist()}
+        self.assertEqual(files, {'.gitignore': body['content'], '.env.example': body['env_example']['content']})
+        self.assertEqual(self.client.get(f'{URL}download/').status_code, 400)
+
+    def test_unknown_package_is_rejected(self):
+        response = self.client.get(URL, {'templates': 'python', 'packages': 'unknown'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('packages', response.json()['error']['details'])
 
     def test_invalid_input(self):
         self.assertInvalid({})
@@ -136,6 +191,11 @@ class ProjectSuggestionTests(APITestCase):
         reasons = self.reasons(self.member)
         self.assertEqual(reasons['django'], '등록한 패키지 Django')
         self.assertNotIn('ansible', reasons)
+
+    def test_returns_packages_with_known_env_names(self):
+        DependencyFile.objects.create(project=self.project, raw_content='requests\nOpenAI==2.0.0\nboto3\n')
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get(self.url).json()['packages'], ['openai', 'boto3'])
 
     def test_unreadable_file_still_suggests_basics(self):
         DependencyFile.objects.create(project=self.project, raw_content='a' * 3_000_000)

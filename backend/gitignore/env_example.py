@@ -1,0 +1,73 @@
+"""값을 비운 .env.example을 만든다. 실제 .env는 읽지 않는다.
+
+이름은 라이브러리가 직접 읽거나 공식 문서에 나오는 것만 넣는다. 확인한 곳을 source에 적는다(2026-12-23 확인).
+"""
+
+FILENAME = '.env.example'
+
+
+def _group(label, source, *names, note=''):
+    return {'label': label, 'source': source, 'names': names, 'note': note}
+
+
+OPENAI = _group('OpenAI API', 'https://github.com/openai/openai-python', 'OPENAI_API_KEY')
+ANTHROPIC = _group('Anthropic API', 'https://github.com/anthropics/anthropic-sdk-python', 'ANTHROPIC_API_KEY')
+POSTGRES = _group(
+    'PostgreSQL 연결', 'https://www.postgresql.org/docs/current/libpq-envars.html',
+    'PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD')
+
+# 고른 항목
+TEMPLATES = {
+    'django': _group(
+        'Django 비밀 키', 'https://docs.djangoproject.com/en/stable/howto/deployment/checklist/', 'SECRET_KEY',
+        note="settings.py에서 os.environ['SECRET_KEY']로 읽습니다."),
+    'vite': _group(
+        'Vite', 'https://vite.dev/guide/env-and-mode', 'VITE_API_URL',
+        note='VITE_로 시작하는 값은 브라우저에 보이므로 비밀 값을 적지 않습니다.'),
+    'rails': _group('Rails', 'https://guides.rubyonrails.org/security.html', 'RAILS_MASTER_KEY'),
+}
+
+# 프로젝트에 등록한 패키지(정규화한 이름)
+PACKAGES = {
+    'flask': _group(
+        'Flask 비밀 키', 'https://flask.palletsprojects.com/en/stable/config/', 'FLASK_SECRET_KEY',
+        note='app.config.from_prefixed_env()로 읽습니다.'),
+    'openai': OPENAI,
+    'langchain-openai': OPENAI,
+    'anthropic': ANTHROPIC,
+    'langchain-anthropic': ANTHROPIC,
+    'google-genai': _group('Gemini API', 'https://github.com/googleapis/python-genai', 'GEMINI_API_KEY'),
+    'groq': _group('Groq API', 'https://github.com/groq/groq-python', 'GROQ_API_KEY'),
+    'tavily-python': _group('Tavily API', 'https://github.com/tavily-ai/tavily-python', 'TAVILY_API_KEY'),
+    'langsmith': _group('LangSmith', 'https://github.com/langchain-ai/langsmith-sdk', 'LANGSMITH_API_KEY'),
+    'huggingface-hub': _group(
+        'Hugging Face', 'https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables', 'HF_TOKEN'),
+    'wandb': _group('Weights & Biases', 'https://github.com/wandb/wandb', 'WANDB_API_KEY'),
+    'boto3': _group(
+        'AWS', 'https://boto3.amazonaws.com/v1/documentation/api/latest/guide/configuration.html',
+        'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION'),
+    'dj-database-url': _group('데이터베이스 주소', 'https://github.com/jazzband/dj-database-url', 'DATABASE_URL'),
+    'psycopg': POSTGRES,
+    'psycopg2': POSTGRES,
+    'psycopg2-binary': POSTGRES,
+    'sentry-sdk': _group('Sentry', 'https://github.com/getsentry/sentry-python', 'SENTRY_DSN'),
+}
+
+HEADER = '# 값을 비운 예시 파일입니다. 복사해서 .env를 만들고 값은 .env에만 적으세요.'
+EMPTY = '# 고른 항목에서 정해진 이름을 찾지 못했습니다. 코드에서 쓰는 이름을 아래처럼 적으세요.\n# API_KEY='
+
+
+def build_env_example(templates, packages=()):
+    """(내용, 이름 목록). 값은 항상 비어 있다."""
+    groups = [TEMPLATES[key] for key in templates if key in TEMPLATES]
+    groups += [group for name, group in PACKAGES.items() if name in packages]
+    parts, names = [HEADER], []
+    for group in groups:
+        if group['names'][0] in names:
+            continue
+        names += group['names']
+        comments = [f'# {text}' for text in (group['label'], group['note']) if text]
+        parts.append('\n'.join([*comments, *(f'{name}=' for name in group['names'])]))
+    if not names:
+        parts.append(EMPTY)
+    return '\n\n'.join(parts) + '\n', names

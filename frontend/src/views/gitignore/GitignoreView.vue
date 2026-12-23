@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
-import { buildGitignore, listTemplates } from '@/api/gitignore'
+import { buildGitignore, downloadGitignore, listTemplates } from '@/api/gitignore'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import { saveFile } from '@/composables/saveFile'
+import { useSubmit } from '@/composables/useSubmit'
 import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import ProjectMatch from './ProjectMatch.vue'
@@ -20,7 +21,10 @@ const text = ref('')
 const picked = ref([])
 // 프로젝트를 보고 고른 항목의 이유 { 키: 이유 }
 const reasons = ref({})
+// 프로젝트에서 쓰는, 환경 변수 이름이 정해진 패키지
+const packages = ref([])
 const result = ref(null)
+const isEnvShown = ref(false)
 const isBuilding = ref(false)
 const buildError = ref('')
 const copyError = ref('')
@@ -35,6 +39,8 @@ const groups = computed(() =>
   })),
 )
 const found = computed(() => searchTemplates(templates.value, text.value))
+const files = computed(() => (result.value ? [result.value, result.value.env_example] : []))
+const shown = computed(() => files.value[isEnvShown.value ? 1 : 0])
 const isFull = computed(() => picked.value.length >= (library.value?.max_templates ?? Infinity))
 
 async function load() {
@@ -61,13 +67,15 @@ function pickFirst() {
 }
 
 // 다른 프로젝트로 바꾸면 앞의 프로젝트를 보고 고른 항목만 빼고, 직접 고른 항목은 남긴다.
-function applySuggestion(items) {
+function applySuggestion({ templates: items, packages: names }) {
   const manual = picked.value.filter((key) => !(key in reasons.value))
   reasons.value = Object.fromEntries(items.filter(({ key }) => !manual.includes(key)).map(({ key, reason }) => [key, reason]))
+  packages.value = names
   picked.value = [...new Set([...items.map(({ key }) => key), ...manual])]
 }
 
 function clear() {
+  packages.value = []
   picked.value = []
 }
 
@@ -82,7 +90,7 @@ async function build() {
   }
   isBuilding.value = true
   try {
-    const { data } = await buildGitignore(picked.value)
+    const { data } = await buildGitignore(picked.value, packages.value)
     if (current === latest) result.value = data
   } catch (error) {
     if (current !== latest) return
@@ -98,12 +106,17 @@ async function build() {
 async function copy() {
   copyError.value = ''
   try {
-    await navigator.clipboard.writeText(result.value.content)
+    await navigator.clipboard.writeText(shown.value.content)
     showToast('복사했습니다.')
   } catch {
     copyError.value = '복사하지 못했습니다. 내용을 직접 선택해서 복사하세요.'
   }
 }
+
+// 따로 내려받으면 브라우저가 이름 앞의 점을 빼므로 zip 하나로 받는다.
+const { isPending: isSaving, message: saveError, submit: save } = useSubmit(async () => {
+  saveFile((await downloadGitignore(picked.value, packages.value)).data, 'gitignore.zip', 'application/zip')
+})
 
 watch(picked, build)
 onMounted(load)
@@ -194,13 +207,25 @@ onMounted(load)
           <button v-if="buildError" class="btn" type="button" @click="build">다시 시도</button>
           <template v-if="result">
             <div class="actions">
-              <button class="btn btn--main" type="button" :disabled="isBuilding" @click="copy"><AppIcon name="copy" />복사</button>
-              <button class="btn" type="button" :disabled="isBuilding" @click="saveFile(result.content, result.filename, 'application/octet-stream')">
-                <AppIcon name="download" />파일로 저장
+              <button class="btn btn--main" type="button" :disabled="isBuilding || isSaving" @click="save">
+                <AppIcon name="download" />두 파일 저장
+              </button>
+              <button class="btn" type="button" :disabled="isBuilding" @click="copy"><AppIcon name="copy" />보이는 내용 복사</button>
+            </div>
+            <ErrorText v-if="saveError || copyError">{{ saveError || copyError }}</ErrorText>
+            <div class="chips" role="group" aria-label="미리 볼 파일">
+              <button
+                v-for="(file, index) in files"
+                :key="file.filename"
+                class="chip"
+                type="button"
+                :aria-pressed="isEnvShown === (index === 1)"
+                @click="isEnvShown = index === 1"
+              >
+                {{ file.filename }}
               </button>
             </div>
-            <ErrorText v-if="copyError">{{ copyError }}</ErrorText>
-            <pre class="content" tabindex="0" aria-label=".gitignore 미리보기" :aria-busy="isBuilding">{{ result.content }}</pre>
+            <pre class="content" tabindex="0" :aria-label="`${shown.filename} 미리보기`" :aria-busy="isBuilding">{{ shown.content }}</pre>
           </template>
           <p v-else-if="isBuilding" class="muted" role="status">만드는 중</p>
         </template>
@@ -208,8 +233,9 @@ onMounted(load)
           <details class="more small">
             <summary>어디에 저장하나요?</summary>
             <p class="lines muted">
-              <span>프로젝트 맨 위 폴더에 .gitignore라는 이름으로 저장하세요. </span>
-              <span>브라우저가 이름 앞의 점을 뺄 수 있으니, 내려받았다면 .gitignore로 바꿔 주세요. </span>
+              <span>gitignore.zip의 압축을 풀고 두 파일을 프로젝트 맨 위 폴더에 넣으세요. </span>
+              <span>이미 .gitignore가 있으면 덮어쓰지 말고 필요한 내용을 합치세요. </span>
+              <span>이름이 점으로 시작하는 파일은 Mac에서 숨겨지니 Command+Shift+.을 눌러 확인하세요. </span>
             </p>
           </details>
           <details class="more small">
@@ -224,7 +250,8 @@ onMounted(load)
             <summary>.env는 어떻게 되나요?</summary>
             <p class="lines muted">
               <span>무엇을 고르든 .env와 개인 키 파일은 항상 올리지 않게 합니다. </span>
-              <span>값을 비운 .env.example은 팀원이 볼 수 있게 올라갑니다. </span>
+              <span>.env.example에는 필요한 이름만 있고 값은 비어 있어 팀원과 함께 볼 수 있습니다. </span>
+              <span>복사해서 .env를 만들고 실제 값은 .env에만 적으세요. </span>
             </p>
           </details>
         </div>

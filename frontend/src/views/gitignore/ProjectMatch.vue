@@ -10,7 +10,7 @@ const emit = defineEmits(['suggest'])
 const { projects, isLoading, errorMessage, load } = useProjects()
 const projectId = ref('')
 const { isPending, message, submit } = useSubmit(async () => {
-  emit('suggest', projectId.value ? (await suggestTemplates(projectId.value)).data.templates : [])
+  emit('suggest', projectId.value ? (await suggestTemplates(projectId.value)).data : { templates: [], packages: [] })
 })
 </script>
 
