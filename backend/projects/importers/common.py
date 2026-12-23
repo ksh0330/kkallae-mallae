@@ -9,6 +9,7 @@ from analysis.requirements_parser import (
 
 MAX_TEXT = 200
 MAX_UNREAD = 100
+MAX_PACKAGES = 3000  # lock 파일에 적힌 전체 패키지. 넘으면 읽지 않는다
 MAX_READ = 1000  # 이보다 많으면 세지 않고 멈춘다
 
 URL_REASON = '인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패키지라 PyPI 기록으로 확인할 수 없습니다.'
@@ -116,6 +117,12 @@ def table(data, *keys):
 def rows(value):
     """표의 목록. 종류가 다른 값은 뺀다."""
     return [row for row in value if isinstance(row, dict)] if isinstance(value, list) else []
+
+
+def check_count(packages):
+    if len(packages) > MAX_PACKAGES:
+        raise UnreadableFile('too_many_lines', f'파일에 적힌 패키지가 {MAX_PACKAGES}개보다 많아 읽을 수 없습니다.')
+    return packages
 
 
 def requirement_name(text):

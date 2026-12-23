@@ -170,7 +170,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - `line_number`는 찾지 못하면 `null`입니다.
 - `is_package`가 `true`이면 실제로 설치되는 패키지를 확인하지 못한 것이라 분석은 `partial`, 두 가지 안은 `unknown`입니다. `false`는 개발용 묶음처럼 기본 설치에 들어가지 않는 항목입니다.
-- 크기는 원래 파일이 100KB 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
+- 크기는 원래 파일이 100KB(lock 파일은 2MB) 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
 - 분석 상세의 `source_file`(`{format, unread[]}`)에 같은 내용이 있습니다. 파일을 지웠으면 `null`입니다.
 
 ### 안을 적용한 requirements.txt (분석 상세 응답의 `plan_files`)
@@ -314,7 +314,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - 서버에서 사용자 패키지를 설치하거나 실행하지 않습니다. 가상 환경은 보안 경계가 아닙니다.
 - 업로드 원문을 `uv`에 넘기지 않습니다. `packaging.Requirement`로 해석한 이름, extras, 버전 조건, marker만 다시 씁니다.
-- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다. 다른 형식은 바꾼 뒤의 줄 수를 셉니다.
+- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다. 다른 형식은 바꾼 뒤의 줄 수를 세고, lock 파일(`pylock.toml` 포함)만 2MB까지 받습니다.
 - `--only-binary :all: --no-config`를 항상 쓰고, 셸 없이 임시 폴더에서 20초 제한과 최소 환경 변수로 실행합니다.
 - Python 버전은 `3.11`이 아니라 `3.11.9`처럼 넘깁니다.
 - 설치 조건이 성립한다는 뜻일 뿐입니다. "안전합니다"나 "호환성을 보장합니다"라고 표시하지 않습니다.
