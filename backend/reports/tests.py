@@ -95,7 +95,8 @@ class ReportContentTests(ReportTestCase):
         self.assertIn('# 의존성 분석 보고서: demo\n', text)
         self.assertIn('- 분석 시각: 2026-12-23 09:30 (KST)', text)
         self.assertIn('- 분석 환경: Python 3.11.9, Windows, macOS', text)
-        self.assertIn('안전을 보증하지 않습니다', text)
+        self.assertIn('공개된 취약점 목록(OSV)과 비교한 결과입니다.', text)
+        self.assertNotRegex(text, '안전|보증|보장')
 
     def test_records_of_one_vulnerability_are_grouped_with_the_highest_severity(self):
         run = self.run_with()

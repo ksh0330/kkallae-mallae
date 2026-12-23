@@ -30,7 +30,7 @@ def _unknown_detail(project, requirement):
         'reasons': [{
             'code': 'LOOKUP_FAILED',
             'package': Requirement(requirement).name,
-            'message': '판정하지 못했습니다. 문제가 없다는 뜻이 아닙니다.',
+            'message': '판정하지 못했습니다. 잠시 후 다시 판정해 주세요.',
             'evidence_ids': [],
         }],
         'existing_reasons': [],
