@@ -6,11 +6,15 @@ import shlex
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
-from analysis.requirements_parser import PARSE_ERROR, UNSUPPORTED, parse_requirements
+from analysis.requirements_parser import (
+    PARSE_ERROR, UNSUPPORTED, RequirementsFileError, parse_requirements,
+)
+from projects.importers.common import MAX_TEXT, OPTION_REASON, SYNTAX_REASON, URL_REASON
 
 _INSTALL_COMMAND = re.compile(
     r'^(?:[$>]\s*)?(?:(?:python3?|py)\s+-m\s+)?(?:uv\s+)?pip3?\s+install(?:\s+|$)', re.IGNORECASE,
 )
+_INSTALLING_OPTION = re.compile(r'-r|-e|--requirement|--editable')
 _NEWLINE = re.compile(r'(\r\n|\r|\n)')
 _COMMENT = re.compile(r'(?<!\S)#.*')
 
@@ -57,6 +61,41 @@ def parse_request_text(raw_text):
 
 def _named_lines(content):
     return [line for line in parse_requirements(content) if line.normalized_name]
+
+
+def has_packages(content):
+    """패키지로 읽을 수 있는 줄이 하나라도 있는지. 주석, 옵션, URL만 있으면 False."""
+    try:
+        return bool(_named_lines(content))
+    except RequirementsFileError:
+        return False
+
+
+def unread_lines(content):
+    """requirements 줄 가운데 패키지로 읽지 못한 줄 [{line_number, text, reason, is_package}]. 저장하지 않고 원문에서 계산한다.
+
+    다른 형식을 바꾸면서 넣지 못한 항목은 DependencyFile.unread에 따로 있다.
+    """
+    try:
+        lines = [line for line in parse_requirements(content) if not line.normalized_name]
+    except RequirementsFileError:
+        return []
+    result = []
+    for line in lines:
+        text = ' '.join(line.raw_line.split())
+        is_option = text.startswith('-') or ' --' in text
+        if line.input_status == PARSE_ERROR:
+            reason = SYNTAX_REASON
+        else:
+            reason = OPTION_REASON if is_option else URL_REASON
+        result.append({
+            'line_number': line.line_number,
+            'text': text if len(text) <= MAX_TEXT else f'{text[:MAX_TEXT - 1]}…',
+            'reason': reason,
+            # 설치 주소를 바꾸는 옵션은 패키지가 아니지만 -r과 -e는 패키지를 설치한다.
+            'is_package': not text.startswith('-') or bool(_INSTALLING_OPTION.match(text)),
+        })
+    return result
 
 
 def apply_requirement(content, requirement):

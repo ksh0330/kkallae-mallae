@@ -229,7 +229,8 @@ class DependencyFileAPITest(ProjectAPITestCase):
         response = self.upload(b'\xef\xbb\xbf' + content.encode())
         self.assertEqual(response.status_code, 201)
         self.assertEqual(set(response.data), {
-            'id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt'})
+            'id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt',
+            'unread_lines'})
         self.assertEqual(response.data['source'], 'upload')
         self.assertEqual(response.data['content_sha256'], hashlib.sha256(content.encode()).hexdigest())
         self.assertEqual(DependencyFile.objects.get(pk=response.data['id']).raw_content, content)
@@ -239,12 +240,41 @@ class DependencyFileAPITest(ProjectAPITestCase):
     def test_accepts_limits_and_rejects_beyond(self):
         self.login(self.owner)
         self.assertEqual(self.upload(b'a\n' * 100).status_code, 201)
-        self.assertEqual(self.upload(b'#' * (100 * 1024)).status_code, 201)
+        self.assertEqual(self.upload(b'a\n' + b'#' * (100 * 1024 - 2)).status_code, 201)
         for content in [b'', b' \n', b'\xef\xbb\xbf', b'\xff\xfea\x00', 'a==1 # 한글'.encode('cp949'),
                         b'a\x00b', b'a\n' * 101, b'#' * (100 * 1024 + 1)]:
             with self.subTest(content=content[:12], size=len(content)):
                 self.assert_error(self.upload(content), 400, 'VALIDATION_ERROR', 'file')
         self.assertEqual(self.project.dependency_files.count(), 2)
+
+    def test_rejects_file_without_any_readable_package(self):
+        self.login(self.owner)
+        for content, reason in [
+            ('이 파일은 설명서입니다.\n버전 = 없음\n', '1번째 줄: 패키지 이름이나 버전 조건을 읽을 수 없습니다.'),
+            ('# 주석만\n', '저장하지 않았습니다.'),
+            ('\n-r base.txt\nhttps://example.com/a.whl\n', '2번째 줄: 설치 옵션'),
+        ]:
+            with self.subTest(content=content):
+                response = self.upload(content.encode())
+                self.assert_error(response, 400, 'VALIDATION_ERROR', 'file')
+                self.assertIn(reason, response.json()['error']['details']['file'][0])
+        self.assertFalse(self.project.dependency_files.exists())
+
+    def test_saves_partly_readable_file_with_line_numbers_and_reasons(self):
+        self.login(self.owner)
+        response = self.upload(
+            b'# c\nweb==1.0\nweb = = 2\n--index-url https://u:p@host/simple\n-r base.txt\n./local\n')
+        self.assertEqual(response.status_code, 201)
+        rows = response.data['unread_lines']
+        self.assertEqual([(row['line_number'], row['is_package']) for row in rows], [(3, True), (4, False), (5, True), (6, True)])
+        self.assertEqual(rows[0], {
+            'line_number': 3, 'text': 'web = = 2', 'reason': '패키지 이름이나 버전 조건을 읽을 수 없습니다.', 'is_package': True})
+        self.assertIn('설치 옵션', rows[1]['reason'])
+        self.assertNotIn('u:p', rows[1]['text'])
+        self.assertIn('내 컴퓨터의 폴더', rows[3]['reason'])
+        self.assertEqual(response.data['unread'], [])
+        self.assertEqual(self.client.get(self.detail).data['latest_dependency_file']['unread_lines'], rows)
+        self.assertEqual(self.upload(b'web==1.0\n').data['unread_lines'], [])
 
     def test_rejects_missing_file_and_json_body(self):
         self.login(self.owner)
@@ -255,9 +285,9 @@ class DependencyFileAPITest(ProjectAPITestCase):
 
     def test_url_credentials_are_masked_before_hashing(self):
         self.login(self.owner)
-        response = self.upload(b'--index-url https://user:s3cret@pypi.example.com/simple\n')
+        response = self.upload(b'--index-url https://user:s3cret@pypi.example.com/simple\nweb==1\n')
         saved = DependencyFile.objects.get(pk=response.data['id'])
-        self.assertEqual(saved.raw_content, '--index-url https://***@pypi.example.com/simple\n')
+        self.assertEqual(saved.raw_content, '--index-url https://***@pypi.example.com/simple\nweb==1\n')
         self.assertEqual(saved.content_sha256, hashlib.sha256(saved.raw_content.encode()).hexdigest())
 
     def test_mask_url_credentials(self):
