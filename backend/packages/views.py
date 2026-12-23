@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .catalog import attach_latest_counts, describe, packages_with_counts, search
+from .popularity import suggest_package
 from .serializers import PackageDetailSerializer, PackageListSerializer
 
 
@@ -27,6 +28,13 @@ class PackageListView(ListAPIView):
 
     def paginate_queryset(self, queryset):
         return attach_latest_counts(super().paginate_queryset(queryset))  # 보여줄 20개만 판정한다
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        # 찾은 것이 있으면 비슷한 이름을 찾느라 시간을 쓰지 않는다.
+        response.data['suggestion'] = (
+            None if response.data['count'] else suggest_package(request.query_params.get('q', '')))
+        return response
 
 
 class PackageDetailView(APIView):

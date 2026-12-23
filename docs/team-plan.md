@@ -269,7 +269,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 파일 이름은 `kkallae-프로젝트이름-분석한 날짜.md`. 팀원이 아니면 404 |
-| GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
+| GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로. 결과가 없으면 `suggestion`에 철자가 비슷한 실제 패키지 이름(없으면 `null`) |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
 | POST | `/api/projects/{id}/recommendations/pins/` | 하연주 | 고정하지 않은 패키지의 고정 버전 추천. 본문 `dependency_file`(생략하면 최신 파일), `use_ai`(기본 `true`). 아래 참고 |
 | GET | `/api/gitignore/templates/` | 하연주 | 로그인 없이 조회. 고를 수 있는 항목 `{source, max_templates, templates[]}`. `templates[]`는 `{key, name, category, aliases[], is_popular}`이고 `category`는 `os`, `editor`, `language`, `tool` |
