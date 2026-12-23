@@ -2,50 +2,9 @@
 
 2026-12-23 기준입니다. 작업 규칙은 [`AGENTS.md`](../AGENTS.md)와 [`team-plan.md`](team-plan.md), Git 규칙은 [README](../README.md#git-협업-규칙-nf1201)를 따릅니다.
 
-## 준비물
-
-- Git, Python 3.12, Node.js 24 (Windows PowerShell 기준)
-- `uv`는 `backend/requirements.txt`로 함께 설치되므로 따로 받지 않습니다.
-- 인터넷 연결 (분석은 PyPI와 OSV를 실시간으로 조회합니다)
-
 ## 처음 한 번
 
-```powershell
-git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
-cd final-pjt
-git switch develop
-Copy-Item .env.example .env
-Copy-Item frontend\.env.example frontend\.env
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r backend\requirements.txt
-cd backend
-python manage.py migrate
-python manage.py loaddata catalog              # 패키지·취약점 자료. 빈 DB에만, 약 1분
-python manage.py loaddata community_examples   # 커뮤니티 예시 글(선택)
-cd ..\frontend
-npm ci
-```
-
-시연용 계정과 프로젝트는 [README의 Backend 실행](../README.md#backend-실행-django-52--drf)에 있는 `seed_demo`를 씁니다.
-
-## `.env`
-
-값은 저장소에 없습니다. 원래 PC의 `.env`를 직접 옮기거나 새로 넣고, 커밋하지 않습니다. 항목 설명은 [`.env.example`](../.env.example)에 있습니다.
-
-`.env.example`을 복사하면 모델(`gpt-6-sol`), base URL, AI 켜짐까지 채워져 있습니다. **`GMS_API_KEY`만 넣으면 됩니다.** 키를 비워 두면 AI 버튼만 나오지 않고 나머지는 모두 동작합니다.
-
-## 켜기
-
-터미널 두 개를 씁니다. 화면은 <http://localhost:5173>입니다.
-
-```powershell
-.venv\Scripts\Activate.ps1; cd backend; python manage.py runserver 8000
-```
-
-```powershell
-cd frontend; npm run dev
-```
+설치할 프로그램, 실행 명령, `.env` 설정은 [README의 시작하기](../README.md#시작하기)를 따릅니다. 키는 저장소에 없으니 각자 넣고 커밋하지 않습니다.
 
 ## 매번 받을 때
 
