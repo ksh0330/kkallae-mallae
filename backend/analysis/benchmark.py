@@ -124,7 +124,8 @@ def measure(lines, environments, source, deadline=None):
         if plan['status'] != RESOLVED:
             raise RuntimeError(f'{plan["strategy"]} 안 계산 실패: {plan["status"]}')
         # 안의 변경 내용을 실제로 적용한 조합을 다시 계산해, 방식마다 같은 기준으로 센다.
-        changes = {change['package']: change['to'] for change in plan['changes']}
+        # 환경마다 버전이 다르면 첫 환경의 버전을 쓴다.
+        changes = {change['package']: change['to'] for change in reversed(plan['changes'])}
         applied = [
             requirement_text(line, f'=={changes[line.normalized_name]}' if line.normalized_name in changes else None)
             for line in parsed

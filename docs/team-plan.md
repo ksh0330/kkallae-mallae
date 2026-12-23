@@ -162,6 +162,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 ]
 ```
 
+`changes`는 보통 패키지마다 한 항목입니다. 환경마다 결과가 다르면 버전별로 항목을 나누고, 그때만 `environments`(`[{"python_version": "3.11.9", "platform": "windows"}]`)에 그 버전을 설치하는 환경을 적습니다. 적히지 않은 환경에서는 버전이 바뀌지 않거나 다른 항목의 버전을 씁니다.
+
 `remaining`은 그 안을 적용한 조합에 남는 취약점입니다. 없으면 빈 목록이고, 간접 의존성도 포함합니다.
 
 ```json

@@ -7,6 +7,7 @@ from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
 from analysis.models import AnalysisItem, AnalysisRun, Finding
+from explanations.evidence import _plan
 from explanations.models import AIExplanation
 from explanations.prompt import InvalidExplanation, parse_answer
 from projects.models import PackageRequest, ProjectMember
@@ -14,7 +15,7 @@ from projects.tests import make_project, make_user
 from projects.tests_api import ProjectAPITestCase
 from vulnerabilities.models import Vulnerability
 
-URL, STATUS_URL = '/api/ai/explanations/', '/api/ai/status/'
+URL, STATUS_URL, USAGE_URL = '/api/ai/explanations/', '/api/ai/status/', '/api/ai/usage/'
 POST = 'explanations.gms.requests.post'
 KEY = 'test-only-key'
 ON = {
@@ -224,6 +225,30 @@ class ExplanationAPITest(ProjectAPITestCase):
                 self.assertNotIn(KEY, ''.join(logs.output))
                 self.assertEqual(AIExplanation.objects.first().error_code, stored)
         self.assertEqual(self.explain()[0].status_code, 200)
+
+    def test_rejected_answer_is_asked_once_more_and_counted_once(self):
+        bad = reply({'summary': 'CVE-2099-1를 고치세요'})
+        response, sent = self.explain(side_effect=[bad, reply()])
+        self.assertEqual((response.status_code, response.data['summary']), (200, ANSWER['summary']))
+        self.assertEqual((sent.call_count, self.client.get(USAGE_URL).data['used']), (2, 1))
+        self.assertEqual(AIExplanation.objects.get().status, 'succeeded')
+
+        other = self.make_request('requests==2.31.0').pk
+        with self.assertLogs('django.request', 'ERROR'):
+            response, sent = self.explain(pk=other, return_value=bad)
+        self.assert_unavailable(response, 'AI_INVALID_RESPONSE')
+        self.assertEqual((sent.call_count, self.client.get(USAGE_URL).data['used']), (2, 2))
+
+    def test_failed_call_is_not_repeated(self):
+        for post in [{'side_effect': requests.ReadTimeout()}, {'return_value': reply(status=500)}]:
+            with self.subTest(post=post), self.assertLogs('django.request', 'ERROR'):
+                self.assertEqual(self.explain(**post)[1].call_count, 1)
+
+    def test_versions_that_differ_by_environment_are_sent(self):
+        change = {'package': 'pillow', 'from': '9.5.0', 'to': '13.0.0', 'direct': True, 'major': True}
+        macos = [{'python_version': '3.12.10', 'platform': 'macos'}]
+        for sent in [change, {**change, 'environments': macos}]:
+            self.assertEqual(_plan({'changes': [sent]})['changes']['shown'], [sent])
 
     def test_limits_count_attempts_but_not_reuse(self):
         with override_settings(AI_EXPLANATION_USER_DAILY_LIMIT=2):
