@@ -74,7 +74,7 @@ async function logout() {
       </div>
     </header>
 
-    <main class="page">
+    <main class="page" tabindex="-1">
       <slot />
     </main>
 
