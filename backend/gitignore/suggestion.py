@@ -1,6 +1,7 @@
 """프로젝트에 저장된 운영체제, Python 버전, 패키지로 알맞은 항목을 고른다. AI를 쓰지 않는다."""
 
-from analysis.requirements_parser import RequirementsFileError, parse_requirements
+from analysis.requirements_parser import RequirementsFileError
+from projects.files import current_file_set
 
 from .env_example import PACKAGES as ENV_PACKAGES
 from .library import library
@@ -16,12 +17,12 @@ PACKAGES = {
 
 
 def _package_names(project):
-    """최신 의존성 파일의 {정규화한 이름: 적힌 이름}."""
-    latest = project.dependency_files.first()
+    """지금 의존성 파일의 {정규화한 이름: 적힌 이름}."""
+    latest = current_file_set(project)
     if latest is None:
         return {}
     try:
-        lines = parse_requirements(latest.raw_content)
+        lines = latest.parse()
     except RequirementsFileError:
         return {}
     return {line.normalized_name: line.package_name for line in lines if line.normalized_name}

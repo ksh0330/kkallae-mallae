@@ -12,9 +12,10 @@ from rest_framework import status as http_status
 from analysis.requirements_parser import RequirementsFileError
 from analysis.services import evaluate_request
 from config.exceptions import AppAPIException
+from projects.files import DEFAULT_NAME, current_file_set
 from projects.models import DependencyFile, PackageRequest, Project
 from projects.requirements_text import apply_requirement, can_pin, pin_requirement
-from projects.services import add_dependency_file
+from projects.services import add_dependency_file, update_dependency_file
 from projects.validators import find_content_problem
 
 logger = logging.getLogger(__name__)
@@ -45,8 +46,9 @@ def _unknown_detail(project, requirement):
 def evaluate(project, requirement):
     """판정 JSON. 판정에 실패하면 통과로 보이지 않도록 unknown을 돌려준다."""
     # 판정하는 동안 파일이 바뀌어도 알 수 있도록 어느 파일로 판정했는지 함께 남긴다.
-    latest = project.dependency_files.first()
-    judged = {'dependency_file': latest.pk if latest else None}
+    latest = current_file_set(project)
+    judged = {
+        'dependency_file': latest.pk if latest else None, 'dependency_files': latest.ids if latest else []}
     try:
         detail = evaluate_request(project, latest, requirement)
         if detail['verdict'] not in PackageRequest.Verdict.values:
@@ -88,9 +90,11 @@ def is_current(package_request, project, latest):
     judged = [(row['python_version'], row['platform']) for row in detail.get('environments', [])]
     if judged != [(project.python_version, platform) for platform in project.platforms]:
         return False
+    if 'dependency_files' in detail:
+        return set(detail['dependency_files']) == set(latest.ids if latest else [])
     if 'dependency_file' in detail:
         return detail['dependency_file'] == (latest.pk if latest else None)
-    return latest is None or latest.created_at < package_request.created_at  # 파일을 기록하기 전의 판정
+    return latest is None or latest.primary.created_at < package_request.created_at  # 파일을 기록하기 전의 판정
 
 
 def _version_to_record(package_request, latest):
@@ -101,7 +105,7 @@ def _version_to_record(package_request, latest):
     """
     project, detail = package_request.project, package_request.verdict_detail
     try:
-        if not can_pin(latest.raw_content if latest else '', package_request.requirement):
+        if not can_pin(latest.parse() if latest else [], package_request.requirement):
             return ''
     except RequirementsFileError:
         return ''
@@ -131,7 +135,7 @@ def decide_request(package_request, user, *, status, note=''):
         and can_approve(package_request, user, project.members.count())
     ):
         # 외부 조회가 필요할 수 있으므로 트랜잭션을 열기 전에 확인한다.
-        latest = project.dependency_files.first()
+        latest = current_file_set(project)
         version = _version_to_record(package_request, latest)
     return _decide(package_request, user, status, note, latest, version)
 
@@ -162,23 +166,28 @@ def _approve(package_request, user, checked_file, version):
             '내가 올린 요청은 다른 팀원이 승인해야 합니다.', 'SELF_APPROVAL_NOT_ALLOWED',
             http_status.HTTP_403_FORBIDDEN,
         )
-    latest = project.dependency_files.first()
+    latest = current_file_set(project)
     requirement = package_request.requirement
     # 확인하는 동안 다른 요청이 승인되었으면 그 버전은 확인한 조합이 아니므로 적지 않는다.
-    if version and latest == checked_file:
+    if version and (latest and latest.ids) == (checked_file and checked_file.ids):
         requirement = pin_requirement(requirement, version)
+    # 여러 파일에 적힌 패키지이면 서로 어긋나지 않도록 모두 바꾼다. 처음 넣는 패키지는 한 파일에만 더한다.
+    name = canonicalize_name(Requirement(requirement).name)
     try:
-        content = apply_requirement(latest.raw_content if latest else '', requirement)
+        targets = (latest.files_with(name) or [latest.main]) if latest else []
+        contents = [apply_requirement(file.raw_content, requirement) for file in targets]
     except RequirementsFileError as exc:
         _refuse(str(exc), 'DEPENDENCY_FILE_INVALID')
-    problem = find_content_problem(content)
-    if problem:
-        _refuse(f'승인하면 파일 제한을 넘습니다. {problem[0]}', 'DEPENDENCY_FILE_INVALID')
-    add_dependency_file(
-        project, content, source=DependencyFile.Source.REQUEST,
-        # 승인해도 처음 파일에서 읽지 못한 항목은 여전히 확인하지 못한 것이다.
-        format=latest.format if latest else '', unread=latest.unread if latest else (),
-        python_version=latest.python_version if latest else '')
+    if not targets:
+        contents = [apply_requirement('', requirement)]
+    for content in contents:
+        problem = find_content_problem(content)
+        if problem:
+            _refuse(f'승인하면 파일 제한을 넘습니다. {problem[0]}', 'DEPENDENCY_FILE_INVALID')
+    if not targets:
+        add_dependency_file(project, contents[0], source=DependencyFile.Source.REQUEST, name=DEFAULT_NAME)
+    for file, content in reversed(list(zip(targets, contents))):  # 파일의 순서를 유지한다
+        update_dependency_file(file, content, DependencyFile.Source.REQUEST)
 
 
 def can_cancel(package_request, user, project):

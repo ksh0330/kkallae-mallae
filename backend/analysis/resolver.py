@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -40,6 +41,7 @@ class Solution:
     status: str  # resolved / conflict / unknown
     error_code: str = ''
     pins: dict = field(default_factory=dict)  # {정규화 이름: 버전}
+    mentioned: frozenset = field(default=frozenset(), compare=False)  # 조합이 없는 이유에 나온 이름
 
 
 def uv_path():
@@ -75,7 +77,8 @@ def _classify(returncode, stderr):
         return Solution(UNKNOWN, 'no_wheel')
     if 'was not found in the package registry' in text:
         return Solution(CONFLICT, 'package_not_found')
-    return Solution(CONFLICT, 'conflict')
+    words = re.findall(r'[A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?', text)
+    return Solution(CONFLICT, 'conflict', mentioned=frozenset(map(canonicalize_name, words)))
 
 
 def solve(requirements, python_version, platform, constraints=(), preferences=None, deadline=None):
@@ -192,7 +195,14 @@ class _Planner:
         self.lines = usable_lines(lines)
         self.incomplete_input = len(self.lines) != len(lines)
         self.environments, self.source, self.deadline = environments, source, deadline
-        self.pinned = {l.normalized_name: l.pinned_version for l in self.lines if l.pinned_version}
+        # 파일마다 다른 버전을 고정했으면 가장 높은 것을 기준으로 삼는다.
+        self.pinned, self.other_pins = {}, {}
+        for line in sorted(
+            (l for l in self.lines if l.pinned_version), key=lambda l: parse_version(l.pinned_version), reverse=True,
+        ):
+            chosen = self.pinned.setdefault(line.normalized_name, line.pinned_version)
+            if not same_version(chosen, line.pinned_version):
+                self.other_pins.setdefault(line.normalized_name, line.pinned_version)
         self.direct = {l.normalized_name for l in self.lines}
         self.specifiers = {l.normalized_name: l.specifier for l in self.lines if not l.pinned_version}
         self.projects, self.scores = {}, {}
@@ -320,8 +330,12 @@ class _Planner:
                 if name not in before:
                     continue
                 installed[name] = installed.get(name, 0) + 1
-                if not same_version(before[name], version):
-                    moves.setdefault((name, before[name], version), []).append(environment)
+                old = before[name]
+                # 기준으로 삼은 버전은 그대로여도 다르게 적은 줄은 바뀐다.
+                if name in self.other_pins and now.status == CONFLICT and same_version(old, version):
+                    old = self.other_pins[name]
+                if not same_version(old, version):
+                    moves.setdefault((name, old, version), []).append(environment)
         changes = []
         for (name, old, new), environments in sorted(
             moves.items(), key=lambda move: (move[0][0] not in self.direct, move[0][0]),
@@ -367,6 +381,11 @@ def make_plans(lines, environments, source, deadline=None, incomplete_input=Fals
     environments: [(Python 버전, 플랫폼)]. 새로 들어오거나 빠지는 간접 의존성은 changes에 넣지 않는다.
     incomplete_input: lines에 넣지 못한 패키지가 있으면 True. 조합을 모두 확인했다고 하지 않는다.
     """
+    return plans_and_current(lines, environments, source, deadline, incomplete_input)[0]
+
+
+def plans_and_current(lines, environments, source, deadline=None, incomplete_input=False):
+    """(make_plans의 결과, 적힌 그대로 계산한 환경별 Solution)"""
     planner = _Planner(lines, environments, source, deadline)
     planner.incomplete_input |= incomplete_input
-    return [planner.plan(KEEP_MAJOR), planner.plan(RESOLVE_ALL)]
+    return [planner.plan(KEEP_MAJOR), planner.plan(RESOLVE_ALL)], planner.current

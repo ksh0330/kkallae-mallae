@@ -83,9 +83,9 @@
 |---|---|---|
 | `Project` | 김승현 | `owner`, `name`, `description`, `python_version`(예: `3.11.9`), `platforms`(JSON, 예: `["windows","macos"]`), `created_at` |
 | `ProjectMember` | 김승현 | `project`, `user`, `role`(`owner`/`member`), UNIQUE(`project`, `user`) |
-| `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
+| `DependencyFile` | 김승현 | `project`, `name`(올린 파일 이름), `removed_at`(함께 쓰는 파일에서 뺀 시각), `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
 | `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`/`cancelled`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
-| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON) 추가 |
+| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON), `files`(JSON), `conflicts`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
 | `Comment` | 김승현 | `post`, `author`, `parent`(답글이 달린 댓글, 한 단계만), `body`(2000자), `created_at`, `edited_at`, `deleted_at`(답글이 있어 자리만 남긴 댓글) |
@@ -177,13 +177,25 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 크기는 원래 파일이 100KB(lock 파일은 2MB) 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
 - 분석 상세의 `source_file`(`{format, unread[]}`)에 같은 내용이 있습니다. 파일을 지웠으면 `null`입니다.
 
+### 여러 파일 함께 분석
+
+프로젝트의 의존성 파일은 이름마다 최신 것 하나씩 모두 함께 분석합니다(이름의 대소문자는 구분하지 않음). 추가 요청 판정, 버전 추천, 내보내기도 같은 파일을 씁니다. 이름을 기록하기 전에 올린 파일은 마지막 하나만 씁니다. 함께 올린 파일을 가리키는 `-r requirements.txt`는 읽지 못한 항목으로 보지 않습니다.
+
+- 프로젝트 상세의 `dependency_files[]`: 지금 함께 분석하는 파일. 첫 항목은 `latest_dependency_file`과 같습니다. 파일마다 `name`이 있습니다.
+- 분석 상세의 `files[]`: `{dependency_file, name, format}`. `items[].source`: `{dependency_file, name, line_number}`이고 `line_number`는 그 파일에서의 줄 번호입니다. `items[].line_number`는 모든 파일을 이어서 센 번호라 분석 안에서 겹치지 않습니다.
+- 분석 상세의 `conflicts[]`: 파일끼리 버전이 다르거나(`different_versions`) 적힌 버전으로 같이 설치할 수 없는(`not_installable`) 패키지. 없으면 빈 목록입니다. `fixed_by`는 적용하면 모든 환경에서 같이 설치되는 안입니다.
+
+```json
+{"type": "different_versions", "packages": ["gunicorn"], "message": "gunicorn의 버전이 서로 다릅니다. Dockerfile의 gunicorn==20.1.0, requirements.txt의 gunicorn==22.0.0", "entries": [{"package": "gunicorn", "dependency_file": 38, "file": "Dockerfile", "line_number": 2, "specifier": "==20.1.0", "version": "20.1.0"}], "environments": [{"python_version": "3.11.9", "platform": "windows"}], "fixed_by": ["resolve_all"]}
+```
+
 ### 안을 적용한 requirements.txt (분석 상세 응답의 `plan_files`)
 
 ```json
-[{"strategy": "resolve_all", "requirements_txt": "django==5.2.20\n", "skipped": []}]
+[{"strategy": "resolve_all", "requirements_txt": "django==5.2.20\n", "skipped": [], "files": [{"dependency_file": 7, "name": "requirements.txt", "requirements_txt": "django==5.2.20\n"}]}]
 ```
 
-모든 팀 환경에서 조합을 찾은 안만 담습니다. 파일에 적은 패키지만 고치고 딸려 오는 패키지는 더하지 않습니다. `skipped`는 환경마다 버전이 달라 고치지 않은 패키지입니다. 저장된 파일은 바꾸지 않습니다.
+모든 팀 환경에서 조합을 찾은 안만 담습니다. 파일에 적은 패키지만 고치고 딸려 오는 패키지는 더하지 않습니다. `skipped`는 환경마다 버전이 달라 고치지 않은 패키지입니다. `files`는 파일마다 고친 내용이고, 파일이 여럿이면 `requirements_txt`는 모두 합친 내용입니다. 저장된 파일은 바꾸지 않습니다.
 
 ### 두 가지 안 JSON (`AnalysisRun.plans`)
 
@@ -262,8 +274,9 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
 | POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고. 패키지로 읽을 수 있는 줄이 하나도 없으면 400이고 저장하지 않음. 일부만 못 읽으면 저장하고 `unread_lines[]`(`line_number`, `text`, `reason`, `is_package`)에 담음. 분석 결과의 버전을 적용한 파일이면 본문에 `source=version`을 함께 보냄(생략하면 `upload`) |
-| GET | `/api/projects/{id}/dependency-files/` | 하연주 | 지난 파일 목록(최신순) `[{id, source, format, content_sha256, created_at, is_latest, package_count, latest_analysis}]`. `latest_analysis`는 `{id, status}`나 `null` |
+| GET | `/api/projects/{id}/dependency-files/` | 하연주 | 지난 파일 목록(최신순) `[{id, source, format, content_sha256, created_at, is_latest, package_count, latest_analysis, name, is_current}]`. `is_current`는 지금 함께 분석하는 파일인지. `latest_analysis`는 `{id, status}`나 `null` |
 | GET | `/api/projects/{id}/dependency-files/{fid}/` | 하연주 | 지난 파일 하나. 업로드 응답과 같은 형식(`requirements_txt` 포함) |
+| DELETE | `/api/projects/{id}/dependency-files/{fid}/` | 하연주 | 204. 함께 분석하는 파일에서 뺌. 기록은 남고 되돌리기로 다시 쓸 수 있음. 지금 쓰는 파일이 아니면 409 `NOT_CURRENT_FILE` |
 | POST | `/api/projects/{id}/dependency-files/{fid}/restore/` | 하연주 | 201. 그 내용을 새 파일(`source`는 `restore`)로 저장. 지난 기록은 그대로. 지금 파일과 내용이 같으면 409 `SAME_AS_LATEST`, 읽을 수 있는 패키지가 없으면 409 `DEPENDENCY_FILE_INVALID` |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | POST | `/api/projects/{id}/package-requests/{rid}/reevaluate/` | 하연주 | 대기 중인 요청을 지금 파일과 팀 환경으로 다시 판정. 응답은 추가 요청 하나. 이미 처리됐으면 409 `ALREADY_DECIDED`. 추가 요청 응답의 `is_outdated`는 판정한 뒤에 파일이나 환경이 바뀌었는지, `already_in_file`은 지금 파일에 이미 있는 같은 패키지 `{line_number, requirement, is_same}`(없거나 처리한 요청이면 `null`, `is_same`은 요청해도 파일이 바뀌지 않는지) |
@@ -272,6 +285,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`, `ENVIRONMENT_CHANGED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
+| POST | `/api/analyses/{id}/apply/` | 하연주 | 본문은 `{"strategy": "resolve_all"}`이나 `{"versions": {"flask": "3.1.3"}}` 중 하나. 그 패키지를 적은 파일을 모두 고쳐 새 파일로 저장하고 201 `{files[]}`. 분석은 따로 실행함. 분석한 뒤 파일이 바뀌었으면 409 `FILES_CHANGED`, 자동으로 고칠 수 없으면 409 `CANNOT_APPLY`, 바뀌는 내용이 없으면 409 `NOTHING_TO_APPLY` |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 파일 이름은 `kkallae-프로젝트이름-분석한 날짜.md`. 팀원이 아니면 404 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로. 결과가 없으면 `suggestion`에 철자가 비슷한 실제 패키지 이름(없으면 `null`) |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |

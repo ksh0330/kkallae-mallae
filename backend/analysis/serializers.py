@@ -1,19 +1,27 @@
+import re
 from collections import Counter
 
+from packaging.utils import canonicalize_name
 from rest_framework import serializers
 
+from packages.versions import parse_version
+from projects.files import FileSet, current_file_set
 from projects.models import DependencyFile
 from vulnerabilities.grouping import group_ids
 
 from .comparison import compare
 from .environment import is_environment_changed
 from .models import AnalysisItem, AnalysisRun, Finding
-from .plan_file import plan_files
+from .plan_file import plan_files, run_files
+from .requirements_parser import MAX_VERSION
+from .resolver import KEEP_MAJOR, RESOLVE_ALL
 from .recommendation import recommend_plan
+
+_NAME = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?')
 
 
 class AnalysisCreateSerializer(serializers.Serializer):
-    """dependency_file을 생략하면 프로젝트의 최신 파일을 분석한다."""
+    """dependency_file을 생략하거나 지금 첫 파일을 고르면 지금 쓰는 파일을 모두, 지난 파일을 고르면 그 파일만 분석한다."""
 
     dependency_file = serializers.PrimaryKeyRelatedField(queryset=DependencyFile.objects.none(), required=False)
 
@@ -23,10 +31,31 @@ class AnalysisCreateSerializer(serializers.Serializer):
         self.project = project
 
     def validate(self, attrs):
-        file = attrs.get('dependency_file') or self.project.dependency_files.first()
-        if file is None:
+        file, current = attrs.get('dependency_file'), current_file_set(self.project)
+        if file is None and current is None:
             raise serializers.ValidationError({'dependency_file': ['분석할 의존성 파일을 먼저 업로드하세요.']})
-        return {'dependency_file': file}
+        is_current = file is None or (current is not None and file == current.primary)
+        return {'dependency_file': current if is_current else FileSet([file])}
+
+
+class ApplySerializer(serializers.Serializer):
+    """두 가지 안 중 하나(strategy)나 고른 버전(versions)을 적용한다."""
+
+    strategy = serializers.ChoiceField(choices=[KEEP_MAJOR, RESOLVE_ALL], required=False)
+    versions = serializers.DictField(child=serializers.CharField(max_length=MAX_VERSION), required=False, allow_empty=False)
+
+    def validate_versions(self, values):
+        versions = {}
+        for name, version in values.items():
+            if not _NAME.fullmatch(name) or parse_version(version) is None:
+                raise serializers.ValidationError('{"패키지 이름": "버전"}으로 입력하세요. 예: {"flask": "3.1.2"}')
+            versions[canonicalize_name(name)] = version
+        return versions
+
+    def validate(self, attrs):
+        if len(attrs) != 1:
+            raise serializers.ValidationError({'strategy': ['strategy와 versions 중 하나만 보내세요.']})
+        return attrs
 
 
 class FindingSerializer(serializers.ModelSerializer):
@@ -63,16 +92,31 @@ def run_groups(run):
     return {item.normalized_name: _finding_groups(item.findings.all()) for item in run.items.all()}
 
 
+def item_source(run, line_number):
+    """그 줄을 적은 파일 {dependency_file, name, line_number}. line_number는 그 파일에서의 줄 번호이다."""
+    file = next((file for file in reversed(run.files) if file['first_line'] <= line_number), None)
+    if file is None:  # 파일 목록을 기록하기 전의 분석
+        name = run.dependency_file.display_name if run.dependency_file else ''
+        return {'dependency_file': run.dependency_file_id, 'name': name, 'line_number': line_number}
+    return {
+        'dependency_file': file['dependency_file'], 'name': file['name'],
+        'line_number': line_number - file['first_line'] + 1}
+
+
 class AnalysisItemSerializer(serializers.ModelSerializer):
     findings = serializers.SerializerMethodField()
+    source = serializers.SerializerMethodField(help_text='이 줄을 적은 파일')
 
     class Meta:
         model = AnalysisItem
         fields = [
             'id', 'line_number', 'raw_line', 'package_name', 'normalized_name', 'specifier',
             'environment_marker', 'pinned_version', 'input_status', 'query_status', 'security_status',
-            'error_code', 'checked_at', 'stored_checked_at', 'findings',
+            'error_code', 'checked_at', 'stored_checked_at', 'findings', 'source',
         ]
+
+    def get_source(self, item):
+        return item_source(self.context['run'], item.line_number)
 
     def get_findings(self, item):
         findings = sorted(item.findings.all(), key=lambda finding: finding.vulnerability_id)
@@ -119,7 +163,8 @@ class AnalysisListSerializer(serializers.ModelSerializer):
 
 class AnalysisDetailSerializer(AnalysisListSerializer):
     project = serializers.SerializerMethodField()
-    items = AnalysisItemSerializer(many=True)
+    items = serializers.SerializerMethodField()
+    files = serializers.SerializerMethodField(help_text='함께 분석한 파일')
     comparison = serializers.SerializerMethodField()
     recommendation = serializers.SerializerMethodField()
     plan_files = serializers.SerializerMethodField()
@@ -128,7 +173,10 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     class Meta(AnalysisListSerializer.Meta):
         fields = [
             *AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison',
-            'recommendation', 'plan_files', 'source_file']
+            'recommendation', 'plan_files', 'source_file', 'files', 'conflicts']
+
+    def get_items(self, run):
+        return AnalysisItemSerializer(run.items.all(), many=True, context={'run': run}).data
 
     def get_comparison(self, run):
         return compare(run)
@@ -137,11 +185,17 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
         return recommend_plan(run.plans, run_groups(run))
 
     def get_plan_files(self, run):
-        return plan_files(run.snapshot_content, run.plans)
+        return plan_files(run_files(run), run.plans)
 
     def get_source_file(self, run):
         file = run.dependency_file
-        return {'format': file.format, 'unread': file.unread} if file else None
+        # 여러 파일을 함께 분석했으면 모든 파일에서 읽지 못한 항목이다.
+        return {'format': file.format, 'unread': FileSet(run_files(run)).unread} if file else None
+
+    def get_files(self, run):
+        return [
+            {'dependency_file': file.pk, 'name': file.display_name, 'format': file.format}
+            for file in run_files(run) if file.pk]
 
     def get_project(self, run):
         return {'id': run.project_id, 'name': run.project.name}

@@ -2,6 +2,7 @@
 
 - 상태: **v3 (2026-12-22).** 모든 테이블이 구현됨. 3절과 7절의 컬럼은 `develop`의 `models.py`와 마이그레이션에 맞춤. 1절의 "합의 대상"과 10절은 설계 당시의 기록
 - 2026-12-23: DependencyFile에 `format`, `python_version`, `unread` 추가(!100, !107)
+- 2026-12-23: 여러 파일을 함께 분석하려고 DependencyFile에 `name`, `removed_at`, AnalysisRun에 `files`, `conflicts` 추가
 - 근거: 2026-12-22 PyPI·OSV 실제 응답과 수집 데이터(`data/processed/`) 전수 실측
 - 설계 검증: 구현 전에 임시 Django 5.2 + SQLite 프로젝트에 모델을 만들어 전체 데이터를 적재하고 27개 시험을 실행(8절)
 
@@ -204,6 +205,8 @@ erDiagram
         varchar format
         varchar python_version
         json unread
+        varchar name
+        datetime removed_at "nullable"
         datetime created_at
     }
     PackageRequest {
@@ -227,6 +230,8 @@ erDiagram
         bigint dependency_file_id FK "nullable SET_NULL"
         bigint previous_run_id FK "nullable SET_NULL"
         text snapshot_content
+        json files
+        json conflicts
         json environment
         json plans
         json unpinned
@@ -459,7 +464,9 @@ erDiagram
 |---|---|---|
 | `project` | FK CASCADE | |
 | `dependency_file` | FK SET_NULL null | 같은 프로젝트인지 서비스에서 검증 |
-| `snapshot_content` | Text | 분석한 파일 내용의 사본. 업로드할 때 URL의 인증 정보를 가림 |
+| `snapshot_content` | Text | 분석한 파일 내용의 사본. 여러 파일이면 `files`의 순서대로 이어 붙임. 업로드할 때 URL의 인증 정보를 가림 |
+| `files` | JSON, 기본 `[]` | 함께 분석한 파일 `[{dependency_file, name, format, first_line}]` |
+| `conflicts` | JSON, 기본 `[]` | 버전이 다르거나 함께 설치할 수 없는 패키지. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
 | `environment` | JSON | 분석 당시의 `python_version`, `platforms` |
 | `plans` | JSON | 두 가지 안. 형식은 [`team-plan.md`](../team-plan.md) 5절. 실패한 분석은 빈 목록 |
 | `unpinned` | JSON, 기본 `[]` | 버전을 고정하지 않은 줄이 지금 설치될 버전과 그 버전의 취약점. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
@@ -575,6 +582,8 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | `format` | Char(30) | 바꾸기 전 형식(예: `uv.lock`). requirements.txt이면 빈 값 |
 | `python_version` | Char(20) | Dockerfile에 적힌 Python 버전. 없으면 빈 값. 분석은 프로젝트의 버전으로 함 |
 | `unread` | JSON, 기본 `[]` | 읽지 못한 항목. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
+| `name` | Char(100) | 올린 파일 이름. 이름마다 최신 것만 씀. 이름을 기록하기 전의 파일은 빈 값 |
+| `removed_at` | DateTime null | 함께 분석하는 파일에서 뺀 시각 |
 | `created_at` | DateTime | |
 
 ### PackageRequest — `projects` 앱

@@ -8,6 +8,7 @@ from django.db import transaction
 
 from analysis.models import AnalysisRun
 from analysis.services import run_analysis
+from projects.files import DEFAULT_NAME, current_file_set
 from projects.models import Project
 from projects.package_requests import create_request
 from projects.services import add_dependency_file, add_member, create_project
@@ -90,7 +91,7 @@ class Command(BaseCommand):
             if not project.members.filter(user=mate).exists():
                 add_member(project, mate)
         if not project.dependency_files.exists():
-            add_dependency_file(project, REQUIREMENTS)
+            add_dependency_file(project, REQUIREMENTS, name=DEFAULT_NAME)
         return project
 
     def _analysis(self, project):
@@ -98,7 +99,7 @@ class Command(BaseCommand):
         self._report('분석', '의존성 파일', run is None)
         if run is not None:
             return run
-        run = run_analysis(project, project.dependency_files.first())
+        run = run_analysis(project, current_file_set(project))
         if run.status != AnalysisRun.Status.COMPLETED or any(plan['status'] == 'unknown' for plan in run.plans):
             run.delete()
             raise CommandError('PyPI나 OSV에서 확인하지 못한 것이 있어 분석을 저장하지 않았습니다. 잠시 뒤 다시 실행해 주세요.')
