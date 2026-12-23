@@ -49,9 +49,9 @@ def mask_url_credentials(content):
     return _URL_CREDENTIALS.sub(lambda match: f'{match[1] or match[2]}***@', content)
 
 
-def add_dependency_file(project, content, source=DependencyFile.Source.UPLOAD, *, format='', unread=()):
+def add_dependency_file(project, content, source=DependencyFile.Source.UPLOAD, *, format='', unread=(), python_version=''):
     """URL의 인증 정보를 가린 내용을 새 행으로 저장한다. 해시도 가린 내용으로 계산된다."""
     return DependencyFile.objects.create(
         project=project, raw_content=mask_url_credentials(content), source=source,
-        format=format, unread=list(unread),
+        format=format, unread=list(unread), python_version=python_version,
     )

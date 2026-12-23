@@ -160,7 +160,8 @@ def _approve(package_request, user, checked_file, version):
     add_dependency_file(
         project, content, source=DependencyFile.Source.REQUEST,
         # 승인해도 처음 파일에서 읽지 못한 항목은 여전히 확인하지 못한 것이다.
-        format=latest.format if latest else '', unread=latest.unread if latest else ())
+        format=latest.format if latest else '', unread=latest.unread if latest else (),
+        python_version=latest.python_version if latest else '')
 
 
 def can_approve(package_request, user, member_count):
