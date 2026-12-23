@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { checkAiKey, refreshAiUsage, registerAiKey } from '@/api/ai'
+import { aiUsage, checkAiKey, refreshAiUsage, registerAiKey } from '@/api/ai'
 import { AI_PROVIDERS, aiKey, removeAiKey, saveAiKey } from '@/api/aiKey'
 import { parseApiError } from '@/api/errors'
 import ChoiceField from '@/components/ChoiceField.vue'
@@ -27,6 +27,21 @@ const saved = computed(() => {
     isChecked: aiKey.value.checked === true,
   }
 })
+
+// 최근 7일의 기록. 서버에는 날짜, 회사, 모델, 횟수, 토큰 수만 있다.
+const history = computed(() =>
+  (aiUsage.value?.own_key?.days ?? []).map((row) => {
+    const company = AI_PROVIDERS.find((item) => item.value === row.provider)
+    const [, month, day] = row.date.split('-').map(Number)
+    return {
+      ...row,
+      day: `${month}월 ${day}일`,
+      company: company?.label ?? row.provider,
+      modelName: company?.models.find((item) => item.value === row.model)?.label.replace(/ \(.*\)$/, '') ?? row.model,
+      tokenText: row.tokens === null ? '알 수 없음' : row.tokens.toLocaleString('ko-KR'),
+    }
+  }),
+)
 
 watch(
   () => form.provider,
@@ -133,11 +148,31 @@ async function test() {
 
     <p v-if="result?.ok" role="status">{{ result.text }}</p>
     <ErrorText v-else-if="result">{{ result.text }}</ErrorText>
+
+    <template v-if="history.length">
+      <h3 class="history__title">최근 7일 사용 기록</h3>
+      <table class="table table--cards">
+        <thead>
+          <tr><th scope="col">날짜</th><th scope="col">회사</th><th scope="col">모델</th><th scope="col">횟수</th><th scope="col">토큰</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in history" :key="`${row.date} ${row.provider} ${row.model}`">
+            <td data-label="날짜">{{ row.day }}</td>
+            <td data-label="회사">{{ row.company }}</td>
+            <td data-label="모델">{{ row.modelName }}</td>
+            <td data-label="횟수">{{ row.requests }}회</td>
+            <td data-label="토큰">{{ row.tokenText }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="small muted">키와 질문 내용은 저장하지 않습니다. 정확한 요금은 회사의 사용량 화면에서 확인해 주세요.</p>
+    </template>
   </section>
 </template>
 
 <style scoped>
 .line { display: block; }
+.history__title { margin: 8px 0 0; font-size: var(--fs-lead); font-weight: 700; }
 .unchecked { color: var(--review); font-weight: 700; }
 .saved { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
 </style>

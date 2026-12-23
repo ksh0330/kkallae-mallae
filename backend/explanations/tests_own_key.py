@@ -1,13 +1,16 @@
 import json
 import logging
+from datetime import datetime, timedelta
 from unittest import mock
 
 import requests
+from django.db import DatabaseError
 from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.utils import timezone
 from django.views.debug import ExceptionReporter
 from django.views.decorators.debug import sensitive_variables
 
-from explanations.models import AIExplanation
+from explanations.models import AIExplanation, OwnKeyUsage
 from explanations.providers import PROVIDERS
 from explanations.services import OWN_KEY_LIMIT
 from projects.models import PackageRequest
@@ -169,6 +172,66 @@ class OwnKeyTest(ProjectAPITestCase):
         self.assertEqual(result.status_code, 200)
         own.assert_not_called()
         gms.assert_called_once()
+
+    def test_calls_and_tokens_are_kept_by_day_without_the_key_or_question(self):
+        used = {
+            'openai': {'total_tokens': 120}, 'gemini': {'prompt_tokens': 30, 'completion_tokens': 5},
+            'anthropic': {'input_tokens': 10, 'output_tokens': 7, 'cache_read_input_tokens': 3},
+        }
+        for provider, tokens in used.items():
+            reply = answered(provider)
+            reply._content = json.dumps({**reply.json(), 'usage': tokens}).encode()
+            self.assertEqual(self.ask(provider, '비밀 질문', return_value=reply)[0].status_code, 200)
+        self.ask('openai', '비밀 질문')  # 저장된 답을 다시 볼 때는 부르지 않는다
+        own = self.client.get('/api/ai/usage/').data['own_key']
+        self.assertEqual((own['requests_today'], own['tokens_today']), (3, 175))
+        self.assertEqual({row['provider']: (row['requests'], row['tokens']) for row in own['days']},
+                         {'openai': (1, 120), 'gemini': (1, 35), 'anthropic': (1, 20)})
+        stored = str(list(OwnKeyUsage.objects.values()))
+        self.assertNotIn(SECRET, stored)
+        self.assertNotIn('비밀', stored)
+        self.assertEqual({field.name for field in OwnKeyUsage._meta.fields},
+                         {'id', 'user', 'date', 'provider', 'model', 'requests', 'tokens'})
+
+    def test_failed_and_repeated_calls_are_counted_and_missing_tokens_are_unknown(self):
+        self.ask('openai', return_value=response(500))
+        own = self.client.get('/api/ai/usage/').data['own_key']
+        self.assertEqual((own['requests_today'], own['tokens_today']), (1, None))
+        bad = answered('openai', '설명입니다')
+        bad._content = json.dumps({**bad.json(), 'usage': {'total_tokens': 40}}).encode()
+        self.ask('openai', return_value=bad)
+        own = self.client.get('/api/ai/usage/').data['own_key']
+        self.assertEqual((own['requests_today'], own['tokens_today']), (3, 80))
+
+    def test_strange_token_counts_do_not_break_the_answer(self):
+        for i, usage in enumerate(['많음', {'total_tokens': -1}, {'total_tokens': '5'}, {'total_tokens': True}, None]):
+            reply = answered('openai')
+            reply._content = json.dumps({**reply.json(), 'usage': usage}).encode()
+            self.assertEqual(self.ask('openai', f'서비스 {i}', return_value=reply)[0].status_code, 200)
+        self.assertIsNone(OwnKeyUsage.objects.get().tokens)
+
+    def test_answer_survives_when_the_record_cannot_be_saved(self):
+        with mock.patch.object(OwnKeyUsage.objects, 'get_or_create', side_effect=DatabaseError(SECRET)), \
+                self.assertLogs('explanations.services', 'ERROR') as logs:
+            self.assertEqual(self.ask('openai')[0].status_code, 200)
+        self.assertNotIn(SECRET, str(logs.output))
+
+    def test_usage_shows_only_my_last_seven_days(self):
+        today = timezone.localdate()
+        for user, days in ((self.user, 0), (self.user, 6), (self.user, 7), (make_user('neighbour'), 0)):
+            OwnKeyUsage.objects.create(
+                user=user, date=today - timedelta(days=days), provider='openai', model='gpt-6-luna', requests=1, tokens=5)
+        own = self.client.get('/api/ai/usage/').data['own_key']
+        self.assertEqual([row['date'] for row in own['days']], [today, today - timedelta(days=6)])
+        self.assertEqual((own['requests_today'], own['tokens_today']), (1, 5))
+
+    def test_day_changes_at_midnight_in_seoul(self):
+        for hour, moment in enumerate(('2026-12-23T14:59:59+00:00', '2026-12-23T15:00:00+00:00')):
+            with mock.patch('django.utils.timezone.now', return_value=datetime.fromisoformat(moment)):
+                self.ask('openai', f'서비스 {hour}')
+                self.assertEqual(self.client.get('/api/ai/usage/').data['own_key']['requests_today'], 1)
+        self.assertEqual(
+            sorted(str(day) for day in OwnKeyUsage.objects.values_list('date', flat=True)), ['2026-12-23', '2026-12-24'])
 
     def test_connection_check(self):
         for provider in PROVIDERS:

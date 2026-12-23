@@ -1,22 +1,27 @@
 import hashlib
 import json
+import logging
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
+from django.db.models import F, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import status
 
 from config.exceptions import AppAPIException
 
 from . import gms, own_key, providers
-from .models import AIExplanation
+from .models import AIExplanation, OwnKeyUsage
 from .prompt import OLD_PROMPT_VERSION, PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer, parse_text
 
+logger = logging.getLogger(__name__)
 Status = AIExplanation.Status
 # 본인 키는 하루 한도가 없지만, 서버를 거쳐 가므로 짧은 시간에 몰아 부르지 못하게 한다.
 OWN_KEY_WINDOW, OWN_KEY_LIMIT = timedelta(minutes=1), 10
+OWN_KEY_DAYS = 7  # 화면에 보여 주는 본인 키 기록
 
 
 def is_available():
@@ -90,6 +95,31 @@ def _finish(row, new_status, *, error_code='', content=None):
     )
 
 
+def _record_own_call(user, own, tokens):
+    """본인 키로 회사에 보낸 한 번을 오늘 기록에 더한다. 기록하지 못해도 받은 답은 버리지 않는다."""
+    today = timezone.localdate()
+    try:
+        with transaction.atomic():
+            row, _ = OwnKeyUsage.objects.get_or_create(user=user, date=today, provider=own.provider, model=own.model)
+            added = {'tokens': Coalesce(F('tokens'), 0) + tokens} if tokens is not None else {}
+            OwnKeyUsage.objects.filter(pk=row.pk).update(requests=F('requests') + 1, **added)
+    except DatabaseError as exc:
+        logger.error('본인 키 사용 기록을 저장하지 못했습니다: %s', type(exc).__name__)
+
+
+def own_key_usage(user):
+    """오늘의 합과 최근 7일의 기록. 토큰 수를 알려 준 응답이 없으면 tokens는 null이다."""
+    today = timezone.localdate()
+    rows = OwnKeyUsage.objects.filter(user=user)
+    total = rows.filter(date=today).aggregate(requests=Sum('requests'), tokens=Sum('tokens'))
+    return {
+        'requests_today': total['requests'] or 0,
+        'tokens_today': total['tokens'] if total['requests'] else 0,
+        'days': list(rows.filter(date__gt=today - timedelta(days=OWN_KEY_DAYS), date__lte=today).values(
+            'date', 'provider', 'model', 'requests', 'tokens')),
+    }
+
+
 def usage(user):
     """오늘 0시부터 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
     since, limit = _day_start(timezone.now()), settings.AI_EXPLANATION_USER_DAILY_LIMIT
@@ -102,10 +132,21 @@ def usage(user):
         # 쓴 횟수가 돌아오는 시각. 쓴 것이 없으면 null
         'next_at': resets_at if used and limit > 0 else None,
         'is_service_full': today.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
+        'own_key': own_key_usage(user),
     }
 
 
-def _ask(messages, parse, own, rescue=None):
+def _call(user, own, messages):
+    if not own:
+        return gms.complete(messages)
+    tokens = []
+    try:
+        return providers.complete(own, messages, tokens.append)
+    finally:
+        _record_own_call(user, own, tokens[0] if tokens else None)
+
+
+def _ask(user, messages, parse, own, rescue=None):
     """검사를 통과한 답. 통과하지 못하면 한 번만 다시 묻는다. 첫 호출이 실패하면 다시 묻지 않는다.
 
     다시 물어도 안 되면 rescue로 받은 답을 다르게 읽어 보고, 그것도 안 되면 실패로 끝낸다.
@@ -113,7 +154,7 @@ def _ask(messages, parse, own, rescue=None):
     answers = []
 
     def attempt():
-        answers.append(providers.complete(own, messages) if own else gms.complete(messages))
+        answers.append(_call(user, own, messages))
         return parse(answers[-1])
 
     try:
@@ -166,7 +207,7 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback, res
             return saved
         raise _unavailable('AI_IN_PROGRESS', f'{subject}을 만드는 중입니다. 잠시 후 다시 눌러 주세요.')
     try:
-        content = _ask(messages, parse, own, rescue)
+        content = _ask(user, messages, parse, own, rescue)
     except gms.GMSError as exc:
         _finish(row, Status.FAILED, error_code=exc.code)
         if own and (failure := own_key_failure(own, exc.code)):

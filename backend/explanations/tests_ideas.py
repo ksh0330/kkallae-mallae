@@ -203,7 +203,8 @@ class IdeaAPITest(ProjectAPITestCase):
         resets_at = usage.pop('resets_at')
         self.assertTrue(timedelta(0) < resets_at - timezone.now() <= timedelta(days=1))
         self.assertEqual(usage, {
-            'enabled': True, 'own_key_enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False})
+            'enabled': True, 'own_key_enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False,
+            'own_key': {'requests_today': 0, 'tokens_today': 0, 'days': []}})
         midnight = resets_at - timedelta(days=1)
         for number, created_at in enumerate([midnight - timedelta(seconds=1), midnight, midnight]):
             row = AIExplanation.objects.create(
