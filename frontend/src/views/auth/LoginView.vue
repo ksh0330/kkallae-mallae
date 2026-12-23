@@ -19,6 +19,11 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.login({ ...form })
   await router.replace(resolveRedirect(router, route.query.redirect))
 })
+// 입력이 틀려 제출이 막히면 submit이 실행되지 않으므로, 누를 때 이전 오류를 먼저 지운다.
+function clearErrors() {
+  message.value = ''
+  fields.value = {}
+}
 </script>
 
 <template>
@@ -55,7 +60,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
           :errors="fields.password"
         />
         <ErrorText v-if="message">{{ message }}</ErrorText>
-        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending">
+        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending" @click="clearErrors">
           <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '로그인하는 중' : '로그인' }}
         </button>
       </form>

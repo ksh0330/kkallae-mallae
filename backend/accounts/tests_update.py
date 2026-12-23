@@ -85,8 +85,8 @@ class PasswordChangeTest(AccountUpdateTestCase):
     def test_rejects_wrong_current_and_unusable_new_passwords(self):
         for kwargs, field in [
             ({'current': 'wrong-1'}, 'current_password'), ({'confirm': 'x'}, 'new_password_confirm'),
-            ({'new': PASSWORD}, 'new_password'), ({'new': 'ab1'}, 'new_password'), ({'new': 'abcdefgh'}, 'new_password'),
-            ({'new': 'tester1'}, 'new_password'),
+            ({'new': PASSWORD}, 'new_password'), ({'new': 'xq72abc'}, 'new_password'), ({'new': 'abcdefgh'}, 'new_password'),
+            ({'new': 'tester12'}, 'new_password'),
         ]:
             with self.subTest(kwargs=kwargs):
                 self.assert_field_error(self.change(**kwargs), field)
