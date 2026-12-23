@@ -61,8 +61,13 @@ class Post(models.Model):
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comments')
+    # 답글은 한 단계만 단다. 계정과 함께 댓글이 지워져도 다른 사람의 답글은 남긴다.
+    parent = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='replies')
     body = models.TextField(max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True, help_text='내용을 마지막으로 고친 시각')
+    deleted_at = models.DateTimeField(
+        null=True, blank=True, help_text='답글이 있어 자리만 남긴 댓글을 지운 시각. 내용은 비운다')
 
     objects = FixtureManager(['author__username', 'post__author__username', 'post__title', 'body'])
 

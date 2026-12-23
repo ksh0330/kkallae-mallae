@@ -49,11 +49,52 @@ class VulnerabilityField(serializers.Field):
 
 
 class CommentSerializer(serializers.ModelSerializer):
+    """댓글 수정에는 이 serializer를 쓴다. 답글의 위치(parent)는 처음 쓸 때만 정한다."""
+
     author = MemberUserSerializer(read_only=True)
+    is_edited = serializers.SerializerMethodField()
+    is_deleted = serializers.SerializerMethodField(help_text='답글 때문에 자리만 남은 댓글')
 
     class Meta:
         model = Comment
-        fields = ['id', 'author', 'body', 'created_at']
+        fields = ['id', 'author', 'body', 'created_at', 'parent', 'is_edited', 'is_deleted']
+        read_only_fields = ['parent']
+
+    def get_is_edited(self, comment):
+        return comment.edited_at is not None and comment.deleted_at is None
+
+    def get_is_deleted(self, comment):
+        return comment.deleted_at is not None
+
+    def to_representation(self, comment):
+        data = super().to_representation(comment)
+        if comment.deleted_at is not None:
+            data.update(author={'id': None, 'username': ''}, body='삭제된 댓글입니다')
+        return data
+
+
+class CommentCreateSerializer(CommentSerializer):
+    """context의 post에 있는 댓글에만 답글을 달 수 있다."""
+
+    parent = serializers.PrimaryKeyRelatedField(
+        queryset=Comment.objects.none(), required=False, allow_null=True,
+        error_messages={'does_not_exist': '답글을 달 댓글이 없습니다.'},
+    )
+
+    class Meta(CommentSerializer.Meta):
+        read_only_fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 댓글을 지우는 요청과 겹치지 않게 잠근다.
+        self.fields['parent'].queryset = Comment.objects.select_for_update().filter(post=self.context['post'])
+
+    def validate_parent(self, parent):
+        if parent is not None and parent.deleted_at is not None:
+            raise serializers.ValidationError('삭제된 댓글에는 답글을 달 수 없습니다.')
+        if parent is not None and parent.parent_id is not None:
+            raise serializers.ValidationError('답글에는 다시 답글을 달 수 없습니다.')
+        return parent
 
 
 class PostListSerializer(serializers.ModelSerializer):
