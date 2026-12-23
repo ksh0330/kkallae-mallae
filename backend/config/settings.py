@@ -186,7 +186,7 @@ GMS_MODEL = os.getenv('GMS_MODEL', '')
 # 이 값을 받지 않는 모델도 있어, 정하지 않았으면 gpt-6 계열에만 low를 보낸다.
 GMS_REASONING_EFFORT = os.getenv('GMS_REASONING_EFFORT', 'low' if GMS_MODEL.startswith('gpt-6') else '')
 
-# AI 설명. 켜지 않으면 GMS를 호출하지 않는다. 횟수는 최근 24시간 기준이다.
+# AI 설명. 켜지 않으면 GMS를 호출하지 않는다. 횟수는 매일 0시(TIME_ZONE)에 초기화한다.
 AI_EXPLANATION_ENABLED = _get_bool('AI_EXPLANATION_ENABLED', default=False)
 AI_EXPLANATION_TIMEOUT_SECONDS = int(os.getenv('AI_EXPLANATION_TIMEOUT_SECONDS') or 30)
 AI_EXPLANATION_USER_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_USER_DAILY_LIMIT') or 50)

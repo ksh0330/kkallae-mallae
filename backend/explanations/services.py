@@ -15,7 +15,6 @@ from .models import AIExplanation
 from .prompt import PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer
 
 Status = AIExplanation.Status
-LIMIT_WINDOW = timedelta(hours=24)
 # 본인 키는 하루 한도가 없지만, 서버를 거쳐 가므로 짧은 시간에 몰아 부르지 못하게 한다.
 OWN_KEY_WINDOW, OWN_KEY_LIMIT = timedelta(minutes=1), 10
 
@@ -44,6 +43,11 @@ def _find_saved(key):
     return AIExplanation.objects.filter(evidence_key=key, status=Status.SUCCEEDED).first()
 
 
+def _day_start(moment):
+    """횟수를 세기 시작하는 0시. TIME_ZONE(Asia/Seoul) 기준이다."""
+    return timezone.localtime(moment).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def _reserve(user, key, version, fallback, own=None):
     """호출 전에 행을 먼저 만들어 자리를 잡는다. 제한을 넘으면 행을 남기지 않는다."""
     now = timezone.now()
@@ -64,10 +68,11 @@ def _reserve(user, key, version, fallback, own=None):
                 if burst.count() > OWN_KEY_LIMIT:
                     raise _unavailable('AI_TOO_FAST', '짧은 시간에 AI를 너무 많이 불렀습니다. 1분 뒤에 다시 시도하세요.')
                 return row
-            recent = AIExplanation.objects.filter(created_at__gt=now - LIMIT_WINDOW, own_key=False)
-            if recent.filter(user=user).count() > settings.AI_EXPLANATION_USER_DAILY_LIMIT:
-                raise _unavailable('AI_LIMIT_EXCEEDED', f'최근 24시간 동안 쓸 수 있는 AI 횟수를 모두 썼습니다. {fallback}')
-            if recent.count() > settings.AI_EXPLANATION_DAILY_LIMIT:
+            # 0시를 넘기는 순간에도 이 행이 속한 날의 횟수를 센다.
+            today = AIExplanation.objects.filter(created_at__gte=_day_start(row.created_at), own_key=False)
+            if today.filter(user=user).count() > settings.AI_EXPLANATION_USER_DAILY_LIMIT:
+                raise _unavailable('AI_LIMIT_EXCEEDED', f'오늘 쓸 수 있는 AI 횟수를 모두 썼습니다. 매일 0시에 초기화됩니다. {fallback}')
+            if today.count() > settings.AI_EXPLANATION_DAILY_LIMIT:
                 raise _unavailable('AI_LIMIT_EXCEEDED', f'지금은 AI 사용이 많아 더 요청할 수 없습니다. {fallback}')
     except IntegrityError:
         return None
@@ -83,18 +88,17 @@ def _finish(row, new_status, *, error_code='', content=None):
 
 
 def usage(user):
-    """최근 24시간 동안 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
-    since, limit = timezone.now() - LIMIT_WINDOW, settings.AI_EXPLANATION_USER_DAILY_LIMIT
-    recent = AIExplanation.objects.filter(created_at__gt=since, own_key=False)
-    times = list(recent.filter(user=user).order_by('created_at').values_list('created_at', flat=True))
-    next_at = None
-    if times and limit > 0:
-        # 한도를 다 썼으면 다시 쓸 수 있게 되는 시각, 아니면 횟수가 하나 돌아오는 시각
-        next_at = times[max(0, len(times) - limit)] + LIMIT_WINDOW
+    """오늘 0시부터 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
+    since, limit = _day_start(timezone.now()), settings.AI_EXPLANATION_USER_DAILY_LIMIT
+    resets_at = since + timedelta(days=1)
+    today = AIExplanation.objects.filter(created_at__gte=since, own_key=False)
+    used = today.filter(user=user).count()
     return {
         'enabled': is_available(), 'own_key_enabled': settings.AI_EXPLANATION_ENABLED,
-        'limit': limit, 'used': len(times), 'remaining': max(0, limit - len(times)),
-        'next_at': next_at, 'is_service_full': recent.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
+        'limit': limit, 'used': used, 'remaining': max(0, limit - used), 'resets_at': resets_at,
+        # 쓴 횟수가 돌아오는 시각. 쓴 것이 없으면 null
+        'next_at': resets_at if used and limit > 0 else None,
+        'is_service_full': today.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
     }
 
 
