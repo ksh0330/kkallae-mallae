@@ -1,4 +1,3 @@
-from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -11,7 +10,7 @@ from accounts.permissions import IsProjectOwner, get_project_or_404
 from analysis.environment import analysis_state
 from analysis.file_warnings import MISSING, build_warnings, check_file
 from config.exceptions import AppAPIException
-from projects.models import Project, ProjectMember
+from projects.models import Project
 from projects.package_requests import cancel_request, create_request, decide_request, reevaluate_request
 from projects.requirements_text import build_agents, build_constraints
 from projects.serializers import (
@@ -29,7 +28,7 @@ from projects.serializers import (
     ProjectSerializer,
 )
 from projects.services import (
-    add_dependency_file, create_project, find_member_candidates, restore_dependency_file,
+    add_dependency_file, add_member, create_project, find_member_candidates, restore_dependency_file,
 )
 from projects.starters import starters
 
@@ -98,17 +97,7 @@ class ProjectMemberView(OwnerWriteProjectView):
         project = self.get_project()
         serializer = ProjectMemberCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        try:
-            with transaction.atomic():
-                member = ProjectMember.objects.create(
-                    project=project, user=serializer.validated_data['username'],
-                )
-        except IntegrityError as exc:
-            raise AppAPIException(
-                '이미 프로젝트에 속한 사용자입니다.',
-                code='ALREADY_MEMBER',
-                status_code=status.HTTP_409_CONFLICT,
-            ) from exc
+        member = add_member(project, serializer.validated_data['username'])
         return Response(ProjectMemberSerializer(member).data, status=status.HTTP_201_CREATED)
 
 
