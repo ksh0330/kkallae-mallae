@@ -1,5 +1,5 @@
 import AiUsageView from '@/views/AiUsageView.vue'
-import DashboardView from '@/views/DashboardView.vue'
+import HomeView from '@/views/home/HomeView.vue'
 import LoginView from '@/views/auth/LoginView.vue'
 import RegisterView from '@/views/auth/RegisterView.vue'
 import ProjectListView from '@/views/projects/ProjectListView.vue'
@@ -12,8 +12,8 @@ import PostEditView from '@/views/community/PostEditView.vue'
 export default [
   {
     path: '/',
-    name: 'dashboard',
-    component: DashboardView,
+    name: 'home',
+    component: HomeView,
   },
   {
     path: '/login',

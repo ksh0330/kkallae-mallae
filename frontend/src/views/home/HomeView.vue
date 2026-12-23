@@ -1,8 +1,17 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
+import StepFlow from '@/components/StepFlow.vue'
+import { useAuthStore } from '@/stores/auth'
 import DependencyStory from './DependencyStory.vue'
 import HomeDependencyMap from './HomeDependencyMap.vue'
-import ScreenDemo from './ScreenDemo.vue'
+import ResultPreview from './ResultPreview.vue'
+
+const authStore = useAuthStore()
+const HOW_STEPS = [
+  { icon: 'plus', title: '프로젝트 만들기', text: '팀이 쓰는 Python 버전과 운영체제를 정합니다.' },
+  { icon: 'upload', title: '파일 올리기', text: '쓰고 있는 패키지의 알려진 취약점을 찾습니다.' },
+  { icon: 'users', title: '함께 결정하기', text: '새 패키지는 판정을 보고 팀에서 승인합니다.' },
+]
 </script>
 
 <template>
@@ -14,8 +23,16 @@ import ScreenDemo from './ScreenDemo.vue'
       </picture>
       <div class="hero__text">
         <h1>깔까 말까<br />고민될 때</h1>
-        <p>AI가 추천한 Python 패키지,<br />설치하기 전에 먼저 확인해 보세요.</p>
-        <div class="home-go">
+        <p class="lines">
+          <span>Python 패키지를 설치하기 전에, </span>
+          <span>우리 프로젝트에 맞는 버전인지와 </span>
+          <span>알려진 취약점이 있는지 확인합니다. </span>
+        </p>
+        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
+        <div v-if="authStore.isAuthenticated" class="home-go">
+          <RouterLink class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
+        </div>
+        <div v-else class="home-go">
           <RouterLink class="btn" :to="{ name: 'login' }">로그인</RouterLink>
           <RouterLink class="btn hero__sub" :to="{ name: 'register' }">회원가입</RouterLink>
         </div>
@@ -38,7 +55,12 @@ import ScreenDemo from './ScreenDemo.vue'
 
     <DependencyStory />
 
-    <ScreenDemo />
+    <section id="how" class="say how">
+      <h2>사용 방법</h2>
+      <StepFlow :steps="HOW_STEPS" />
+    </section>
+
+    <ResultPreview />
 
     <section class="say">
       <h2><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
@@ -53,7 +75,8 @@ import ScreenDemo from './ScreenDemo.vue'
         </li>
       </ul>
       <div class="home-go">
-        <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
+        <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
+        <RouterLink v-else class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
         <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 찾아보기</RouterLink>
       </div>
     </section>
@@ -70,6 +93,8 @@ import ScreenDemo from './ScreenDemo.vue'
 .hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
 .hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
 .hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
+/* 공식 주제명 */
+.hero__topic { font-size: var(--fs-small); font-weight: 600; }
 .hero .btn { border-color: var(--on-brand); }
 .hero .hero__sub { background: transparent; color: var(--on-brand); }
 .hero .hero__sub:hover { background: rgb(255 255 255 / 0.16); }
@@ -86,6 +111,7 @@ import ScreenDemo from './ScreenDemo.vue'
 .exports strong { display: block; }
 
 .say__text { display: grid; gap: 24px; }
+.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--topbar); }
 @media (min-width: 1012px) {
   .say--picture { grid-template-columns: minmax(0, 1fr) min(46%, 640px); align-items: center; gap: 48px; }
 }
