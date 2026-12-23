@@ -7,6 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PlanComparison from './PlanComparison.vue'
 import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage, runHeadline } from './labels'
@@ -94,7 +95,7 @@ watch(() => props.analysisId, load, { immediate: true })
     <h1 class="h1">분석 결과</h1>
     <p class="status">
       <StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag>
-      <strong>{{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}</strong>
+      <strong class="headline">{{ run.status === 'failed' ? runErrorMessage(run.error_code) : headline }}</strong>
     </p>
     <p class="small muted">
       취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. 공개된 취약점 목록(OSV)과 비교한 결과이며, 찾지 못했다고 해서
@@ -112,12 +113,17 @@ watch(() => props.analysisId, load, { immediate: true })
     <ErrorText v-if="rerunError">{{ rerunError }}</ErrorText>
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
+    <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
     <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" />
-    <AnalysisItemList v-if="run.items.length" :items="run.items" />
+    <AnalysisItemList v-if="run.items.length" :items="run.items" :unpinned="run.unpinned" />
   </div>
 </template>
 
 <style scoped>
+.headline {
+  white-space: pre-line;
+}
+
 .status,
 .links {
   display: flex;

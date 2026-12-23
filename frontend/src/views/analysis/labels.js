@@ -90,11 +90,59 @@ export const planAdvisories = (plan, name) =>
     .filter((entry) => entry.package === name && entry.judgement === 'affected')
     .reduce((total, entry) => total + entry.evidence_ids.length, 0)
 
+export const COMPARISON_KINDS = [
+  { key: 'new', text: '새로 생김', tone: 'block', hint: '이전 분석에는 없던 취약점입니다.' },
+  { key: 'resolved', text: '해결됨', tone: 'pass', hint: '이전 분석에는 있었고 이번에는 없는 취약점입니다.' },
+  { key: 'remaining', text: '그대로', tone: 'review', hint: '두 분석에 모두 있는 취약점입니다.' },
+  { key: 'unconfirmed', text: '판단 못 함', tone: 'unknown', hint: '한쪽에서 확인하지 못해 해결됐는지 알 수 없습니다.' },
+]
+
+export function versionChange({ previous_version: before, version: after, removed }) {
+  if (removed) return `${before || '버전 미정'} → 파일에서 뺌`
+  if (!before || before === after) return after
+  return `${before} → ${after || '버전 미정'}`
+}
+
+// 버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과(run.unpinned)를 한 줄로 줄인다.
+export function installedCheck({ version, security_status: status, evidence_ids: ids }) {
+  if (!version) return '설치될 버전을 정하지 못해 확인하지 못했습니다.'
+  const result =
+    status === 'affected'
+      ? `취약점 기록 ${ids.length}건`
+      : status === 'unknown' ? '확인하지 못함' : '알려진 취약점 미발견'
+  return `지금 설치하면 ${version} · ${result}`
+}
+
+// 한 패키지의 결과가 여럿이면(환경마다 버전이 다름) 가장 주의할 상태를 쓴다.
+export function installedStatus(entries) {
+  const found = entries.map((entry) => entry.security_status)
+  return ['affected', 'unknown', 'no_known_vulnerabilities'].find((status) => found.includes(status))
+}
+
+function unpinnedLines({ unpinned = [] }) {
+  const byLine = {}
+  for (const entry of unpinned) (byLine[entry.line_number] ||= []).push(entry)
+  return Object.values(byLine)
+}
+
+function installedHeadline(lines) {
+  if (!lines.length) return ''
+  const count = (status) => lines.filter((entries) => installedStatus(entries) === status).length
+  const parts = [
+    [count('affected'), '개에 알려진 취약점이 있고'],
+    [count('no_known_vulnerabilities'), '개는 찾지 못했고'],
+    [count('unknown'), '개는 확인하지 못했고'],
+  ].filter(([number]) => number).map(([number, text]) => `${number}${text}`)
+  const sentence = parts.join(', ').replace(/있고$/, '있습니다').replace(/했고$/, '했습니다')
+  return `버전을 정하지 않은 패키지를 지금 설치되는 버전으로 보면 ${sentence}.`
+}
+
 // 패키지별 결과에는 없고 버전 조합을 계산해서 찾은 취약점. 버전을 정하지 않은 패키지와 간접 의존성이 여기에 나온다.
-function advisoriesInPlans({ items, plans }) {
-  const reported = new Set(
-    items.filter((item) => item.security_status === 'affected').map((item) => item.normalized_name),
-  )
+function advisoriesInPlans({ items, plans, unpinned = [] }) {
+  const reported = new Set([
+    ...items.filter((item) => item.security_status === 'affected').map((item) => item.normalized_name),
+    ...unpinned.map((entry) => entry.package),
+  ])
   const names = [...new Set(plans.flatMap((plan) => plan.remaining.map((entry) => entry.package)))]
   const found = names
     .filter((name) => !reported.has(name))
@@ -107,25 +155,36 @@ function advisoriesInPlans({ items, plans }) {
 }
 
 // 분석 결과 화면의 요약. 확인하지 못한 패키지를 '취약점 없음'으로 읽히게 쓰지 않는다.
+// 버전을 정하지 않은 줄은 지금 설치되는 버전으로 본 결과를 따로 한 문장으로 쓴다.
 export function runHeadline(run) {
-  const { items, affected, unknown, not_evaluated: skipped } = run.summary
-  const unconfirmed = unknown + skipped
+  const installed = unpinnedLines(run)
+  const items = run.summary.items - installed.length
+  const { affected, unknown } = run.summary
+  const unconfirmed = unknown + run.summary.not_evaluated - installed.length
   const confirmed = items - unconfirmed
-  const every = `패키지 ${items}개${items > 1 ? ' 모두' : '는'}`
-  let first
-  if (affected) {
-    first = `패키지 ${items}개 중 ${affected}개에서 알려진 취약점을 찾았습니다.`
+  const label = installed.length ? '버전을 정한 패키지' : '패키지'
+  const every = `${label} ${items}개${items > 1 ? ' 모두' : '는'}`
+  const lineNumbers = new Set(installed.map((entries) => entries[0].line_number))
+  let first = ''
+  if (!items) {
+    first = ''
+  } else if (affected) {
+    first = `${label} ${items}개 중 ${affected}개에서 알려진 취약점을 찾았습니다.`
     if (unconfirmed) first += ` ${unconfirmed}개는 확인하지 못했습니다.`
   } else if (!unconfirmed) {
-    first = `패키지 ${items}개에서 알려진 취약점을 찾지 못했습니다.`
+    first = `${label} ${items}개에서 알려진 취약점을 찾지 못했습니다.`
   } else if (confirmed) {
     first = `확인한 ${confirmed}개에서는 알려진 취약점을 찾지 못했고, ${unconfirmed}개는 확인하지 못했습니다.`
-  } else if (run.items.every((item) => item.input_status === 'version_not_pinned')) {
+  } else if (
+    run.items
+      .filter((item) => !lineNumbers.has(item.line_number))
+      .every((item) => item.input_status === 'version_not_pinned')
+  ) {
     first = `${every} 버전이 하나로 정해지지 않아 취약점이 있는지 확인하지 못했습니다.`
   } else {
     first = `${every} 취약점이 있는지 확인하지 못했습니다.`
   }
-  return [first, advisoriesInPlans(run)].filter(Boolean).join(' ')
+  return [first, installedHeadline(installed), advisoriesInPlans(run)].filter(Boolean).join('\n')
 }
 
 // 같은 취약점의 GHSA·PYSEC 레코드를 하나로 묶고 심각한 순서로 정렬한다.
