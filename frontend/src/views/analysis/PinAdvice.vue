@@ -118,7 +118,7 @@ async function pinnedFile() {
 
 function download() {
   saveFile(result.value.requirements_txt, 'requirements.txt')
-  showToast('requirements.txt를 내려받았습니다.')
+  showToast('requirements.txt를 내려받았어요.')
 }
 </script>
 

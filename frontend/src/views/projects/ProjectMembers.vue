@@ -56,7 +56,7 @@ const { isPending, message, submit } = useSubmit(async (username) => {
   const { data } = await addMember(props.projectId, username)
   query.value = ''
   candidates.value = null
-  showToast(`${data.user.username} 님을 초대했습니다.`)
+  showToast(`${data.user.username} 님을 초대했어요.`)
   emit('added', data)
 })
 </script>

@@ -127,7 +127,7 @@ async function load() {
 async function save(values) {
   const current = latestLoad
   const { data } = await updateProject(props.projectId, values)
-  showToast('저장했습니다.')
+  showToast('저장했어요.')
   // 응답 전에 다른 프로젝트로 이동했으면 그 화면을 덮어쓰지 않는다.
   if (current !== latestLoad) return
   project.value = data
@@ -181,7 +181,7 @@ watch(() => props.projectId, load, { immediate: true })
       <template v-if="isReady">
         <ProjectProgress :stages="stages" />
         <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
-        <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없습니다.</p>
+        <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없어요.</p>
       </template>
 
       <div class="sections">

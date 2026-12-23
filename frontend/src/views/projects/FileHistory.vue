@@ -64,7 +64,7 @@ async function restore() {
   try {
     const { data } = await restoreDependencyFile(props.projectId, picked.value.id)
     dialog.value.close()
-    showToast('지난 파일로 되돌렸습니다.')
+    showToast('지난 파일로 되돌렸어요.')
     emit('restored', data)
   } catch (error) {
     message.value = parseApiError(error).message

@@ -90,7 +90,7 @@ async function apply() {
     return
   }
   isSaved.value = true
-  showToast('새 의존성 파일을 저장했습니다.')
+  showToast('새 의존성 파일을 저장했어요.')
   await analyse()
 }
 </script>
