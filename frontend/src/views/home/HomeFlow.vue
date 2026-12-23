@@ -10,7 +10,7 @@ const STEPS = [
 const current = ref(0)
 const tabs = useTemplateRef('tabs')
 
-// 좌우 화살표로도 단계를 옮긴다.
+// 화살표 키로도 단계를 옮긴다.
 function move(offset) {
   current.value = (current.value + offset + STEPS.length) % STEPS.length
   tabs.value[current.value].focus()
@@ -19,7 +19,7 @@ function move(offset) {
 
 <template>
   <div class="flow3">
-    <div class="flow3__tabs" role="tablist" aria-label="사용 단계" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
+    <div class="flow3__tabs" role="tablist" aria-label="사용 단계" aria-orientation="vertical" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.down.prevent="move(1)">
       <button
         v-for="(step, index) in STEPS"
         :id="`flow-tab-${index}`"
@@ -53,26 +53,28 @@ function move(offset) {
 </template>
 
 <style scoped>
-.flow3 { display: grid; gap: 16px; width: min(100%, 880px); margin-inline: auto; }
-.flow3__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 16px); }
+/* 왼쪽은 단계 이름을 세로로, 오른쪽은 그 단계의 화면. 상자 없이 얇은 선으로 지금 단계를 표시한다. */
+.flow3 { display: grid; gap: 24px; width: 100%; max-width: var(--frame); margin-inline: auto; }
+.flow3__tabs { display: grid; align-content: center; border-left: 2px solid var(--line); }
 button {
-  display: grid; justify-items: center; align-content: start; gap: 6px; padding: 16px 6px; border: 1px solid var(--line);
-  border-radius: var(--radius-card); background: var(--ground); color: var(--ink); font: inherit; cursor: pointer;
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  display: grid; justify-items: start; gap: 6px; margin-left: -2px; padding: 12px 0 12px 20px; border: 0; border-left: 2px solid transparent;
+  background: none; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer;
 }
-button:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgb(70 83 155 / 0.18); }
-button[aria-selected='true'] { border-color: var(--brand); background: var(--brand-tint); box-shadow: inset 0 -4px 0 var(--brand); }
-strong { font-size: var(--fs-lead); }
-.flow3__text { color: var(--ink-2); font-size: var(--fs-small); text-wrap: balance; }
-.flow3__panel { display: grid; padding: clamp(12px, 4vw, 40px); border-radius: 16px; background: var(--brand-tint); }
+button:hover strong { color: var(--brand); }
+button[aria-selected='true'] { border-left-color: var(--brand); color: var(--ink); }
+strong { font-size: var(--fs-lead); font-weight: 700; transition: font-size 0.25s; }
+[aria-selected='true'] strong { font-size: clamp(22px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.03em; }
+.flow3__text { display: none; color: var(--ink-2); }
+[aria-selected='true'] .flow3__text { display: block; }
+.flow3__panel { display: grid; padding: clamp(12px, 4vw, 48px); border-radius: 16px; background: var(--brand-tint); }
 img {
-  grid-area: 1 / 1; place-self: center; width: auto; max-width: 100%; height: auto; border-radius: var(--radius-card);
+  grid-area: 1 / 1; place-self: center; width: 100%; max-width: 640px; height: auto; border-radius: var(--radius-card);
   background: var(--ground); box-shadow: 0 16px 40px rgb(20 26 60 / 0.16); opacity: 0; transform: translateY(16px);
   transition: opacity 0.4s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 img.shown { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  button, img { transition: none; }
-  button:hover { transform: none; }
+@media (min-width: 900px) {
+  .flow3 { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 48px; }
 }
+@media (prefers-reduced-motion: reduce) { strong, img { transition: none; } }
 </style>

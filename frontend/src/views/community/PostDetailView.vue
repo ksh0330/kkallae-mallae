@@ -119,14 +119,14 @@ watch(() => props.postId, load, { immediate: true })
           :disabled="like.isPending.value"
           @click="authStore.isAuthenticated ? like.submit() : loginDialog.open()"
         >
-          <AppIcon name="heart" :size="18" :filled="post.is_liked" />{{ post.like_count }}
+          <AppIcon name="heart" :size="24" :filled="post.is_liked" />{{ post.like_count }}
         </button>
-        <template v-if="isAuthor">
+        <div v-if="isAuthor" class="tools__mine">
           <RouterLink class="btn btn--icon btn--small btn--text edit" aria-label="글 수정" title="글 수정" :to="{ name: 'community-edit', params: { postId: post.id } }">
             <AppIcon name="edit" :size="18" />
           </RouterLink>
           <ConfirmDelete small icon-only target="글" :remove="remove" />
-        </template>
+        </div>
       </div>
       <ErrorText v-if="like.message.value">{{ like.message.value }}</ErrorText>
       <LoginDialog ref="loginDialog" text="좋아요는 로그인하면 누를 수 있습니다." />
@@ -145,8 +145,9 @@ article { width: 100%; max-width: 880px; margin-inline: auto; }
 .meta li + li::before { content: ''; width: 1px; height: 0.9em; margin: 0 10px 0 6px; background: var(--line-strong); }
 .meta strong { color: var(--ink); }
 .body { min-height: 6em; padding-block: 8px; white-space: pre-wrap; }
-.tools { display: flex; align-items: center; gap: 4px; }
-.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-right: auto; padding: 0 4px; border: 0; background: none; color: var(--ink-2); font: 600 var(--fs-small) / 1 var(--font-sans); cursor: pointer; }
+.tools { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; padding-block: 8px; }
+.tools__mine { display: flex; justify-content: flex-end; gap: 4px; }
+.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; grid-column: 2; padding: 0 12px; border: 0; background: none; color: var(--ink-2); font: 600 var(--fs-body) / 1 var(--font-sans); cursor: pointer; }
 .tool:hover { color: var(--ink); }
 .like[aria-pressed='true'] { color: var(--block); }
 .edit { color: var(--ink-2); }
