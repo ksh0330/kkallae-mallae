@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
@@ -66,13 +67,14 @@ async function copyChanges(plan) {
 </script>
 
 <template>
-  <section class="section stack" aria-labelledby="plans-title">
+  <section id="plans" class="section stack" aria-labelledby="plans-title">
     <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
     <p class="lines small muted">
       <span>취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. </span>
-      <span>팀이 쓰는 운영체제와 Python에서 같이 설치되는지 계산했을 뿐 실제로 설치해 보지는 않았습니다. </span>
+      <span>실제로 설치해 본 결과는 아닙니다. </span>
       <span>코드가 그대로 동작하는지는 테스트로 확인하세요. </span>
     </p>
+    <p class="swipe small muted">표를 옆으로 밀면 두 가지 안을 모두 볼 수 있습니다.</p>
 
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">
       <table>
@@ -82,7 +84,7 @@ async function copyChanges(plan) {
             <th scope="col">현재</th>
             <th v-for="plan in plans" :key="plan.strategy" scope="col">
               <span class="plan-name">{{ STRATEGY[plan.strategy].title }}</span>
-              <span class="plan-hint">{{ STRATEGY[plan.strategy].hint }}</span>
+              <span class="plan-hint"><SentenceLines :text="STRATEGY[plan.strategy].hint" /></span>
               <StatusTag :tone="PLAN_STATUS[plan.status].tone">{{ PLAN_STATUS[plan.status].text }}</StatusTag>
             </th>
           </tr>
@@ -133,10 +135,14 @@ async function copyChanges(plan) {
         </tfoot>
       </table>
     </div>
-    <p class="lines small muted">
-      <span>기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. </span>
-      <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
-    </p>
+    <details class="more small">
+      <summary>계산 방법과 기록 수 설명</summary>
+      <p class="lines muted">
+        <span>팀이 쓰는 운영체제와 Python에서 같이 설치되는 버전을 계산했습니다. </span>
+        <span>기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. </span>
+        <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
+      </p>
+    </details>
   </section>
 </template>
 
@@ -232,5 +238,11 @@ tfoot td {
 
 .environments {
   margin-bottom: 10px;
+}
+
+@media (min-width: 768px) {
+  .swipe {
+    display: none;
+  }
 }
 </style>

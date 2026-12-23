@@ -43,11 +43,11 @@ function byPackage(entries) {
         <strong>{{ group.entries.length }}개</strong>
       </li>
     </ul>
-    <p v-if="!found.length" class="muted">
-      두 분석에서 비교할 취약점 기록이 없습니다.<br />
-      확인하지 못한 패키지는 아래 패키지별 결과에서 볼 수 있습니다.
+    <p v-if="!found.length" class="lines muted">
+      <span>두 분석에서 비교할 취약점 기록이 없습니다. </span>
+      <span>확인하지 못한 패키지는 아래 패키지별 결과에서 볼 수 있습니다. </span>
     </p>
-    <details v-for="group in found" :key="group.key" :open="group.key !== 'remaining'">
+    <details class="more" v-for="group in found" :key="group.key" :open="group.key !== 'remaining'">
       <summary>{{ group.text }} {{ group.entries.length }}개</summary>
       <p class="small muted">{{ group.hint }}</p>
       <ul>
@@ -57,7 +57,7 @@ function byPackage(entries) {
             <span class="pkg">{{ versionChange(row) }}</span>
             <span class="small">취약점 {{ row.count }}개</span>
           </p>
-          <details>
+          <details class="more">
             <summary>기록 보기</summary>
             <p class="line small">
               <ExternalLink
@@ -86,11 +86,9 @@ function byPackage(entries) {
   gap: 8px 24px;
 }
 
-summary {
-  width: fit-content;
-  min-height: 44px;
-  padding-block: 10px;
-  color: var(--brand);
-  cursor: pointer;
+.counts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

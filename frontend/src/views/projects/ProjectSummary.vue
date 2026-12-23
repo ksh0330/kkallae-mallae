@@ -52,7 +52,7 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
         </li>
       </ul>
       <p v-if="group.items.length > VISIBLE_REQUESTS" class="small muted">
-        이 밖에 {{ group.items.length - VISIBLE_REQUESTS }}개가 더 있습니다.
+        {{ group.items.length - VISIBLE_REQUESTS }}개 더 있습니다.
       </p>
     </section>
 
