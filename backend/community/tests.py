@@ -1,3 +1,6 @@
+from importlib import import_module
+
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
@@ -187,3 +190,33 @@ class CommunityFixtureTest(TestCase):
         post.refresh_from_db()
         self.assertEqual((post.title, post.body, post.author.username), ('원래 글', '원래 내용', 'real'))
         self.assertEqual((Post.objects.count(), Comment.objects.count(), PostLike.objects.count()), (4, 2, 2))
+
+
+class RenameExampleAuthorsTest(TestCase):
+    migration = import_module('community.migrations.0003_rename_example_authors')
+
+    def load(self):
+        call_command('loaddata', 'community_examples', verbosity=0)
+
+    def names(self):
+        return set(User.objects.values_list('username', flat=True))
+
+    def test_loaded_examples_are_renamed_and_not_duplicated_by_loading_again(self):
+        self.load()
+        self.assertEqual(self.names(), {'예시사용자1', '예시사용자2'})
+        before = list(Post.objects.order_by('pk').values_list('pk', 'author_id'))
+        self.migration.backward(apps, None)
+        self.assertEqual(self.names(), {'fixture-example-1', 'fixture-example-2'})  # 예전에 적재한 DB와 같은 상태
+        for _ in range(2):
+            self.migration.forward(apps, None)
+            self.load()
+        self.assertEqual(self.names(), {'예시사용자1', '예시사용자2'})
+        self.assertEqual(list(Post.objects.order_by('pk').values_list('pk', 'author_id')), before)
+        self.assertEqual((Comment.objects.count(), PostLike.objects.count()), (2, 2))
+
+    def test_other_accounts_keep_their_names(self):
+        User.objects.create_user('fixture-example-1', 'real@example.com')
+        User.objects.create_user('fixture-example-2', 'fixture-example-2@example.com')
+        User.objects.create_user('예시사용자2', 'taken@example.com')
+        self.migration.forward(apps, None)
+        self.assertEqual(self.names(), {'fixture-example-1', 'fixture-example-2', '예시사용자2'})
