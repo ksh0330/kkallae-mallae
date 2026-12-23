@@ -4,7 +4,7 @@ from django.db.models import Q
 
 
 class AIExplanation(models.Model):
-    """GMS 호출 한 번의 기록. 성공한 설명은 같은 근거에 재사용하고, 행의 수로 호출 횟수를 제한한다.
+    """AI 호출 한 번의 기록. 성공한 설명은 같은 근거에 재사용하고, 행의 수로 호출 횟수를 제한한다.
 
     판정은 저장하지 않으며 이 행이 판정을 바꾸지 않는다.
     """
@@ -22,6 +22,7 @@ class AIExplanation(models.Model):
     prompt_version = models.CharField(max_length=20)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     error_code = models.CharField(max_length=50, blank=True)
+    own_key = models.BooleanField(default=False, help_text='사용자의 키로 부른 호출. 하루 한도에 넣지 않는다.')
     content = models.JSONField(default=dict, blank=True, help_text='summary, points, next_steps')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as accountsApi from '@/api/accounts'
+import { aiKey, removeAiKey, saveAiKey } from '@/api/aiKey'
 import { AUTH_TOKEN_STORAGE_KEY, onUnauthorized } from '@/api/client'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -11,6 +12,9 @@ export const useAuthStore = defineStore('auth', () => {
   let restoring = null
 
   function setAuth(nextToken, nextUser = null) {
+    // 로그아웃하면 AI 키를 지운다. 비밀번호를 바꿔 토큰만 새로 받으면 키는 남긴다.
+    if (!nextToken) removeAiKey()
+    else if (aiKey.value && aiKey.value.owner === token.value) saveAiKey({ ...aiKey.value, owner: nextToken })
     token.value = nextToken || ''
     user.value = nextUser
     isExpired.value = false
@@ -31,11 +35,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(credentials) {
     const { data } = await accountsApi.login(credentials)
+    removeAiKey()
     setAuth(data.token, data.user)
   }
 
   async function register(values) {
     const { data } = await accountsApi.register(values)
+    removeAiKey()
     setAuth(data.token, data.user)
   }
 

@@ -1,15 +1,18 @@
 from django.http import Http404
 from rest_framework import serializers
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from accounts.permissions import get_project_or_404
+from config.exceptions import AppAPIException
 from analysis.models import AnalysisRun
 from projects.models import PackageRequest
 
+from . import gms, own_key, providers
 from .evidence import analysis_evidence, package_request_evidence
 from .ideas import INTERESTS, recent_projects, suggest_packages, suggest_personal, suggest_projects
-from .services import explain, is_available, usage
+from .services import explain, is_available, own_key_failure, usage
 
 TARGETS = {
     'analysis': (AnalysisRun, analysis_evidence),
@@ -52,6 +55,28 @@ class UsageView(APIView):
 
     def get(self, request):
         return Response(usage(request.user))
+
+
+class KeyCheckThrottle(UserRateThrottle):
+    scope = 'ai_key_check'
+    rate = '10/min'
+
+
+class KeyCheckView(APIView):
+    """헤더로 온 본인 키가 고른 모델에 닿는지 확인한다. 아무것도 저장하지 않는다."""
+
+    throttle_classes = [KeyCheckThrottle]
+
+    def post(self, request):
+        own = own_key.current()
+        if own is None:
+            raise serializers.ValidationError({'key': ['확인할 키가 없습니다.']})
+        try:
+            providers.check(own)
+        except gms.GMSError as exc:
+            raise own_key_failure(own, exc.code) or AppAPIException(
+                '키를 확인하지 못했습니다. 잠시 후 다시 시도하세요.', code='AI_UNAVAILABLE', status_code=503) from None
+        return Response({'ok': True})
 
 
 class IdeaRequestSerializer(serializers.Serializer):

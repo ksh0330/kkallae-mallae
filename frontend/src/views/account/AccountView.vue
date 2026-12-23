@@ -1,4 +1,5 @@
 <script setup>
+import AiKeySettings from '@/components/AiKeySettings.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -13,6 +14,7 @@ const authStore = useAuthStore()
       <dt>이메일</dt>
       <dd>{{ authStore.user.email || '등록한 이메일이 없습니다' }}</dd>
     </dl>
+    <AiKeySettings />
     <div class="actions">
       <RouterLink class="btn" :to="{ name: 'project-list' }">내 프로젝트</RouterLink>
       <RouterLink class="btn" :to="{ name: 'ai-usage' }">AI 사용 한도</RouterLink>
