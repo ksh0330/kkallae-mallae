@@ -13,7 +13,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:page'])
 
-// 좁은 화면에서는 번호를 5개씩, 그 외에는 10개씩 보여준다.
+// 휴대폰에서는 누르는 칸이 좁아지지 않게 번호를 3개만 보여준다.
 const narrowQuery = window.matchMedia('(max-width: 767px)')
 const isNarrow = ref(narrowQuery.matches)
 function onWidthChange(event) {
@@ -22,27 +22,24 @@ function onWidthChange(event) {
 narrowQuery.addEventListener('change', onWidthChange)
 onBeforeUnmount(() => narrowQuery.removeEventListener('change', onWidthChange))
 
-const groupSize = computed(() => (isNarrow.value ? 5 : 10))
 const current = computed(() => Math.min(Math.max(props.page, 1), props.totalPages))
-const first = computed(() => Math.floor((current.value - 1) / groupSize.value) * groupSize.value + 1)
-const last = computed(() => Math.min(first.value + groupSize.value - 1, props.totalPages))
-const numbers = computed(() =>
-  Array.from({ length: last.value - first.value + 1 }, (_, index) => first.value + index),
-)
-const hasArrows = computed(() => props.totalPages > groupSize.value)
-
-const items = computed(() => {
-  const pages = numbers.value.map((number) => ({ key: number, number, label: `${number}쪽` }))
-  if (!hasArrows.value) return pages
-  return [
-    { key: 'prev', number: first.value - 1, label: `이전 ${groupSize.value}개 페이지`, icon: 'chevron-left' },
-    ...pages,
-    { key: 'next', number: last.value + 1, label: `다음 ${groupSize.value}개 페이지`, icon: 'chevron-right' },
-  ]
+// 지금 쪽이 가운데 오게 한다.
+const numbers = computed(() => {
+  const size = Math.min(isNarrow.value ? 3 : 9, props.totalPages)
+  const first = Math.min(Math.max(current.value - Math.floor(size / 2), 1), props.totalPages - size + 1)
+  return Array.from({ length: size }, (_, index) => first + index)
 })
 
+const items = computed(() => [
+  { key: 'first', number: 1, label: '첫 쪽', icon: 'chevrons-left' },
+  { key: 'prev', number: current.value - 1, label: '이전 쪽', icon: 'chevron-left' },
+  ...numbers.value.map((number) => ({ key: number, number, label: `${number}쪽` })),
+  { key: 'next', number: current.value + 1, label: '다음 쪽', icon: 'chevron-right' },
+  { key: 'last', number: props.totalPages, label: '마지막 쪽', icon: 'chevrons-right' },
+])
+
 // 갈 곳이 없는 화살표는 링크 대신 비활성 버튼으로 그린다.
-const isDisabled = ({ number }) => number < 1 || number > props.totalPages
+const isDisabled = ({ number, icon }) => number < 1 || number > props.totalPages || Boolean(icon && number === current.value)
 const isLink = (item) => Boolean(props.to) && !isDisabled(item)
 const attrs = (item) =>
   isLink(item)
@@ -63,7 +60,8 @@ function goTo(number) {
       v-bind="attrs(item)"
       class="pagination__btn"
       :aria-label="item.label"
-      :aria-current="item.number === current ? 'page' : undefined"
+      :title="item.icon ? item.label : undefined"
+      :aria-current="item.key === current ? 'page' : undefined"
     >
       <AppIcon v-if="item.icon" :name="item.icon" />
       <template v-else>{{ item.number }}</template>
