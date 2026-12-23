@@ -322,7 +322,7 @@ class _Planner:
         return self._describe(strategy, solutions)
 
     def _changes(self, solutions):
-        """바뀌는 버전 목록. 환경마다 결과가 다르면 버전별로 나누고 해당하는 환경을 적는다."""
+        """변경되는 버전 목록. 환경마다 결과가 다르면 버전별로 나누고 해당하는 환경을 적는다."""
         moves, installed = {}, {}
         for environment, now, solution in zip(self.environments, self.current, solutions):
             before = {**self.before, **now.pins}

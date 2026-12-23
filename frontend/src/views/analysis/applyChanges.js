@@ -7,18 +7,18 @@ export class CannotApply extends Error {}
 const NEWLINE = /(\r\n|\r|\n)/
 // 이름[extras] | 버전 조건 | ; 환경 조건이나 # 주석
 const REQUIREMENT = /^(\s*[A-Za-z0-9][\w.-]*\s*(?:\[[^\]]*\])?)\s*((?:\(?\s*[<>=!~][^;#]*?)?)(\s*;.*|\s+#.*|\s*)$/
-const OUTDATED = '이 분석을 한 뒤에 의존성 파일이 바뀌었습니다. 새 파일로 다시 분석하세요.'
+const OUTDATED = '이 분석을 한 뒤에 의존성 파일이 변경되었습니다. 새 파일로 다시 분석하세요.'
 
 // 바꿀 버전을 적용한 { content, lines }. lines는 확인 창에 보여줄 [{ before, after }]이고, 새로 넣는 줄은 before가 비어 있다.
 export function applyVersions(content, changes, items) {
   if (/(^|\s)--hash[=\s]/m.test(content)) {
-    throw new CannotApply('파일에 해시(--hash)가 있어 자동으로 바꿀 수 없습니다. 바뀐 버전을 복사해 해시와 함께 고쳐 주세요.')
+    throw new CannotApply('파일에 해시(--hash)가 있어 자동으로 변경할 수 없습니다. 변경된 버전을 복사해 해시와 함께 고쳐 주세요.')
   }
   if (/^\s*(-r|-c|--requirement|--constraint)\b/m.test(content)) {
-    throw new CannotApply('다른 파일을 불러오는 줄이 있어 자동으로 바꿀 수 없습니다. 바뀐 버전을 복사해 직접 고쳐 주세요.')
+    throw new CannotApply('다른 파일을 불러오는 줄이 있어 자동으로 변경할 수 없습니다. 변경된 버전을 복사해 직접 고쳐 주세요.')
   }
   if (changes.some((change) => change.environments)) {
-    throw new CannotApply('운영체제마다 버전이 달라 자동으로 바꿀 수 없습니다. 바뀐 버전을 복사해 직접 고쳐 주세요.')
+    throw new CannotApply('운영체제마다 버전이 달라 자동으로 변경할 수 없습니다. 변경된 버전을 복사해 직접 고쳐 주세요.')
   }
   const parts = content.split(NEWLINE)
   const newline = parts[1] ?? '\n'
@@ -34,7 +34,7 @@ export function applyVersions(content, changes, items) {
     const before = parts[index]
     const match = before?.match(REQUIREMENT)
     if (found.length > 1 || !match || before.endsWith('\\')) {
-      throw new CannotApply(`${name}을 적은 줄을 자동으로 바꿀 수 없습니다. 바뀐 버전을 복사해 직접 고쳐 주세요.`)
+      throw new CannotApply(`${name}을 적은 줄을 자동으로 변경할 수 없습니다. 변경된 버전을 복사해 직접 고쳐 주세요.`)
     }
     const after = `${match[1].trimEnd()}==${to}${match[3]}`
     parts[index] = after

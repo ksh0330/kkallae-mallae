@@ -103,7 +103,7 @@ onMounted(async () => {
               <thead>
                 <tr>
                   <th scope="col" class="col-level">심각도</th><th scope="col">문제</th><th scope="col">조건</th>
-                  <th scope="col">영향</th><th scope="col" class="col-fix">고친 버전</th>
+                  <th scope="col">영향</th><th scope="col" class="col-fix">수정된 버전</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,32 +126,32 @@ onMounted(async () => {
                   </td>
                   <td data-label="조건">{{ item.when || '-' }}</td>
                   <td data-label="영향">{{ item.impact || '-' }}</td>
-                  <td data-label="고친 버전">{{ item.fixed_versions.join(', ') || '아직 없음' }}</td>
+                  <td data-label="수정된 버전">{{ item.fixed_versions.join(', ') || '아직 없음' }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p v-if="explanation.more_vulnerabilities" class="small muted">나머지 {{ explanation.more_vulnerabilities }}개를 포함한 전체는 패키지별 결과에 있어요.</p>
+          <p v-if="explanation.more_vulnerabilities" class="small muted">나머지 {{ explanation.more_vulnerabilities }}개를 포함한 전체는 패키지별 결과에 있습니다.</p>
         </section>
 
         <section v-if="explanation.packages.length" class="part">
-          <h3 class="part__title">바꿀 패키지</h3>
+          <h3 class="part__title">변경할 패키지</h3>
           <table class="table table--cards changes">
             <thead>
-              <tr><th scope="col">패키지</th><th scope="col">지금 버전</th><th scope="col">바꿀 버전</th><th scope="col" class="why">이유</th></tr>
+              <tr><th scope="col">패키지</th><th scope="col">현재 버전</th><th scope="col">변경할 버전</th><th scope="col" class="why">이유</th></tr>
             </thead>
             <tbody>
               <tr v-for="(item, index) in explanation.packages" :key="index">
                 <td data-label="패키지">
                   <span><strong>{{ item.name }}</strong><span v-if="item.environments?.length" class="small muted where">{{ platforms(item.environments) }}</span></span>
                 </td>
-                <td data-label="지금 버전">{{ item.from || '-' }}</td>
-                <td data-label="바꿀 버전"><strong>{{ item.to || '-' }}</strong></td>
+                <td data-label="현재 버전">{{ item.from || '-' }}</td>
+                <td data-label="변경할 버전"><strong>{{ item.to || '-' }}</strong></td>
                 <td data-label="이유">{{ item.reason }}</td>
               </tr>
             </tbody>
           </table>
-          <p v-if="hidden > 0" class="small muted">이 밖에 {{ hidden }}개가 더 바뀝니다.</p>
+          <p v-if="hidden > 0" class="small muted">이 밖에 {{ hidden }}개가 더 변경됩니다.</p>
         </section>
 
         <ul v-if="cautions.length" class="rows" aria-label="주의할 점">

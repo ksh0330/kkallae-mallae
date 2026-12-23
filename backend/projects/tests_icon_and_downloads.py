@@ -30,7 +30,7 @@ class ProjectIconTests(APITestCase):
 
 
 class ConvertedFileDownloadTests(APITestCase):
-    """Dockerfile은 사람이 고치므로, 바뀌어야 할 줄을 파일 이름과 함께 알려 준다."""
+    """Dockerfile은 사람이 고치므로, 변경되어야 할 줄을 파일 이름과 함께 알려 준다."""
 
     def test_edits_compare_with_the_uploaded_file(self):
         user = get_user_model().objects.create_user(

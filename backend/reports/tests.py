@@ -107,8 +107,8 @@ class ReportContentTests(ReportTestCase):
         self.assertIn('패키지 1개 중 1개에서 알려진 취약점을 찾았습니다.', text)
         self.assertIn('| web | 1.0 | 취약점 발견 | 1개 |', text)
         self.assertIn('- **높음** 요청 위조', text)
-        self.assertEqual(text.count('고친 버전 후보:'), 1)
-        self.assertIn('고친 버전 후보: 1.1, 2.0', text)
+        self.assertEqual(text.count('수정된 버전 후보:'), 1)
+        self.assertIn('수정된 버전 후보: 1.1, 2.0', text)
         self.assertIn('[GHSA-1](https://osv.dev/vulnerability/GHSA-1)', text)
         self.assertIn('[PYSEC-1](https://osv.dev/vulnerability/PYSEC-1)', text)
         self.assertIn('CVE-1', text)
@@ -118,7 +118,7 @@ class ReportContentTests(ReportTestCase):
         self.finding(self.item(run, security_status='unknown'), 'GHSA-1', judgement='unknown')
         text = self.report(run)
         self.assertIn('- **심각도 정보 없음** 요약이 제공되지 않은 취약점입니다.', text)
-        self.assertIn('등록된 고친 버전이 없습니다', text)
+        self.assertIn('수정된 버전이 아직 없습니다', text)
         self.assertIn('이 버전이 해당하는지 확인하지 못했습니다', text)
         self.assertIn('| web | 1.0 | 미확인 | 해당 여부 미확인 1개 |', text)
 
@@ -164,10 +164,10 @@ class ReportContentTests(ReportTestCase):
                       query_status='not_queried', security_status='not_evaluated')
         text = self.report(run)
         self.assertIn('패키지 3개 중 1개에서 알려진 취약점을 찾았습니다. 1개는 확인하지 못했습니다.', text)
-        self.assertIn('| Pillow | - | 취약점 발견 | 11.0: 취약점 1개, 12.0: 찾지 못함 |', text)
-        self.assertIn('| web | - | 버전 미고정 | 2.0: 찾지 못함 |', text)
+        self.assertIn('| Pillow | - | 취약점 발견 | 11.0: 취약점 1개, 12.0: 없음 |', text)
+        self.assertIn('| web | - | 버전 미지정 | 2.0: 없음 |', text)
         self.assertIn('| idna | - | 미확인 | 확인하지 못함 |', text)
-        self.assertIn('### pillow 11.0 (버전 미고정, 지금 설치되는 버전)', text)
+        self.assertIn('### pillow 11.0 (버전 미지정, 지금 설치되는 버전)', text)
         self.assertIn('[PYSEC-1](https://osv.dev/vulnerability/PYSEC-1)', text)
         self.assertNotIn('조회하지 않음', text)
 
@@ -189,13 +189,13 @@ class ReportContentTests(ReportTestCase):
         ])
         self.item(run)
         keep, resolve = self.report(run).split('### 주 버전 유지')[1].split('### 취약점 최소화')
-        self.assertIn('바꿀 버전이 없습니다.', keep)
+        self.assertIn('변경할 버전이 없습니다.', keep)
         self.assertIn('적용해도 남는 취약점 1개, 해당 여부를 확인하지 못한 취약점 1개', keep)
         self.assertIn('- idna 2.7: GHSA-9', keep)
         self.assertIn('- idna 2.7: GHSA-8 (해당 여부 미확인)', keep)
-        self.assertIn('| web | 1.0 | 2.0 | 주 버전이 바뀜 |', resolve)
-        self.assertIn('| idna | 2.7 | 2.8 | 파일에 없지만 같이 설치됨 |', resolve)
-        self.assertIn('- Windows, Python 3.11.9: 같이 설치 가능', resolve)
+        self.assertIn('| web | 1.0 | 2.0 | 주 버전이 변경 |', resolve)
+        self.assertIn('| idna | 2.7 | 2.8 | 파일에 없지만 함께 설치됨 |', resolve)
+        self.assertIn('- Windows, Python 3.11.9: 충돌 없음', resolve)
         self.assertIn('남은 취약점을 찾지 못했습니다.', resolve)
 
     def test_unresolved_plan_does_not_claim_nothing_remains(self):
@@ -205,7 +205,7 @@ class ReportContentTests(ReportTestCase):
                     'strategy': 'keep_major', 'status': status, 'changes': [], 'remaining': [],
                     'environments': []}]))
                 self.assertNotIn('남은 취약점을 찾지 못했습니다.', text)
-                self.assertNotIn('바꿀 버전이 없습니다.', text)
+                self.assertNotIn('변경할 버전이 없습니다.', text)
                 self.assertIn('남은 취약점을 확인하지 못했습니다.', text)
 
     def test_outside_text_cannot_change_the_document(self):

@@ -30,7 +30,7 @@ const secret = useSubmit(async () => {
   // 예전 토큰은 끊기므로 새 토큰을 바로 저장한다.
   authStore.setAuth(data.token, data.user)
   Object.assign(password, { current_password: '', new_password: '', new_password_confirm: '' })
-  showToast('비밀번호를 바꿨습니다.')
+  showToast('비밀번호를 변경했습니다.')
 })
 const checkConfirm = (value) => (value === password.new_password ? '' : '비밀번호가 일치하지 않습니다.')
 </script>

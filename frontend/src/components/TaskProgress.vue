@@ -39,9 +39,7 @@ onBeforeUnmount(() => clearInterval(timer))
     </p>
     <div class="task__bar" aria-hidden="true"><span /></div>
     <ol v-if="steps.length" class="task__steps small" aria-label="이 작업이 하는 일">
-      <li v-for="(step, index) in steps" :key="step">
-        <AppIcon v-if="index" name="chevron-right" :size="16" /><span>{{ step }}</span>
-      </li>
+      <li v-for="step in steps" :key="step">{{ step }}</li>
     </ol>
     <slot />
   </div>
@@ -56,9 +54,10 @@ onBeforeUnmount(() => clearInterval(timer))
 .task__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .task__bar { height: 8px; overflow: hidden; border-radius: 4px; background: #d6dcf3; }
 .task__bar span { display: block; width: 30%; height: 100%; border-radius: 4px; background: var(--brand); animation: slide 1.8s ease-in-out infinite; }
-.task__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.task__steps li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-2); }
-.task__steps span { padding: 4px 10px; border-radius: 6px; background: #fff; }
+.task__steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.task__steps li { position: relative; min-width: 0; padding-left: 20px; color: var(--ink-2); }
+.task__steps li::before { content: ''; position: absolute; left: 3px; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.task__steps li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: calc(0.6em + 9px); bottom: -0.6em; width: 1px; background: var(--brand); opacity: 0.35; }
 .task--error { justify-items: start; background: var(--block-bg); color: var(--block); }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
 @media (prefers-reduced-motion: reduce) { .task__bar { display: none; } }

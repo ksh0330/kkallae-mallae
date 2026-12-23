@@ -46,7 +46,7 @@ onMounted(load)
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
     <section v-else class="usage" aria-label="남은 횟수">
-      <p v-if="aiKey" class="left">내 키 사용 중<template v-if="usage.own_key?.requests_today != null"> · 오늘 <strong>{{ usage.own_key.requests_today }}번</strong></template></p>
+      <p v-if="aiKey" class="left">내 키 사용 중<template v-if="usage.own_key?.requests_today != null">, 오늘 <strong>{{ usage.own_key.requests_today }}번</strong></template></p>
       <template v-else>
         <p class="left"><strong>{{ usage.remaining }}회</strong> 남음</p>
         <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>

@@ -41,13 +41,13 @@ class RecommendPlanTests(SimpleTestCase):
             ([plan('keep_major', unclear=2), plan('resolve_all', unclear=1, changes=5)], 'resolve_all',
              '두 안에 남는 취약점 수가 같고, 해당하는지 판정하지 못한 취약점은 1개로 주 버전 유지 안의 2개보다 적습니다.'),
             ([plan('keep_major'), plan('resolve_all', major=1)], 'keep_major',
-             '두 안에 남는 취약점 수가 같아, 주 버전이 바뀌는 패키지가 적은 쪽을 골랐습니다.'),
+             '두 안에 남는 취약점 수가 같아, 주 버전이 변경되는 패키지가 적은 쪽을 골랐습니다.'),
             ([plan('keep_major', changes=3), plan('resolve_all', changes=2)], 'resolve_all',
-             '두 안에 남는 취약점 수가 같아, 바꾸는 패키지가 적은 쪽을 골랐습니다.'),
+             '두 안에 남는 취약점 수가 같아, 변경하는 패키지가 적은 쪽을 골랐습니다.'),
             ([plan('keep_major'), plan('resolve_all')], 'keep_major',
              '두 안에 남는 취약점 수와 바꾸는 패키지 수가 같습니다.'),
             ([plan('keep_major'), plan('resolve_all', status='conflict')], 'keep_major',
-             '다른 안은 같이 설치되는 조합을 확인하지 못했습니다.'),
+             '다른 안은 함께 설치되는 조합을 확인하지 못했습니다.'),
         ]:
             with self.subTest(reason=reason):
                 result = recommend_plan(plans)

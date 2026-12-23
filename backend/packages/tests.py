@@ -195,7 +195,7 @@ class SimilarNameTests(TestCase):
         with patch('packages.popularity.TOP_LIST', Path('missing')):
             for name in ('reqeusts', 'erquests', 'requesst'):
                 self.assertEqual(similar_popular_name(name), 'requests')
-            for name in ('reqstues', 'rqeuesst', 'sxi'):  # 떨어진 글자, 두 번 바뀐 것, 짧은 이름
+            for name in ('reqstues', 'rqeuesst', 'sxi'):  # 떨어진 글자, 두 번 변경된 것, 짧은 이름
                 self.assertEqual(similar_popular_name(name), '')
 
     def test_package_in_the_top_list_is_not_reported(self):

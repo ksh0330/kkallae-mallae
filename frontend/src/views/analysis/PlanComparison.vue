@@ -26,9 +26,9 @@ const facts = computed(() => {
   const { remaining_vulnerabilities: left, major_changes: major, unclear_vulnerabilities: unclear } = recommendation.value
   const conflicts = props.run.conflicts?.length && recommended.value?.status === 'resolved'
   return [
-    ...(conflicts ? [{ tone: 'pass', icon: 'check', text: '버전 충돌이 풀림' }] : []),
+    ...(conflicts ? [{ tone: 'pass', icon: 'check', text: '버전 충돌 해결' }] : []),
     left ? { tone: 'review', icon: 'alert', text: `남는 취약점 ${left}개` } : { tone: 'pass', icon: 'check', text: '남는 취약점 없음' },
-    major ? { tone: 'review', icon: 'refresh', text: `주 버전 바뀜 ${major}개` } : { tone: 'pass', icon: 'check', text: '주 버전 유지' },
+    major ? { tone: 'review', icon: 'refresh', text: `주 버전 변경 ${major}개` } : { tone: 'pass', icon: 'check', text: '주 버전 유지' },
     ...(unclear ? [{ tone: 'unknown', icon: 'info', text: `판정 못 함 ${unclear}개` }] : []),
   ]
 })
@@ -123,11 +123,11 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
 
 <template>
   <section id="plans" class="section stack" aria-labelledby="plans-title">
-    <h3 id="plans-title" class="h2">{{ hasChanges ? '버전 바꾸기: 두 가지 방법' : '버전 바꾸기' }}</h3>
+    <h3 id="plans-title" class="h2">{{ hasChanges ? '버전 변경: 두 가지 방법' : '버전 변경' }}</h3>
     <p v-if="!hasChanges">
       {{ !isResolved
-        ? '같이 설치되는 조합을 확인하지 못해 바꿀 버전을 정하지 못했어요.'
-        : plans.some((plan) => plan.remaining.length) ? '취약점을 줄일 수 있는 버전이 아직 없어요.' : '바꿔야 하는 버전이 없어요.' }}
+        ? '함께 설치되는 조합을 확인하지 못해 변경할 버전을 정하지 못했습니다.'
+        : plans.some((plan) => plan.remaining.length) ? '취약점을 줄일 수 있는 버전이 아직 없습니다.' : '변경해야 하는 버전이 없습니다.' }}
     </p>
     <template v-else>
     <div v-if="recommended" class="pick">
@@ -164,7 +164,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
             <th scope="row">
               {{ row.name }}
               <span v-if="plainSummary(row.name)" class="sub">{{ plainSummary(row.name) }}</span>
-              <span v-if="!row.direct" class="sub">파일에 없지만 같이 설치됨</span>
+              <span v-if="!row.direct" class="sub">파일에 없지만 함께 설치됨</span>
             </th>
             <td>
               <span class="version">{{ row.from }}</span>
@@ -175,7 +175,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
                 <span class="version">{{ item.version }}</span>
                 <span v-if="item.where" class="sub where">{{ item.where }}</span>
               </template>
-              <span v-if="cell.major" class="major">맨 앞 숫자 바뀜(주 버전)</span>
+              <span v-if="cell.major" class="major">맨 앞 숫자 변경(주 버전)</span>
               <span v-if="cell.count" class="sub left">취약점 {{ cell.count }}개 남음</span>
               <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 없음</span>
               <span v-else-if="!cell.unclear" class="sub">확인하지 못함</span>
@@ -202,7 +202,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
     <details class="more small">
       <summary>계산 방법 설명</summary>
       <p class="lines muted">
-        <span>프로젝트의 운영체제와 Python에서 같이 설치되는 버전을 계산했습니다. </span>
+        <span>프로젝트의 운영체제와 Python에서 함께 설치되는 버전을 계산했습니다. </span>
         <span>취약점은 공개 취약점 목록(OSV)에서 찾습니다. </span>
         <span>같은 취약점이 두 곳에 등록돼 있으면 1개로 셉니다. </span>
       </p>

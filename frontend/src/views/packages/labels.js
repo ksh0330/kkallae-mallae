@@ -2,26 +2,26 @@
 export const SECURITY = {
   affected: { text: '취약점 있음', tone: 'block' },
   unknown: { text: '미확인', tone: 'unknown' },
-  no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'pass' },
+  no_known_vulnerabilities: { text: '알려진 취약점 없음', tone: 'pass' },
 }
 
 export const INSTALL = {
-  resolved: { text: '같이 설치 가능', tone: 'pass' },
-  conflict: { text: '같이 설치 불가', tone: 'block' },
+  resolved: { text: '충돌 없음', tone: 'pass' },
+  conflict: { text: '충돌 있음', tone: 'block' },
   unknown: { text: '계산하지 못함', tone: 'unknown' },
 }
 
 export const DEPENDENCY_NOTE = {
-  collected: '최신 버전에는 같이 설치해야 하는 패키지가 없습니다.',
-  not_provided: 'PyPI에 같이 설치되는 패키지 정보가 없습니다.',
-  not_collected: '같이 설치되는 패키지 정보를 수집하지 않았습니다.',
-  query_failed: '같이 설치되는 패키지 정보를 가져오지 못했습니다.',
+  collected: '최신 버전에는 함께 설치해야 하는 패키지가 없습니다.',
+  not_provided: 'PyPI에 함께 설치되는 패키지 정보가 없습니다.',
+  not_collected: '함께 설치되는 패키지 정보를 수집하지 않았습니다.',
+  query_failed: '함께 설치되는 패키지 정보를 가져오지 못했습니다.',
 }
 
 // 목록에서 최신 버전에 해당하는 취약점. null은 확인하지 못한 것이라 0과 다르게 보여준다.
 export function latestVulnerabilities({ latest_vulnerability_count: count }) {
   if (count == null) return { text: '미확인', tone: 'unknown' }
-  return count ? { text: `${count}개`, tone: 'block' } : { text: '미발견', tone: 'pass' }
+  return count ? { text: `${count}개`, tone: 'block' } : { text: '없음', tone: 'pass' }
 }
 
 export function formatDate(value) {

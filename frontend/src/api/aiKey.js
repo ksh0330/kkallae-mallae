@@ -80,7 +80,7 @@ export function aiKeyHeaders(value, apiUrl) {
   }
   if (!isMine(value)) {
     removeAiKey()
-    const notice = '로그인한 계정이 바뀌어 AI 키를 지우고 요청을 보내지 않았습니다. 다시 누르면 키 없이 하루 횟수를 씁니다.'
+    const notice = '로그인한 계정이 변경되어 AI 키를 지우고 요청을 보내지 않았습니다. 다시 누르면 키 없이 하루 횟수를 씁니다.'
     throw Object.assign(new Error(notice), { code: 'AI_KEY_OWNER', notice })
   }
   return { 'X-AI-Provider': value.provider, 'X-AI-Model': value.model, 'X-AI-Key': value.key }

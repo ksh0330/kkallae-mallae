@@ -26,7 +26,7 @@ def _caret_or_tilde(operator, text):
 
 
 def poetry_specifier(text):
-    """Poetry 버전 조건을 PEP 440 조건으로 바꾼다. 바꿀 수 없으면 ValueError."""
+    """Poetry 버전 조건을 PEP 440 조건으로 바꾼다. 변경할 수 없으면 ValueError."""
     text = text.strip()
     if text in ('', '*'):
         return ''

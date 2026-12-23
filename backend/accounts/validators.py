@@ -38,5 +38,5 @@ class PasswordRuleValidator:
     def get_help_text(self):
         return (
             f'{PASSWORD_RULES["min_length"]}자 이상, '
-            f'영문·숫자·특수문자 중 {PASSWORD_RULES["min_kinds"]}가지 이상을 섞어야 합니다.'
+            f'영문, 숫자, 특수문자 중 {PASSWORD_RULES["min_kinds"]}가지 이상을 섞어야 합니다.'
         )

@@ -97,7 +97,7 @@ async function remove(comment) {
                 <button :id="`comment-${comment.id}-edit`" class="btn btn--icon btn--small btn--text tool" type="button" aria-label="댓글 수정" title="댓글 수정" @click="open(comment, 'edit')"><AppIcon name="edit" :size="18" /></button>
                 <ConfirmDelete small icon-only :target="comment.parent ? '대댓글' : '댓글'" :remove="() => remove(comment)">
                   <span>이 {{ comment.parent ? '대댓글' : '댓글' }}을 삭제할까요? </span>
-                  <span v-if="repliesOf(comment.id).length">대댓글은 그대로 남습니다. </span>
+                  <span v-if="repliesOf(comment.id).length">대댓글은 유지됩니다. </span>
                 </ConfirmDelete>
               </template>
             </span>

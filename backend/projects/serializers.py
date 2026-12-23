@@ -213,7 +213,7 @@ class PackageRequestSerializer(serializers.ModelSerializer):
     can_approve = serializers.SerializerMethodField(help_text='요청한 사용자가 지금 승인할 수 있는지')
     can_cancel = serializers.SerializerMethodField(help_text='요청한 사용자가 지금 취소할 수 있는지')
     already_in_file = serializers.SerializerMethodField(help_text='지금 파일에 이미 있는 같은 패키지. 없으면 null')
-    is_outdated = serializers.SerializerMethodField(help_text='판정한 뒤에 파일이나 팀 환경이 바뀌었는지')
+    is_outdated = serializers.SerializerMethodField(help_text='판정한 뒤에 파일이나 팀 환경이 변경되었는지')
 
     class Meta:
         model = PackageRequest

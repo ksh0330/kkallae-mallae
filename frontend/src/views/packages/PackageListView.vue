@@ -79,7 +79,6 @@ onMounted(() => {
 <template>
   <section class="stack">
     <h1 class="h1">패키지 검색</h1>
-    <p class="muted">Python 공개 저장소(PyPI)의 패키지를 이름이나 용도로 찾습니다.</p>
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
         <label for="package-search">이름이나 용도</label>
@@ -137,7 +136,7 @@ onMounted(() => {
               </td>
               <td class="pkg">
                 <StatusTag :tone="latestVulnerabilities(item).tone">{{ latestVulnerabilities(item).text }}</StatusTag>
-                <span v-if="item.clean_version" class="record small">미발견 버전 {{ item.clean_version }}</span>
+                <span v-if="item.clean_version" class="record small">취약점 없는 버전 {{ item.clean_version }}</span>
               </td>
             </tr>
           </tbody>
@@ -181,7 +180,7 @@ onMounted(() => {
   font-size: var(--fs-small);
 }
 
-/* 미발견 버전은 판정 아래 줄에 둔다. */
+/* 취약점 없는 버전은 판정 아래 줄에 둔다. */
 .record {
   display: block;
   margin-top: 4px;

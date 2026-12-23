@@ -137,7 +137,7 @@ async function logout() {
           <ExternalLink href="https://github.com/github/gitignore">gitignore 템플릿</ExternalLink>
           <ExternalLink href="https://lab.ssafy.com/yeondyu0219/final-pjt">저장소</ExternalLink>
         </nav>
-        <p class="footer__copy">© 2026 KKALLAE MALLAE · 하연주 김승현</p>
+        <p class="footer__copy">© 2026 KKALLAE MALLAE, 하연주 김승현</p>
       </div>
     </footer>
     <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />

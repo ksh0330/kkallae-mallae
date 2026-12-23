@@ -87,14 +87,14 @@ def apply_to_files(run, versions):
     if run.status not in (AnalysisRun.Status.COMPLETED, AnalysisRun.Status.PARTIAL) or (
         current is None or set(current.ids) != set(run.file_ids)
     ):
-        _refuse('FILES_CHANGED', '이 분석을 한 뒤에 의존성 파일이 바뀌었습니다. 새 파일로 다시 분석하세요.')
+        _refuse('FILES_CHANGED', '이 분석을 한 뒤에 의존성 파일이 변경되었습니다. 새 파일로 다시 분석하세요.')
     contents, missing = {file.pk: file.raw_content for file in current.files}, []
     for name, version in versions.items():
         found = False
         for file in current.files:
             changed = set_version(contents[file.pk], name, version)
             if changed is None:
-                _refuse('CANNOT_APPLY', f'{file.display_name}에 {name}이 여러 줄이라 자동으로 바꿀 수 없습니다. 직접 고쳐 주세요.')
+                _refuse('CANNOT_APPLY', f'{file.display_name}에 {name}이 여러 줄이라 자동으로 변경할 수 없습니다. 직접 고쳐 주세요.')
             found |= any(line.normalized_name == name for line in parse_requirements(changed))
             contents[file.pk] = changed
         if not found:
@@ -104,10 +104,10 @@ def apply_to_files(run, versions):
 
     changed = [file for file in current.files if contents[file.pk] != file.raw_content]
     if not changed:
-        _refuse('NOTHING_TO_APPLY', '파일에 바뀌는 내용이 없습니다.')
+        _refuse('NOTHING_TO_APPLY', '파일에 변경되는 내용이 없습니다.')
     for file in changed:
         if '--hash=' in file.raw_content:
-            _refuse('CANNOT_APPLY', f'{file.display_name}에 해시(--hash)가 있어 자동으로 바꿀 수 없습니다. 해시와 함께 직접 고쳐 주세요.')
+            _refuse('CANNOT_APPLY', f'{file.display_name}에 해시(--hash)가 있어 자동으로 변경할 수 없습니다. 해시와 함께 직접 고쳐 주세요.')
         problem = find_content_problem(contents[file.pk])
         if problem:
             _refuse('CANNOT_APPLY', f'{file.display_name}: {problem[0]}')
@@ -120,7 +120,7 @@ def plan_versions(run, strategy):
     """안의 {패키지: 버전}. 적용할 수 없는 안이면 409."""
     plan = next((plan for plan in run.plans if plan['strategy'] == strategy), None)
     if plan is None or not plan['environments'] or any(row['status'] != RESOLVED for row in plan['environments']):
-        _refuse('CANNOT_APPLY', '모든 팀 환경에서 같이 설치되는 조합을 찾지 못한 방법입니다.')
+        _refuse('CANNOT_APPLY', '모든 팀 환경에서 함께 설치되는 조합을 찾지 못한 방법입니다.')
     if any(change.get('environments') for change in plan['changes']):
-        _refuse('CANNOT_APPLY', '운영체제마다 버전이 달라 자동으로 바꿀 수 없습니다. 직접 고쳐 주세요.')
+        _refuse('CANNOT_APPLY', '운영체제마다 버전이 달라 자동으로 변경할 수 없습니다. 직접 고쳐 주세요.')
     return {change['package']: change['to'] for change in plan['changes']}

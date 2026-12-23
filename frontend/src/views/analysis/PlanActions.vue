@@ -57,16 +57,16 @@ function download() {
   const { requirements_txt: content, skipped } = file.value
   saveFile(content, 'requirements.txt')
   showToast(skipped.length
-    ? `내려받았어요. 한 줄로 고칠 수 없는 패키지는 그대로 두었어요: ${skipped.join(', ')}`
-    : '파일에 적은 패키지의 버전을 고쳐 내려받았어요.')
+    ? `내려받았습니다. 한 줄로 고칠 수 없는 패키지는 그대로 두었습니다: ${skipped.join(', ')}`
+    : '파일에 적은 패키지의 버전을 고쳐 내려받았습니다.')
 }
 
 async function copy() {
   try {
     await navigator.clipboard.writeText(props.plan.changes.map(pinLine).join('\n'))
-    showToast('바뀐 버전을 복사했어요.')
+    showToast('변경된 버전을 복사했습니다.')
   } catch {
-    showToast('복사하지 못했어요.', { failed: true })
+    showToast('복사하지 못했습니다.', { failed: true })
   }
 }
 </script>
@@ -77,7 +77,7 @@ async function copy() {
       :run="run"
       label="이 방법 적용"
       :title="`${STRATEGY[plan.strategy].title} 적용`"
-      :warning="majors.length ? `맨 앞 숫자가 바뀌어 코드를 고쳐야 할 수 있어요: ${majors.join(', ')}` : ''"
+      :warning="majors.length ? `맨 앞 숫자가 변경되어 코드를 고쳐야 할 수 있습니다: ${majors.join(', ')}` : ''"
       :main="main"
       :prepare="() => planFile(run, plan.changes)"
     />
@@ -85,11 +85,11 @@ async function copy() {
     <button v-if="file" class="btn btn--icon btn--text" type="button" aria-label="고친 파일 받기" title="고친 파일 받기" @click="download">
       <AppIcon name="download" />
     </button>
-    <button class="btn btn--icon btn--text" type="button" aria-label="바뀐 줄 복사" title="바뀐 줄 복사" @click="copy">
+    <button class="btn btn--icon btn--text" type="button" aria-label="변경된 줄 복사" title="변경된 줄 복사" @click="copy">
       <AppIcon name="copy" />
     </button>
     <AppDialog ref="confirm" title="팀에 승인 요청">
-      <p>아래 {{ requests.length }}개를 추가 요청으로 올려요.</p>
+      <p>아래 {{ requests.length }}개를 추가 요청으로 올립니다.</p>
       <ul>
         <li v-for="item in requests" :key="item.requirement"><code>{{ item.requirement }}</code></li>
       </ul>

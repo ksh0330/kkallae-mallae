@@ -85,7 +85,7 @@ async function apply() {
     return
   }
   isSaved.value = true
-  showToast('새 의존성 파일을 저장했어요.')
+  showToast('새 의존성 파일을 저장했습니다.')
   await analyse()
 }
 </script>
@@ -94,12 +94,12 @@ async function apply() {
   <button class="btn" :class="{ 'btn--main': main }" type="button" @click="open"><AppIcon name="check" />{{ label }}</button>
   <AppDialog ref="dialog" :title="title || label">
     <p v-if="busy === 'preparing'" class="waiting" role="status">
-      <span class="spinner" aria-hidden="true" />바뀌는 줄을 확인하는 중…
+      <span class="spinner" aria-hidden="true" />변경되는 줄을 확인하는 중…
     </p>
     <template v-else-if="plan">
       <div class="stack">
         <p v-if="warning" class="major"><AppIcon name="alert" />{{ warning }}</p>
-        <p>아래 {{ plan.lines.length }}줄이 바뀐 새 의존성 파일을 저장하고 다시 분석합니다.</p>
+        <p>아래 {{ plan.lines.length }}줄이 변경된 새 의존성 파일을 저장하고 다시 분석합니다.</p>
         <ul class="lines-list">
           <li v-for="(line, index) in plan.lines" :key="index">
             <span v-if="line.file" class="small muted">{{ line.file }}</span>
@@ -109,7 +109,7 @@ async function apply() {
           </li>
         </ul>
         <p class="lines small muted">
-          <span>이전 파일은 그대로 남습니다. </span>
+          <span>이전 파일은 유지됩니다. </span>
           <span v-if="unreadPackages(run.source_file).length">{{ run.source_file.format }}에서 읽지 못한 패키지 {{ unreadPackages(run.source_file).length }}개는 새 파일에도 없습니다. 따로 확인하세요. </span>
           <span>코드가 새 버전에서 동작하는지는 테스트로 확인하세요. </span>
         </p>

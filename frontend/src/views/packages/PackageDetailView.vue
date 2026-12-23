@@ -110,7 +110,7 @@ watch(() => props.name, load, { immediate: true })
         <StatusTag :tone="SECURITY[item.security_status].tone">{{ SECURITY[item.security_status].text }}</StatusTag>
         <p>{{ headline }}</p>
       </div>
-      <p v-if="item.clean_version"><strong>취약점 미발견 버전 {{ item.clean_version }}</strong></p>
+      <p v-if="item.clean_version"><strong>알려진 취약점 없음 버전 {{ item.clean_version }}</strong></p>
       <RequestLink v-if="authStore.isAuthenticated" :name="item.normalized_name" />
       <p v-else>
         <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 팀 프로젝트에 추가
@@ -138,7 +138,7 @@ watch(() => props.name, load, { immediate: true })
                 <td class="pkg">{{ formatDate(release.released_at) }}</td>
                 <td class="pkg">
                   {{ release.security_status === 'affected' ? `${release.vulnerability_count}개`
-                    : release.security_status === 'unknown' ? '미확인' : '미발견' }}
+                    : release.security_status === 'unknown' ? '미확인' : '없음' }}
                 </td>
               </tr>
             </tbody>
@@ -170,8 +170,8 @@ watch(() => props.name, load, { immediate: true })
                   <p>{{ group.summary || '요약이 제공되지 않은 취약점입니다.' }}</p>
                   <p class="small muted">
                     {{ group.fixedVersions.length
-                      ? `이 취약점을 고친 버전: ${group.fixedVersions.join(', ')}`
-                      : '고친 버전이 등록되지 않음' }}
+                      ? `이 취약점이 수정된 버전: ${group.fixedVersions.join(', ')}`
+                      : '수정된 버전이 아직 없습니다' }}
                   </p>
                   <p class="line small muted">
                     <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
@@ -209,7 +209,7 @@ watch(() => props.name, load, { immediate: true })
               <ExternalLink :href="url">{{ label }}</ExternalLink>
             </li>
           </ul>
-          <h2 class="h2">같이 설치되는 패키지</h2>
+          <h2 class="h2">함께 설치되는 패키지</h2>
           <ul v-if="item.dependencies.length">
             <li v-for="dependency in item.dependencies" :key="dependency.requirement">
               <RouterLink

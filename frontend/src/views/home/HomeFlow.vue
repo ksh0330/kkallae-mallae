@@ -18,7 +18,7 @@ const CHANGES = PACKAGES.filter((pkg) => pkg.to)
 const STEPS = [
   { key: 'upload', icon: 'upload', title: '올리기', text: '의존성 파일을 올립니다.', label: 'requirements.txt와 pyproject.toml에 패키지 4개가 적혀 있는 화면' },
   { key: 'check', icon: 'search', title: '분석하기', text: '취약한 패키지를 찾습니다.', label: 'djangorestframework에서 취약점 5개, requests에서 2개를 찾고 numpy와 pandas에서는 찾지 못한 화면' },
-  { key: 'fix', icon: 'refresh', title: '고치기', text: '바뀌는 줄을 보고 적용합니다.', label: 'djangorestframework는 3.18.2로, requests는 2.33.0으로 바꾸는 화면' },
+  { key: 'fix', icon: 'refresh', title: '고치기', text: '변경되는 줄을 보고 적용합니다.', label: 'djangorestframework는 3.18.2로, requests는 2.33.0으로 바꾸는 화면' },
 ]
 const current = ref(0)
 const tabs = useTemplateRef('tabs')
@@ -68,7 +68,7 @@ function move(offset) {
                 <p>
                   <strong>{{ pkg.name }}</strong><span>{{ pkg.from }}</span>
                   <span v-if="pkg.count" class="tag v-block"><AppIcon name="alert" />취약점 {{ pkg.count }}개</span>
-                  <span v-else class="tag v-pass"><AppIcon name="check" />알려진 취약점 미발견</span>
+                  <span v-else class="tag v-pass"><AppIcon name="check" />알려진 취약점 없음</span>
                 </p>
               </div>
             </template>

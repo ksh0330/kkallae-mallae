@@ -32,7 +32,7 @@ export async function registerAiKey({ provider, model, key, owner }) {
     }
   }
   // 확인하는 사이에 다른 탭에서 계정이 바뀌었을 수 있다.
-  if (currentUserId() !== owner) return { saved: false, message: '로그인한 계정이 바뀌어 저장하지 않았습니다.' }
+  if (currentUserId() !== owner) return { saved: false, message: '로그인한 계정이 변경되어 저장하지 않았습니다.' }
   saveAiKey({ ...value, checked: !failure })
   return { saved: true, checked: !failure, message: failure?.message ?? '' }
 }

@@ -119,7 +119,7 @@ def _plan(plan, style):
 
 
 def _unpinned(entry, style):
-    """버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과."""
+    """버전을 지정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과."""
     return {
         **{key: entry.get(key) for key in ('package', 'version', 'security_status')},
         **style.ids(entry.get('package'), entry.get('evidence_ids')),

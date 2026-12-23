@@ -166,7 +166,7 @@ onMounted(load)
   <section class="stack">
     <div class="head">
       <h1 class="h1">.gitignore 만들기</h1>
-      <p>내 프로젝트에 맞춰 한 번에 채우거나, 검색해서 하나씩 더하세요.</p>
+      <p>프로젝트에 맞춰 채우거나 검색해서 추가하세요.</p>
       <TemplateSearch v-if="library" class="head__search" :templates="templates" :picked="picked" @toggle="toggle" />
       <ProjectMatch v-if="library && authStore.isAuthenticated" v-model="projectId" class="head__project" @suggest="applySuggestion" />
     </div>
@@ -182,7 +182,7 @@ onMounted(load)
           <h2 class="h2">고른 항목 {{ picked.length }}개</h2>
           <button v-if="hasChoice || projectId || venv" class="btn btn--small btn--text" type="button" @click="clear">모두 지우기</button>
         </div>
-        <p v-if="!picked.length" class="muted">위에서 검색해 더해 주세요.</p>
+        <p v-if="!picked.length" class="muted">위에서 검색해 추가하세요.</p>
         <ul class="picked">
           <li v-for="key in picked" :key="key">
             <span><strong>{{ byKey[key].name }}</strong><span v-if="reasons[key]" class="small muted reason-text">{{ reasons[key] }}</span></span>
@@ -218,7 +218,7 @@ onMounted(load)
       </div>
 
       <div class="result stack">
-        <p v-if="!hasChoice" class="state">항목을 고르면 여기에 미리 보여 드립니다.</p>
+        <p v-if="!hasChoice" class="state">선택한 항목이 여기에 표시됩니다.</p>
         <template v-else>
           <ErrorText v-if="buildError">{{ buildError }}</ErrorText>
           <button v-if="buildError" class="btn" type="button" @click="build">다시 시도</button>

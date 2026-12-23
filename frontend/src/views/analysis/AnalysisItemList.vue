@@ -91,24 +91,24 @@ const parts = computed(() => {
   <section id="items" class="section stack" aria-labelledby="items-title">
     <h3 id="items-title" class="h2">패키지별 결과</h3>
     <component :is="part.folded ? 'details' : 'div'" v-for="part in parts" :key="part.key" :class="{ more: part.folded }">
-      <summary v-if="part.folded">알려진 취약점 미발견 {{ part.count }}개 보기</summary>
+      <summary v-if="part.folded">알려진 취약점이 없는 패키지 {{ part.count }}개 보기</summary>
       <ul>
         <li v-for="item in part.rows" :key="item.id" class="reason">
           <div class="line">
             <strong class="name">{{ item.package_name || item.raw_line }}</strong>
             <span v-if="item.package_name" class="pkg">{{ item.pinned_version || item.specifier }}</span>
             <StatusTag :tone="item.tag.tone">{{ item.tag.text }}</StatusTag>
-            <span v-if="item.transitive" class="small muted">파일에 없지만 같이 설치됨</span>
-            <span v-else-if="item.sources.length" class="small muted">{{ item.sources.join(' · ') }}</span>
+            <span v-if="item.transitive" class="small muted">파일에 없지만 함께 설치됨</span>
+            <template v-else><span v-for="source in item.sources" :key="source" class="small muted">{{ source }}</span></template>
           </div>
           <p v-if="plainSummary(item.normalized_name)" class="small">{{ plainSummary(item.normalized_name) }}</p>
           <p v-if="item.reason" class="small muted"><SentenceLines :text="item.reason" /></p>
           <p v-if="item.stored_checked_at" class="small">
-            <strong>{{ formatTime(item.stored_checked_at) }}에 저장해 둔 자료예요.</strong> 최신 확인은 못 했어요.
+            <strong>{{ formatTime(item.stored_checked_at) }}에 저장해 둔 자료입니다.</strong> 최신 정보는 확인하지 못했습니다.
           </p>
           <template v-if="item.installed.length">
             <template v-for="entry in item.installed" :key="entry.version">
-              <p class="small"><strong>{{ installedCheck(entry) }}</strong></p>
+              <p class="small installed"><strong>{{ installedCheck(entry) }}</strong></p>
               <details v-if="entry.evidence_ids.length" class="more">
                 <summary>취약점 {{ countAdvisories(null, entry.evidence_ids) }}개 보기</summary>
                 <p class="line small">
@@ -137,8 +137,8 @@ const parts = computed(() => {
                 <p v-if="!group.affected" class="small muted">지금 쓰는 버전이 이 취약점에 해당하는지 확인하지 못했습니다.</p>
                 <p class="small muted">
                   {{ group.fixedVersions.length
-                    ? `이 취약점을 고친 버전: ${group.fixedVersions.join(', ')}`
-                    : '고친 버전이 등록되지 않음' }}
+                    ? `이 취약점이 수정된 버전: ${group.fixedVersions.join(', ')}`
+                    : '수정된 버전이 아직 없습니다' }}
                 </p>
                 <p class="line small">
                   <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
@@ -163,6 +163,10 @@ const parts = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+
+.installed {
+  white-space: pre-line;
 }
 
 .help {

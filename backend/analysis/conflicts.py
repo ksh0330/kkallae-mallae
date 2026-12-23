@@ -89,11 +89,11 @@ def find_conflicts(file_set, lines, environments, solutions, plans):
         if kind == DIFFERENT_VERSIONS:
             message = f'{names[0]}의 버전이 서로 다릅니다. {_describe(entries)}'
         elif len(names) > 1:
-            message = f'{", ".join(names)}: 적힌 버전으로는 같이 설치할 수 없습니다. {_describe(entries)}'
+            message = f'{", ".join(names)}: 적힌 버전으로는 함께 설치할 수 없습니다. {_describe(entries)}'
         elif names:
             message = f'{names[0]}: 적힌 버전을 팀의 Python과 운영체제에 설치할 수 없습니다. {_describe(entries)}'
         else:
-            message = '파일의 패키지들을 같이 설치할 수 없습니다.'
+            message = '파일의 패키지들을 함께 설치할 수 없습니다.'
         result.append({
             'type': kind, 'packages': list(names), 'message': message, 'entries': entries,
             'environments': [{'python_version': python, 'platform': platform} for python, platform in where],

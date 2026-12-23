@@ -237,7 +237,7 @@ def import_data(data_dir):
         },
         '오래되어 건너뛴 패키지': len(stale_packages),
         '오래되어 건너뛴 취약점': stale_vulnerabilities,
-        '그룹이 바뀐 취약점': regrouped,
+        '그룹이 변경된 취약점': regrouped,
     }
 
 

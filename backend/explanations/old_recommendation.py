@@ -26,7 +26,7 @@ def _measure(plan):
 def recommend_plan_v4(plans):
     """{strategy, title, remaining_records, unclear_records, major_changes, changes, reasons[]}
 
-    조합을 확인한 안이 없거나, 고른 안에 바꿀 버전이 없으면 None.
+    조합을 확인한 안이 없거나, 고른 안에 변경할 버전이 없으면 None.
     """
     measured = {plan['strategy']: _measure(plan) for plan in plans if plan['status'] == RESOLVED}
     if not measured:
@@ -39,7 +39,7 @@ def recommend_plan_v4(plans):
     other = next((key for key in measured if key != strategy), None)
     reasons = []
     if other is None:
-        reasons.append('다른 안은 같이 설치되는 조합을 확인하지 못했습니다.')
+        reasons.append('다른 안은 함께 설치되는 조합을 확인하지 못했습니다.')
     elif measured[other]['remaining_records'] != chosen['remaining_records']:
         reasons.append(
             f'남는 취약점 기록이 {chosen["remaining_records"]}건으로, '
@@ -49,13 +49,13 @@ def recommend_plan_v4(plans):
             f'두 안에 남는 취약점 기록 수가 같고, 판정하지 못한 기록은 {chosen["unclear_records"]}건으로 '
             f'{TITLES[other]} 안의 {measured[other]["unclear_records"]}건보다 적습니다.')
     elif measured[other] != chosen:
-        less = '주 버전이 바뀌는' if measured[other]['major_changes'] != chosen['major_changes'] else '바꾸는'
+        less = '주 버전이 변경되는' if measured[other]['major_changes'] != chosen['major_changes'] else '변경하는'
         reasons.append(f'두 안에 남는 취약점 기록 수가 같아, {less} 패키지가 적은 쪽을 골랐습니다.')
     else:
         reasons.append('두 안에 남는 취약점 기록 수와 바꾸는 패키지 수가 같습니다.')
     reasons.append(
-        f'패키지 {chosen["major_changes"]}개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다.' if chosen['major_changes']
-        else '주 버전이 바뀌는 패키지가 없습니다.')
+        f'패키지 {chosen["major_changes"]}개는 주 버전이 변경되어 코드를 고쳐야 할 수 있습니다.' if chosen['major_changes']
+        else '주 버전이 변경되는 패키지가 없습니다.')
     if chosen['unclear_records']:
         reasons.append(f'해당하는지 판정하지 못한 기록이 {chosen["unclear_records"]}건 있습니다.')
     return {'strategy': strategy, 'title': TITLES[strategy], **chosen, 'reasons': reasons}

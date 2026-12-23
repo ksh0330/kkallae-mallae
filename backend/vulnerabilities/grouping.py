@@ -48,7 +48,7 @@ def current_groups():
 
 
 def regroup():
-    """별칭이 바뀐 뒤 호출한다. 값이 달라진 레코드만 갱신하고 그 수를 돌려준다."""
+    """별칭이 변경된 뒤 호출한다. 값이 달라진 레코드만 갱신하고 그 수를 돌려준다."""
     groups = current_groups()
     changed = [
         record for record in Vulnerability.objects.only('osv_id', 'alias_group_id')
