@@ -66,7 +66,7 @@ git push
 
 ### Q2. AGENTS.md 내보내기
 
-- 상태: 대기
+- 상태: 완료(!119)
 - 파일: `backend/projects/requirements_text.py`의 `build_agents()`, 호출하는 곳은 `backend/projects/views.py`의 `BaselineView`
 - 문제: 모든 패키지에 "아래 버전 조건을 임의로 바꾸지 않는다"가 적용됩니다. 취약점이 있는 버전도 그대로 두라는 뜻이 되어, 이 문구를 읽은 코딩 에이전트가 취약한 버전을 지키게 됩니다.
 - 할 일: 최신 분석에서 취약점이 발견된 패키지는 "취약점이 있어 변경 필요"로 표시하고, 바꾸지 말라는 규칙에서 뺍니다.
@@ -77,11 +77,11 @@ git push
 
 **대화**
 
-- (아직 없음)
+- 12-23 15:32 연주: `develop`에 병합했습니다. 취약점이 있는 패키지는 "취약점이 있어 변경 필요"로 표시되는 것을 새 DB에서 확인했습니다.
 
 ### Q3. 이미 쓰는 패키지를 대체 후보로 낼 때
 
-- 상태: 대기
+- 상태: 완료(!121)
 - 파일: `backend/recommendations/similarity.py`의 `suggest()`, `backend/analysis/services.py`의 `evaluate_request()`, `backend/explanations/evidence.py`와 `prompt.py`
 - 문제: `suggest()`는 프로젝트의 파일을 보지 않습니다. 이미 쓰는 패키지가 후보로 나올 수 있고, AI 설명도 그 패키지의 추가 요청을 올리라고 안내합니다.
 - 할 일: 프로젝트의 최신 파일에 있는 후보는 "이미 쓰고 있음"으로 구분할 수 있게 돌려줍니다. AI 설명도 추가하라고 하지 않고 이미 쓰고 있다고 말하게 합니다.
@@ -89,11 +89,11 @@ git push
 
 **대화**
 
-- (아직 없음)
+- 12-23 15:32 연주: `develop`에 병합했습니다.
 
 ### Q4. 읽을 수 있는 파일 넓히기
 
-- 상태: 대기
+- 상태: 완료(!100~!107)
 
 아래 순서로 **하나씩 MR**을 올립니다. 시간 안에 끝난 것만 병합하면 됩니다.
 
@@ -116,13 +116,37 @@ git push
 
 **대화**
 
-- (아직 없음)
+- 12-23 15:32 연주: 1번부터 8번까지 차례로 !100~!107로 병합했습니다.
 
 ### Q5. 발표 자료
 
 - 상태: 대기(23일 오후 5시부터)
 - 23일 오후 5시까지 끝난 기능만 병합하고, 그 뒤에는 발표 자료를 만듭니다.
 - 발표는 7~10분이고 평가 기준표를 반영합니다.
+
+**대화**
+
+- (아직 없음)
+
+### Q6. 시연 준비와 목록의 취약점 수
+
+- 상태: 완료(!130, !131, !132)
+- **`develop`을 받은 뒤 `python manage.py migrate`가 필요합니다**(!132, `community` 0003).
+- 시연용 데이터(!130): 계정 2개, 팀 프로젝트, 취약점이 있는 `requirements.txt`와 분석 결과, `python-jose` 추가 요청 1건을 만듭니다. 이미 있는 것은 건너뜁니다. 실제 PyPI/OSV를 조회하므로 인터넷이 필요합니다.
+
+```powershell
+cd backend
+$env:SEED_DEMO_PASSWORD = "직접 정한 비밀번호"
+python manage.py migrate
+python manage.py load_catalog
+python manage.py seed_demo
+```
+
+- 로그인: `demo-leader@example.com`(소유자), `demo-mate@example.com`(팀원). 비밀번호는 위에서 정한 값입니다.
+- 처음 상태로 되돌리려면 `[시연] 여행 일정 공유` 프로젝트를 지우고 `seed_demo`를 다시 실행합니다.
+- 시연 흐름 점검: 새 DB에서 검색, 업로드, 분석, 두 가지 안, 재분석 비교, 보고서, AGENTS.md, AI 설명을 API로 실행했고 고칠 백엔드 오류는 없었습니다.
+- 목록의 취약점 수(!131): F1에 적었습니다.
+- 커뮤니티 예시 작성자(!132): `예시사용자1`, `예시사용자2`로 바꿨습니다. 이미 적재한 DB는 `migrate`를 먼저 하고 `loaddata`를 실행하세요.
 
 **대화**
 
@@ -147,7 +171,22 @@ git push
 - (아직 없음)
 ```
 
-(아직 없음)
+### F1. 패키지 목록에 최신 버전의 취약점 수 보여 주기
+
+- 상태: 대기
+- 화면이나 파일: 패키지 목록과 검색
+- 할 일: `latest_vulnerability_count`를 보여 줍니다. `0`은 "알려진 취약점 미발견", `null`은 "미확인"으로 다르게 표시합니다.
+- 관련 MR과 응답 예시: !131, `GET /api/packages/?q=orjson`의 `results[]`
+
+```json
+{"name": "orjson", "latest_version": "3.13.0", "osv_status": "vulnerabilities_found", "vulnerability_count": 6, "latest_vulnerability_count": 4}
+```
+
+- `vulnerability_count`(모든 버전)는 그대로입니다. 상세 API의 `latest_vulnerability_count`는 확인하지 못했을 때도 `0`이므로 지금처럼 `security_status`와 함께 봅니다.
+
+**대화**
+
+- (아직 없음)
 
 ---
 
