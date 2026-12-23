@@ -25,19 +25,18 @@
    - `DATABASE_URL`: 2번의 주소
    - `CORS_ALLOWED_ORIGINS`: 화면 주소. 아직 모르면 `https://example.com`을 넣고 5번에서 바꿉니다.
    - GMS 키는 넣지 않습니다. `AI_EXPLANATION_ENABLED=True`라서 본인 AI 키를 등록한 사람만 AI를 씁니다.
-   - 첫 빌드가 테이블을 만들고 카탈로그를 넣습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
+   - 빌드가 테이블을 만들고 카탈로그와 커뮤니티 시연 글을 넣습니다. 시연 글의 글쓴이 계정은 비밀번호가 없어 로그인할 수 없고, 다시 배포해도 글이 늘거나 가입자의 자료가 지워지지 않습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
 4. **Netlify.** 같은 저장소를 연결하고 환경 변수 `VITE_API_BASE_URL`에 `https://<API 주소>/api`를 넣어 배포합니다. 빠뜨리면 빌드가 멈춥니다.
 5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
 6. **확인.** 가입 → 프로젝트 → 파일 업로드 → 분석을 한 번 실행하고, 프로젝트 화면에서 새로고침해 봅니다.
 
-관리자 계정이나 커뮤니티 시연 글이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
+관리자 계정이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
 
 ```powershell
 pip install -r backend/requirements-prod.txt
 $env:DATABASE_URL = "Neon 연결 주소"
 cd backend
 python manage.py createsuperuser
-python manage.py seed_community
 Remove-Item Env:DATABASE_URL
 ```
 
