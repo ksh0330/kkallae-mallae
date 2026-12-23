@@ -40,12 +40,12 @@ const WAYS = [
     <DependencyStory />
 
     <div id="how" class="anchor">
-      <HomeSection title="세 단계면 됩니다">
+      <HomeSection eyebrow="HOW" title="세 단계면 돼요">
         <HomeFlow v-reveal="120" />
       </HomeSection>
     </div>
 
-    <HomeSection class="dark" title="깔래말래는 이런 일을 해요" lead="의존성 분석부터 취약점 대응까지">
+    <HomeSection class="dark" eyebrow="FEATURES" title="깔래말래는 이런 일을 해요" lead="의존성 분석부터 취약점 대응까지">
       <ul class="features">
         <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
           <div class="features__card">
@@ -58,7 +58,7 @@ const WAYS = [
       </ul>
     </HomeSection>
 
-    <HomeSection title="혼자서도, 팀으로도">
+    <HomeSection eyebrow="TOGETHER" title="혼자서도, 팀으로도">
       <div class="ways">
         <article v-for="(way, index) in WAYS" :key="way.title" v-reveal="index * 150">
           <img :src="`/images/home-${way.image}.webp`" width="960" height="720" alt="" loading="lazy" />
@@ -70,7 +70,7 @@ const WAYS = [
       </div>
     </HomeSection>
 
-    <HomeSection title="자주 묻는 질문" tint>
+    <HomeSection eyebrow="FAQ" title="자주 묻는 질문" tint>
       <HomeFaq v-reveal />
     </HomeSection>
   </div>
@@ -127,6 +127,7 @@ const WAYS = [
 .features .features__label { color: #aab6f5; font-size: var(--fs-tag); font-weight: 800; letter-spacing: 0.06em; }
 .dark { background: #141a3c; color: #fff; }
 .dark :deep(.home-section__head p) { color: #c9d0f0; }
+.dark :deep(.home-section__eyebrow) { color: #aab6f5; }
 
 /* 그림의 흰 바탕이 그대로 이어지게 테두리 없이 놓는다. */
 .ways { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 32px; width: min(100%, 960px); margin-inline: auto; }

@@ -148,7 +148,7 @@ watch([query, packageName, sort, page], load, { immediate: true })
           autocapitalize="none"
           spellcheck="false"
         />
-        <button class="btn btn--main" type="submit"><AppIcon name="search" />검색</button>
+        <button class="search__go" type="submit" aria-label="검색"><AppIcon name="search" /></button>
       </form>
     </div>
     <p v-if="packageName">
@@ -178,14 +178,12 @@ watch([query, packageName, sort, page], load, { immediate: true })
               <RouterLink class="row__title" :to="{ name: 'community-post', params: { postId: post.id } }">
                 {{ post.title }}
               </RouterLink>
-              <span v-if="post.comment_count" class="row__comments">
-                <AppIcon name="comment" :size="16" label="댓글" />{{ post.comment_count }}
-              </span>
-              <ul v-if="titleTags(post).length" class="info-tags row__tags">
-                <li v-for="tag in titleTags(post)" :key="tag.text" class="info-tag">
-                  <AppIcon v-if="tag.icon" :name="tag.icon" :size="16" />{{ tag.text }}
-                </li>
-              </ul>
+              <div v-if="post.comment_count || titleTags(post).length" class="row__sub">
+                <span v-if="post.comment_count" class="row__comments">
+                  <AppIcon name="comment" :size="14" label="댓글" />{{ post.comment_count }}
+                </span>
+                <span v-for="tag in titleTags(post)" :key="tag.text">{{ tag.text }}</span>
+              </div>
             </div>
             <span class="row__author">{{ post.author.username }}</span>
             <time class="row__date" :datetime="post.created_at" :title="formatDateTime(post.created_at)">{{ shortDate(post.created_at) }}</time>
@@ -203,19 +201,19 @@ watch([query, packageName, sort, page], load, { immediate: true })
 
 <style scoped>
 .write { min-height: var(--control); }
+/* 정렬은 왼쪽, 검색은 오른쪽에 한 줄. 좁으면 검색이 윗줄로 간다. */
 .toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.sorts { display: flex; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-btn); }
-.sorts__item { flex: 1 0 auto; min-height: calc(var(--control) - 2px); padding: 0 14px; border: 0; background: var(--ground); color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
-.sorts__item + .sorts__item { border-left: 1px solid var(--line); }
-.sorts__item:hover { background: var(--brand-tint); }
-.sorts__item[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
-.sorts__item:focus-visible { outline-offset: -3px; }
-.search { display: flex; flex: 0 1 420px; gap: 8px; }
-.search .input { flex: 1; min-width: 0; }
-.search .btn { flex: none; min-height: var(--control); }
+.sorts { display: flex; max-width: 100%; gap: 18px; overflow-x: auto; }
+.sorts__item { flex: none; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: 500 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.sorts__item:hover { color: var(--brand); }
+.sorts__item[aria-pressed='true'] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 800; }
+.sorts__item:focus-visible { outline-offset: -2px; }
+.search { position: relative; display: flex; flex: 0 1 320px; }
+.search .input { flex: 1; min-width: 0; padding-right: 48px; }
+.search__go { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: var(--control); padding: 0; border: 0; border-radius: var(--radius-btn); background: none; color: var(--ink-2); cursor: pointer; }
+.search__go:hover { color: var(--brand); }
 @media (max-width: 767px) {
   .toolbar > * { flex: 1 1 100%; }
-  .sorts__item { padding: 0 10px; }
 }
 
 .board { border-top: 2px solid var(--brand); font-size: var(--fs-small); color: var(--ink-2); }
@@ -224,13 +222,12 @@ watch([query, packageName, sort, page], load, { immediate: true })
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
 .row:hover { background: var(--brand-tint); }
 .row__main { order: -1; flex-basis: 100%; min-width: 0; }
-.row__main > * + * { margin-left: 8px; }
-.page .board .row__title { padding-block: 4px; color: var(--ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
+.row__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--ink-2); font-size: var(--fs-tag); }
+.page .board .row__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 4px; color: var(--ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
 .page .board .row__title:hover { color: var(--brand); text-decoration: underline; }
 .page .board .row__title:visited { color: var(--ink-2); }
 .row__comments, .row__num { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .row__comments { color: var(--ink-2); }
-.row__main .row__tags { margin: 6px 0 0; }
 
 /* 넓은 화면은 열을 맞춘 게시판. 아이콘은 머리글이 대신한다(화면 낭독기 이름은 남는다). */
 @media (min-width: 768px) {
@@ -242,6 +239,5 @@ watch([query, packageName, sort, page], load, { immediate: true })
   .row__author { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
   .row__date { text-align: center; }
   .row__num { justify-content: center; }
-  .row__main .row__tags { display: inline-flex; margin: 0 0 0 8px; vertical-align: middle; }
 }
 </style>

@@ -1,4 +1,6 @@
 <script setup>
+import SentenceLines from '@/components/SentenceLines.vue'
+
 const QUESTIONS = [
   ['로그인하지 않아도 쓸 수 있나요?', '패키지 검색, 커뮤니티 읽기, .gitignore 만들기는 바로 쓸 수 있습니다. 프로젝트 분석은 로그인이 필요합니다.'],
   ['어떤 파일을 올릴 수 있나요?', 'requirements.txt, pyproject.toml, uv.lock 같은 Python 의존성 파일을 올립니다.'],
@@ -12,15 +14,20 @@ const QUESTIONS = [
   <div class="faq">
     <details v-for="[question, answer] in QUESTIONS" :key="question">
       <summary>{{ question }}</summary>
-      <p>{{ answer }}</p>
+      <p><SentenceLines :text="answer" /></p>
     </details>
   </div>
 </template>
 
 <style scoped>
-.faq { width: min(100%, 880px); margin-inline: auto; border-top: 1px solid var(--line); }
+.faq { width: min(100%, 880px); margin-inline: auto; border-top: 2px solid var(--ink); }
 details { border-bottom: 1px solid var(--line); }
-summary { padding: 20px 4px; font-size: var(--fs-lead); font-weight: 700; cursor: pointer; }
+summary { display: flex; text-align: left; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 4px; font-size: var(--fs-lead); font-weight: 700; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.faq summary::before { display: none; }
+summary::after { content: '+'; flex: none; color: var(--ink-2); font-size: 28px; font-weight: 300; line-height: 1; }
+details[open] summary { color: var(--brand); }
+details[open] summary::after { content: '−'; color: var(--brand); }
 summary:hover { color: var(--brand); }
 p { margin: 0; padding: 0 4px 20px; color: var(--ink-2); }
 details[open] p { animation: open 0.3s ease-out; }
