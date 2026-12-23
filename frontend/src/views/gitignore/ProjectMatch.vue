@@ -1,4 +1,5 @@
 <script setup>
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import { ref } from 'vue'
 import { suggestTemplates } from '@/api/gitignore'
 import ErrorText from '@/components/ErrorText.vue'
@@ -15,7 +16,7 @@ const { isPending, message, submit } = useSubmit(async () => {
 </script>
 
 <template>
-  <p v-if="isLoading" class="muted" role="status">프로젝트를 불러오는 중</p>
+  <AppSkeleton v-if="isLoading" kind="rows" :rows="1" />
   <div v-else-if="errorMessage" class="stack" role="alert">
     <p>{{ errorMessage }}</p>
     <button class="btn" type="button" @click="load">다시 시도</button>

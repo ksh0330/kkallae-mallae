@@ -1,4 +1,5 @@
 <script setup>
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import { ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useProjects } from '@/composables/useProjects'
@@ -17,7 +18,7 @@ watch(projects, ([first]) => {
 </script>
 
 <template>
-  <p v-if="isLoading" class="muted" role="status">프로젝트를 불러오는 중…</p>
+  <AppSkeleton v-if="isLoading" kind="rows" :rows="1" />
   <div v-else-if="errorMessage" class="stack" role="alert">
     <p>{{ errorMessage }}</p>
     <button class="btn" type="button" @click="load">다시 시도</button>

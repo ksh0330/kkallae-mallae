@@ -2,7 +2,6 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { aiUsage, refreshAiUsage } from '@/api/ai'
-import { BRAND_NAME } from '@/brand'
 import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
@@ -92,10 +91,8 @@ async function logout() {
 
     <footer class="footer">
       <div class="footer__in">
-        <div class="footer__row">
-          <p class="footer__brand">{{ BRAND_NAME }}</p>
-          <p>Python 프로젝트의 의존성을 분석하고 취약점에 대응합니다.</p>
-        </div>
+        <p class="footer__brand">KKALLAE MALLAE</p>
+        <p>Python 프로젝트의 의존성을 분석하고 취약점에 대응합니다.</p>
         <nav class="footer__links" aria-label="하단 메뉴">
           <RouterLink to="/#how">사용 방법</RouterLink>
           <RouterLink v-if="authStore.isAuthenticated" to="/ai-usage">AI 사용 한도</RouterLink>
@@ -104,11 +101,7 @@ async function logout() {
           <ExternalLink href="https://github.com/github/gitignore">gitignore 템플릿</ExternalLink>
           <ExternalLink href="https://lab.ssafy.com/yeondyu0219/final-pjt">저장소</ExternalLink>
         </nav>
-        <details class="footer__note">
-          <summary>분석 결과를 볼 때 알아둘 점</summary>
-          <p>알려진 취약점이 없어도 안전을 보장하지는 않습니다. 수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다.</p>
-        </details>
-        <p class="footer__copy"><span>Vue 3 · Django REST Framework</span><span>© 2026 {{ BRAND_NAME }}</span></p>
+        <p class="footer__copy">© 2026 KKALLAE MALLAE · 하연주 김승현</p>
       </div>
     </footer>
     <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />
