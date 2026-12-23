@@ -12,13 +12,13 @@ import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import { formatDateTime } from './format'
-import { findCurrentRun, findNextSteps } from './nextSteps'
+import { findCurrentRun, findNextSteps, findStages } from './nextSteps'
 import NextSteps from './NextSteps.vue'
 import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
 import ProjectForm from './ProjectForm.vue'
 import ProjectMembers from './ProjectMembers.vue'
-import ProjectSummary from './ProjectSummary.vue'
+import ProjectProgress from './ProjectProgress.vue'
 import PackageRequests from './requests/PackageRequests.vue'
 
 const props = defineProps({
@@ -37,7 +37,7 @@ const isMissing = ref(false)
 const isEditing = ref(false)
 const requests = ref()
 const runs = ref()
-const requestList = useTemplateRef('requestList')
+const analysisSection = useTemplateRef('analysisSection')
 const settings = useTemplateRef('settings')
 const isOwner = computed(() => project.value?.role === 'owner')
 
@@ -54,6 +54,17 @@ const nextSteps = computed(() =>
     ? findNextSteps({ project: project.value, requests: requests.value, runs: runs.value, analysis: analysis.value })
     : [],
 )
+const stages = computed(() =>
+  findStages({ project: project.value, requests: requests.value, runs: runs.value, steps: nextSteps.value }),
+)
+
+// 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 곳으로 옮긴다.
+async function analyse() {
+  analysisSection.value.run()
+  // 위쪽 양식이 접히고 진행 상황이 나타난 뒤의 위치로 옮긴다.
+  await nextTick()
+  document.getElementById('analysis')?.scrollIntoView()
+}
 
 watch(affectedRunId, async (id) => {
   analysis.value = null
@@ -68,10 +79,12 @@ watch(affectedRunId, async (id) => {
 
 // 다른 화면에서 #files 같은 주소로 들어오면 목록이 다 그려진 뒤에 그 구역으로 이동한다.
 watch(isReady, async (ready) => {
-  if (!ready || !route.hash) return
+  // 패키지 화면에서 ?request=이름으로 들어오면 열린 요청 양식으로 이동한다.
+  const hash = route.hash || (route.query.request && '#requests')
+  if (!ready || !hash) return
   await nextTick()
   // 요청은 목록보다 먼저 열려 위쪽 내용이 늘어나면 밀려난다. 다 그려진 뒤에 다시 맞춘다.
-  const id = route.hash.startsWith('#request-') ? 'request-heading' : route.hash.slice(1)
+  const id = hash.startsWith('#request-') ? 'request-heading' : hash.slice(1)
   document.getElementById(id)?.scrollIntoView()
 })
 
@@ -150,46 +163,56 @@ watch(() => props.projectId, load, { immediate: true })
     <template v-else>
       <h1 class="h1 wrap">{{ project.name }}</h1>
       <p v-if="project.description" class="wrap description">{{ project.description }}</p>
+      <div class="info-tags environment">
+        <span class="info-tag">Python {{ project.python_version }}</span>
+        <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
+        <span class="info-tag">팀원 {{ members.length }}명</span>
+        <button class="settings-link small" type="button" @click="openSettings">팀원과 설정</button>
+      </div>
 
-      <div class="split">
-        <NextSteps :steps="nextSteps" />
-        <ProjectSummary
-          class="side"
-          :project="project"
-          :member-count="members.length"
-          :requests="requests"
-          :runs="runs"
-          @open-request="requestList.open($event)"
-          @open-settings="openSettings"
+      <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
+      <template v-if="isReady">
+        <ProjectProgress :stages="stages" />
+        <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
+        <p v-else-if="requests && runs" class="panel lines">
+          <span>지금 할 일이 없습니다. </span>
+          <span>패키지를 추가하거나 버전을 바꿀 때 아래 팀 결정에서 요청하세요. </span>
+        </p>
+      </template>
+
+      <div class="sections">
+        <DependencyFileSection
+          id="files"
+          :key="`file-${projectId}`"
+          :project-id="projectId"
+          :latest="project.latest_dependency_file"
+          :python-version="project.python_version"
+          @uploaded="project.latest_dependency_file = $event"
+          @analyse="analyse"
+        />
+        <AnalysisSection
+          id="analysis"
+          ref="analysisSection"
+          :key="`analyses-${projectId}`"
+          :project-id="projectId"
+          :latest-file="project.latest_dependency_file"
+          @change="runs = $event"
         />
         <PackageRequests
           id="requests"
-          ref="requestList"
           :key="`requests-${projectId}`"
           :project-id="projectId"
           :member-count="members.length"
           :project="project"
           @approved="refreshLatestFile"
           @change="requests = $event"
-        />
-        <AnalysisSection
-          id="analysis"
-          :key="`analyses-${projectId}`"
-          :project-id="projectId"
-          :latest-file-id="project.latest_dependency_file?.id"
-          @change="runs = $event"
-        />
-        <DependencyFileSection
-          id="files"
-          :key="`file-${projectId}`"
-          :project-id="projectId"
-          :latest="project.latest_dependency_file"
-          @uploaded="project.latest_dependency_file = $event"
+          @analyse="analyse"
         />
         <BaselineExport
+          v-if="project.latest_dependency_file"
           :key="`export-${projectId}-${project.latest_dependency_file?.id}`"
           :project-id="projectId"
-          :has-file="Boolean(project.latest_dependency_file)"
+          :is-vulnerable="Boolean(affectedRunId)"
         />
 
         <details ref="settings" class="section">
@@ -243,6 +266,22 @@ watch(() => props.projectId, load, { immediate: true })
 
 .description {
   white-space: pre-line;
+}
+
+.environment {
+  align-items: center;
+}
+
+.settings-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 summary {

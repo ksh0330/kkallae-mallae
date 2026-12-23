@@ -1,15 +1,19 @@
+<script setup>
+import { vReveal } from '@/composables/reveal'
+</script>
+
 <template>
   <section class="preview">
-    <div class="preview__text">
+    <div v-reveal class="preview__text">
       <h2 class="home-title">취약점이 있는 패키지를 찾고, 바꿀 버전을 비교합니다</h2>
       <p class="lines">
-        <span>의존성 파일(requirements.txt)을 올리면 알려진 취약점이 있는 패키지를 찾습니다. </span>
+        <span>의존성 파일(requirements.txt 등)을 올리면 알려진 취약점이 있는 패키지를 찾습니다. </span>
         <span>팀이 쓰는 환경에서 같이 설치되는 버전도 계산해 보여 줍니다. </span>
       </p>
     </div>
     <!-- 실제 서비스의 분석 결과 화면에서 핵심 부분만 잘랐다 (2026-12-23, 예시 프로젝트). -->
     <div class="preview__screens">
-      <figure>
+      <figure v-reveal>
         <img
           src="/images/home-result.webp"
           width="1600"
@@ -18,7 +22,7 @@
           alt="분석 결과. 패키지 4개 중 3개에서 알려진 취약점을 찾았고, 1개에서는 찾지 못했다."
         />
       </figure>
-      <figure>
+      <figure v-reveal="150">
         <img
           src="/images/home-plans.webp"
           width="1600"

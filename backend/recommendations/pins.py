@@ -370,6 +370,7 @@ def _ask_ai(user, project, pinner, items):
 def recommend_pins(user, project, dependency_file, use_ai=True):
     """추천 응답(dict). 파일을 해석할 수 없으면 RequirementsFileError를 낸다."""
     pinner = _Pinner(project, parse_requirements(dependency_file.raw_content))
+    pinner.incomplete_input |= dependency_file.has_unread_packages
     results = [pinner.describe_line(line) for line in pinner.open_lines]
     items = [item for item in results if item['status'] == RECOMMENDED]
     if not items:

@@ -315,7 +315,7 @@ class _Planner:
         """바뀌는 버전 목록. 환경마다 결과가 다르면 버전별로 나누고 해당하는 환경을 적는다."""
         moves, installed = {}, {}
         for environment, now, solution in zip(self.environments, self.current, solutions):
-            before = {**self.before, **now.pins, **self.pinned}
+            before = {**self.before, **now.pins}
             for name, version in solution.pins.items():
                 if name not in before:
                     continue
@@ -361,10 +361,12 @@ class _Planner:
         }
 
 
-def make_plans(lines, environments, source, deadline=None):
+def make_plans(lines, environments, source, deadline=None, incomplete_input=False):
     """[keep_major 안, resolve_all 안]. 형식은 docs/team-plan.md 5절.
 
     environments: [(Python 버전, 플랫폼)]. 새로 들어오거나 빠지는 간접 의존성은 changes에 넣지 않는다.
+    incomplete_input: lines에 넣지 못한 패키지가 있으면 True. 조합을 모두 확인했다고 하지 않는다.
     """
     planner = _Planner(lines, environments, source, deadline)
+    planner.incomplete_input |= incomplete_input
     return [planner.plan(KEEP_MAJOR), planner.plan(RESOLVE_ALL)]

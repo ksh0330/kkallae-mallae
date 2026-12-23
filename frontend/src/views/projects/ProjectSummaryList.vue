@@ -36,7 +36,7 @@ function latestSummary(id) {
           <AppIcon name="clock" :size="16" />승인을 기다리는 요청 {{ waitingCount(project.id) }}개
         </li>
       </ul>
-      <StatusBar v-if="latestSummary(project.id)" :segments="runSegments(latestSummary(project.id))" />
+      <StatusBar v-if="latestSummary(project.id)" :segments="runSegments(latestSummary(project.id), overviews[project.id].project.latest_dependency_file)" />
     </li>
   </ul>
 </template>

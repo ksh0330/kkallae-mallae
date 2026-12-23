@@ -17,20 +17,23 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 | 기능 | 내용 | 상태 |
 |---|---|---|
-| 홈 | 비회원에게는 서비스 소개, 회원에게는 최근 프로젝트 | 구현 |
+| 홈 | 서비스 소개와 사용 방법. 로그인해도 같은 소개가 나오고 내 프로젝트로 가는 버튼이 보임 | 구현 |
 | 회원 | 회원가입, 로그인, 로그아웃(토큰 인증). 가입 규칙과 입력 오류 안내 | 구현 |
-| 팀 프로젝트 | 프로젝트 관리, 사용자명이나 이메일로 팀원을 찾아 추가, `requirements.txt` 업로드. 팀원이 아니면 404 | 구현 |
+| 팀 프로젝트 | 프로젝트 관리, 사용자명이나 이메일로 팀원을 찾아 추가. 팀원이 아니면 404 | 구현 |
+| 의존성 파일 | `requirements.txt`와 다른 형식 8가지(`pyproject.toml`, `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pylock.toml`, `pdm.lock`, `environment.yml`의 pip 항목, `Dockerfile`)를 읽음. 읽지 못한 항목은 이유와 함께 표시 | 구현 |
 | 의존성 분석 | PyPI·OSV 실시간 조회, 취약점 판정, 분석 이력 | 구현 |
-| 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교 | 구현 |
+| 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교하고 하나를 추천. 고른 안을 새 의존성 파일로 저장하고 다시 분석 | 구현 |
+| 고정 버전 추천 | `==`로 고정하지 않은 패키지마다 함께 설치되는 버전을 추천. AI를 끄면 규칙으로 고른 버전을 보여줌 | 구현 |
 | 추가 요청과 승인 | 패키지 추가 요청을 자동 판정하고 팀원이 승인하거나 거절 | 구현 |
 | 기준 내보내기 | 승인된 의존성을 `constraints.txt`나 `AGENTS.md` 문구로 내보내기 | 구현 |
 | 패키지 탐색과 추천 | 이름이나 용도(한국어)로 검색, 상세, 대체 패키지 후보 | 구현 |
-| 커뮤니티 | 설치·대응 경험 글, 검색, 댓글, 좋아요 | 구현 |
+| 커뮤니티 | 설치·대응 경험 글, 검색, 정렬, 댓글, 좋아요 | 구현 |
+| `.gitignore` 만들기 | 운영체제, 언어, 도구를 고르면 `.gitignore`와 값을 비운 `.env.example`을 만들어 zip으로 저장. 회원은 내 프로젝트에 맞는 항목을 받음 | 구현 |
 | 프로젝트 추천 | 적은 글이나 내 프로젝트, 관심 분야에 맞춘 AI의 제안(GMS)으로 이름, 설명, 패키지 채우기. 패키지 이름 자동완성과 용도별 목록 | 구현 |
 | AI 사용 한도 | 계정마다 최근 24시간 50회(서버에서 확인). 남은 횟수와 안내 화면 | 구현 |
-| AI 설명 | 분석 결과와 판정을 쉬운 말로 설명(GMS). 기본은 꺼짐 | 구현 |
+| AI 설명 | 분석 결과와 판정을 쉬운 말로 설명하고, 규칙으로 고른 안을 이유와 함께 추천(GMS). 기본은 꺼짐 | 구현 |
 | 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 적은 패키지만 비교 | 구현 |
-| 분석 보고서 | 분석 결과를 Markdown 파일로 내려받는 API. 화면 버튼은 아직 없음 | API만 구현 |
+| 분석 보고서 | 분석 결과를 Markdown 파일로 내려받기 | 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
 | 배포 | 설정과 [안내 문서](docs/deployment.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
 
@@ -47,6 +50,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 패키지 목록과 상세 | `/packages`, `/packages/:name` | 누구나 |
 | 커뮤니티 목록과 글 상세 | `/community`, `/community/:postId` | 누구나 |
 | 글쓰기, 글 수정 | `/community/new`, `/community/:postId/edit` | 회원, 작성자 |
+| .gitignore 만들기 | `/gitignore` | 누구나 |
 | AI 사용 한도 | `/ai-usage` | 회원 |
 
 화면별 요소와 API는 [화면 설계](docs/design/screen-design.md)에 있습니다.
@@ -105,13 +109,21 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 "주 버전 유지" 안은 직접 고정한 패키지의 주 버전을 바꾸지 않고, "취약점 최소화" 안은 주 버전 변경도 허용합니다.
 측정 결과와 해석할 때 주의할 점은 [`version-plan-benchmark.md`](docs/data-research/version-plan-benchmark.md)에 있습니다.
 
+두 안 중 하나는 남는 취약점 기록, 판정하지 못한 기록, 주 버전이 바뀌는 패키지, 바꾸는 패키지가 적은 순서로 골라 추천합니다(`backend/analysis/recommendation.py`).
+
+**고정 버전** (`backend/recommendations/pins.py`)
+
+`==`로 고정하지 않은 패키지마다, 딸려 오는 패키지까지 함께 설치되는 조합과 취약점 기록으로 후보를 최대 3개 고르고 하나를 기본으로 추천합니다.
+AI를 켜면 AI가 후보 중에서 고르고 이유를 씁니다. 후보나 근거를 벗어난 답은 버리고 기본 추천을 씁니다.
+
 ## 생성형 AI 활용
 
-- SSAFY GMS를 서버에서만 호출합니다. 저장된 판정을 쉬운 말로 설명하고, 만들 서비스나 기능에 맞는 프로젝트와 패키지를 제안합니다.
-- 설명에는 판정, 이유 코드, 패키지와 버전, 취약점 ID만 보냅니다. 제안에는 사용자가 적은 글과 프로젝트가 이미 쓰는 패키지 이름을 보냅니다. 맞춤 추천에는 내가 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름이나 고른 관심 분야를 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
+- SSAFY GMS를 서버에서만 호출합니다. 저장된 판정을 쉬운 말로 설명하고, 고정할 버전을 후보 중에서 고르고, 만들 서비스나 기능에 맞는 프로젝트와 패키지를 제안합니다.
+- 설명에는 판정, 이유 코드, 패키지와 버전, 두 가지 안, 취약점 ID만 보냅니다. 고정 버전 추천에는 Python 버전, 운영체제, 패키지의 버전 조건과 후보만 보냅니다. 제안에는 사용자가 적은 글과 프로젝트가 이미 쓰는 패키지 이름을 보냅니다. 맞춤 추천에는 내가 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름이나 고른 관심 분야를 보냅니다. 업로드한 파일의 원문은 보내지 않습니다.
 - 제안에서 카탈로그에 없는 패키지 이름은 뺍니다. 고른 패키지는 추가 요청으로 판정과 승인을 거칩니다.
 - 설명에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다. 호출에 실패해도 판정 화면은 그대로 나옵니다.
-- 같은 내용으로 물으면 저장한 답을 다시 씁니다. 설명, 제안, 맞춤 추천을 합쳐 계정마다 최근 24시간에 50회까지 호출합니다(기본값).
+- 같은 내용으로 물으면 저장한 답을 다시 씁니다. 설명, 고정 버전 추천, 제안, 맞춤 추천을 합쳐 계정마다 최근 24시간에 50회까지 호출합니다(기본값).
+- 프롬프트를 고치기 전과 후의 실제 답은 [쉬운 설명](docs/ai-plan-prompt.md)과 [고정 버전 추천](docs/ai-pin-prompt.md)에 있습니다.
 
 ## 설계 문서
 
@@ -130,10 +142,10 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 | 이름 | 역할 | 담당 영역 |
 |---|---|---|
-| 하연주 | 팀장 · 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 패키지 탐색·분석·추천 결과 화면 |
-| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인·프로젝트·커뮤니티 화면, 전체 서비스 통합 |
+| 하연주 | 팀장 · 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 발표 자료 |
+| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인·프로젝트·분석 결과·커뮤니티 화면 |
 
-공통 파일(settings, root urls, Vue router, package.json, requirements 등)은 김승현만 수정합니다. 전체 목록과 모델·API 계약은 [`docs/team-plan.md`](docs/team-plan.md)를 따릅니다.
+2026-12-23부터 하연주가 backend 전체와 문서, 발표 자료를, 김승현이 frontend를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델·API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
 
 ## 기술 스택
 
@@ -158,7 +170,7 @@ final-pjt/
 ├── .env.example       # Backend 환경 변수 템플릿
 ├── .gitignore
 ├── .gitattributes     # 줄바꿈 LF 통일
-├── backend/           # Django 5.2 + DRF (config와 앱 8개)
+├── backend/           # Django 5.2 + DRF (config와 앱 10개)
 ├── frontend/          # Vue 3 + Vite SPA
 ├── data/              # 데이터 수집 스크립트, 출처와 검증 기록
 └── docs/              # 팀 작업 기준, 설계 문서, 측정 기록
@@ -212,7 +224,7 @@ python manage.py runserver 8000
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 글 3개가 들어가며, 여러 번 실행해도 늘어나지 않습니다.
-- 테스트: `python manage.py test` (345개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
+- 테스트: `python manage.py test` (490개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
@@ -229,7 +241,7 @@ npm run dev
 
 ### AI 켜기 (선택)
 
-AI 설명, 프로젝트·패키지 제안, 맞춤 추천을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
+AI 설명, 고정 버전 추천의 AI, 프로젝트·패키지 제안, 맞춤 추천을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
 `backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 AI 버튼이 나오지 않고, 용도별 목록은 그대로 쓸 수 있습니다.
 
 ## Git 협업 규칙 (NF1201)
@@ -290,17 +302,18 @@ chore: set up development environment
 
 ## 협업 증빙
 
-2026-12-23 9시 20분까지 `develop`에 MR 67개(!1~!66, !69)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-23 14시 7분까지 `develop`에 MR 112개(!1~!113 중 !96 제외)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|
 | 프로젝트 설정 | `chore/project-scaffold`, `chore/common-config`, `chore/add-uv` |
-| 데이터와 분석 | `feature/data-collection`, `feature/live-lookup`, `feature/resolver`, `feature/benchmark`, `feature/submission-fixture` |
-| 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package`, `feature/keyword-search`, `feature/plain-wording` |
-| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link`, `feature/input-rules`, `feature/form-feedback`, `feature/project-summary`, `feature/project-form-polish` |
-| 커뮤니티와 AI | `feature/community`, `feature/ai-explanation`, `feature/project-ideas`, `feature/ai-usage-page`, `feature/personal-project-ideas` |
-| 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images`, `feature/home-redesign`, `fix/home-readability` |
-| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `fix/approved-version-analysis`, `test/analysis-flow` |
+| 데이터와 분석 | `feature/data-collection`, `feature/live-lookup`, `feature/resolver`, `feature/benchmark`, `feature/submission-fixture`, `feature/lookup-cache`, `feature/unpinned-judgement`, `feature/reanalysis-compare`, `feature/analysis-report` |
+| 설치 파일 읽기 | `feature/import-pyproject`, `feature/import-uv-lock`, `feature/import-poetry-lock`, `feature/import-pipfile-lock`, `feature/import-pylock`, `feature/import-pdm-lock`, `feature/import-conda`, `feature/import-dockerfile` |
+| 패키지와 추천 | `feature/package-recommendations`, `feature/request-from-package`, `feature/keyword-search`, `feature/plain-wording`, `feature/pin-recommendation`, `feature/pin-dependencies` |
+| 회원과 프로젝트 | `feature/auth-api`, `feature/project-models`, `feature/project-api`, `feature/package-requests`, `feature/project-analysis-link`, `feature/input-rules`, `feature/form-feedback`, `feature/project-summary`, `feature/project-form-polish`, `feature/login-limit`, `feature/gitignore-builder`, `feature/env-example` |
+| 커뮤니티와 AI | `feature/community`, `feature/ai-explanation`, `feature/project-ideas`, `feature/ai-usage-page`, `feature/personal-project-ideas`, `feature/community-sort`, `feature/ai-plan-recommendation` |
+| 화면 | `feature/core-views`, `feature/ui-responsive`, `feature/project-ux`, `feature/ui-icons`, `feature/ui-icons-apply`, `feature/ui-auth-layout`, `feature/site-images`, `feature/home-redesign`, `fix/home-readability`, `feature/ui-large-type`, `feature/home-visuals`, `feature/result-and-home`, `feature/ui-core-flow`, `feature/responsive-screens` |
+| 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `fix/approved-version-analysis`, `fix/dialog-navigation`, `fix/final-check`, `test/analysis-flow`, `test/full-user-flow` |
 | 문서와 배포 준비 | `docs/design-deliverables`, `docs/home-screen-design`, `feature/deploy-ready` |
 
 ### 커밋과 MR 화면
@@ -321,7 +334,7 @@ chore: set up development environment
 
 ### 협업 원칙 점검
 
-위의 Git 협업 규칙을 지켰는지 2026-12-23 9시 20분에 Git 기록으로 확인했습니다.
+위의 Git 협업 규칙을 지켰는지 2026-12-23 14시 7분의 `develop`(9b9010b)에서 Git 기록으로 확인했습니다.
 
 | 원칙 | 결과 |
 |---|---|

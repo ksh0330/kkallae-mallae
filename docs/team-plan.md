@@ -24,7 +24,10 @@
 
 ## 3. 담당
 
-AI 설명만 김승현으로 옮기고, 나머지 분담은 기존과 같습니다.
+**2026-12-23부터:** 하연주는 backend 전체, 문서, 발표 자료를 맡고 김승현은 frontend를 맡습니다. `.gitignore` 만들기 화면은 하연주가 만들었습니다.
+아래 표와 작업 순서, 일정, 4절 1~3번과 5번, 5절의 담당 열은 2026-12-22에 정한 처음 분담입니다. 지금 담당과 다르면 위의 내용을 따릅니다.
+
+처음 분담에서는 AI 설명만 김승현으로 옮기고, 나머지는 그 전과 같게 두었습니다.
 
 | | 하연주 | 김승현 |
 |---|---|---|
@@ -80,9 +83,9 @@ AI 설명만 김승현으로 옮기고, 나머지 분담은 기존과 같습니�
 |---|---|---|
 | `Project` | 김승현 | `owner`, `name`, `description`, `python_version`(예: `3.11.9`), `platforms`(JSON, 예: `["windows","macos"]`), `created_at` |
 | `ProjectMember` | 김승현 | `project`, `user`, `role`(`owner`/`member`), UNIQUE(`project`, `user`) |
-| `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `created_at`. 수정하지 않고 새로 추가 |
+| `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
 | `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
-| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON) 추가 |
+| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
 | `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
@@ -147,6 +150,40 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 판정은 코드가 하고, AI는 설명만 합니다. AI가 결과를 바꾸지 않습니다.
 
+### 다른 설치 파일 읽기 (`projects/importers`)
+
+`dependency-files/`에 올린 파일의 이름으로 형식을 정하고, requirements.txt가 아니면 requirements 줄로 바꿔 저장합니다. 그 뒤의 분석, 추가 요청, 고정 버전 추천, 내보내기는 requirements.txt와 같습니다. 파일은 읽기만 하며 적힌 명령을 실행하거나 다른 파일과 주소를 열지 않습니다.
+
+| 파일 | 읽는 것 |
+|---|---|
+| `pyproject.toml` | `[project].dependencies`, `[tool.poetry.dependencies]` |
+| `uv.lock` | 기본 의존성에서 이어지는 패키지의 버전과 설치 조건 |
+| `poetry.lock` | 기본 묶음(main)의 패키지 버전과 설치 조건. 예전 형식도 읽음 |
+| `Pipfile.lock` | 기본 묶음(default)의 패키지 버전과 설치 조건 |
+| `pylock.toml`, `pylock.이름.toml` | 묶음을 고르지 않고 설치할 때의 패키지 버전과 설치 조건 |
+| `pdm.lock` | 기본 묶음(default)의 패키지 버전과 설치 조건 |
+| `environment.yml` 등 `.yml`, `.yaml` | conda 환경의 pip 항목만. conda 패키지는 `unread`에 남김 |
+| `Dockerfile`, `Dockerfile.이름`, `이름.Dockerfile` | `FROM python`의 버전과 `RUN pip install`의 패키지 |
+
+응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `python_version`(Dockerfile에 적힌 Python 버전, 없으면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다. 분석은 `python_version`이 아니라 프로젝트의 Python 버전으로 합니다.
+
+```json
+{"line_number": 4, "text": "tool @ https://example.com/tool.whl", "reason": "인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패키지라 PyPI 기록으로 확인할 수 없습니다.", "is_package": true}
+```
+
+- `line_number`는 찾지 못하면 `null`입니다.
+- `is_package`가 `true`이면 실제로 설치되는 패키지를 확인하지 못한 것이라 분석은 `partial`, 두 가지 안은 `unknown`입니다. `false`는 개발용 묶음처럼 기본 설치에 들어가지 않는 항목입니다.
+- 크기는 원래 파일이 100KB(lock 파일은 2MB) 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
+- 분석 상세의 `source_file`(`{format, unread[]}`)에 같은 내용이 있습니다. 파일을 지웠으면 `null`입니다.
+
+### 안을 적용한 requirements.txt (분석 상세 응답의 `plan_files`)
+
+```json
+[{"strategy": "resolve_all", "requirements_txt": "django==5.2.20\n", "skipped": []}]
+```
+
+모든 팀 환경에서 조합을 찾은 안만 담습니다. 파일에 적은 패키지만 고치고 딸려 오는 패키지는 더하지 않습니다. `skipped`는 환경마다 버전이 달라 고치지 않은 패키지입니다. 저장된 파일은 바꾸지 않습니다.
+
 ### 두 가지 안 JSON (`AnalysisRun.plans`)
 
 ```json
@@ -200,6 +237,14 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 같은 취약점이 여러 ID로 등록돼 있으면 한 항목입니다.
 - 한쪽에서 확인하지 못한 것은 `unconfirmed`입니다. `removed`는 파일에서 뺀 패키지입니다(간접 의존성으로는 남아 있을 수 있음).
 
+### 추천하는 안 (분석 상세 응답의 `recommendation`)
+
+두 가지 안 중 하나를 규칙으로 고른 것입니다. AI를 쓰지 않습니다. 조합을 확인한 안이 없거나 바꿀 버전이 없으면 `null`입니다.
+
+```json
+{"strategy": "resolve_all", "title": "취약점 최소화", "remaining_records": 1, "unclear_records": 0, "major_changes": 1, "changes": 4, "reasons": ["남는 취약점 기록이 1건으로, 주 버전 유지 안의 20건보다 적습니다.", "패키지 1개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."]}
+```
+
 ### API
 
 | Method | URL | 담당 | 비고 |
@@ -207,20 +252,24 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음 |
 | GET | `/api/accounts/me/` | 김승현 | |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
-| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |
+| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함 |
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
-| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400 |
+| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고 |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
-| GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans` 포함 |
+| GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
 | POST | `/api/projects/{id}/recommendations/pins/` | 하연주 | 고정하지 않은 패키지의 고정 버전 추천. 본문 `dependency_file`(생략하면 최신 파일), `use_ai`(기본 `true`). 아래 참고 |
+| GET | `/api/gitignore/templates/` | 하연주 | 로그인 없이 조회. 고를 수 있는 항목 `{source, max_templates, templates[]}`. `templates[]`는 `{key, name, category, aliases[], is_popular}`이고 `category`는 `os`, `editor`, `language`, `tool` |
+| GET | `/api/gitignore/?templates=windows,django` | 하연주 | 로그인 없이 조회. 고른 항목(30개까지)을 합친 `{filename, templates[], content, env_example: {filename, content, names[]}}`. `packages=openai,boto3`(선택)를 주면 그 패키지가 읽는 환경 변수 이름을 `env_example`에 더함. 값은 항상 비어 있음. `templates[]`에는 함께 넣은 바탕 항목도 들어감(Django를 고르면 Python). 없는 항목은 400. 저장하지 않음 |
+| GET | `/api/gitignore/download/?templates=&packages=` | 하연주 | 로그인 없이 조회. 위와 같은 `.gitignore`와 `.env.example`을 묶은 zip |
+| GET | `/api/gitignore/projects/{id}/` | 하연주 | 프로젝트의 운영체제와 최신 의존성 파일에 맞는 항목 `{project, templates: [{key, name, reason}], packages[]}`. `packages[]`는 환경 변수 이름을 아는 패키지. AI를 쓰지 않음. 팀원이 아니면 404 |
 | GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}` |
 | GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
@@ -241,6 +290,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - 요청: `{"target": "analysis" 또는 "package_request", "id": 1}`. 근거는 받지 않고 서버가 저장된 판정을 읽습니다. 팀원이 아니면 404입니다.
 - 응답(200): `{target, id, summary, points[], next_steps[], created_at}`. 같은 근거의 설명은 저장한 것을 다시 씁니다.
+- 분석 설명의 `summary`는 분석 상세의 `recommendation`이 고른 안을 추천합니다. 다른 안을 추천하는 답은 버립니다. AI가 실패하면 화면은 `recommendation`의 `title`과 `reasons`를 보여 줍니다. 프롬프트와 실제 답: [`ai-plan-prompt.md`](ai-plan-prompt.md)
 - 503의 `code`: `AI_DISABLED`, `AI_NOT_CONFIGURED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `AI_LIMIT_EXCEEDED`, `AI_IN_PROGRESS`
 - AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.
 - `.env`의 `AI_EXPLANATION_ENABLED=True`일 때만 동작하며 기본값은 꺼짐입니다. 시간과 횟수 제한은 `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT`, 모델은 `GMS_API_BASE_URL`, `GMS_MODEL`, `GMS_API_KEY`로 바꿉니다.
@@ -252,7 +302,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
-- AI 설명, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 50회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 500회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+- AI 설명, 고정 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 50회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 500회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ### 고정 버전 추천
 
@@ -271,7 +321,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - 서버에서 사용자 패키지를 설치하거나 실행하지 않습니다. 가상 환경은 보안 경계가 아닙니다.
 - 업로드 원문을 `uv`에 넘기지 않습니다. `packaging.Requirement`로 해석한 이름, extras, 버전 조건, marker만 다시 씁니다.
-- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다.
+- `-`로 시작하는 줄, URL, 로컬 경로는 거부합니다. 파일은 100KB, 100줄로 제한합니다. 다른 형식은 바꾼 뒤의 줄 수를 세고, lock 파일(`pylock.toml` 포함)만 2MB까지 받습니다.
 - `--only-binary :all: --no-config`를 항상 쓰고, 셸 없이 임시 폴더에서 20초 제한과 최소 환경 변수로 실행합니다.
 - Python 버전은 `3.11`이 아니라 `3.11.9`처럼 넘깁니다.
 - 설치 조건이 성립한다는 뜻일 뿐입니다. "안전합니다"나 "호환성을 보장합니다"라고 표시하지 않습니다.

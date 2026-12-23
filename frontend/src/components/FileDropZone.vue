@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { formatSize } from '@/composables/formatSize'
 import AppIcon from './AppIcon.vue'
 import ErrorText from './ErrorText.vue'
 
@@ -7,9 +8,8 @@ import ErrorText from './ErrorText.vue'
 const props = defineProps({
   label: { type: String, required: true },
   hint: { type: String, default: '' },
-  // 점을 포함한 소문자 확장자. 예: ['.txt']
-  extensions: { type: Array, required: true },
-  maxBytes: { type: Number, required: true },
+  // 고른 파일을 받을 수 없는 이유를 돌려주는 함수. 받을 수 있으면 빈 문자열
+  check: { type: Function, required: true },
   // 서버가 돌려준 오류
   errors: { type: Array, default: () => [] },
   disabled: { type: Boolean, default: false },
@@ -29,26 +29,9 @@ const describedBy = computed(
   () => [props.hint && `${id}-hint`, errorText.value && `${id}-error`].filter(Boolean).join(' ') || undefined,
 )
 
-function formatSize(bytes) {
-  return bytes < 1024 ? `${bytes}B` : `${Math.ceil((bytes / 1024) * 10) / 10}KB`
-}
-
-function findProblem(files) {
-  if (files.length > 1) return '파일을 하나만 골라 주세요.'
-  const [{ name, size }] = files
-  if (!props.extensions.some((extension) => name.toLowerCase().endsWith(extension))) {
-    return `${props.extensions.join(', ')} 파일만 올릴 수 있습니다. 고른 파일: ${name}`
-  }
-  if (!size) return `내용이 없는 파일입니다. 고른 파일: ${name}`
-  if (size > props.maxBytes) {
-    return `${formatSize(props.maxBytes)}까지 올릴 수 있습니다. 고른 파일은 ${formatSize(size)}입니다.`
-  }
-  return ''
-}
-
 function choose(files) {
   if (!files.length) return
-  problem.value = findProblem(files)
+  problem.value = files.length > 1 ? '파일을 하나만 골라 주세요.' : props.check(files[0])
   // 잘못 고른 파일 대신 이전 파일이 올라가지 않게 비운다.
   model.value = problem.value ? null : files[0]
 }
@@ -108,7 +91,7 @@ onBeforeUnmount(() => {
       :aria-labelledby="`${id}-label`"
       :aria-describedby="describedBy"
     >
-      <input ref="input" type="file" hidden :accept="extensions.join(',')" @change="onChange" />
+      <input ref="input" type="file" hidden @change="onChange" />
       <span class="drop__icon"><AppIcon :name="model ? 'file' : 'upload'" :size="24" /></span>
       <p class="drop__text" role="status">
         <template v-if="drag === 'over'">여기에 놓으세요</template>

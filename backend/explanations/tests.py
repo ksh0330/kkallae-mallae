@@ -70,6 +70,37 @@ class ParseAnswerTest(SimpleTestCase):
         parsed = parse_answer('```json\n{"summary": "요약", "points": "x"}\n```', self.evidence)
         self.assertEqual(parsed, {'summary': '요약', 'points': [], 'next_steps': []})
 
+    def test_recommendation_must_match_the_server(self):
+        evidence = {**self.evidence, 'recommendation': {'strategy': 'resolve_all', 'title': '취약점 최소화'}}
+
+        def summary(text, data=evidence):
+            return parse_answer(json.dumps({'summary': text}), data)['summary']
+
+        for good in [
+            '확인이 필요합니다. 취약점 최소화 안을 추천합니다. 결정은 팀이 하세요.',
+            '취약점 최소화 안은 주 버전 유지 안보다 남는 기록이 적어 추천합니다.',
+            '주 버전 유지 안은 추천하지 않습니다. 취약점 최소화 안을 먼저 검토해 보세요.',
+        ]:
+            with self.subTest(good=good):
+                self.assertEqual(summary(good), good)
+        for bad in ['확인이 필요합니다.', '주 버전 유지 안을 추천합니다.',
+                    '취약점 최소화 안도 있지만 확인이 필요합니다. 주 버전 유지 안을 권장합니다.']:
+            with self.subTest(bad=bad), self.assertRaises(InvalidExplanation):
+                summary(bad)
+
+        # 서버가 고른 안이 없으면 AI도 추천하지 않는다.
+        nothing = {**self.evidence, 'recommendation': None}
+        self.assertEqual(summary('확인이 필요합니다.', nothing), '확인이 필요합니다.')
+        with self.assertRaises(InvalidExplanation):
+            summary('취약점 최소화 안을 추천합니다.', nothing)
+
+    def test_entries_recommending_another_plan_are_dropped(self):
+        evidence = {**self.evidence, 'recommendation': {'strategy': 'resolve_all', 'title': '취약점 최소화'}}
+        parsed = parse_answer(json.dumps({
+            'summary': '취약점 최소화 안을 추천합니다.', 'next_steps': ['주 버전 유지 안을 권합니다.', '팀과 상의하세요.'],
+        }), evidence)
+        self.assertEqual(parsed['next_steps'], ['팀과 상의하세요.'])
+
 
 @override_settings(**ON)
 class ExplanationAPITest(ProjectAPITestCase):
@@ -158,6 +189,40 @@ class ExplanationAPITest(ProjectAPITestCase):
         shown = json.loads(content)['items']['shown'][0]
         self.assertEqual((shown['package'], shown['version'], shown['evidence_ids'], shown['severities']),
                          ('ecdsa', '0.19.0', ['GHSA-wj6h-64fc-37mp'], {'HIGH': 1}))
+
+    def test_unpinned_results_and_the_recommended_plan_are_sent(self):
+        """화면에 나오는 '지금 설치되는 버전'의 취약점이 AI 근거에도 있어야 한다."""
+        ids = ['GHSA-pill-ow01-aaaa']
+        remaining = [{'package': 'pillow', 'version': '13.0.0', 'judgement': 'affected', 'evidence_ids': ids}]
+        change = {'package': 'django', 'from': '4.2.1', 'to': '4.2.30', 'direct': True, 'major': False}
+        run = AnalysisRun.objects.create(
+            project=self.project, status='partial', environment={'python_version': '3.12.4', 'platforms': ['windows']},
+            unpinned=[
+                {'line_number': 1, 'package': 'requests', 'specifier': '', 'version': '2.34.2',
+                 'security_status': 'no_known_vulnerabilities', 'evidence_ids': [], 'complete': True, 'aliases': {}},
+                {'line_number': 2, 'package': 'pillow', 'specifier': '>=10', 'version': '13.0.0',
+                 'security_status': 'affected', 'evidence_ids': ids, 'complete': True, 'aliases': {}},
+            ],
+            plans=[{'strategy': strategy, 'status': 'resolved', 'changes': [change], 'remaining': remaining,
+                    'environments': []} for strategy in ('keep_major', 'resolve_all')],
+        )
+        for number, name in enumerate(['requests', 'pillow', 'nowhere'], start=1):
+            AnalysisItem.objects.create(
+                analysis_run=run, line_number=number, raw_line=name, normalized_name=name,
+                input_status='version_not_pinned', query_status='not_queried', security_status='not_evaluated')
+        answer = {'summary': 'pillow 13.0.0에 알려진 취약점이 있습니다. 주 버전 유지 안을 추천합니다.'}
+        response, sent = self.explain('analysis', run.pk, return_value=reply(answer))
+        self.assertEqual((response.status_code, response.data['summary']), (200, answer['summary']))
+        evidence = json.loads(sent.call_args.kwargs['json']['messages'][1]['content'])
+        self.assertEqual(evidence['unpinned'], {'count': 2, 'shown': [
+            {'package': 'pillow', 'version': '13.0.0', 'security_status': 'affected', 'evidence_id_count': 1,
+             'evidence_ids': ids},
+            {'package': 'requests', 'version': '2.34.2', 'security_status': 'no_known_vulnerabilities',
+             'evidence_id_count': 0, 'evidence_ids': []},
+        ]})
+        # 설치되는 버전을 확인한 줄은 '평가 안 함'으로 다시 보내지 않는다.
+        self.assertEqual([row['package'] for row in evidence['items']['shown']], ['nowhere'])
+        self.assertEqual(evidence['recommendation']['title'], '주 버전 유지')
 
     def test_only_members_can_ask(self):
         ProjectMember.objects.create(project=self.project, user=make_user('mate'))

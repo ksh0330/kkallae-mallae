@@ -15,6 +15,7 @@
 | `/analyses/:analysisId` | [분석 결과](#분석-결과) | 그 프로젝트의 팀원 |
 | `/packages` | [패키지 목록](#패키지-목록) | 누구나 |
 | `/packages/:name` | [패키지 상세](#패키지-상세) | 누구나. 추천과 추가 요청은 회원 |
+| `/gitignore` | [.gitignore 만들기](#gitignore-만들기) | 누구나. 내 프로젝트에 맞추기는 회원 |
 | `/ai-usage` | [AI 사용 한도](#ai-사용-한도) | 회원 |
 | `/community` | [커뮤니티 목록](#커뮤니티-목록) | 누구나 |
 | `/community/:postId` | [글 상세](#글-상세) | 누구나. 댓글과 좋아요는 회원 |
@@ -304,6 +305,20 @@ AI 사용 한도
 | API | `POST /community/posts/`. 수정은 `GET`·`PATCH /community/posts/{id}/` |
 | 접근 | 글쓰기는 회원, 수정은 작성자 |
 | 이동 | 저장하면 글 상세. `?package=`로 열면 패키지 이름이 채워짐 |
+
+## .gitignore 만들기
+
+| 항목 | 내용 |
+|---|---|
+| 목적 | 쓰는 운영체제, 언어, 도구에 맞는 `.gitignore`를 만들기 |
+| 주요 요소 | 내 프로젝트에 맞추기(회원), 검색, 자주 쓰는 항목, 고른 항목과 고른 이유, `.gitignore`와 `.env.example` 미리보기, 복사, 두 파일을 zip으로 저장, 이미 올린 파일을 빼는 방법 |
+| API | `GET /gitignore/templates/`, `GET /gitignore/?templates=`, `GET /gitignore/download/`, 회원은 `GET /projects/`와 `GET /gitignore/projects/{id}/` |
+| 접근 | 누구나 |
+| 이동 | 상단과 하단 메뉴에서 열기 |
+
+- 무엇을 고르든 `.env`와 개인 키 파일 규칙을 마지막에 넣습니다. `.env.example`은 올라가게 둡니다.
+- `.env.example`에는 라이브러리가 직접 읽거나 공식 문서에 나오는 이름만 값을 비워 넣습니다. 근거 주소는 `backend/gitignore/env_example.py`에 있습니다. 실제 `.env`는 읽지 않습니다.
+- 템플릿은 [github/gitignore](https://github.com/github/gitignore)(CC0-1.0)를 저장소에 넣어 두고 쓰며, 외부 사이트를 부르지 않습니다. 가져온 커밋은 `backend/gitignore/data/templates.json`에 있습니다. Django와 Vite 항목은 직접 적었습니다(`backend/gitignore/library.py`).
 
 ## 페이지 없음
 

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { listAnalyses, runAnalysis } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
@@ -18,19 +19,26 @@ const PAGE_SIZE = 5
 
 const props = defineProps({
   projectId: { type: String, required: true },
-  latestFileId: { type: Number, default: null },
+  latestFile: { type: Object, default: null },
 })
 const emit = defineEmits(['change'])
+const latestFileId = computed(() => props.latestFile?.id)
+
+const router = useRouter()
+let isGone = false
+onBeforeUnmount(() => (isGone = true))
 
 const runs = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 const notice = ref('')
 const page = ref(1)
-const totalPages = computed(() => Math.ceil(runs.value.length / PAGE_SIZE))
-const pageRuns = computed(() => runs.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+// 가장 최근 결과만 펼쳐 보여주고 지난 결과는 접어 둔다.
+const pastRuns = computed(() => runs.value.slice(1))
+const totalPages = computed(() => Math.ceil(pastRuns.value.length / PAGE_SIZE))
+const pageRuns = computed(() => pastRuns.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isOutdated = computed(
-  () => runs.value.length > 0 && props.latestFileId && runs.value[0].dependency_file !== props.latestFileId,
+  () => runs.value.length > 0 && latestFileId.value && runs.value[0].dependency_file !== latestFileId.value,
 )
 let latestLoad = 0
 
@@ -56,10 +64,9 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   notice.value = ''
   try {
     const { data } = await runAnalysis(props.projectId)
-    notice.value =
-      data.status === 'failed'
-        ? '분석하지 못했습니다. 아래에서 이유를 확인하세요.'
-        : '분석이 끝났습니다. 아래에서 결과를 확인하세요.'
+    // 기다리는 동안 다른 화면으로 옮겼으면 끌고 오지 않는다.
+    if (!isGone) await router.push({ name: 'analysis-detail', params: { analysisId: data.id } })
+    return
   } catch (error) {
     if (!isTimeout(error)) throw error
     notice.value =
@@ -77,18 +84,16 @@ watch(
 )
 
 load()
+
+defineExpose({ run: () => !isPending.value && submit() })
 </script>
 
 <template>
   <section class="section stack">
     <h2 class="h2">취약점 분석</h2>
-    <p class="small muted">알려진 보안 결함이 있는 패키지를 찾고, 바꿀 버전을 제안합니다.</p>
-    <p v-if="!latestFileId" class="state">의존성 파일을 올리면 분석할 수 있습니다.</p>
+    <p v-if="!latestFileId" class="muted">의존성 파일을 올리면 분석할 수 있습니다.</p>
     <template v-else>
-      <p v-if="isOutdated" class="info-tags">
-        <span class="info-tag"><AppIcon name="info" :size="16" />최신 의존성 파일은 아직 분석하지 않음</span>
-      </p>
-      <div class="actions">
+      <div v-if="!isLoading && (!runs.length || isOutdated)" class="actions">
         <button class="btn btn--main" type="button" :disabled="isPending" @click="submit()">
           <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="search" />{{ isPending ? '분석하는 중' : '분석 실행' }}
         </button>
@@ -97,7 +102,7 @@ load()
         :pending="isPending"
         title="최신 파일을 분석하는 중"
         :steps="ANALYSIS_STEPS"
-        :error="fields.dependency_file?.join(' ') || message"
+        :error="fields.dependency_file?.join(' ') || (message && `의존성 파일은 저장돼 있습니다. 분석만 실패했습니다. ${message}`)"
         :retryable="!fields.dependency_file"
         @retry="submit()"
       />
@@ -110,25 +115,37 @@ load()
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
     <template v-else-if="runs.length">
-      <h3>분석 결과 {{ runs.length }}개</h3>
-      <ul>
-        <li v-for="run in pageRuns" :key="run.id" class="reason">
-          <p class="run">
-            <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
-              {{ formatDateTime(run.created_at) }} 결과 보기
-            </RouterLink>
-            <StatusTag :tone="listStatus(run).tone">{{ listStatus(run).text }}</StatusTag>
-          </p>
-          <p v-if="run.status === 'failed'" class="small">{{ runErrorMessage(run.error_code) }}</p>
-          <template v-else>
-            <p class="small muted">패키지 {{ run.summary.items }}개</p>
-            <StatusBar :segments="runSegments(run.summary)" />
-          </template>
-        </li>
-      </ul>
-      <AppPagination v-model:page="page" :total-pages="totalPages" label="분석 결과 페이지" />
+      <div class="latest stack">
+        <p v-if="runs[0].status === 'failed'">{{ runErrorMessage(runs[0].error_code) }}</p>
+        <StatusBar v-else :segments="runSegments(runs[0].summary, isOutdated ? null : latestFile)" large />
+        <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated"> · 그 뒤에 파일이 바뀜</template></p>
+        <div class="actions">
+          <RouterLink
+            class="btn"
+            :to="{ name: 'analysis-detail', params: { analysisId: runs[0].id } }"
+          >
+            {{ runs[0].status === 'failed' ? '이유 보기' : '결과와 대응 방법 보기' }}
+          </RouterLink>
+          <button v-if="!isOutdated" class="btn" type="button" :disabled="isPending" @click="submit()">
+            <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '분석하는 중' : '다시 분석' }}
+          </button>
+        </div>
+      </div>
+      <details v-if="pastRuns.length" class="more">
+        <summary>지난 분석 {{ pastRuns.length }}개 보기</summary>
+        <ul>
+          <li v-for="run in pageRuns" :key="run.id" class="reason">
+            <p class="run">
+              <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
+                {{ formatDateTime(run.created_at) }} 결과 보기
+              </RouterLink>
+              <StatusTag :tone="listStatus(run).tone">{{ listStatus(run).text }}</StatusTag>
+            </p>
+          </li>
+        </ul>
+        <AppPagination v-model:page="page" :total-pages="totalPages" label="지난 분석 페이지" />
+      </details>
     </template>
-    <p v-else-if="latestFileId" class="state">아직 분석한 결과가 없습니다.</p>
   </section>
 </template>
 

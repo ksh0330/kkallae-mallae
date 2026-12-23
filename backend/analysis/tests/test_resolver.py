@@ -164,6 +164,15 @@ class PlanTests(TestCase):
             ('core', '1.0', '1.2', [{'python_version': '3.11.9', 'platform': 'macos'}]),
         ])
 
+    def test_versions_pinned_per_environment_keep_their_own_current_version(self):
+        world = World({'core': {'1.0': [], '2.0': [], '2.1': []}},
+                      [advisory('GHSA-1', 'core', ('introduced', '0'), ('fixed', '2.1'))])
+        text = 'core==1.0 ; sys_platform == "win32"\ncore==2.0 ; sys_platform == "darwin"'
+        _, everything = self.plans(world, text)
+        self.assertEqual([(c['from'], c['to'], c['major'], c['environments'][0]['platform'])
+                          for c in everything['changes']],
+                         [('1.0', '2.1', True, 'windows'), ('2.0', '2.1', False, 'macos')])
+
     def test_versions_that_already_differed_are_not_changes(self):
         world = World({
             'web': {'1.0': ['core==1.1 ; sys_platform == "win32"', 'core==1.2 ; sys_platform != "win32"']},

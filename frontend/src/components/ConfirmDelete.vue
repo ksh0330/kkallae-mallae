@@ -10,6 +10,8 @@ const props = defineProps({
   target: { type: String, required: true },
   remove: { type: Function, required: true },
   small: { type: Boolean, default: false },
+  // 글자 없이 휴지통만 보인다. 이름은 화면 낭독기와 마우스 설명으로 남는다.
+  iconOnly: { type: Boolean, default: false },
 })
 
 const dialog = ref(null)
@@ -17,8 +19,15 @@ const { isPending, message, submit } = useSubmit(() => props.remove())
 </script>
 
 <template>
-  <button class="btn" :class="{ 'btn--small': small }" type="button" @click="dialog.open()">
-    <AppIcon name="trash" :size="small ? 18 : 20" />{{ target }} 삭제
+  <button
+    class="btn"
+    :class="{ 'btn--small': small, 'btn--icon': iconOnly }"
+    type="button"
+    :aria-label="iconOnly ? `${target} 삭제` : undefined"
+    :title="iconOnly ? `${target} 삭제` : undefined"
+    @click="dialog.open()"
+  >
+    <AppIcon name="trash" :size="small ? 18 : 20" /><template v-if="!iconOnly">{{ target }} 삭제</template>
   </button>
   <AppDialog ref="dialog" :title="`${target} 삭제`">
     <p class="lines">

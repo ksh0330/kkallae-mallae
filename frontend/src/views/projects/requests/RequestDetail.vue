@@ -1,23 +1,24 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { getBaseline } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { formatDateTime } from '../format'
+import { packagesInBaseline } from '../pickedPackages'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
 import RequestDecision from './RequestDecision.vue'
-import VerdictLabel from './VerdictLabel.vue'
-import { ENVIRONMENT_LABELS, ENVIRONMENT_TONES, findVerdict, STATUS_ICONS, STATUS_LABELS, VERDICTS } from './verdicts'
+import { ENVIRONMENT_LABELS, ENVIRONMENT_TONES, findVerdict, STATUS_ICONS, STATUS_LABELS } from './verdicts'
 
 const props = defineProps({
   request: { type: Object, required: true },
   project: { type: Object, required: true },
   decide: { type: Function, required: true },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'request'])
 
 const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
@@ -35,7 +36,21 @@ const isOutdated = computed(() => {
   )
 })
 
-onMounted(() => heading.value.focus())
+// 이미 쓰는 패키지를 새로 추가하라고 하지 않는다. 파일을 읽지 못했으면 표시하지 않는다.
+const used = ref([])
+async function loadUsed() {
+  if (!alternatives.value.length || !props.project.latest_dependency_file) return
+  try {
+    used.value = packagesInBaseline((await getBaseline(props.project.id, 'agents')).data.content)
+  } catch {
+    // 표시가 없어도 후보는 볼 수 있다.
+  }
+}
+
+onMounted(() => {
+  heading.value.focus()
+  loadUsed()
+})
 </script>
 
 <template>
@@ -47,51 +62,85 @@ onMounted(() => heading.value.focus())
       </button>
     </div>
 
-    <div class="verdict" :class="`v-${verdict.value}`">
-      <p class="verdict__word">{{ verdict.label }}</p>
-      <p class="verdict__why"><SentenceLines :text="verdict.summary" /></p>
-      <ul class="scale" aria-label="판정 단계">
-        <li
-          v-for="step in VERDICTS"
-          :key="step.value"
-          :aria-current="step.value === verdict.value ? 'true' : undefined"
-        >
-          <VerdictLabel :value="step.value" />
-        </li>
-      </ul>
+    <div class="split">
+      <div class="stack">
+        <div class="verdict" :class="`v-${verdict.value}`">
+          <p class="verdict__word">{{ verdict.label }}</p>
+          <p class="verdict__why"><SentenceLines :text="verdict.summary" /></p>
+        </div>
+
+        <template v-if="detail.reasons?.length">
+          <h4 class="sub">이유</h4>
+          <ul>
+            <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
+              <strong>{{ reason.package }}</strong>
+              <span>{{ reason.message }}</span>
+              <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
+            </li>
+          </ul>
+        </template>
+
+        <template v-if="alternatives.length">
+          <h4 class="sub">대신 쓸 만한 후보</h4>
+          <ul class="alternatives">
+            <li v-for="name in alternatives" :key="name" class="alternative">
+              <span>
+                <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
+                <span v-if="plainSummary(name)" class="small muted plain">{{ plainSummary(name) }}</span>
+              </span>
+              <span v-if="used.includes(name)" class="info-tag"><AppIcon name="check" :size="16" />이미 쓰고 있음</span>
+              <button v-else class="btn btn--small" type="button" :aria-label="`${name} 추가 요청하기`" @click="emit('request', name)">
+                추가 요청하기
+              </button>
+            </li>
+          </ul>
+        </template>
+      </div>
+
+      <div class="side stack decision">
+        <dl class="facts">
+          <dt>요청 이유</dt>
+          <dd class="purpose">{{ request.purpose }}</dd>
+          <dt>요청자</dt>
+          <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }}</dd>
+          <template v-if="request.status !== 'pending'">
+            <dt>상태</dt>
+            <dd class="environment">
+              <span class="info-tag">
+                <AppIcon :name="STATUS_ICONS[request.status]" :size="16" />{{ STATUS_LABELS[request.status] }}
+              </span>
+              <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}</template>
+            </dd>
+          </template>
+          <template v-if="request.decision_note">
+            <dt>결정 메모</dt>
+            <dd class="purpose">{{ request.decision_note }}</dd>
+          </template>
+        </dl>
+        <p v-if="request.status === 'pending' && isOutdated" class="lines small">
+          <span>판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
+          <span>승인하기 전에 같은 패키지를 다시 요청해 최신 판정을 확인하세요. </span>
+        </p>
+        <RequestDecision v-if="request.status === 'pending'" :request="request" :decide="decide" />
+      </div>
     </div>
 
-    <template v-if="detail.reasons?.length">
-      <h4 class="sub">이유</h4>
-      <ul>
-        <li v-for="(reason, index) in detail.reasons" :key="index" class="reason">
-          <strong>{{ reason.package }}</strong>
-          <span v-if="plainSummary(reason.package)" class="small muted">{{ plainSummary(reason.package) }}</span>
-          <span>{{ reason.message }}</span>
-          <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
-        </li>
-      </ul>
-    </template>
+    <AiExplanation target="package_request" :target-id="request.id" />
 
-    <template v-if="detail.existing_reasons?.length">
-      <h4 class="sub">요청 전부터 있던 취약점</h4>
-      <p class="lines small muted">
-        <span>이미 쓰는 패키지의 문제라서 이번 판정에서는 뺐습니다. </span>
-        <span>취약점 분석을 실행해 바꿀 버전을 확인하세요. </span>
-      </p>
+    <details v-if="detail.existing_reasons?.length" class="more">
+      <summary>요청 전부터 있던 취약점: 패키지 {{ detail.existing_reasons.length }}개</summary>
+      <p class="small muted">이미 쓰는 패키지의 문제라서 이번 판정에서는 뺐습니다.</p>
       <ul>
         <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
           <strong>{{ reason.package }}</strong>
-          <span v-if="plainSummary(reason.package)" class="small muted">{{ plainSummary(reason.package) }}</span>
           <EvidenceIds v-if="reason.evidence_ids?.length" :ids="reason.evidence_ids" />
         </li>
       </ul>
-    </template>
-
-    <template v-if="detail.environments?.length">
-      <h4 class="sub">팀 환경에서 같이 설치되는지</h4>
+    </details>
+    <details class="more">
+      <summary>팀 환경별 결과와 판정 기록</summary>
       <ul>
-        <li v-for="(environment, index) in detail.environments" :key="index" class="environment">
+        <li v-for="(environment, index) in detail.environments ?? []" :key="index" class="environment">
           <span>
             {{ platformLabels([environment.platform]) || environment.platform }} · Python
             {{ environment.python_version }}
@@ -101,46 +150,6 @@ onMounted(() => heading.value.focus())
           </StatusTag>
         </li>
       </ul>
-    </template>
-
-    <template v-if="alternatives.length">
-      <h4 class="sub">대신 쓸 만한 후보</h4>
-      <ul class="alternatives">
-        <li v-for="name in alternatives" :key="name">
-          <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
-          <p v-if="plainSummary(name)" class="small muted">{{ plainSummary(name) }}</p>
-        </li>
-      </ul>
-      <p class="lines small muted">
-        <span>용도가 비슷한 패키지입니다. </span>
-        <span>쓰려면 추가 요청을 따로 올려 판정을 받으세요. </span>
-      </p>
-    </template>
-
-    <AiExplanation target="package_request" :target-id="request.id" />
-
-    <h4 class="sub">요청 내용</h4>
-    <dl class="facts">
-      <dt>이유</dt>
-      <dd class="purpose">{{ request.purpose }}</dd>
-      <dt>요청자</dt>
-      <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.created_at) }}</dd>
-      <dt>상태</dt>
-      <dd>
-        <span class="info-tag">
-          <AppIcon :name="STATUS_ICONS[request.status]" :size="16" />{{ STATUS_LABELS[request.status] }}
-        </span>
-        <template v-if="request.decided_at">
-          · {{ request.decided_by?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.decided_at) }}
-        </template>
-      </dd>
-      <template v-if="request.decision_note">
-        <dt>결정 메모</dt>
-        <dd class="purpose">{{ request.decision_note }}</dd>
-      </template>
-    </dl>
-    <details class="more">
-      <summary>입력한 내용과 판정 기록</summary>
       <dl class="facts">
         <dt>입력</dt>
         <dd>{{ request.raw_text }}</dd>
@@ -148,22 +157,14 @@ onMounted(() => heading.value.focus())
           <dt>확인한 버전</dt>
           <dd>{{ detail.resolved_version }}</dd>
         </template>
-        <template v-if="detail.checked_at">
-          <dt>판정 시각</dt>
-          <dd>{{ formatDateTime(detail.checked_at) }}</dd>
+        <dt>요청 시각</dt>
+        <dd>{{ formatDateTime(request.created_at) }}</dd>
+        <template v-if="request.decided_at">
+          <dt>결정 시각</dt>
+          <dd>{{ formatDateTime(request.decided_at) }}</dd>
         </template>
       </dl>
     </details>
-
-    <p v-if="request.status === 'pending' && isOutdated" class="lines panel">
-      <span>판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
-      <span>승인하기 전에 같은 패키지를 다시 요청해 최신 판정을 확인하세요. </span>
-    </p>
-    <RequestDecision
-      v-if="request.status === 'pending'"
-      :request="request"
-      :decide="decide"
-    />
   </article>
 </template>
 
@@ -198,5 +199,33 @@ onMounted(() => heading.value.focus())
 .alternatives {
   display: grid;
   gap: 4px;
+}
+
+.alternative {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.alternative .info-tag,
+.alternative .btn {
+  flex: none;
+}
+
+.plain {
+  display: block;
+}
+
+.decision {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+@media (min-width: 1012px) {
+  .decision .facts {
+    grid-template-columns: 5em minmax(0, 1fr);
+  }
 }
 </style>

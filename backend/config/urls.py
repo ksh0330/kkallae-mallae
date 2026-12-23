@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/vulnerabilities/', include('vulnerabilities.urls')),
     path('api/analyses/', include('analysis.urls')),
     path('api/analyses/', include('reports.urls')),
+    path('api/gitignore/', include('gitignore.urls')),
     path('api/recommendations/', include('recommendations.urls')),
     path('api/ai/', include('recommendations.ai_urls')),
 ]
