@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -76,6 +77,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'explanations.own_key.OwnKeyMiddleware',
 ]
 
 if not DEBUG:
@@ -146,6 +148,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS (Vue 3 Vite 개발 서버)
 CORS_ALLOWED_ORIGINS = _get_list('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')
 CORS_ALLOW_CREDENTIALS = True
+# 사용자가 가져온 AI 키를 AI 요청에만 실어 보내는 헤더
+CORS_ALLOW_HEADERS = [*default_headers, 'x-ai-provider', 'x-ai-model', 'x-ai-key']
 
 # DRF 공통 설정 (DRF TokenAuthentication + 기본 IsAuthenticated + 표준 오류 포맷)
 REST_FRAMEWORK = {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { getAiUsage } from '@/api/ai'
+import { aiKey } from '@/api/aiKey'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
@@ -29,7 +30,7 @@ const FREE = [
 const QUESTIONS = [
   ['횟수는 언제 다시 생기나요?', 'AI를 쓰고 24시간이 지날 때마다 1번씩 다시 생깁니다. 자정에 한꺼번에 생기지는 않습니다.'],
   ['답을 받지 못해도 횟수가 줄어드나요?', '네. AI에 요청을 보냈다면 답을 받지 못했어도 1번으로 셉니다.'],
-  ['한도를 늘릴 수 있나요?', '지금은 늘릴 수 없습니다. 이 서비스에는 결제나 유료 기능이 없습니다.'],
+  ['한도를 늘릴 수 있나요?', '내 정보에서 본인의 AI 키를 등록하면 이 횟수를 쓰지 않습니다. 요금은 그 키의 계정에 청구됩니다.'],
   ['한도가 남았는데 쓸 수 없다고 나와요.', '서비스 전체에도 하루 한도가 있습니다. 사용이 많은 날에는 시간이 지난 뒤 다시 시도해 주세요.'],
 ]
 
@@ -58,6 +59,7 @@ onMounted(load)
     </div>
     <section v-else class="usage" aria-labelledby="usage-heading">
       <h2 id="usage-heading" class="h2">최근 24시간 사용량</h2>
+      <p v-if="aiKey">지금은 내 키를 쓰는 중이라 아래 횟수가 줄지 않습니다.</p>
       <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>
       <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
       <p>{{ usage.limit }}번 중 {{ usage.used }}번 사용</p>

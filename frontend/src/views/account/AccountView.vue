@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, watch } from 'vue'
 import { changePassword, updateMe } from '@/api/accounts'
+import AiKeySettings from '@/components/AiKeySettings.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -58,6 +59,8 @@ const checkConfirm = (value) => (value === password.new_password ? '' : '비밀�
         <button class="btn btn--main" type="submit" :disabled="secret.isPending.value">비밀번호 변경</button>
       </div>
     </form>
+
+    <AiKeySettings />
 
     <div class="actions">
       <RouterLink class="btn btn--text" :to="{ name: 'project-list' }">내 프로젝트</RouterLink>

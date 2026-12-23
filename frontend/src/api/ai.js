@@ -3,6 +3,11 @@ import apiClient from './client'
 
 // 서버가 AI의 답을 기다리므로 공통 제한 시간보다 오래 걸린다.
 const EXPLANATION_TIMEOUT = 120000
+// 사용자의 키가 있으면 그 키로 부른다.
+const AI_CALL = { timeout: EXPLANATION_TIMEOUT, aiKey: true }
+
+// 저장하기 전의 값({ provider, model, key })도 확인할 수 있다.
+export const checkAiKey = (value) => apiClient.post('/ai/key-check/', null, { aiKey: value })
 
 let status = null
 
@@ -23,7 +28,7 @@ const counted = (request) => request.finally(() => refreshAiUsage())
 
 // target: 'analysis' 또는 'package_request'
 export const createExplanation = (target, id) =>
-  counted(apiClient.post('/ai/explanations/', { target, id }, { timeout: EXPLANATION_TIMEOUT }))
+  counted(apiClient.post('/ai/explanations/', { target, id }, AI_CALL))
 
 // 최근 24시간 동안 내가 AI를 쓴 횟수와 한도
 export const getAiUsage = () => apiClient.get('/ai/usage/')
@@ -41,10 +46,10 @@ export async function refreshAiUsage() {
 
 // 만들 서비스나 기능을 적으면 AI가 제안한다. 아무것도 저장하지 않는다.
 export const suggestProjects = (text) =>
-  counted(apiClient.post('/ai/project-ideas/', { text }, { timeout: EXPLANATION_TIMEOUT }))
+  counted(apiClient.post('/ai/project-ideas/', { text }, AI_CALL))
 // 맞춤 추천의 근거: 내 프로젝트 이름 { projects }과 고를 수 있는 관심 분야 { interests }
 export const getPersonalBasis = () => apiClient.get('/ai/personal-ideas/')
 export const suggestPersonalProjects = (interests) =>
-  counted(apiClient.post('/ai/personal-ideas/', { interests }, { timeout: EXPLANATION_TIMEOUT }))
+  counted(apiClient.post('/ai/personal-ideas/', { interests }, AI_CALL))
 export const suggestPackages = (text, project) =>
-  counted(apiClient.post('/ai/package-ideas/', { text, project }, { timeout: EXPLANATION_TIMEOUT }))
+  counted(apiClient.post('/ai/package-ideas/', { text, project }, AI_CALL))

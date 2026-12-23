@@ -2,6 +2,7 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { aiUsage, refreshAiUsage } from '@/api/ai'
+import { aiKey } from '@/api/aiKey'
 import AiUsageSummary from '@/components/AiUsageSummary.vue'
 import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
@@ -88,7 +89,8 @@ async function logout() {
           <RouterLink :to="projects.to" class="account__item account__projects" :aria-current="isCurrent(projects.to) ? 'page' : undefined" @click.capture="guide($event, projects)">{{ projects.label }}</RouterLink>
           <template v-if="authStore.isAuthenticated">
             <button v-if="aiUsage?.enabled" type="button" class="account__ai" popovertarget="ai-bubble" @click="refreshAiUsage">
-              AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span>
+              <template v-if="aiKey">AI 내 키<span class="sr-only"> 사용 중</span></template>
+              <template v-else>AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span></template>
             </button>
             <div id="ai-bubble" ref="bubble" popover class="bubble"><AiUsageSummary /></div>
             <RouterLink :to="{ name: 'account' }" class="account__name" :title="`${authStore.user?.username ?? ''} 내 정보`">{{ authStore.user?.username }}</RouterLink>

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { aiKey, aiKeyHeaders } from './aiKey'
 
 export const AUTH_TOKEN_STORAGE_KEY = 'depverdict_auth_token'
 
@@ -25,6 +26,9 @@ apiClient.interceptors.request.use((config) => {
   if (token && !config.skipAuth) {
     config.headers.Authorization = `Token ${token}`
   }
+  // AI를 부르는 요청(config.aiKey)에만 사용자의 키를 싣는다. 객체를 주면 저장 전의 값을 확인한다.
+  const own = config.aiKey === true ? aiKey.value?.owner === token && aiKey.value : config.aiKey
+  if (own) Object.assign(config.headers, aiKeyHeaders(own))
   return config
 })
 

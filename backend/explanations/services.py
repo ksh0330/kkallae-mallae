@@ -10,24 +10,27 @@ from rest_framework import status
 
 from config.exceptions import AppAPIException
 
-from . import gms
+from . import gms, own_key, providers
 from .models import AIExplanation
 from .prompt import PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer
 
 Status = AIExplanation.Status
 LIMIT_WINDOW = timedelta(hours=24)
+# 본인 키는 하루 한도가 없지만, 서버를 거쳐 가므로 짧은 시간에 몰아 부르지 못하게 한다.
+OWN_KEY_WINDOW, OWN_KEY_LIMIT = timedelta(minutes=1), 10
 
 
 def is_available():
-    return settings.AI_EXPLANATION_ENABLED and gms.is_configured()
+    return settings.AI_EXPLANATION_ENABLED and (gms.is_configured() or own_key.current() is not None)
 
 
 def _unavailable(code, message):
     return AppAPIException(message, code=code, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
-def _evidence_key(version, evidence):
-    value = json.dumps([version, settings.GMS_MODEL.strip(), evidence], ensure_ascii=False, sort_keys=True)
+def _evidence_key(version, evidence, own=None):
+    model = f'{own.provider}/{own.model}' if own else settings.GMS_MODEL.strip()
+    value = json.dumps([version, model, evidence], ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
@@ -35,7 +38,7 @@ def _find_saved(key):
     return AIExplanation.objects.filter(evidence_key=key, status=Status.SUCCEEDED).first()
 
 
-def _reserve(user, key, version, fallback):
+def _reserve(user, key, version, fallback, own=None):
     """호출 전에 행을 먼저 만들어 자리를 잡는다. 제한을 넘으면 행을 남기지 않는다."""
     now = timezone.now()
     # 서버가 중간에 종료되어 끝나지 않은 행이 같은 근거의 요청을 계속 막지 않게 한다.
@@ -45,11 +48,17 @@ def _reserve(user, key, version, fallback):
     ).update(status=Status.FAILED, error_code='interrupted')
     try:
         with transaction.atomic():
-            row = AIExplanation.objects.create(user=user, evidence_key=key, prompt_version=version)
+            row = AIExplanation.objects.create(
+                user=user, evidence_key=key, prompt_version=version, own_key=own is not None)
             # 동시에 온 요청이 서로를 세지 못하고 제한을 넘지 않게 한 번에 하나씩 센다.
             # SQLite는 위의 INSERT가 이미 쓰기를 잠그고, 다른 DB는 이 행을 잠가 순서를 정한다.
             list(ContentType.objects.select_for_update().filter(app_label='explanations'))
-            recent = AIExplanation.objects.filter(created_at__gt=now - LIMIT_WINDOW)
+            if own:
+                burst = AIExplanation.objects.filter(user=user, own_key=True, created_at__gt=now - OWN_KEY_WINDOW)
+                if burst.count() > OWN_KEY_LIMIT:
+                    raise _unavailable('AI_TOO_FAST', '짧은 시간에 AI를 너무 많이 불렀습니다. 1분 뒤에 다시 시도하세요.')
+                return row
+            recent = AIExplanation.objects.filter(created_at__gt=now - LIMIT_WINDOW, own_key=False)
             if recent.filter(user=user).count() > settings.AI_EXPLANATION_USER_DAILY_LIMIT:
                 raise _unavailable('AI_LIMIT_EXCEEDED', f'최근 24시간 동안 쓸 수 있는 AI 횟수를 모두 썼습니다. {fallback}')
             if recent.count() > settings.AI_EXPLANATION_DAILY_LIMIT:
@@ -70,7 +79,7 @@ def _finish(row, new_status, *, error_code='', content=None):
 def usage(user):
     """최근 24시간 동안 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
     since, limit = timezone.now() - LIMIT_WINDOW, settings.AI_EXPLANATION_USER_DAILY_LIMIT
-    recent = AIExplanation.objects.filter(created_at__gt=since)
+    recent = AIExplanation.objects.filter(created_at__gt=since, own_key=False)
     times = list(recent.filter(user=user).order_by('created_at').values_list('created_at', flat=True))
     next_at = None
     if times and limit > 0:
@@ -82,12 +91,28 @@ def usage(user):
     }
 
 
-def _ask(messages, parse):
+def _ask(messages, parse, own):
     """검사를 통과한 답. 통과하지 못하면 한 번만 다시 묻는다. 호출이 실패하면 다시 묻지 않는다."""
+    def complete():
+        return providers.complete(own, messages) if own else gms.complete(messages)
+
     try:
-        return parse(gms.complete(messages))
+        return parse(complete())
     except InvalidExplanation:
-        return parse(gms.complete(messages))
+        return parse(complete())
+
+
+def own_key_failure(own, code):
+    """본인 키의 호출 실패를 사용자가 고칠 수 있는 말로 바꾼다. 알 수 없으면 None."""
+    name = providers.PROVIDERS[own.provider].name
+    known = {
+        'auth': ('AI_KEY_INVALID', f'{name} 키가 올바르지 않거나 쓸 권한이 없습니다. 내 정보에서 키를 확인해 주세요.'),
+        'quota': ('AI_KEY_LIMIT', f'{name} 키의 사용 한도나 잔액이 부족합니다. 잠시 후 다시 시도하거나 {name}의 결제 설정을 확인해 주세요.'),
+        'model': ('AI_KEY_MODEL', f'이 키로는 고른 모델을 쓸 수 없습니다. 내 정보에서 다른 모델을 골라 주세요.'),
+        'timeout': ('AI_TIMEOUT', f'{name}의 응답이 늦습니다. 잠시 후 다시 시도하거나 더 빠른 모델을 골라 주세요.'),
+        'connection': ('AI_UNAVAILABLE', f'{name}에 연결하지 못했습니다. 잠시 후 다시 시도하세요.'),
+    }
+    return _unavailable(*known[code]) if code in known else None
 
 
 def generate(user, evidence, *, version, messages, parse, subject, fallback):
@@ -97,24 +122,27 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback):
     """
     if not settings.AI_EXPLANATION_ENABLED:
         raise _unavailable('AI_DISABLED', '현재 사용하지 않는 기능입니다.')
-    if not gms.is_configured():
+    own = own_key.current()
+    if not own and not gms.is_configured():
         raise _unavailable('AI_NOT_CONFIGURED', f'{subject}을 사용할 수 없습니다.')
 
-    key = _evidence_key(version, evidence)
+    key = _evidence_key(version, evidence, own)
     saved = _find_saved(key)
     if saved:
         return saved
 
-    row = _reserve(user, key, version, fallback)
+    row = _reserve(user, key, version, fallback, own)
     if row is None:  # 같은 근거를 다른 요청이 처리하고 있거나 방금 끝냈다.
         saved = _find_saved(key)
         if saved:
             return saved
         raise _unavailable('AI_IN_PROGRESS', f'{subject}을 만드는 중입니다. 잠시 후 다시 눌러 주세요.')
     try:
-        content = _ask(messages, parse)
+        content = _ask(messages, parse, own)
     except gms.GMSError as exc:
         _finish(row, Status.FAILED, error_code=exc.code)
+        if own and (failure := own_key_failure(own, exc.code)):
+            raise failure from None
         if exc.code == 'timeout':
             raise _unavailable(
                 'AI_TIMEOUT', f'AI 응답이 늦어 {subject}을 만들지 못했습니다. 잠시 후 다시 시도하세요.') from None

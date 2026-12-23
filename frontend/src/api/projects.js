@@ -68,4 +68,4 @@ export const runAnalysis = (id) =>
   apiClient.post(`${projectUrl(id)}analyses/`, {}, { timeout: EVALUATION_TIMEOUT })
 // 고정하지 않은 패키지의 고정 버전 추천. AI가 실패해도 200이며 아무것도 저장하지 않는다.
 export const recommendPins = (id, dependencyFile) =>
-  apiClient.post(`${projectUrl(id)}recommendations/pins/`, { dependency_file: dependencyFile }, { timeout: EVALUATION_TIMEOUT })
+  apiClient.post(`${projectUrl(id)}recommendations/pins/`, { dependency_file: dependencyFile }, { timeout: EVALUATION_TIMEOUT, aiKey: true })
