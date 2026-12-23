@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from projects.importers import UnreadableFile, convert
+from projects.importers import UnreadableFile, convert, max_bytes
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve
 from projects.requirements_text import InvalidRequestText, parse_request_text
@@ -90,8 +90,10 @@ class DependencyFileUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
 
     def validate_file(self, file):
-        if file.size > MAX_FILE_BYTES:
-            raise serializers.ValidationError('파일은 100KB 이하여야 합니다.', code='file_too_large')
+        limit = max_bytes(file.name)
+        if file.size > limit:
+            size = '100KB' if limit == MAX_FILE_BYTES else '2MB'
+            raise serializers.ValidationError(f'파일은 {size} 이하여야 합니다.', code='file_too_large')
         try:
             content = file.read().decode('utf-8-sig')
         except UnicodeDecodeError as exc:

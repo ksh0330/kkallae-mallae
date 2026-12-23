@@ -2,7 +2,9 @@
 
 from packaging.utils import canonicalize_name
 
-from .common import GROUP_REASON, OTHER_INDEX_REASON, UNGROUPED_REASON, URL_REASON, load_toml, rows, table
+from .common import (
+    GROUP_REASON, OTHER_INDEX_REASON, UNGROUPED_REASON, URL_REASON, check_count, load_toml, rows, table,
+)
 from .graph import install_markers
 
 
@@ -26,7 +28,7 @@ def _markers_from_dependencies(packages):
 def read_poetry_lock(content, result):
     data = load_toml(content, result.label)
     packages = [
-        row for row in rows(data.get('package'))
+        row for row in check_count(rows(data.get('package')))
         if isinstance(row.get('name'), str) and isinstance(row.get('version'), str)]
     has_groups = any(isinstance(package.get('groups'), list) for package in packages)
     markers = {} if has_groups else _markers_from_dependencies(packages)
