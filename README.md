@@ -180,21 +180,42 @@ final-pjt/
 
 Python 3.12와 Node.js 24에서 확인했습니다. 분석과 추가 요청은 PyPI와 OSV를 실시간으로 조회하므로 인터넷 연결이 필요합니다.
 
-```bash
+Git, Python 3.12, Node.js 24를 설치한 뒤 PowerShell에서 순서대로 실행합니다. 메모장이 열리면 `GMS_API_KEY`만 넣고 저장합니다(비워 두면 AI 버튼만 나오지 않습니다).
+
+```powershell
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
 cd final-pjt
 git switch develop
+Copy-Item .env.example .env
+Copy-Item frontend\.env.example frontend\.env
+notepad .env
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd backend
+..\.venv\Scripts\python.exe manage.py migrate
+..\.venv\Scripts\python.exe manage.py loaddata catalog              # 패키지·취약점 자료. 빈 DB에만
+..\.venv\Scripts\python.exe manage.py loaddata community_examples   # 커뮤니티 예시 글
+$env:SEED_DEMO_PASSWORD = '정할_비밀번호'                            # 8자 이상으로 직접 정함
+..\.venv\Scripts\python.exe manage.py seed_demo                      # 시연 계정과 프로젝트
+Start-Process powershell '-NoExit','-Command','..\.venv\Scripts\python.exe manage.py runserver 8000'
+cd ..\frontend
+npm ci
+npm run dev
 ```
 
-환경 변수 설정:
+화면은 <http://localhost:5173>이고, `demo-leader@example.com`이나 `demo-mate@example.com`과 위에서 정한 비밀번호로 로그인합니다. macOS와 Linux에서는 `cp`와 `.venv/bin/python`으로 바꿔 실행합니다.
 
-```bash
-cp .env.example .env                    # Backend
-cp frontend/.env.example frontend/.env  # Frontend
+`.env.example`에는 AI에 필요한 값이 키만 빼고 채워져 있습니다.
+
+```
+AI_EXPLANATION_ENABLED=True
+GMS_API_KEY=여기에_키
+GMS_API_BASE_URL=https://gms.ssafy.io/gmsapi/api.openai.com/v1
+GMS_MODEL=gpt-6-sol
 ```
 
 - `.env`는 절대 커밋하지 않습니다(`.gitignore`에 포함).
-- 템플릿의 기본값으로 바로 실행됩니다. 이름별 용도는 아래와 같습니다.
+- 나머지 항목은 템플릿의 기본값 그대로 실행됩니다. 이름별 용도는 아래와 같습니다.
 - API Key(GMS 등)는 Backend `.env`에만 둡니다. Vite의 `VITE_` 변수는 브라우저에 그대로 노출되므로 비밀값을 넣지 않습니다.
 
 | 파일 | 변수 | 용도 |
@@ -208,19 +229,7 @@ cp frontend/.env.example frontend/.env  # Frontend
 
 배포 서버에만 쓰는 변수는 [배포 안내](docs/deploy.md#환경-변수)에 있습니다.
 
-### Backend 실행 (Django 5.2 + DRF)
-
-```bash
-python -m venv .venv
-# Windows (PowerShell): .venv\Scripts\Activate.ps1
-# macOS / Linux: source .venv/bin/activate
-pip install -r backend/requirements.txt
-
-cd backend
-python manage.py migrate
-python manage.py loaddata catalog    # 처음 한 번만, 약 1분
-python manage.py runserver 8000
-```
+### 참고
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 질문 3개와 답이 들어가며, 여러 번 실행해도 늘어나지 않습니다. 이미 넣은 DB라면 `migrate`를 먼저 실행하세요.
@@ -229,21 +238,8 @@ python manage.py runserver 8000
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
-### Frontend 실행 (Vue 3 + Vite)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-- 개발 서버: `http://localhost:5173` (Backend CORS 허용 기본값과 일치)
-- 빌드 확인: `npm run build`
-
-### AI 켜기 (선택)
-
-AI 설명, 고정 버전 추천의 AI, 프로젝트·패키지 제안, 맞춤 추천을 함께 켭니다. 저장소 루트의 `.env`에 `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`을 넣고 `AI_EXPLANATION_ENABLED=True`로 바꾼 뒤 서버를 다시 시작합니다.
-`backend/`에서 `python manage.py check_gms`로 연결을 확인할 수 있으며, GMS 사용량이 조금 차감됩니다. 켜지 않으면 AI 버튼이 나오지 않고, 용도별 목록은 그대로 쓸 수 있습니다.
+- 빌드 확인: `frontend`에서 `npm run build`
+- AI 연결 확인: `backend`에서 `python manage.py check_gms`(GMS 사용량이 조금 차감됩니다). AI 설명, 고정 버전 추천, 프로젝트·패키지 제안, 맞춤 추천에 함께 쓰입니다. 용도별 목록은 AI 없이도 쓸 수 있습니다.
 
 ## Git 협업 규칙 (NF1201)
 
