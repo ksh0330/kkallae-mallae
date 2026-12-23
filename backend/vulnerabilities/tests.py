@@ -12,7 +12,7 @@ from django.utils.dateparse import parse_datetime
 from packages.models import Package, PackageDependency, PackageVersion
 from packages.testing import fake_api, response
 
-from .grouping import group_ids
+from .grouping import count_vulnerabilities, group_ids
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, fixed_versions, judge
 from .models import PackageVulnerability, Vulnerability, VulnerabilityAlias
 from .osv import Source, lookup
@@ -110,6 +110,20 @@ class GroupTests(SimpleTestCase):
     def test_records_are_joined_through_external_alias(self):
         groups = group_ids(['PYSEC-1', 'GHSA-a', 'GHSA-z'], [('PYSEC-1', 'CVE-1'), ('GHSA-a', 'CVE-1')])
         self.assertEqual(groups, {'PYSEC-1': 'GHSA-a', 'GHSA-a': 'GHSA-a', 'GHSA-z': 'GHSA-z'})
+
+
+class CountVulnerabilitiesTests(SimpleTestCase):
+    def test_same_vulnerability_in_two_databases_counts_once(self):
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'PYSEC-1']), 1)
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'GHSA-b', 'PYSEC-1']), 2)
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'GHSA-a']), 1)
+        self.assertEqual(count_vulnerabilities([]), 0)
+
+    def test_known_groups_are_used_only_when_they_cover_every_id(self):
+        groups = {'GHSA-a': 'g1', 'GHSA-b': 'g1', 'PYSEC-1': 'g2'}
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'GHSA-b'], groups), 1)
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'PYSEC-1'], groups), 2)
+        self.assertEqual(count_vulnerabilities(['GHSA-a', 'GHSA-new'], groups), 2)
 
 
 class ImportTests(TestCase):

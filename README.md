@@ -109,7 +109,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 "주 버전 유지" 안은 직접 고정한 패키지의 주 버전을 바꾸지 않고, "취약점 최소화" 안은 주 버전 변경도 허용합니다.
 측정 결과와 해석할 때 주의할 점은 [`version-plan-benchmark.md`](docs/data-research/version-plan-benchmark.md)에 있습니다.
 
-두 안 중 하나는 남는 취약점 기록, 판정하지 못한 기록, 주 버전이 바뀌는 패키지, 바꾸는 패키지가 적은 순서로 골라 추천합니다(`backend/analysis/recommendation.py`).
+두 안 중 하나는 남는 취약점, 판정하지 못한 취약점, 주 버전이 바뀌는 패키지, 바꾸는 패키지가 적은 순서로 골라 추천합니다(`backend/analysis/recommendation.py`).
 
 **고정 버전** (`backend/recommendations/pins.py`)
 

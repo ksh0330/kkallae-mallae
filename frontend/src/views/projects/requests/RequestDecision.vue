@@ -30,7 +30,7 @@ const { isPending, message, fields, submit } = useSubmit((status) => {
       v-model="note"
       label="메모 (거절할 때 필수)"
       name="decision_note"
-      rows="2"
+      rows="1"
       maxlength="1000"
       multiline
       :errors="fields.decision_note"

@@ -12,13 +12,13 @@ import AnalysisSection from './AnalysisSection.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import FileDownloads from './FileDownloads.vue'
 import { formatDateTime } from './format'
-import { findCurrentRun, findNextSteps, findStages } from './nextSteps'
+import { findCurrentRun, findNextSteps, findStages, waitingRequests } from './nextSteps'
 import NextSteps from './NextSteps.vue'
 import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
 import ProjectForm from './ProjectForm.vue'
 import ProjectMembers from './ProjectMembers.vue'
-import ProjectProgress from './ProjectProgress.vue'
+import ProjectOutline from './ProjectOutline.vue'
 import PackageRequests from './requests/PackageRequests.vue'
 
 const props = defineProps({
@@ -65,6 +65,28 @@ const stages = computed(() =>
   findStages({ project: project.value, runs: runs.value, steps: nextSteps.value }),
 )
 
+// 목차. 파일, 분석, 대응은 진행 단계로, 요청은 남은 수로 끝났는지 정한다.
+const outline = computed(() => {
+  const [file, analyse, respond] = stages.value
+  const waiting = waitingRequests(requests.value).length
+  const state = (stage) => ({ done: stage.isDone, isCurrent: stage.isCurrent, note: stage.isCurrent ? '할 일' : '' })
+  return [
+    { id: 'files', title: '의존성 파일', short: '파일', ...state(file) },
+    { id: 'analysis', title: '취약점 분석', short: '분석', ...state(analyse) },
+    { id: 'todo', title: '취약점 대응', short: '대응', ...state(respond) },
+    {
+      id: 'requests', title: '요청 승인', short: '요청',
+      done: Boolean(requests.value?.length) && !waiting, note: waiting ? `대기 ${waiting}` : '',
+    },
+    ...(project.value.latest_dependency_file ? [{ id: 'downloads', title: '파일 받기', short: '받기' }] : []),
+    { id: 'settings', title: '프로젝트 설정', short: '설정' },
+  ]
+})
+
+function onOutline(id) {
+  if (id === 'settings') settings.value.open = true
+}
+
 // 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 곳으로 옮긴다.
 async function analyse() {
   analysisSection.value.run()
@@ -91,8 +113,7 @@ watch(isReady, async (ready) => {
   if (!ready || !hash) return
   await nextTick()
   // 요청은 목록보다 먼저 열려 위쪽 내용이 늘어나면 밀려난다. 다 그려진 뒤에 다시 맞춘다.
-  const id = hash.startsWith('#request-') ? 'request-heading' : hash.slice(1)
-  document.getElementById(id)?.scrollIntoView()
+  document.getElementById(hash.slice(1))?.scrollIntoView()
 })
 
 let latestLoad = 0
@@ -177,12 +198,16 @@ watch(() => props.projectId, load, { immediate: true })
         <button class="btn btn--small btn--text" type="button" @click="openSettings"><AppIcon name="edit" :size="16" />설정</button>
       </div>
 
+      <div class="layout">
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
-      <template v-if="isReady">
-        <ProjectProgress :stages="stages" />
-        <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
-        <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없어요.</p>
-      </template>
+      <ProjectOutline v-if="isReady" class="layout__outline" :items="outline" @go="onOutline" />
+      <div class="layout__main">
+      <div id="todo" class="todo-area">
+        <template v-if="isReady">
+          <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
+          <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없어요.</p>
+        </template>
+      </div>
 
       <div class="sections">
         <DependencyFileSection
@@ -214,16 +239,17 @@ watch(() => props.projectId, load, { immediate: true })
           @change="requests = $event"
           @analyse="analyse"
         />
-        <section v-if="project.latest_dependency_file" class="section">
-          <FileDownloads
+        <section v-if="project.latest_dependency_file" id="downloads" class="section stack">
+          <h2 class="h2">파일 받기</h2>
+          <div><FileDownloads
             :key="`export-${projectId}-${project.latest_dependency_file.id}`"
             :project-id="projectId"
             :project-name="project.name"
             :run-id="reportRunId"
-          />
+          /></div>
         </section>
 
-        <details ref="settings" class="section">
+        <details id="settings" ref="settings" class="section">
           <summary>
             <span class="h2">프로젝트 설정</span>
           </summary>
@@ -262,11 +288,54 @@ watch(() => props.projectId, load, { immediate: true })
           <ProjectDelete v-if="isOwner" :key="`delete-${projectId}`" :project="project" />
         </details>
       </div>
+      </div>
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
+.layout,
+.layout__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+}
+
+.todo-area {
+  scroll-margin-top: calc(var(--topbar) + 8px);
+}
+
+.todo-area:empty {
+  display: none;
+}
+
+/* 구역마다 같은 제목 표시와 간격을 둔다. */
+.sections > :deep(.section) {
+  padding-block: 40px;
+}
+
+.sections > :deep(.section > .h2),
+.sections > :deep(.section > summary > .h2) {
+  padding-left: 12px;
+  border-left: 4px solid var(--brand);
+  line-height: 1.3;
+}
+
+@media (min-width: 1012px) {
+  .layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .layout__outline {
+    position: sticky;
+    top: calc(var(--topbar) + 24px);
+    align-self: start;
+  }
+}
+
 .wrap {
   overflow-wrap: anywhere;
 }

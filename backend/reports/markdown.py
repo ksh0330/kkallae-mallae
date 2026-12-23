@@ -8,7 +8,9 @@ from urllib.parse import quote
 
 from django.utils import timezone
 
-from analysis.serializers import AnalysisDetailSerializer
+from analysis.recommendation import count_remaining
+from analysis.serializers import AnalysisDetailSerializer, run_groups
+from vulnerabilities.grouping import count_vulnerabilities
 
 RUN_STATUS = {'completed': '분석 완료', 'partial': '일부 미확인', 'failed': '분석 실패', 'pending': '대기 중'}
 SECURITY_STATUS = {
@@ -102,7 +104,7 @@ def _installed_count(entries):
     if not found:
         return '확인하지 못함'
     counts = {
-        'affected': lambda entry: f'기록 {len(entry["evidence_ids"])}건',
+        'affected': lambda entry: f'취약점 {count_vulnerabilities(entry["evidence_ids"])}개',
         'unknown': lambda entry: '확인하지 못함',
         'no_known_vulnerabilities': lambda entry: '찾지 못함',
     }
@@ -221,7 +223,15 @@ def _remaining(entry):
     return f'- {_text(entry["package"])} {_text(entry["version"])}: {ids}{suffix}'
 
 
-def _plan(plan):
+def _remaining_title(plan, groups):
+    affected, unclear = (count_remaining(plan, judgement, groups) for judgement in ('affected', 'unknown'))
+    parts = [f'취약점 {affected}개'] if affected else []
+    if unclear:
+        parts.append(f'해당 여부를 확인하지 못한 취약점 {unclear}개')
+    return f'적용해도 남는 {", ".join(parts)}'
+
+
+def _plan(plan, groups):
     resolved = plan['status'] == 'resolved'
     lines = [f'### {STRATEGY[plan["strategy"]]}', '', f'결과: {PLAN_STATUS[plan["status"]]}', '']
     lines += [
@@ -236,21 +246,21 @@ def _plan(plan):
     elif resolved:
         lines += ['바꿀 버전이 없습니다.', '']
     if plan['remaining']:
-        lines += ['적용해도 남는 취약점 기록', '', *map(_remaining, plan['remaining']), '']
+        lines += [_remaining_title(plan, groups), '', *map(_remaining, plan['remaining']), '']
     if not resolved:
         lines += ['일부 또는 모든 환경에서 남은 취약점을 확인하지 못했습니다.', '']
     elif not plan['remaining']:
-        lines += ['남은 취약점 기록이 없습니다.', '']
+        lines += ['남은 취약점을 찾지 못했습니다.', '']
     return lines
 
 
-def _plans(plans):
+def _plans(plans, groups):
     if not plans:
         return []
     return [
         '## 버전 변경 두 가지 안', '',
         '팀이 쓰는 환경에서 같이 설치되는지 계산한 후보이며 실제로 설치해 보지는 않았습니다.', '',
-        *(line for plan in plans for line in _plan(plan)),
+        *(line for plan in plans for line in _plan(plan, groups)),
     ]
 
 
@@ -259,5 +269,5 @@ def build_report(analysis_run):
     lines = _overview(run, analysis_run.completed_at or analysis_run.created_at)
     if run['items']:
         lines += _items(run)
-    lines += [*_vulnerabilities(run), *_plans(run['plans'])]
+    lines += [*_vulnerabilities(run), *_plans(run['plans'], run_groups(analysis_run))]
     return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip() + '\n'

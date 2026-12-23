@@ -1,4 +1,4 @@
 {
   "username": { "min_length": 2, "max_length": 30 },
-  "password": { "min_length": 4, "max_length": 128, "min_kinds": 2 }
+  "password": { "min_length": 8, "max_length": 128, "min_kinds": 2 }
 }
