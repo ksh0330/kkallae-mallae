@@ -31,13 +31,23 @@ RULES = [
 EXEMPT = '/api/health/'  # 호스팅의 상태 확인
 
 
+def client_address(request):
+    """요청을 보낸 접속 주소.
+
+    Render 앞의 Cloudflare는 요청마다 다른 서버를 거쳐 X-Forwarded-For 전체가 매번 달라진다.
+    Cloudflare가 직접 덮어쓰는 헤더를 쓴다. 그 헤더를 믿을 수 없는 곳에서는 CLIENT_ADDRESS_HEADER를 비워 둔다.
+    """
+    header = settings.CLIENT_ADDRESS_HEADER
+    return (header and request.META.get(header)) or BaseThrottle().get_ident(request)
+
+
 class RequestLimitThrottle(BaseThrottle):
     def allow_request(self, request, view):
         if not settings.REQUEST_LIMITS_ENABLED or request.path == EXEMPT:
             return True
         cache, now = caches['limits'], time.time()
         user = request.user
-        who = f'user:{user.pk}' if user and user.is_authenticated else f'ip:{self.get_ident(request)}'
+        who = f'user:{user.pk}' if user and user.is_authenticated else f'ip:{client_address(request)}'
         counted, waits = [], []
         for name, methods, path, scope, limits in RULES:
             if request.method not in methods or not re.match(path, request.path):

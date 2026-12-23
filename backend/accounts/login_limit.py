@@ -8,9 +8,9 @@ import time
 
 from django.core.cache import cache
 from rest_framework import status
-from rest_framework.throttling import BaseThrottle
 
 from config.exceptions import AppAPIException
+from config.throttles import client_address
 
 MAX_FAILURES = 10
 WINDOW_SECONDS = 300
@@ -18,7 +18,7 @@ WINDOW_SECONDS = 300
 
 def _key(request, login_id):
     # 같은 접속 주소와 로그인 값(이메일 또는 사용자명)끼리만 센다. 다른 곳에서 틀린 횟수로 계정 주인이 막히지 않게 한다.
-    raw = f'{BaseThrottle().get_ident(request)}\n{login_id.lower()}'
+    raw = f'{client_address(request)}\n{login_id.lower()}'
     return 'login-failures:' + hashlib.sha256(raw.encode()).hexdigest()
 
 

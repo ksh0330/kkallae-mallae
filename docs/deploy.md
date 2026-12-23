@@ -66,7 +66,7 @@ Remove-Item Env:DATABASE_URL
 
 ## 요청 횟수 제한
 
-`DJANGO_DEBUG=False`일 때만 셉니다(`backend/config/throttles.py`). 넘으면 429 `RATE_LIMITED`로 답합니다.
+`DJANGO_DEBUG=False`일 때만 셉니다(`backend/config/throttles.py`). 넘으면 429 `RATE_LIMITED`로 답합니다. Render에서는 Cloudflare가 알려 주는 접속 주소(`CF-Connecting-IP`)로 셉니다.
 
 | 요청 | 제한 |
 |---|---|
@@ -90,7 +90,6 @@ Remove-Item Env:DATABASE_URL
 | `CORS_ALLOWED_ORIGINS` | 화면 주소 |
 | `DJANGO_BEHIND_PROXY` | 기본값 `True`. 호스팅의 프록시가 알려 주는 HTTPS 표시를 믿음. 틀리면 본인 AI 키를 `AI_KEY_HTTPS`로 거절함 |
 | `AI_EXPLANATION_ENABLED` | `True`. GMS 키를 넣지 않아 본인 AI 키를 등록한 사람만 씀 |
-| `DJANGO_NUM_PROXIES` | 앞단 프록시 수. 배포한 뒤 확인해 넣음 |
 | `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
 
 나머지는 `.env.example`에 있습니다. 비밀값은 저장소가 아니라 각 서비스의 환경 변수 화면에만 넣습니다.
