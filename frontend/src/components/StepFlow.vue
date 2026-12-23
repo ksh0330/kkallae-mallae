@@ -24,7 +24,7 @@ defineProps({
 .flow { display: grid; gap: 16px; text-align: left; }
 .flow li { display: flex; gap: 12px; color: var(--ink); }
 .flow__icon {
-  display: grid; flex: none; place-items: center; width: 40px; height: 40px;
+  display: grid; flex: none; place-items: center; width: var(--icon-round); height: var(--icon-round);
   border-radius: 50%; background: var(--brand-tint); color: var(--brand);
 }
 .flow__text { display: block; }

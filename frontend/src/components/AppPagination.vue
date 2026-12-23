@@ -77,7 +77,7 @@ function goTo(number) {
 .pagination .pagination__btn.pagination__btn {
   display: inline-flex; align-items: center; justify-content: center;
   flex: 0 1 44px; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius);
-  background: none; color: var(--ink); font: 500 16px/1 var(--font-sans); text-decoration: none;
+  background: none; color: var(--ink); font: 500 var(--fs-body)/1 var(--font-sans); text-decoration: none;
   font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .pagination .pagination__btn.pagination__btn:hover:not(:disabled) { background: var(--brand-tint); }

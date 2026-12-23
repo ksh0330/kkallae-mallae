@@ -121,7 +121,7 @@ onMounted(load)
 }
 
 .left {
-  font-size: 18px;
+  font-size: var(--fs-lead);
 }
 
 .left strong {

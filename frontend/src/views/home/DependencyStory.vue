@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
 .story__scene img { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
 .story__step {
   position: absolute; inset: 0; display: grid; align-content: start; gap: 20px;
-  padding: 11svh clamp(24px, 6vw, 110px) 0; font-size: 18px;
+  padding: 11svh clamp(24px, 6vw, 110px) 0; font-size: var(--fs-lead);
 }
 .story__step .home-title span { display: block; }
 

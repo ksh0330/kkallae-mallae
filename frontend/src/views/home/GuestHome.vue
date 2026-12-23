@@ -64,7 +64,7 @@ import ScreenDemo from './ScreenDemo.vue'
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 /* 밝은 블록 위에서도 흰 글자가 읽히게 아래쪽을 어둡게 한다 */
 .hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
-.hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: 18px; }
+.hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
 .hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 .hero .btn { border-color: var(--on-brand); }
 .hero .hero__sub { background: transparent; color: var(--on-brand); }
@@ -72,7 +72,7 @@ import ScreenDemo from './ScreenDemo.vue'
 .hero :focus-visible { outline-color: var(--on-brand); }
 
 .say { max-width: 1400px; margin-inline: auto; padding: clamp(110px, 12vw, 180px) var(--gutter); display: grid; gap: 24px; }
-.say { font-size: 18px; }
+.say { font-size: var(--fs-lead); }
 .say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
 .say h2 span { display: block; }
 .say p, .exports { color: var(--ink-2); }

@@ -130,7 +130,7 @@ const describedBy = computed(() => {
 }
 
 .input--password {
-  padding-right: 48px;
+  padding-right: calc(var(--control) + 2px);
 }
 
 /* Edge가 따로 붙이는 보기 버튼과 겹치지 않게 한다. */
@@ -143,7 +143,7 @@ const describedBy = computed(() => {
   inset: 0 0 0 auto;
   display: grid;
   place-items: center;
-  width: 46px;
+  width: var(--control);
   padding: 0;
   border: 0;
   border-radius: var(--radius);

@@ -192,7 +192,7 @@ tfoot td {
 .sub,
 .major,
 .environments {
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 
 .plan-hint,
@@ -212,6 +212,17 @@ tfoot td {
 /* 버전 번호가 0.19.과 2로 나뉘지 않게 한다. 좁으면 표가 옆으로 움직인다. */
 .version {
   white-space: nowrap;
+}
+
+@media (min-width: 1012px) {
+  .version,
+  .plan-name {
+    font-size: var(--fs-lead);
+  }
+
+  tbody th {
+    font-size: 22px;
+  }
 }
 
 .changed .version {

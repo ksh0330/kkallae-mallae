@@ -99,9 +99,9 @@ watch(() => props.analysisId, load, { immediate: true })
   <div v-else-if="run" class="stack">
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
-    <p><StatusTag :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag></p>
+    <p class="result"><StatusTag :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag></p>
     <p class="headline"><SentenceLines :text="headline" /></p>
-    <StatusBar :segments="resultSegments(run)" />
+    <StatusBar :segments="resultSegments(run)" large />
     <p v-if="run.status !== 'failed'" class="lines small muted">
       <span>공개된 취약점 목록(OSV)과 비교한 결과입니다. </span>
       <span>취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. </span>
@@ -131,8 +131,21 @@ watch(() => props.analysisId, load, { immediate: true })
 
 <style scoped>
 .headline {
-  font-size: 18px;
+  font-size: var(--fs-lead);
   font-weight: 700;
+}
+
+@media (min-width: 1012px) {
+  .result .tag {
+    font-size: var(--fs-key);
+    line-height: 1.35;
+    font-weight: 800;
+  }
+
+  .result .tag :deep(svg) {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .links {

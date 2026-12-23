@@ -94,7 +94,7 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
 .summary { margin-top: 12px; padding: 4px 20px; border-radius: 12px; background: var(--brand-tint); }
 section { padding-block: 18px; }
 section + section { border-top: 1px solid var(--line); }
-h2 { margin-bottom: 8px; font-size: 16px; font-weight: 700; }
+h2 { margin-bottom: 8px; font-size: var(--fs-side); font-weight: 700; }
 .count { margin-left: 4px; color: var(--brand); }
 p { overflow-wrap: anywhere; }
 .request {
@@ -113,6 +113,6 @@ p { overflow-wrap: anywhere; }
   .waiting + section { border-top: 0; }
 }
 @media (min-width: 1012px) {
-  .summary { position: sticky; top: 88px; margin-top: 28px; }
+  .summary { position: sticky; top: calc(var(--topbar) + 24px); margin-top: 28px; }
 }
 </style>

@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.label-text { font-weight: 600; font-size: 15px; }
+.label-text { font-weight: 600; font-size: var(--fs-label); }
 .drop {
   display: grid; justify-items: center; gap: 12px; padding: 24px 16px; text-align: center;
   border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--ground);

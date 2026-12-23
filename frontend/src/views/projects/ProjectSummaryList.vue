@@ -64,7 +64,7 @@ function latestSummary(id) {
 
 .card__name {
   justify-self: start;
-  font-size: 18px;
+  font-size: max(18px, var(--fs-name));
   font-weight: 700;
 }
 

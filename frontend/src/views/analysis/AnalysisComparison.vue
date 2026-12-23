@@ -40,7 +40,7 @@ function byPackage(entries) {
     <ul class="counts">
       <li v-for="group in groups" :key="group.key">
         <StatusTag :tone="group.tone">{{ group.text }}</StatusTag>
-        <strong>{{ group.entries.length }}개</strong>
+        <strong class="number">{{ group.entries.length }}개</strong>
       </li>
     </ul>
     <p v-if="!found.length" class="lines muted">
@@ -84,6 +84,11 @@ function byPackage(entries) {
 
 .counts {
   gap: 8px 24px;
+}
+
+.number {
+  font-size: var(--fs-key);
+  line-height: 1.3;
 }
 
 .counts li {

@@ -73,7 +73,7 @@ onBeforeUnmount(() => observer.disconnect())
 <style scoped>
 .demo {
   display: grid; gap: 40px; max-width: 1400px; margin-inline: auto;
-  padding: clamp(110px, 12vw, 180px) var(--gutter) 0; font-size: 17px;
+  padding: clamp(110px, 12vw, 180px) var(--gutter) 0; font-size: max(17px, var(--fs-lead) - 2px);
 }
 .demo__text { display: grid; align-content: center; gap: 16px; }
 .demo__text .home-title { margin-bottom: 8px; font-size: clamp(36px, 3vw, 44px); }

@@ -52,7 +52,7 @@ const parts = computed(() => {
       <ul>
         <li v-for="item in part.rows" :key="item.id" class="reason">
           <div class="line">
-            <strong>{{ item.package_name || item.raw_line }}</strong>
+            <strong class="name">{{ item.package_name || item.raw_line }}</strong>
             <span v-if="item.package_name" class="pkg">{{ item.pinned_version || item.specifier }}</span>
             <StatusTag :tone="item.tag.tone">{{ item.tag.text }}</StatusTag>
             <span class="small muted">파일 {{ item.line_number }}번째 줄</span>
@@ -116,6 +116,10 @@ const parts = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+
+.name {
+  font-size: max(var(--fs-body), var(--fs-name) - 2px);
 }
 
 .findings {
