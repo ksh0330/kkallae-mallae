@@ -9,6 +9,7 @@ from packaging.requirements import Requirement
 from analysis.models import AnalysisItem, AnalysisRun
 from analysis.requirements_parser import parse_requirements
 from config.exceptions import AppAPIException
+from packages.testing import fake_api, response
 from projects.models import DependencyFile, PackageRequest, ProjectMember
 from projects.package_requests import decide_request
 from projects.requirements_text import (
@@ -321,6 +322,10 @@ class PackageRequestAPITest(ProjectAPITestCase):
 
 
 class BaselineAPITest(ProjectAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.enterContext(fake_api(lambda *args: response(500)))
+
     def test_exports_latest_file(self):
         self.login(self.member)
         url = f'{self.detail}baseline/'
