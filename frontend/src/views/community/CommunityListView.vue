@@ -216,13 +216,11 @@ watch([query, packageName, category, sort, page], load, { immediate: true })
       </div>
       <AppPagination :page="page" :total-pages="totalPages" :to="(number) => pageLink(number)" label="글 목록 페이지" />
     </template>
-    <p class="small muted notice">시연을 위한 예시 글이 포함되어 있어요</p>
   </section>
 </template>
 
 <style scoped>
 .write { min-height: var(--control); }
-.notice { text-align: center; }
 .write-row { display: flex; justify-content: flex-end; }
 /* 말머리는 왼쪽, 검색은 오른쪽에 한 줄. 좁으면 검색이 윗줄로 간다. */
 .toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px 16px; }
