@@ -36,6 +36,11 @@ class TemplateListView(APIView):
 VENV_NAME = re.compile(r'(?!\.+$)[A-Za-z0-9._-]{1,50}')
 
 
+# 환경 변수 이름만 받는다. '='와 값은 받지 않는다.
+ENV_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
+MAX_ENV_NAMES = 30
+
+
 def _keys(request, name):
     text = request.query_params.get(name, '')
     return list(dict.fromkeys(key.strip() for key in text.split(',') if key.strip()))
@@ -44,7 +49,8 @@ def _keys(request, name):
 def _build(request):
     """요청에 적힌 항목과 패키지로 만든 두 파일. 아무것도 저장하지 않는다."""
     keys, packages = _keys(request, 'templates'), _keys(request, 'packages')
-    if not keys:
+    added, removed = _keys(request, 'env_add'), _keys(request, 'env_remove')
+    if not keys and not packages and not added:
         raise ValidationError({'templates': ['항목을 하나 이상 고르세요.']})
     if len(keys) > MAX_TEMPLATES:
         raise ValidationError({'templates': [f'항목은 {MAX_TEMPLATES}개까지 고를 수 있습니다.']})
@@ -55,8 +61,11 @@ def _build(request):
     venv = request.query_params.get('venv', '').strip()
     if venv and not VENV_NAME.fullmatch(venv):
         raise ValidationError({'venv': ['영문, 숫자, 점, 밑줄, 붙임표로 50자까지 적을 수 있습니다.']})
+    for field, values in (('env_add', added), ('env_remove', removed)):
+        if len(values) > MAX_ENV_NAMES or not all(ENV_NAME.fullmatch(value) for value in values):
+            raise ValidationError({field: [f'환경 변수 이름만 {MAX_ENV_NAMES}개까지 적을 수 있습니다. 예: API_KEY']})
     content, included = build(keys, venv)
-    env_content, names = build_env_example(included, packages)
+    env_content, names = build_env_example(included, packages, added, removed)
     return {
         'filename': '.gitignore', 'templates': included, 'content': content,
         'env_example': {'filename': ENV_FILENAME, 'content': env_content, 'names': names},
