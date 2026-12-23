@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { refreshAiUsage } from '@/api/ai'
 import { getBaseline, recommendReplacement } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
@@ -78,6 +78,8 @@ async function loadUsed() {
 }
 
 onMounted(loadUsed)
+// 펼쳐 둔 채 다른 요청을 승인해 파일이 바뀌면 사용 중인 패키지를 다시 읽는다.
+watch(() => props.project.latest_dependency_file?.id, loadUsed)
 </script>
 
 <template>

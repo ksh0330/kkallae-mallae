@@ -75,7 +75,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       class="task"
       :pending="isPending"
       title="추가해도 되는지 판정하는 중"
-      :steps="['PyPI에서 패키지와 버전 확인하기', '공개 취약점 목록(OSV)에서 찾아보기', '팀 환경에 같이 설치되는지 계산하기']"
+      :steps="['PyPI에서 패키지와 버전 확인하기', '공개 취약점 목록(OSV)에서 찾아보기', '팀 환경에서 함께 설치되는지 계산하기']"
       :error="message"
       :retryable="!Object.keys(fields).length"
       @retry="submit()"
