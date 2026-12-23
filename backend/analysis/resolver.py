@@ -315,7 +315,7 @@ class _Planner:
         """바뀌는 버전 목록. 환경마다 결과가 다르면 버전별로 나누고 해당하는 환경을 적는다."""
         moves, installed = {}, {}
         for environment, now, solution in zip(self.environments, self.current, solutions):
-            before = {**self.before, **now.pins, **self.pinned}
+            before = {**self.before, **now.pins}
             for name, version in solution.pins.items():
                 if name not in before:
                     continue
