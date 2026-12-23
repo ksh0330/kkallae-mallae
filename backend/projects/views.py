@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsProjectOwner, get_project_or_404
+from analysis.services import security_by_line
 from config.exceptions import AppAPIException
 from projects.models import Project, ProjectMember
 from projects.package_requests import create_request, decide_request
@@ -191,7 +192,8 @@ class BaselineView(APIView):
             filename, content = 'constraints.txt', build_constraints(latest.raw_content)
         else:
             filename = 'AGENTS.md'
-            content = build_agents(latest.raw_content, project.python_version, project.platforms)
+            content = build_agents(
+                latest.raw_content, project.python_version, project.platforms, security_by_line(latest))
         return Response({
             'type': export_type,
             'filename': filename,
