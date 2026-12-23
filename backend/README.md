@@ -10,7 +10,7 @@ Django 5.2 + Django REST Framework 기반 백엔드 프로젝트입니다.
   - 공통 오류 포맷: `{"error": {"code", "message", "details"}}` (`config.exceptions.AppAPIException` 상속 가능)
   - 공통 권한 클래스: `accounts.permissions` (`IsOwner`, `IsOwnerOrReadOnly`, `IsProjectOwner`), 팀원이 아니면 404를 내는 `get_project_or_404()`
 - 김승현 담당: `accounts` (`AUTH_USER_MODEL = 'accounts.User'`, email 필수·unique), `projects` (`<project_id>/analyses/`, `<project_id>/recommendations/` include 연결 완료), `community`, `explanations`(AI 설명과 제안, 사용 한도. URL은 `recommendations/ai_urls.py`)
-- 하연주 담당: `packages`, `vulnerabilities`, `analysis` (`project_urls.py`), `recommendations`
+- 하연주 담당: `packages`, `vulnerabilities`, `analysis` (`project_urls.py`), `recommendations`, `reports`(분석 결과 Markdown 보고서. 모델 없음)
 
 공통 설정(`config/settings.py`, `config/urls.py`, `requirements.txt`)과 공통 모델 변경은 사전 합의 후 진행합니다.
 
