@@ -119,7 +119,7 @@ watch(file, (next) => {
       </template>
       <CodeBlock
         v-if="item.requirements_txt"
-        :code="item.requirements_txt"
+        :code="item.requirements_txt.replace(/ 넣지 못한 항목: \d+개/, '')"
         :filename="item.format ? `${item.name}에서 읽은 패키지 목록` : item.name || 'requirements.txt'"
       />
     </div>
