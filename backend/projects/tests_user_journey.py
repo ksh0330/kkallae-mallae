@@ -89,6 +89,6 @@ class UserJourneyTest(APITestCase):
         self.call(outsider, 'get', f'analyses/{second["id"]}/', status=404)
         self.call(leader, 'post', 'accounts/logout/', status=204)
         self.call(leader, 'get', base, status=401)
-        login = self.call(APIClient(), 'post', 'accounts/login/', {'username': 'leader', 'password': PASSWORD})
+        login = self.call(APIClient(), 'post', 'accounts/login/', {'email': 'leader@example.com', 'password': PASSWORD})
         leader.credentials(HTTP_AUTHORIZATION=f'Token {login["token"]}')
         self.assertEqual(self.call(leader, 'get', base)['name'], '여행 일정')

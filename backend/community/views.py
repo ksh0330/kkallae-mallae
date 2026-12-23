@@ -1,6 +1,9 @@
 # 김승현 담당 — 커뮤니티 게시글/댓글/좋아요
-from django.db.models import Count, Exists, OuterRef, Q
+from django.conf import settings
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
+from django.utils.crypto import salted_hmac
 from packaging.utils import canonicalize_name
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -11,16 +14,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsOwner, IsOwnerOrReadOnly
-from community.models import Comment, Post, PostLike
+from community.models import Comment, Post, PostLike, PostView
 from community.serializers import CommentSerializer, PostDetailSerializer, PostListSerializer
 from config.search import filter_by_words, split_words
 from vulnerabilities.models import VulnerabilityAlias
 
 
 def posts_for(user):
+    # 댓글, 좋아요와 함께 조인하면 행이 곱해지므로 따로 센다.
+    views = PostView.objects.filter(post=OuterRef('pk')).order_by().values('post').annotate(n=Count('pk')).values('n')
     return Post.objects.select_related('author', 'package').annotate(
         comment_count=Count('comments', distinct=True),
         like_count=Count('likes', distinct=True),
+        view_count=Coalesce(Subquery(views, output_field=IntegerField()), 0),
         is_liked=Exists(PostLike.objects.filter(post=OuterRef('pk'), user_id=user.pk)),
     ).order_by('-created_at', '-id')  # 집계하면 Meta.ordering이 적용되지 않는다
 
@@ -31,6 +37,7 @@ SORTS = {
     'latest': [],
     'likes': ['-like_count'],
     'comments': ['-comment_count'],
+    'views': ['-view_count'],
 }
 
 
@@ -60,6 +67,19 @@ def list_posts(posts, text, sort):
     elif sort == 'relevance':
         sort = 'latest'
     return posts.order_by(*SORTS[sort], '-created_at', '-id')
+
+
+def viewer_key(request):
+    """같은 사람을 알아보는 값. 회원은 계정, 비회원은 IP와 브라우저로 구분한다."""
+    if request.user.is_authenticated:
+        viewer = f'user:{request.user.pk}'
+    else:
+        address = request.META.get('REMOTE_ADDR', '')
+        # 호스팅의 프록시 뒤에서는 REMOTE_ADDR이 프록시 주소이다. 프록시가 없으면 누구나 꾸밀 수 있는 헤더라 쓰지 않는다.
+        if settings.SECURE_PROXY_SSL_HEADER:
+            address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or address
+        viewer = f'guest:{address}:{request.META.get("HTTP_USER_AGENT", "")}'
+    return salted_hmac('community.PostView', viewer, algorithm='sha256').hexdigest()
 
 
 def detail_data(user, post_id):
@@ -99,6 +119,14 @@ class PostDetailView(RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return posts_for(self.request.user).prefetch_related('comments__author')
+
+    def retrieve(self, request, *args, **kwargs):
+        post = self.get_object()
+        if request.method == 'GET':
+            # 동시에 열어도 UNIQUE 제약이 한 번만 남긴다.
+            _, is_new = PostView.objects.get_or_create(post=post, viewer_key=viewer_key(request))
+            post.view_count += is_new
+        return Response(self.get_serializer(post).data)
 
 
 class CommentCreateView(APIView):

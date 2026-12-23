@@ -74,5 +74,12 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class LoginSerializer(serializers.Serializer):
     # 가입 규칙이 아니라 DB에 저장할 수 있는 길이만 확인해 기존 사용자를 막지 않는다.
-    username = serializers.CharField(max_length=150)
+    email = serializers.EmailField(max_length=254, required=False)
+    # 로그인 화면이 이메일로 바뀔 때까지 사용자명도 받는다. 둘 다 오면 이메일을 쓴다.
+    username = serializers.CharField(max_length=150, required=False)
     password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if 'email' not in attrs and 'username' not in attrs:
+            raise serializers.ValidationError({'email': ['이메일을 입력해 주세요.']}, code='required')
+        return attrs
