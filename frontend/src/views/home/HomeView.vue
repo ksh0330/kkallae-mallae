@@ -2,16 +2,15 @@
 import AppIcon from '@/components/AppIcon.vue'
 import StepFlow from '@/components/StepFlow.vue'
 import { vReveal } from '@/composables/reveal'
-import { useAuthStore } from '@/stores/auth'
 import DependencyStory from './DependencyStory.vue'
-import HomeDependencyMap from './HomeDependencyMap.vue'
 import ResultPreview from './ResultPreview.vue'
 
-const authStore = useAuthStore()
 const HOW_STEPS = [
-  { icon: 'plus', title: '프로젝트 만들기', text: ['팀이 쓰는 Python 버전과', '운영체제를 정합니다.'] },
-  { icon: 'upload', title: '파일 올리기', text: ['쓰고 있는 패키지의', '알려진 취약점을 찾습니다.'] },
-  { icon: 'users', title: '함께 결정하기', text: ['새 패키지는 판정을 보고', '팀에서 승인합니다.'] },
+  { icon: 'search', title: '고르기', text: ['쓸 패키지를 찾고', '정보와 취약점을 봅니다.'] },
+  { icon: 'plus', title: '추가하기', text: ['팀 환경에 맞는지', '판정을 보고 승인합니다.'] },
+  { icon: 'eye', title: '점검하기', text: ['의존성 파일을 올려', '알려진 취약점을 찾습니다.'] },
+  { icon: 'refresh', title: '고치기', text: ['바꿀 버전 후보를 비교해', '파일에 적용합니다.'] },
+  { icon: 'users', title: '공유하기', text: ['정한 버전을 파일로', '팀과 AI 도구에 전합니다.'] },
 ]
 </script>
 
@@ -24,38 +23,23 @@ const HOW_STEPS = [
       </picture>
       <div class="hero__text">
         <h1>깔까 말까<br />고민될 때</h1>
-        <p class="lines">
-          <span>Python 패키지를 설치하기 전에, </span>
-          <span>우리 프로젝트에 맞는 버전인지와 </span>
-          <span>알려진 취약점이 있는지 확인합니다. </span>
-        </p>
         <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
+        <p class="lines">
+          <span>Python 프로젝트를 함께 만드는 팀이 </span>
+          <span>패키지를 고르고, 점검하고, 고치는 곳입니다. </span>
+        </p>
         <!-- 로그인과 회원가입은 상단에만 둔다. -->
         <div class="home-go">
-          <RouterLink v-if="authStore.isAuthenticated" class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
-          <RouterLink v-else class="btn" :to="{ name: 'package-list' }"><AppIcon name="search" />패키지 검색</RouterLink>
+          <!-- 로그인하지 않았으면 로그인한 뒤 이어서 간다. -->
+          <RouterLink class="btn" :to="{ name: 'project-list' }"><AppIcon name="search" />내 프로젝트 분석하기</RouterLink>
         </div>
       </div>
-    </section>
-
-    <section class="say say--picture">
-      <div v-reveal class="say__text">
-        <h2>
-          <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
-        </h2>
-        <p class="lines">
-          <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
-          <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
-          <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
-        </p>
-      </div>
-      <HomeDependencyMap v-reveal="150" />
     </section>
 
     <DependencyStory />
 
     <section id="how" class="say how">
-      <h2 v-reveal>사용 방법</h2>
+      <h2 v-reveal>고르기부터 공유까지</h2>
       <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
     </section>
 
@@ -98,7 +82,7 @@ const HOW_STEPS = [
 .hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
 .hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 /* 공식 주제명 */
-.hero__topic { font-size: var(--fs-small); font-weight: 600; }
+.hero__topic { max-width: 18em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
 .hero .btn { border-color: var(--on-brand); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
@@ -112,11 +96,7 @@ const HOW_STEPS = [
 .exports .app-icon, .exports strong { color: var(--brand); }
 .exports strong { display: block; }
 
-.say__text { display: grid; gap: 24px; }
 .how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--topbar); }
-@media (min-width: 1012px) {
-  .say--picture { grid-template-columns: minmax(0, 1fr) min(46%, 640px); align-items: center; gap: 48px; }
-}
 
 @media (min-aspect-ratio: 1/1) {
   .hero__img { object-position: 72% 50%; }
