@@ -41,61 +41,35 @@
   --max-width: var(--page);
 }
 
-/* 글자와 누르는 곳의 크기. 넓은 화면(1012px부터)은 발표장에서 멀리서도 읽히도록 따로 키운다. 새 화면에도 px 대신 이 변수를 쓴다. */
+/* 글자와 누르는 곳의 크기. 화면 너비 768px에서 1600px까지 조금씩 커져서, 창 크기를 바꾸거나 확대·축소해도 갑자기 튀지 않는다.
+   새 화면에도 px 대신 이 변수를 쓴다. 식: clamp(작은 값, 작은 값 + (100vw - 768px) * (큰 값 - 작은 값) / 832, 큰 값) */
 :root {
-  --fs-body: 16px;
+  --fs-body: clamp(16px, calc(16px + (100vw - 768px) * 0.0072), 22px);
   --fw-body: 400;
-  --fs-small: 14px;   /* 날짜, 설명 */
-  --fs-label: 15px;   /* 입력칸 이름, 하단 안내 */
-  --fs-tag: 14px;
-  --fs-name: 16px;    /* 목록에서 가장 먼저 읽을 이름 */
-  --fs-lead: 18px;
-  --fs-side: 16px;    /* 옆 요약의 제목 */
-  --fs-h1: clamp(26px, 2.4vw, 30px);
-  --fs-h2: 19px;
-  --fs-key: 18px;     /* 판정과 핵심 숫자 */
-  --control: 46px;
-  --control-small: 40px;
-  --icon-tag: 15px;
-  --icon-round: 40px;
-  --topbar: 64px;
+  --fs-small: clamp(14px, calc(14px + (100vw - 768px) * 0.0072), 20px);   /* 날짜, 설명 */
+  --fs-label: clamp(15px, calc(15px + (100vw - 768px) * 0.006), 20px);    /* 입력칸 이름, 하단 안내 */
+  --fs-tag: clamp(14px, calc(14px + (100vw - 768px) * 0.0072), 20px);
+  --fs-name: clamp(16px, calc(16px + (100vw - 768px) * 0.0192), 32px);    /* 목록에서 가장 먼저 읽을 이름 */
+  --fs-lead: clamp(18px, calc(18px + (100vw - 768px) * 0.0108), 27px);
+  --fs-side: clamp(16px, calc(16px + (100vw - 768px) * 0.012), 26px);     /* 옆 요약의 제목 */
+  --fs-h1: clamp(26px, calc(26px + (100vw - 768px) * 0.0264), 48px);
+  --fs-h2: clamp(19px, calc(19px + (100vw - 768px) * 0.018), 34px);
+  --fs-key: clamp(18px, calc(18px + (100vw - 768px) * 0.0288), 42px);     /* 판정과 핵심 숫자 */
+  --control: clamp(46px, calc(46px + (100vw - 768px) * 0.0192), 62px);
+  --control-small: clamp(40px, calc(40px + (100vw - 768px) * 0.0096), 48px);
+  --icon-tag: clamp(15px, calc(15px + (100vw - 768px) * 0.006), 20px);
+  --icon-round: clamp(40px, calc(40px + (100vw - 768px) * 0.0192), 56px);
+  --topbar: clamp(64px, calc(64px + (100vw - 768px) * 0.0144), 76px);
 }
 @media (min-width: 1012px) {
   :root {
     --ink-2: #36414d;
     --page: 1440px;
-    --fs-body: 20px;
-    --fw-body: 500;    /* 화면 공유로 압축돼도 획이 뭉개지지 않게 */
-    --fs-small: 18px;
-    --fs-label: 18px;
-    --fs-tag: 18px;
-    --fs-name: 28px;
-    --fs-lead: 24px;
-    --fs-side: 24px;
-    --fs-h1: clamp(42px, 2.8vw, 48px);
-    --fs-h2: 30px;
-    --fs-key: 36px;
-    --control: 58px;
-    --control-small: 48px;
-    --icon-tag: 20px;
-    --icon-round: 56px;
-    --topbar: 76px;
+    --fw-body: 500;
   }
 }
 @media (min-width: 1600px) {
-  :root {
-    --page: 1600px;
-    --fs-body: 22px;
-    --fs-small: 20px;
-    --fs-label: 20px;
-    --fs-tag: 20px;
-    --fs-name: 32px;
-    --fs-lead: 27px;
-    --fs-side: 26px;
-    --fs-h2: 34px;
-    --fs-key: 42px;
-    --control: 62px;
-  }
+  :root { --page: 1600px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -182,6 +156,7 @@ textarea.input { resize: vertical; }
 .btn--danger:hover { border-color: var(--block); background: var(--block-bg); }
 .btn--small { min-height: var(--control-small); padding: 0 14px; font-size: var(--fs-small); gap: 6px; }
 .btn--icon { flex: none; width: var(--control); padding: 0; }
+.btn--small.btn--icon { width: var(--control-small); }
 /* 세로로 쌓은 곳에서 버튼이 화면 폭만큼 늘어나지 않게 한다. */
 .stack > .btn { align-self: flex-start; }
 .state.stack > .btn { align-self: center; }
@@ -267,6 +242,12 @@ textarea.input { resize: vertical; }
 .spinner { flex: none; width: 1.1em; height: 1.1em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+/* 스크롤해서 화면에 들어오면 하나씩 올라온다(composables/reveal.js). 스크롤 자체는 건드리지 않는다. */
+.reveal { opacity: 0; transform: translateY(40px); }
+.reveal--in {
+  opacity: 1; transform: none;
+  transition: opacity 0.6s ease-out var(--reveal-delay, 0ms), transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
+}
 /* 화면 낭독기만 읽는 글 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

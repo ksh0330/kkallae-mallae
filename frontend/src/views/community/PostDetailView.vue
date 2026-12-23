@@ -97,6 +97,10 @@ watch(() => props.postId, load, { immediate: true })
               <dt>수정일</dt>
               <dd>{{ formatDateTime(post.updated_at) }}</dd>
             </template>
+            <template v-if="post.view_count != null">
+              <dt>조회</dt>
+              <dd>{{ post.view_count }}</dd>
+            </template>
             <template v-if="post.outcome">
               <dt>결과</dt>
               <dd>{{ outcomeLabel(post.outcome) }}</dd>

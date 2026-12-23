@@ -30,15 +30,19 @@ defineProps({
   border-radius: 50%; background: var(--brand-tint); color: var(--brand);
 }
 .flow__text, .flow__text > span { display: block; }
-.flow--cards { gap: 24px; }
-.flow--cards li { flex-direction: column; gap: 20px; padding: 28px; border-radius: 16px; background: var(--brand-tint); }
+.flow--cards { display: flex; flex-wrap: wrap; gap: 16px; }
+.flow--cards li { flex: 1 1 15rem; flex-direction: column; gap: 20px; padding: 28px; border-radius: 16px; background: var(--brand-tint); }
 .flow--cards .flow__icon { width: 72px; height: 72px; background: var(--ground); }
-.flow--cards strong { font-size: 28px; line-height: 1.35; }
+.flow--cards strong { font-size: clamp(20px, calc(20px + (100vw - 768px) * 0.0096), 28px); line-height: 1.35; }
 .flow--cards .flow__text { margin-top: 8px; font-size: var(--fs-body); }
 @media (min-width: 768px) {
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1012px) {
   .flow { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+}
+/* 카드가 여러 개면 좁은 화면에서는 두 줄로 두고, 넉넉할 때만 한 줄에 놓는다. */
+@media (min-width: 1280px) {
+  .flow--cards li { flex-basis: 0; }
 }
 </style>

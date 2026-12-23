@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { vReveal } from '@/composables/reveal'
 import BlockScene from './BlockScene.vue'
 
 // 예시의 패키지 관계와 취약점은 PyPI와 OSV에서 확인한 값이다 (2026-12-22, requests 2.34.2, urllib3 2.5.0은 2.8.0에서 모두 수정).
@@ -40,7 +41,7 @@ onBeforeUnmount(() => observer.disconnect())
               <span v-for="line in step.text" :key="line">{{ line + ' ' }}</span>
             </p>
           </div>
-          <BlockScene class="story__each" :stage="index + 1" />
+          <BlockScene v-reveal class="story__each" :stage="index + 1" />
         </li>
       </ol>
       <div class="story__side"><BlockScene class="story__scene" :stage="stage" /></div>

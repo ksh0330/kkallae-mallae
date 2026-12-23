@@ -3,12 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { parseApiError } from '@/api/errors'
 import { buildGitignore, downloadGitignore, listTemplates } from '@/api/gitignore'
 import AppIcon from '@/components/AppIcon.vue'
+import CodeBlock from '@/components/CodeBlock.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
-import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import ProjectMatch from './ProjectMatch.vue'
 import { CATEGORIES, searchTemplates } from './templates'
@@ -27,7 +27,6 @@ const result = ref(null)
 const isEnvShown = ref(false)
 const isBuilding = ref(false)
 const buildError = ref('')
-const copyError = ref('')
 let latest = 0
 
 const templates = computed(() => library.value?.templates || [])
@@ -82,7 +81,6 @@ function clear() {
 async function build() {
   const current = ++latest
   buildError.value = ''
-  copyError.value = ''
   if (!picked.value.length) {
     result.value = null
     isBuilding.value = false
@@ -100,16 +98,6 @@ async function build() {
     buildError.value = parsed.fields.templates?.join(' ') || parsed.message
   } finally {
     if (current === latest) isBuilding.value = false
-  }
-}
-
-async function copy() {
-  copyError.value = ''
-  try {
-    await navigator.clipboard.writeText(shown.value.content)
-    showToast('복사했습니다.')
-  } catch {
-    copyError.value = '복사하지 못했습니다. 내용을 직접 선택해서 복사하세요.'
   }
 }
 
@@ -210,9 +198,8 @@ onMounted(load)
               <button class="btn btn--main" type="button" :disabled="isBuilding || isSaving" @click="save">
                 <AppIcon name="download" />두 파일 저장
               </button>
-              <button class="btn" type="button" :disabled="isBuilding" @click="copy"><AppIcon name="copy" />보이는 내용 복사</button>
             </div>
-            <ErrorText v-if="saveError || copyError">{{ saveError || copyError }}</ErrorText>
+            <ErrorText v-if="saveError">{{ saveError }}</ErrorText>
             <div class="chips" role="group" aria-label="미리 볼 파일">
               <button
                 v-for="(file, index) in files"
@@ -225,7 +212,7 @@ onMounted(load)
                 {{ file.filename }}
               </button>
             </div>
-            <pre class="content" tabindex="0" :aria-label="`${shown.filename} 미리보기`" :aria-busy="isBuilding">{{ shown.content }}</pre>
+            <CodeBlock :code="shown.content" :filename="shown.filename" :aria-busy="isBuilding" />
           </template>
           <p v-else-if="isBuilding" class="muted" role="status">만드는 중</p>
         </template>
@@ -327,19 +314,6 @@ onMounted(load)
 
 .remove:hover {
   color: var(--ink);
-}
-
-.content {
-  max-height: 420px;
-  margin: 0;
-  padding: 16px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--brand-tint);
-  font-size: var(--fs-small);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 @media (min-width: 1012px) {

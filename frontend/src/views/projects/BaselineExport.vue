@@ -2,10 +2,10 @@
 import { ref } from 'vue'
 import { getBaseline } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
+import CodeBlock from '@/components/CodeBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
-import { showToast } from '@/composables/useToast'
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -14,23 +14,10 @@ const props = defineProps({
 })
 
 const baseline = ref(null)
-const copyMessage = ref('')
 const { isPending, message, submit } = useSubmit(async (type) => {
   baseline.value = null
-  copyMessage.value = ''
   baseline.value = (await getBaseline(props.projectId, type)).data
 })
-
-async function copy() {
-  copyMessage.value = ''
-  try {
-    await navigator.clipboard.writeText(baseline.value.content)
-    showToast('복사했습니다.')
-  } catch {
-    copyMessage.value = '복사하지 못했습니다. 내용을 직접 선택해서 복사하세요.'
-  }
-}
-
 </script>
 
 <template>
@@ -58,14 +45,12 @@ async function copy() {
         <span>requirements.txt와 같은 폴더에 넣고 아래 명령으로 설치하세요. </span>
         <span><code>pip install -r requirements.txt -c constraints.txt</code></span>
       </p>
-      <pre class="content" tabindex="0" :aria-label="baseline.filename">{{ baseline.content }}</pre>
-      <div class="actions">
-        <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
-        <button v-if="baseline.type === 'constraints'" class="btn" type="button" @click="saveFile(baseline.content, baseline.filename)">
+      <CodeBlock :code="baseline.content" :filename="baseline.filename" />
+      <div v-if="baseline.type === 'constraints'" class="actions">
+        <button class="btn" type="button" @click="saveFile(baseline.content, baseline.filename)">
           <AppIcon name="download" />파일로 저장
         </button>
       </div>
-      <p v-if="copyMessage" role="status">{{ copyMessage }}</p>
     </div>
   </section>
 </template>
@@ -90,11 +75,5 @@ async function copy() {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.content {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 </style>

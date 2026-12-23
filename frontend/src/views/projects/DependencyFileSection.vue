@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { uploadDependencyFile } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
+import CodeBlock from '@/components/CodeBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FileDropZone from '@/components/FileDropZone.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -69,6 +70,7 @@ watch(file, (next) => {
         <UnreadItems :unread="latest.unread" />
       </template>
     </div>
+    <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt" filename="requirements.txt" />
 
     <component :is="latest ? 'details' : 'div'" ref="replace" :class="{ more: latest }">
     <summary v-if="latest">새 파일로 바꾸기</summary>

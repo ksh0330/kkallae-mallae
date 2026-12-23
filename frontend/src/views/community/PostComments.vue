@@ -39,11 +39,11 @@ async function remove(id) {
     <p v-if="!comments.length" class="muted">아직 댓글이 없습니다.</p>
     <ul v-else>
       <li v-for="comment in comments" :key="comment.id" class="reason">
-        <span class="small muted">{{ comment.author.username }} · {{ formatDateTime(comment.created_at) }}</span>
-        <p class="body">{{ comment.body }}</p>
-        <div v-if="authStore.user?.id === comment.author.id">
-          <ConfirmDelete small target="댓글" :remove="() => remove(comment.id)" />
+        <div class="comment__head">
+          <span class="small muted">{{ comment.author.username }} · {{ formatDateTime(comment.created_at) }}</span>
+          <ConfirmDelete v-if="authStore.user?.id === comment.author.id" small icon-only target="댓글" :remove="() => remove(comment.id)" />
         </div>
+        <p class="body">{{ comment.body }}</p>
       </li>
     </ul>
 
@@ -77,6 +77,14 @@ async function remove(id) {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.comment__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
 }
 
 .body {
