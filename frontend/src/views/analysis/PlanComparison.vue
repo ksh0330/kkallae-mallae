@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import { unreadPackages } from '@/views/projects/dependencyFile'
 import { plainSummary } from '@/views/packages/plainNames'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
 import PlanActions from './PlanActions.vue'
@@ -99,6 +100,10 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
       </ul>
       <PlanActions v-if="usable(recommended)" :run="run" :plan="recommended" main />
     </div>
+    <p v-else-if="unreadPackages(run.source_file).length" class="lines">
+      <span>파일에서 읽지 못한 패키지가 있어 어느 안이 나은지 추천하지 않습니다. </span>
+      <span>아래 표는 읽은 패키지만 계산한 결과입니다. </span>
+    </p>
     <p class="swipe small muted">표를 옆으로 밀면 두 가지 안을 모두 볼 수 있습니다.</p>
 
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">

@@ -1,16 +1,17 @@
-import { unreadPackages } from '@/views/projects/dependencyFile'
+import { unreadPackages, unreadSegment } from '@/views/projects/dependencyFile'
 import { RUN_ERROR, RUN_STATUS, installedStatus, itemStatus, unpinnedLines } from './labels'
 
 const VISIBLE_PACKAGES = 2
 
 // 막대그래프 항목. 아래 패키지별 결과에 붙은 판정과 같은 기준으로 센다.
-export function resultSegments({ items, unpinned }) {
+export function resultSegments({ items, unpinned, source_file: file }) {
   const count = (...statuses) => items.filter((item) => statuses.includes(itemStatus(item, unpinned))).length
   return [
     { tone: 'block', label: '취약한 패키지', count: count('affected') },
     { tone: 'unknown', label: '미확인', count: count('unknown', 'not_evaluated') },
     { tone: 'review', label: '버전 미고정 중 미발견', count: count('unpinned') },
     { tone: 'pass', label: '알려진 취약점 미발견', count: count('no_known_vulnerabilities') },
+    unreadSegment(file),
   ]
 }
 

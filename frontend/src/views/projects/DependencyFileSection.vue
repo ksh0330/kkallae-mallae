@@ -83,12 +83,9 @@ watch(file, (next) => {
       />
       <details class="more small">
         <summary>올릴 수 있는 파일 {{ FILE_FORMATS.length }}가지</summary>
-        <dl class="facts">
-          <template v-for="format in FILE_FORMATS" :key="format.name">
-            <dt>{{ format.name }}</dt>
-            <dd>{{ format.reads }}</dd>
-          </template>
-        </dl>
+        <ul class="formats">
+          <li v-for="format in FILE_FORMATS" :key="format.name"><strong>{{ format.name }}</strong> {{ format.reads }}</li>
+        </ul>
         <p class="lines muted">
           <span>파일은 읽기만 하고 실행하지 않습니다. </span>
           <span>읽은 패키지는 requirements.txt로 바꿔 저장합니다. </span>
@@ -108,6 +105,8 @@ watch(file, (next) => {
 </template>
 
 <style scoped>
+.formats { display: grid; gap: 6px; margin-bottom: 12px; }
+.formats strong { display: inline-block; min-width: 10em; }
 .done {
   display: flex;
   flex-wrap: wrap;

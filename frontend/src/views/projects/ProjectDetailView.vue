@@ -195,7 +195,7 @@ watch(() => props.projectId, load, { immediate: true })
           ref="analysisSection"
           :key="`analyses-${projectId}`"
           :project-id="projectId"
-          :latest-file-id="project.latest_dependency_file?.id"
+          :latest-file="project.latest_dependency_file"
           @change="runs = $event"
         />
         <PackageRequests

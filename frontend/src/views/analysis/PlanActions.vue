@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import { saveFile } from '@/composables/saveFile'
 import { showToast } from '@/composables/useToast'
 import { loadPicked, savePicked, versionRequest } from '@/views/projects/pickedPackages'
 import ApplyChanges from './ApplyChanges.vue'
@@ -43,6 +44,17 @@ function askTeam() {
   router.push({ name: 'project-detail', params: { projectId: id }, hash: '#requests' })
 }
 
+// 서버가 이 안으로 고친 파일. 딸려 오는 패키지는 더하지 않는다.
+const file = computed(() => props.run.plan_files?.find(({ strategy }) => strategy === props.plan.strategy))
+
+function download() {
+  const { requirements_txt: content, skipped } = file.value
+  saveFile(content, 'requirements.txt')
+  showToast(skipped.length
+    ? `내려받았습니다. 한 줄로 고칠 수 없는 패키지는 그대로 두었습니다: ${skipped.join(', ')}`
+    : '파일에 적은 패키지의 버전을 고쳐 내려받았습니다.')
+}
+
 async function copy() {
   try {
     await navigator.clipboard.writeText(props.plan.changes.map(pinLine).join('\n'))
@@ -57,6 +69,9 @@ async function copy() {
   <div class="plan-actions">
     <ApplyChanges :run="run" label="이 안으로 적용" :main="main" :prepare="() => planFile(run, plan.changes)" />
     <button v-if="canRequest" class="btn" type="button" @click="askTeam"><AppIcon name="users" />팀에 승인 요청</button>
+    <button v-if="file" class="btn btn--icon" type="button" aria-label="고친 requirements.txt 내려받기" title="고친 requirements.txt 내려받기" @click="download">
+      <AppIcon name="download" />
+    </button>
     <button class="btn btn--icon" type="button" aria-label="바뀐 버전 복사" title="바뀐 버전 복사" @click="copy">
       <AppIcon name="copy" />
     </button>

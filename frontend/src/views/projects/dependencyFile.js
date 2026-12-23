@@ -30,5 +30,8 @@ export function findFileProblem({ name, size }) {
   return size > limit ? `${format.name}은 ${formatSize(limit)}까지 올릴 수 있습니다. 고른 파일은 ${formatSize(size)}입니다.` : ''
 }
 
+// 분석에서 빠진 패키지도 막대에 넣어, 읽은 것만으로 문제가 없어 보이지 않게 한다.
+export const unreadSegment = (file) => ({ tone: 'unknown', label: '파일에서 읽지 못함', count: unreadPackages(file).length })
+
 // 분석에서 빠진, 실제로 설치되는 패키지
 export const unreadPackages = (file) => (file?.unread ?? []).filter((entry) => entry.is_package)

@@ -19,9 +19,10 @@ const PAGE_SIZE = 5
 
 const props = defineProps({
   projectId: { type: String, required: true },
-  latestFileId: { type: Number, default: null },
+  latestFile: { type: Object, default: null },
 })
 const emit = defineEmits(['change'])
+const latestFileId = computed(() => props.latestFile?.id)
 
 const router = useRouter()
 let isGone = false
@@ -37,7 +38,7 @@ const pastRuns = computed(() => runs.value.slice(1))
 const totalPages = computed(() => Math.ceil(pastRuns.value.length / PAGE_SIZE))
 const pageRuns = computed(() => pastRuns.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isOutdated = computed(
-  () => runs.value.length > 0 && props.latestFileId && runs.value[0].dependency_file !== props.latestFileId,
+  () => runs.value.length > 0 && latestFileId.value && runs.value[0].dependency_file !== latestFileId.value,
 )
 let latestLoad = 0
 
@@ -116,7 +117,7 @@ defineExpose({ run: () => !isPending.value && submit() })
     <template v-else-if="runs.length">
       <div class="latest stack">
         <p v-if="runs[0].status === 'failed'">{{ runErrorMessage(runs[0].error_code) }}</p>
-        <StatusBar v-else :segments="runSegments(runs[0].summary)" large />
+        <StatusBar v-else :segments="runSegments(runs[0].summary, isOutdated ? null : latestFile)" large />
         <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated"> · 그 뒤에 파일이 바뀜</template></p>
         <div class="actions">
           <RouterLink

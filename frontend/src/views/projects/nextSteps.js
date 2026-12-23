@@ -1,5 +1,5 @@
 import { countSummary, groupFindings, itemStatus, runErrorMessage } from '@/views/analysis/labels'
-import { unreadPackages } from './dependencyFile'
+import { unreadPackages, unreadSegment } from './dependencyFile'
 import { packageKey } from './pickedPackages'
 import { findVerdict } from './requests/verdicts'
 
@@ -10,14 +10,15 @@ const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
 
-// 분석 결과를 막대그래프 항목으로 바꾼다. 분석 결과 화면과 같은 말과 색을 쓴다.
-export function runSegments(summary) {
+// 분석 결과를 막대그래프 항목으로 바꾼다. file은 분석한 의존성 파일. 분석 결과 화면과 같은 말과 색을 쓴다.
+export function runSegments(summary, file) {
   const { affected, unconfirmed, unpinnedClear, clear, label } = countSummary(summary)
   return [
     { tone: 'block', label: '취약한 패키지', count: affected },
     { tone: 'unknown', label, count: unconfirmed },
     { tone: 'review', label: '버전 미고정 중 미발견', count: unpinnedClear },
     { tone: 'pass', label: '알려진 취약점 미발견', count: clear },
+    unreadSegment(file),
   ]
 }
 
