@@ -618,7 +618,7 @@ AI를 호출한 기록입니다. 분석 결과나 추가 요청 하나를 통째
 | `status` | Char(10), 기본 `pending` | `pending` / `succeeded` / `failed` |
 | `error_code` | Char(50) | |
 | `content` | JSON | 설명은 `summary`, `points`, `next_steps`. 프로젝트 제안과 맞춤 추천은 `ideas`(맞춤 추천에는 이유 `why`도 있음), 패키지 제안은 `packages` |
-| `created_at` | DateTime, index | 최근 24시간의 호출 횟수 계산에 사용 |
+| `created_at` | DateTime, index | 오늘(한국 시간 0시부터)의 호출 횟수 계산에 사용 |
 
 분석 결과나 추가 요청을 가리키는 FK는 없습니다. 근거가 같으면 `evidence_key`로 저장된 답을 찾아 다시 씁니다.
 

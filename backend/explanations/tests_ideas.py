@@ -198,16 +198,16 @@ class IdeaAPITest(ProjectAPITestCase):
             usage = self.client.get(USAGE_URL).data
             self.assertEqual((usage['used'], usage['is_service_full']), (0, True))
 
-    def test_usage_shows_when_a_use_returns(self):
-        self.assertEqual(self.client.get(USAGE_URL).data, {
-            'enabled': True, 'own_key_enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False})
-        now = timezone.now()
-        for hours in [30, 20, 10, 5]:
-            row = AIExplanation.objects.create(
-                user=self.owner, evidence_key=str(hours), prompt_version='1', status='failed')
-            AIExplanation.objects.filter(pk=row.pk).update(created_at=now - timedelta(hours=hours))
+    def test_usage_counts_only_today(self):
         usage = self.client.get(USAGE_URL).data
-        self.assertEqual((usage['used'], usage['remaining'], usage['next_at']), (3, 17, now + timedelta(hours=4)))
-        with override_settings(AI_EXPLANATION_USER_DAILY_LIMIT=2):
-            usage = self.client.get(USAGE_URL).data
-            self.assertEqual((usage['remaining'], usage['next_at']), (0, now + timedelta(hours=14)))
+        resets_at = usage.pop('resets_at')
+        self.assertTrue(timedelta(0) < resets_at - timezone.now() <= timedelta(days=1))
+        self.assertEqual(usage, {
+            'enabled': True, 'own_key_enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False})
+        midnight = resets_at - timedelta(days=1)
+        for number, created_at in enumerate([midnight - timedelta(seconds=1), midnight, midnight]):
+            row = AIExplanation.objects.create(
+                user=self.owner, evidence_key=str(number), prompt_version='1', status='failed')
+            AIExplanation.objects.filter(pk=row.pk).update(created_at=created_at)
+        usage = self.client.get(USAGE_URL).data
+        self.assertEqual((usage['used'], usage['remaining'], usage['next_at']), (2, 18, usage['resets_at']))
