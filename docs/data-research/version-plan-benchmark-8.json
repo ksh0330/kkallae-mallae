@@ -1,0 +1,995 @@
+{
+ "measured_at": "2026-12-22T06:23:14+00:00",
+ "python_version": "3.11.9",
+ "platforms": [
+  "windows",
+  "macos"
+ ],
+ "files": 30,
+ "size": 8,
+ "top": 400,
+ "seed": 20261222,
+ "before": "2024-12-22",
+ "not_installable_from_start": 0,
+ "errors": [
+  {
+   "files": [
+    "chardet==5.2.0",
+    "et-xmlfile==2.0.0",
+    "fastmcp==0.4.1",
+    "mcp==1.1.2",
+    "onnxruntime==1.20.1",
+    "snowflake-connector-python==3.12.4",
+    "toml==0.10.2",
+    "truststore==0.10.0"
+   ],
+   "error": "RuntimeError: 조합 계산 실패: ['', 'no_wheel']"
+  },
+  {
+   "files": [
+    "google-api-python-client==2.156.0",
+    "google-cloud-core==2.4.1",
+    "grpcio-status==1.68.1",
+    "identify==2.6.3",
+    "markupsafe==3.0.2",
+    "psycopg==3.2.3",
+    "pyperclip==1.9.0",
+    "regex==2024.11.6"
+   ],
+   "error": "RuntimeError: 조합 계산 실패: ['no_wheel', 'no_wheel']"
+  }
+ ],
+ "summary": {
+  "before": {
+   "files": 30,
+   "vulnerabilities": 666
+  },
+  "separate": {
+   "installable": 16,
+   "vulnerabilities": 433,
+   "major": 8
+  },
+  "keep_major": {
+   "installable": 30,
+   "vulnerabilities": 372,
+   "major": 0
+  },
+  "resolve_all": {
+   "installable": 30,
+   "vulnerabilities": 11,
+   "major": 21
+  }
+ },
+ "cases": [
+  {
+   "files": [
+    "cffi==1.17.1",
+    "google-auth-httplib2==0.2.0",
+    "grpcio-status==1.68.1",
+    "pyee==12.1.1",
+    "pyopenssl==24.3.0",
+    "pytest-xdist==3.6.1",
+    "python-docx==1.1.2",
+    "regex==2024.11.6"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 8
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 8,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 2
+   }
+  },
+  {
+   "files": [
+    "authlib==1.4.0",
+    "cfgv==3.4.0",
+    "fastjsonschema==2.21.1",
+    "httplib2==0.22.0",
+    "platformdirs==4.3.6",
+    "pygments==2.18.0",
+    "traitlets==5.14.3",
+    "virtualenv==20.28.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 81
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 60,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "click==8.1.8",
+    "cython==3.0.11",
+    "executing==2.1.0",
+    "fonttools==4.55.3",
+    "httpcore==1.0.7",
+    "sqlglot==26.0.1",
+    "tomli-w==1.1.0",
+    "tqdm==4.67.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 2
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "argon2-cffi-bindings==21.2.0",
+    "boto3==1.35.86",
+    "comm==0.2.2",
+    "jaraco-functools==4.1.0",
+    "loguru==0.7.3",
+    "pydantic-settings==2.7.0",
+    "rpds-py==0.22.3",
+    "tenacity==9.0.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 0
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "aiofiles==24.1.0",
+    "aioitertools==0.12.0",
+    "asn1crypto==1.5.1",
+    "cachecontrol==0.14.1",
+    "croniter==6.0.0",
+    "databricks-sdk==0.40.0",
+    "pyproject-hooks==1.2.0",
+    "rsa==4.9"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 0
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "google-cloud-storage==2.19.0",
+    "hpack==4.0.0",
+    "oauthlib==3.2.2",
+    "pillow==11.0.0",
+    "pycryptodome==3.21.0",
+    "pytest-json-ctrf==0.3.5",
+    "responses==0.25.3",
+    "watchdog==6.0.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 61
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 57,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 60,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 2
+   }
+  },
+  {
+   "files": [
+    "arrow==1.3.0",
+    "attrs==24.3.0",
+    "bleach==6.2.0",
+    "fastmcp==0.4.1",
+    "pdfplumber==0.11.4",
+    "requests-file==2.1.0",
+    "rsa==4.9",
+    "typing-extensions==4.12.2"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 13
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 11,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "aiosqlite==0.20.0",
+    "awscli==1.36.27",
+    "google-api-python-client==2.156.0",
+    "keyring==25.5.0",
+    "pyproject-hooks==1.2.0",
+    "pytest-mock==3.14.0",
+    "python-dotenv==1.0.1",
+    "uv==0.5.11"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 12
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 2,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 2,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "certifi==2024.12.14",
+    "comm==0.2.2",
+    "pyasn1-modules==0.4.1",
+    "pydantic-settings==2.7.0",
+    "six==1.17.0",
+    "tomli-w==1.1.0",
+    "xlsxwriter==3.2.0",
+    "xxhash==3.5.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 1
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "aiobotocore==2.16.0",
+    "anthropic==0.42.0",
+    "async-timeout==5.0.1",
+    "psutil==6.1.1",
+    "pyarrow==18.1.0",
+    "pyopenssl==24.3.0",
+    "pyproject-hooks==1.2.0",
+    "xlsxwriter==3.2.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 9
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 9,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 2
+   }
+  },
+  {
+   "files": [
+    "beautifulsoup4==4.12.3",
+    "cfgv==3.4.0",
+    "docutils==0.21.2",
+    "nodeenv==1.9.1",
+    "openapi-pydantic==0.5.0",
+    "opentelemetry-exporter-otlp-proto-grpc==1.29.0",
+    "psycopg==3.2.3",
+    "shellingham==1.5.4"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 4
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "aiosqlite==0.20.0",
+    "cffi==1.17.1",
+    "google-api-python-client==2.156.0",
+    "google-auth-httplib2==0.2.0",
+    "numba==0.60.0",
+    "pillow==11.0.0",
+    "traitlets==5.14.3",
+    "trove-classifiers==2024.10.21.16"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 64
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 57,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "aiohttp==3.11.11",
+    "dnspython==2.7.0",
+    "gitdb==4.0.11",
+    "googleapis-common-protos==1.66.0",
+    "jinja2==3.1.5",
+    "loguru==0.7.3",
+    "pytest==8.3.4",
+    "tomli==2.2.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 54
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "certifi==2024.12.14",
+    "distlib==0.3.9",
+    "googleapis-common-protos==1.66.0",
+    "httptools==0.6.4",
+    "importlib-metadata==8.5.0",
+    "matplotlib==3.10.0",
+    "openpyxl==3.1.5",
+    "uuid-utils==0.10.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 2
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 2,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "hypothesis==6.122.6",
+    "jinja2==3.1.5",
+    "mccabe==0.7.0",
+    "nbformat==5.10.4",
+    "ptyprocess==0.7.0",
+    "pydantic==2.10.4",
+    "pytest-timeout==2.3.1",
+    "tzlocal==5.2"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 1
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "boto3==1.35.86",
+    "jaraco-classes==3.4.0",
+    "litellm==1.55.9",
+    "packaging==24.2",
+    "platformdirs==4.3.6",
+    "prometheus-client==0.21.1",
+    "sse-starlette==2.2.0",
+    "uv==0.5.11"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 31
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "brotli==1.1.0",
+    "cachetools==5.5.0",
+    "defusedxml==0.7.1",
+    "hypothesis==6.122.6",
+    "jiter==0.8.2",
+    "llvmlite==0.43.0",
+    "mpmath==1.3.0",
+    "webencodings==0.5.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 2
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "babel==2.16.0",
+    "blinker==1.9.0",
+    "exceptiongroup==1.2.2",
+    "graphql-core==3.2.5",
+    "playwright==1.49.1",
+    "ruamel-yaml==0.18.6",
+    "typer==0.15.1",
+    "zstandard==0.23.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 2
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "docker==7.1.0",
+    "narwhals==1.19.0",
+    "pre-commit==4.0.1",
+    "rapidfuzz==3.11.0",
+    "rpds-py==0.22.3",
+    "s3fs==2024.12.0",
+    "scikit-learn==1.6.0",
+    "watchdog==6.0.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 1
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 1,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "cbor2==5.6.5",
+    "editables==0.5",
+    "google-crc32c==1.6.0",
+    "ipython==8.31.0",
+    "jaraco-functools==4.1.0",
+    "pandas==2.2.3",
+    "rich==13.9.4",
+    "tornado==6.4.2"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 22
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "beautifulsoup4==4.12.3",
+    "distlib==0.3.9",
+    "faker==33.1.0",
+    "litellm==1.55.9",
+    "lz4==4.3.3",
+    "wrapt==1.17.0",
+    "wsproto==1.2.0",
+    "xmltodict==0.14.2"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 25
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "aiofile==3.9.0",
+    "awscli==1.36.27",
+    "croniter==6.0.0",
+    "google-api-core==2.24.0",
+    "google-auth==2.37.0",
+    "google-cloud-core==2.4.1",
+    "msgpack==1.1.0",
+    "pymupdf4llm==0.0.17"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 7
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 2,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 2,
+    "major": 0
+   }
+  },
+  {
+   "files": [
+    "aiofile==3.9.0",
+    "brotli==1.1.0",
+    "pydantic==2.10.4",
+    "requests==2.32.3",
+    "s3transfer==0.10.4",
+    "setuptools==75.6.0",
+    "tqdm==4.67.1",
+    "typeguard==4.4.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 7
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 3,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "cyclopts==3.1.2",
+    "executing==2.1.0",
+    "ipython==8.31.0",
+    "jupyter-client==8.6.3",
+    "pathable==0.4.3",
+    "ptyprocess==0.7.0",
+    "pyopenssl==24.3.0",
+    "ruamel-yaml==0.18.6"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 8
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 8,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "aiohttp==3.11.11",
+    "beautifulsoup4==4.12.3",
+    "langchain==0.3.13",
+    "numba==0.60.0",
+    "opentelemetry-api==1.29.0",
+    "psutil==6.1.1",
+    "scikit-learn==1.6.0",
+    "sortedcontainers==2.4.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 69
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 8,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "arrow==1.3.0",
+    "ipykernel==6.29.5",
+    "jsonpointer==3.0.0",
+    "msal-extensions==1.2.0",
+    "msgpack==1.1.0",
+    "pynacl==1.5.0",
+    "transformers==4.47.1",
+    "zipp==3.21.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 30
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 7,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "deprecation==2.1.0",
+    "nodeenv==1.9.1",
+    "pyasn1-modules==0.4.1",
+    "pygments==2.18.0",
+    "pymupdf4llm==0.0.17",
+    "pynacl==1.5.0",
+    "python-multipart==0.0.20",
+    "virtualenv==20.28.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 70
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 60,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "beartype==0.19.0",
+    "docker==7.1.0",
+    "jaraco-functools==4.1.0",
+    "lark==1.2.2",
+    "linkify-it-py==2.0.3",
+    "llvmlite==0.43.0",
+    "s3fs==2024.12.0",
+    "virtualenv==20.28.0"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 62
+   },
+   "separate": {
+    "installable": false,
+    "vulnerabilities": null,
+    "major": null
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 61,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 2
+   }
+  },
+  {
+   "files": [
+    "cachetools==5.5.0",
+    "fastmcp==0.4.1",
+    "jsonref==1.1.0",
+    "lz4==4.3.3",
+    "numpy==2.2.1",
+    "pluggy==1.5.0",
+    "pure-eval==0.2.3",
+    "tqdm==4.67.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 8
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 8,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 0,
+    "major": 1
+   }
+  },
+  {
+   "files": [
+    "isodate==0.7.2",
+    "orjson==3.10.12",
+    "pandas==2.2.3",
+    "pathable==0.4.3",
+    "pexpect==4.9.0",
+    "pygments==2.18.0",
+    "pymongo==4.10.1",
+    "xlrd==2.0.1"
+   ],
+   "before": {
+    "installable": true,
+    "vulnerabilities": 10
+   },
+   "separate": {
+    "installable": true,
+    "vulnerabilities": 4,
+    "major": 0
+   },
+   "keep_major": {
+    "installable": true,
+    "vulnerabilities": 3,
+    "major": 0
+   },
+   "resolve_all": {
+    "installable": true,
+    "vulnerabilities": 3,
+    "major": 0
+   }
+  }
+ ]
+}

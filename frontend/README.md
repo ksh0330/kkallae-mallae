@@ -1,8 +1,26 @@
 # frontend
 
-Vue 3 SPA(Vite) 프로젝트가 들어갈 위치입니다. 아직 생성하지 않았습니다.
+Vue 3 SPA (Vite + Vue Router + Pinia + Axios) 기반 프론트엔드 프로젝트입니다.
 
-- 프로젝트 뼈대(package.json, Vue router, 공통 레이아웃)는 공통 파일입니다. 생성 담당자를 합의로 정한 뒤 한 명이 만듭니다.
-- 화면 담당(초안): 공통 레이아웃·로그인·프로젝트·커뮤니티(김승현) / 패키지 탐색·분석 결과·추천·AI 설명(하연주)
-- 환경 변수는 `frontend/.env.example`을 복사해 `frontend/.env`로 사용합니다.
-  `VITE_` 변수는 빌드 결과에 포함되어 브라우저에 노출되므로 API Key 등 비밀값을 넣지 않습니다.
+## 구조 및 담당
+
+- 공통 기반: `src/layouts/AppLayout.vue`, `src/components/`, `src/composables/`, `src/assets/`, `src/api/client.js`, `src/stores/auth.js`, `src/router/index.js`
+- 김승현 담당: `src/router/coreRoutes.js`, `src/views/DashboardView.vue`, `src/views/home/`, `src/views/AiUsageView.vue`, `src/views/auth/`, `src/views/projects/`, `src/views/community/`
+- 하연주 담당: `src/router/analysisRoutes.js`, `src/views/packages/`, `src/views/analysis/`
+
+서비스 이름은 `src/brand.js`에서만 바꿉니다.
+
+병렬 작업 시 라우트 충돌을 줄이기 위해 `coreRoutes.js`와 `analysisRoutes.js`로 분리되어 있습니다.
+
+## 로컬 실행 방법
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # 프로덕션 빌드 검증
+npm run build:deploy  # 배포용. VITE_API_BASE_URL이 없으면 멈춤
+```
+
+- `VITE_` 변수는 빌드 결과에 포함되어 브라우저에 노출되므로 API Key 등 비밀값을 절대 넣지 않습니다.
