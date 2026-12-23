@@ -57,7 +57,7 @@ onMounted(async () => {
       <button
         v-for="purpose in purposes"
         :key="purpose.id"
-        class="chip"
+        class="tab"
         type="button"
         :aria-pressed="purpose.id === purposeId"
         @click="purposeId = purpose.id === purposeId ? '' : purpose.id"
@@ -117,6 +117,24 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.tab {
+  min-height: 40px;
+  padding: 0 4px;
+  margin-right: 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab[aria-pressed='true'] {
+  border-bottom-color: var(--brand);
+  color: var(--brand);
+  font-weight: 700;
+}
+
 .ask {
   display: grid;
   gap: 10px;

@@ -1,4 +1,4 @@
-"""패키지 추가 요청의 판정, 승인, 거절."""
+"""패키지 추가 요청의 판정, 승인, 거절, 취소."""
 
 import json
 import logging
@@ -179,6 +179,25 @@ def _approve(package_request, user, checked_file, version):
         # 승인해도 처음 파일에서 읽지 못한 항목은 여전히 확인하지 못한 것이다.
         format=latest.format if latest else '', unread=latest.unread if latest else (),
         python_version=latest.python_version if latest else '')
+
+
+def can_cancel(package_request, user, project):
+    """요청한 사람과 프로젝트 소유자만 취소할 수 있다."""
+    return user.pk in (package_request.requester_id, project.owner_id)
+
+
+def cancel_request(package_request, user):
+    """대기 중인 요청을 취소한다. 기록은 지우지 않고, 취소한 사람과 시각을 decided_by와 decided_at에 남긴다."""
+    if not can_cancel(package_request, user, package_request.project):
+        _refuse('요청한 사람과 프로젝트 소유자만 취소할 수 있습니다.', 'CANCEL_NOT_ALLOWED', http_status.HTTP_403_FORBIDDEN)
+    # 동시에 승인되었으면 그 결정을 바꾸지 않는다.
+    updated = PackageRequest.objects.filter(
+        pk=package_request.pk, status=PackageRequest.Status.PENDING,
+    ).update(status=PackageRequest.Status.CANCELLED, decided_by=user, decided_at=timezone.now())
+    if not updated:
+        _refuse('이미 처리된 요청입니다.', 'ALREADY_DECIDED')
+    package_request.refresh_from_db()
+    return package_request
 
 
 def can_approve(package_request, user, member_count):

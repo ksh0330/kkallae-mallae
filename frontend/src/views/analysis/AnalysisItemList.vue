@@ -6,8 +6,7 @@ import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import {
-  SECURITY_STATUS, SEVERITY, groupFindings, installedCheck, itemReason, itemStatus,
-} from './labels'
+  SECURITY_STATUS, SEVERITY, groupFindings, installedCheck, itemReason, itemStatus, countAdvisories } from './labels'
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -69,7 +68,7 @@ const parts = computed(() => {
             <template v-for="entry in item.installed" :key="entry.version">
               <p class="small"><strong>{{ installedCheck(entry) }}</strong></p>
               <details v-if="entry.evidence_ids.length" class="more">
-                <summary>취약점 기록 {{ entry.evidence_ids.length }}건 보기</summary>
+                <summary>취약점 {{ countAdvisories(null, entry.evidence_ids) }}개 보기</summary>
                 <p class="line small">
                   <ExternalLink
                     v-for="id in entry.evidence_ids"
@@ -80,7 +79,7 @@ const parts = computed(() => {
               </details>
             </template>
           </template>
-          <p v-if="item.help"><RouterLink class="help" :to="{ hash: '#ai' }"><AppIcon name="spark" :size="18" />{{ item.help }}</RouterLink></p>
+          <p v-if="item.help"><RouterLink class="help" :to="{ hash: '#pins' }"><AppIcon name="spark" :size="18" />{{ item.help }}</RouterLink></p>
 
           <details v-if="item.groups.length" class="more">
             <summary>취약점 {{ item.groups.length }}개 보기</summary>

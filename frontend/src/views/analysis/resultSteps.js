@@ -60,7 +60,7 @@ export function resultSteps(run) {
   } else if (affected && isUnfixable(run)) {
     add('vulnerable', 'alert', '고친 버전이 아직 없어요', '지금 버전을 두고 새 버전을 기다리거나 대체 패키지를 검토하세요.', '취약점 보기', { hash: '#items' })
   } else if (affected && checked.length) {
-    add('vulnerable', 'spark', 'AI에게 버전 추천받기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#ai' })
+    add('vulnerable', 'spark', 'AI에게 버전 추천받기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#pins' })
   } else if (affected) {
     add('vulnerable', 'alert', '취약점이 발견된 패키지 확인하기', '취약점을 줄일 버전 조합을 찾지 못했습니다. 패키지별 기록을 확인하세요.', '기록 보기', { hash: '#items' })
   }
@@ -69,12 +69,12 @@ export function resultSteps(run) {
   } else if (unreadPackages(run.source_file).length) {
     add('unconfirmed', 'info', '파일에서 읽지 못한 패키지 살펴보기', '분석에 들어가지 않아 취약점이 있는지 알 수 없습니다.', '이유 보기', { hash: '#unread' })
   }
-  if (checked.length && !changes && !affected) {
+  if (checked.length && !(affected && !changes)) {
     const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>
       `${entries[0].package} ${entries.map(({ version }) => version).join(' 또는 ')}`)
     const rest = checked.length - names.length
     add('unpinned', 'spark', 'AI에게 버전 추천받기',
-      `버전을 정하지 않아 지금 설치하면 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}가 됩니다.`, '추천 보러 가기', { hash: '#ai' })
+      `버전을 정하지 않아 지금 설치하면 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}가 됩니다.`, '추천 보러 가기', { hash: '#pins' })
   }
   return steps
 }

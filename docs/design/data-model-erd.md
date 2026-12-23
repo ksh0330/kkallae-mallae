@@ -582,7 +582,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | `purpose` | Text(1000) | |
 | `verdict` | Char(10) | `block` / `review` / `unknown` / `pass` |
 | `verdict_detail` | JSON | 요청 시점의 판정 JSON. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
-| `status` | Char(10), 기본 `pending` | `pending` / `approved` / `rejected` |
+| `status` | Char(10), 기본 `pending` | `pending` / `approved` / `rejected` / `cancelled` |
 | `decided_by` | FK SET_NULL null | |
 | `decision_note` | Text(1000) | |
 | `created_at`, `decided_at` | DateTime, null은 `decided_at`만 | |

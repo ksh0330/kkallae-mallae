@@ -2,16 +2,21 @@
 
 import gzip
 import json
+from difflib import get_close_matches
 from functools import lru_cache
 
 from django.conf import settings
+from django.db.models import F
 from packaging.utils import canonicalize_name
+
+from config.search import split_words
 
 from .models import Package
 
 # 상위 15,000개 목록. 재배포 조건이 불명확해 저장소에 넣지 않으며 data/scripts/collect_targets.py가 받는다.
 TOP_LIST = settings.REPO_ROOT / 'data' / 'raw' / 'top-pypi-packages.json.gz'
 MIN_LENGTH = 4  # 더 짧은 이름은 우연히 비슷한 경우가 많다
+SIMILAR_RATIO = 0.85
 
 
 @lru_cache(maxsize=2)
@@ -49,3 +54,15 @@ def similar_popular_name(name):
     if len(name) < MIN_LENGTH or name in popular or name in _top_names():
         return ''
     return next((other for other in popular if _one_typo_apart(name, other)), '')
+
+
+def suggest_package(text):
+    """검색어와 철자가 가장 비슷한 카탈로그의 패키지 이름. 오타 하나 차이를 먼저, 그다음은 전체가 비슷한 것을 고른다."""
+    typed = canonicalize_name('-'.join(split_words(text)))
+    if len(typed) < MIN_LENGTH:
+        return None
+    names = dict(Package.objects.order_by(F('download_rank').asc(nulls_last=True), 'normalized_name').values_list(
+        'normalized_name', 'name'))
+    close = next((name for name in names if _one_typo_apart(typed, name)), None)
+    close = close or next(iter(get_close_matches(typed, names, n=1, cutoff=SIMILAR_RATIO)), None)
+    return names.get(close)

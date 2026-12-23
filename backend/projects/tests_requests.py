@@ -11,7 +11,7 @@ from analysis.requirements_parser import parse_requirements
 from config.exceptions import AppAPIException
 from packages.testing import fake_api, response
 from projects.models import DependencyFile, PackageRequest, ProjectMember
-from projects.package_requests import decide_request
+from projects.package_requests import cancel_request, decide_request
 from projects.requirements_text import (
     InvalidRequestText,
     apply_requirement,
@@ -354,6 +354,62 @@ class PackageRequestAPITest(ProjectAPITestCase):
         self.evaluate.reset_mock()
         self.assert_error(self.client.post(url), 409, 'ALREADY_DECIDED')
         self.evaluate.assert_not_called()
+
+    def cancel(self, request_id):
+        return self.client.post(f'{self.url}{request_id}/cancel/')
+
+    def test_requester_or_owner_cancels_a_waiting_request(self):
+        for canceller in (self.member, self.owner):
+            with self.subTest(canceller=canceller.username):
+                self.login(self.member)
+                request_id = self.create()['id']
+                self.login(canceller)
+                self.assertTrue(self.listed()['can_cancel'])
+                response = self.cancel(request_id)
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(
+                    [response.data[key] for key in ('id', 'status', 'can_approve', 'can_cancel', 'is_outdated')],
+                    [request_id, 'cancelled', False, False, False])
+                self.assertEqual(response.data['decided_by']['username'], canceller.username)
+                self.assertIsNotNone(response.data['decided_at'])
+                self.assertEqual(self.listed()['status'], 'cancelled')  # 기록은 목록에 남는다
+        self.assertEqual(self.project.dependency_files.count(), 0)
+
+    def test_cancelled_request_cannot_be_decided_or_evaluated_but_can_be_requested_again(self):
+        self.login(self.member)
+        request_id = self.create()['id']
+        self.cancel(request_id)
+        self.login(self.owner)
+        self.evaluate.reset_mock()
+        for response in (
+            self.decide(request_id), self.decide(request_id, 'rejected', decision_note='x'), self.cancel(request_id),
+            self.client.post(f'{self.url}{request_id}/reevaluate/'),
+        ):
+            self.assert_error(response, 409, 'ALREADY_DECIDED')
+        self.evaluate.assert_not_called()
+        self.assertEqual(self.project.dependency_files.count(), 0)
+        self.assertEqual(self.create()['status'], 'pending')
+
+    def test_only_the_requester_and_the_owner_may_cancel(self):
+        request_id = self.create(user=self.owner)['id']
+        self.login(self.member)
+        self.assertFalse(self.listed()['can_cancel'])
+        self.assert_error(self.cancel(request_id), 403, 'CANCEL_NOT_ALLOWED')
+        self.assert_error(self.cancel(request_id + 100), 404, 'NOT_FOUND')
+        self.login(self.outsider)
+        self.assert_error(self.cancel(request_id), 404, 'NOT_FOUND')
+        self.assertEqual(PackageRequest.objects.get().status, 'pending')
+
+    def test_decided_request_cannot_be_cancelled(self):
+        self.login(self.member)
+        request_id = self.create()['id']
+        stale = PackageRequest.objects.get(pk=request_id)
+        self.login(self.owner)
+        self.assertEqual(self.decide(request_id).status_code, 200)
+        self.assert_error(self.cancel(request_id), 409, 'ALREADY_DECIDED')
+        with self.assertRaises(AppAPIException):  # 처리되기 전에 읽어 둔 객체로 동시에 취소하는 경우
+            cancel_request(stale, self.member)
+        self.assertEqual(PackageRequest.objects.get().status, 'approved')
 
     def test_request_is_decided_only_once(self):
         request_id = self.create()['id']
