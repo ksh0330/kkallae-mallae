@@ -61,9 +61,17 @@ class InvalidExplanation(ValueError):
     message = 'AI 답변이 근거와 맞지 않아 표시하지 않았습니다. 다시 시도하세요.'
 
 
+# 해당하는 근거에만 붙인다. 근거가 달라 저장된 설명과 섞이지 않으므로 PROMPT_VERSION은 올리지 않아도 된다.
+IN_USE_RULE = '''
+
+추가 규칙
+- alternatives_in_use는 용도가 비슷한데 프로젝트가 이미 쓰고 있는 패키지입니다. 추가 요청을 올리라고 쓰지 말고,
+  이미 쓰고 있으니 이 패키지로 충분한지 먼저 확인하라고 next_steps에 쓰세요.'''
+
+
 def build_messages(evidence):
     return [
-        {'role': 'system', 'content': SYSTEM_PROMPT},
+        {'role': 'system', 'content': SYSTEM_PROMPT + (IN_USE_RULE if evidence.get('alternatives_in_use') else '')},
         {'role': 'user', 'content': json.dumps(evidence, ensure_ascii=False, sort_keys=True)},
     ]
 

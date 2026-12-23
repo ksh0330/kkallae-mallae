@@ -162,6 +162,25 @@ class ExplanationAPITest(ProjectAPITestCase):
             {'code': 'VULNERABLE', 'package': 'django', 'evidence_id_count': 1, 'evidence_ids': ['GHSA-old']}])
         self.assertEqual([row['package'] for row in evidence['reasons']['shown']], ['ecdsa'])
 
+    def test_alternatives_already_in_the_project_are_not_suggested_as_new(self):
+        self.request.verdict_detail['alternatives'] = [{'package': name, 'score': 0.5} for name in ('pyjwt', 'joserfc')]
+        self.request.save()
+
+        def sent_messages():
+            system, user = self.explain()[1].call_args.kwargs['json']['messages']
+            return system['content'], json.loads(user['content'])
+
+        self.project.dependency_files.create(raw_content='requests==2.32.0\n')
+        system, evidence = sent_messages()
+        self.assertEqual(evidence['alternatives'], ['pyjwt', 'joserfc'])
+        self.assertNotIn('alternatives_in_use', evidence)
+        self.assertNotIn('alternatives_in_use', system)
+
+        self.project.dependency_files.create(raw_content='PyJWT[crypto]==2.10.0\n')
+        system, evidence = sent_messages()
+        self.assertEqual((evidence['alternatives'], evidence['alternatives_in_use']), (['joserfc'], ['pyjwt']))
+        self.assertIn('alternatives_in_use', system)
+
     def test_explains_analysis_without_raw_lines_or_summaries(self):
         run = AnalysisRun.objects.create(
             project=self.project, snapshot_content='파일 원문', status='completed',
