@@ -227,6 +227,7 @@ class PinRecommendationTests(APITestCase):
         web, db = body['recommendations']
         self.assertEqual((web['version'], web['source']), ('2.0', 'rule'))
         self.assertEqual((db['version'], db['source']), ('1.0', 'ai'))
+        body.pop('checked_at')  # 시각의 숫자가 우연히 9.9를 포함할 수 있다
         self.assertNotIn('9.9', json.dumps(body))
 
     def test_ai_failure_keeps_the_rule_result(self):
