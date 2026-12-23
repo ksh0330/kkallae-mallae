@@ -12,6 +12,8 @@ const AI_CALL = { timeout: EXPLANATION_TIMEOUT, aiKey: true }
 // 저장하기 전의 값({ provider, model, key, owner })도 확인할 수 있다.
 export const checkAiKey = (value) => apiClient.post('/ai/key-check/', null, { aiKey: value })
 
+// 화면이 보내기 전에 멈춘 이유
+const NOT_SENT = ['AI_KEY_OWNER', 'AI_KEY_HTTPS']
 // 키나 모델이 틀렸다는 답. 그 밖의 실패는 키가 맞는지 알 수 없다.
 const WRONG_KEY = ['AI_KEY_INVALID', 'AI_KEY_MODEL']
 
@@ -25,7 +27,7 @@ export async function registerAiKey({ provider, model, key, owner }) {
     failure = parseApiError(error)
     // 4xx는 확인이 끝나지 않았다는 뜻이 아니라 요청이 거절된 것이다(짧은 시간에 너무 많이 확인한 경우 등).
     const isUnknown = failure.status === null || failure.status >= 500
-    if (failure.code === 'AI_KEY_OWNER' || WRONG_KEY.includes(failure.code) || !isUnknown) {
+    if (NOT_SENT.includes(failure.code) || WRONG_KEY.includes(failure.code) || !isUnknown) {
       return { saved: false, message: failure.message }
     }
   }

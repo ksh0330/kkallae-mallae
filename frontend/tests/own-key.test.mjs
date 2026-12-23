@@ -35,14 +35,14 @@ beforeEach(() => {
   answer = () => ({})
 })
 
-async function openTab(session = makeStorage()) {
+async function openTab(session = makeStorage(), href = 'http://localhost:5173/') {
   const listeners = {}
   const tab = { session, reloads: 0 }
   globalThis.localStorage = shared
   globalThis.sessionStorage = session
   globalThis.window = {
     addEventListener: (name, run) => (listeners[name] = run),
-    location: { reload: () => (tab.reloads += 1) },
+    location: { href, reload: () => (tab.reloads += 1) },
   }
   globalThis.document = { hidden: false, addEventListener: (name, run) => (listeners[name] = run) }
   vite.moduleGraph.invalidateAll()
@@ -83,6 +83,31 @@ test('내 키는 AI를 부르는 요청과 연결 확인에만 실린다', async
   await tab.ai.checkAiKey(tab.keys.aiKey.value)
   assert.deepEqual(sent.filter(keyOf).map((config) => config.url), ['/ai/project-ideas/', '/ai/key-check/'])
   assert.ok(sent.some((config) => config.url === '/ai/usage/' && !keyOf(config)))
+})
+
+test('HTTPS가 아니면 내 키를 보내지도 저장하지도 않고, 이 컴퓨터 안에서는 쓸 수 있다', async () => {
+  const cases = [
+    ['http://192.168.0.5:5173/', 'http://127.0.0.1:8000/api', false],
+    ['http://localhost:5173/', 'http://api.example.com/api', false],
+    ['http://localhost.evil.test/', 'https://api.example.com/api', false],
+    ['https://app.example.com/', 'https://api.example.com/api', true],
+    ['https://app.example.com/', '/api', true],
+    ['http://localhost:5173/', 'http://127.0.0.1:8000/api', true],
+  ]
+  for (const [page, api, allowed] of cases) {
+    const tab = await openTab(makeStorage(), page)
+    tab.client.defaults.baseURL = api
+    tab.auth.setAuth('token-1', ME)
+    sent = []
+    const result = await tab.ai.registerAiKey(own())
+    assert.equal(result.saved, allowed, `${page} ${api}`)
+    assert.equal(sent.some(keyOf), allowed)
+    if (allowed) continue
+    assert.match(result.message, /HTTPS/)
+    tab.keys.saveAiKey(own())
+    await assert.rejects(tab.ai.suggestProjects('장보기'), { code: 'AI_KEY_HTTPS' })
+    assert.ok(!sent.some((config) => config.url === '/ai/project-ideas/'))
+  }
 })
 
 test('다른 사람이 로그인하면 알림을 받기 전이라도 AI 호출과 연결 확인을 보내지 않고 키를 지운다', async () => {

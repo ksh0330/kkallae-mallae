@@ -304,7 +304,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `packages[]`는 `{name, from, to, environments?, reason}`입니다. 이름과 버전은 서버가 고른 안과 똑같아야 하고 AI는 이유만 씁니다. `package_count`는 바뀌는 패키지 전체 수입니다.
 - `summary`는 `conclusion`, `points`는 `cautions`와 같습니다. 예전 화면을 위해 남겼습니다.
 - 형식이 틀리면 한 번만 다시 요청합니다. 그래도 틀리면 읽을 수 있는 글만 `summary`, `points`, `next_steps`로 주고 `conclusion`, `packages`, `cautions`는 넣지 않습니다. 이때와 예전에 저장한 설명은 화면이 글로 보여 줍니다. 예전 설명은 `is_old_format`이 `true`입니다.
-- 본인 키로 불러도 형식과 검사가 같습니다.
+- 본인 키로 불러도 형식과 검사가 같습니다. 본인 키는 HTTPS나 이 컴퓨터 안에서만 받고, 아니면 400 `AI_KEY_HTTPS`입니다.
 - 분석 설명의 `conclusion`은 분석 상세의 `recommendation`이 고른 안을 추천합니다. 다른 안을 추천하는 답은 버립니다. AI가 실패하면 화면은 `recommendation`의 `title`과 `reasons`를 보여 줍니다. 프롬프트와 실제 답: [`ai-plan-prompt.md`](ai-plan-prompt.md)
 - 503의 `code`: `AI_DISABLED`, `AI_NOT_CONFIGURED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `AI_LIMIT_EXCEEDED`, `AI_IN_PROGRESS`
 - AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.

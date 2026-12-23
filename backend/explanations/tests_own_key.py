@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from unittest import mock
 
 import requests
+from django.core.cache import cache
 from django.db import DatabaseError
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.utils import timezone
@@ -45,7 +46,7 @@ def answered(provider, text=ANSWER):
 def headers(provider, model=None, key=SECRET):
     return {
         'HTTP_X_AI_PROVIDER': provider, 'HTTP_X_AI_MODEL': model or PROVIDERS[provider].models[0],
-        'HTTP_X_AI_KEY': key,
+        'HTTP_X_AI_KEY': key, 'HTTP_HOST': 'localhost',
     }
 
 
@@ -53,6 +54,7 @@ def headers(provider, model=None, key=SECRET):
 class OwnKeyTest(ProjectAPITestCase):
     def setUp(self):
         super().setUp()
+        cache.clear()  # 연결 확인의 1분 제한을 테스트마다 처음부터 센다
         self.user = make_user('keyowner')
         self.client.force_authenticate(self.user)
 
@@ -157,6 +159,42 @@ class OwnKeyTest(ProjectAPITestCase):
     def test_header_is_removed_from_the_request(self):
         result, _ = self.ask('openai')
         self.assertNotIn('HTTP_X_AI_KEY', result.wsgi_request.META)
+
+    def test_key_is_taken_only_over_https_or_on_this_computer(self):
+        outside = {'HTTP_HOST': 'testserver'}
+        cases = [
+            ('밖에서 HTTP', outside, False),
+            ('같은 공유기의 주소', {'HTTP_HOST': '192.168.0.5:8000'}, False),
+            ('localhost로 시작하는 다른 주소', {'HTTP_HOST': 'localhost.evil.test'}, False),
+            ('프록시를 거친 HTTP', {'HTTP_X_FORWARDED_FOR': '203.0.113.5'}, False),
+            ('프록시 설정 없이 적은 HTTPS 표시', {**outside, 'HTTP_X_FORWARDED_PROTO': 'https'}, False),
+            ('HTTPS', {**outside, 'wsgi.url_scheme': 'https'}, True),
+            ('localhost', {'HTTP_HOST': 'localhost:8000'}, True),
+            ('127.0.0.1', {'HTTP_HOST': '127.0.0.1:8000'}, True),
+            ('IPv6', {'HTTP_HOST': '[::1]:8000'}, True),
+        ]
+        with self.settings(ALLOWED_HOSTS=['*']):
+            for name, extra, allowed in cases:
+                for path, body in [('/api/ai/key-check/', {}), (IDEAS, {'text': f'서비스 {name}'})]:
+                    with self.subTest(name=name, path=path), mock.patch(CALL, return_value=answered('openai')) as sent, \
+                            mock.patch(GMS_CALL) as gms:
+                        result = self.client.post(path, body, format='json', **{**headers('openai'), **extra})
+                    self.assertEqual(sent.called, allowed, name)
+                    gms.assert_not_called()  # 하루 횟수를 대신 쓰지 않는다
+                    if allowed:
+                        self.assertEqual(result.status_code, 200)
+                    else:
+                        self.assertEqual((result.status_code, result.data['error']['code']), (400, 'AI_KEY_HTTPS'))
+                        self.assertNotIn(SECRET, result.content.decode())
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'), ALLOWED_HOSTS=['*'])
+    def test_https_behind_the_hosting_proxy_is_accepted(self):
+        for scheme, status in (('https', 200), ('http', 400)):
+            with mock.patch(CALL, return_value=answered('openai')):
+                result = self.client.post('/api/ai/key-check/', **{
+                    **headers('openai'), 'HTTP_HOST': 'api.example.com', 'HTTP_X_FORWARDED_FOR': '203.0.113.5',
+                    'HTTP_X_FORWARDED_PROTO': scheme})
+            self.assertEqual(result.status_code, status)
 
     def test_unknown_provider_model_or_key_is_rejected_without_calling(self):
         for bad in [headers('openai', 'other-model'), {**headers('openai'), 'HTTP_X_AI_PROVIDER': 'evil'},
