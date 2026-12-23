@@ -55,10 +55,11 @@ onBeforeUnmount(stopWatching)
 .dialog__title { margin: 0; line-height: 1.4; font-weight: 700; }
 .dialog__body { display: grid; gap: 16px; }
 
-.dialog--form .dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #f6f8fa; }
+/* 창이 낮아 내용이 넘쳐도 제목과 버튼은 보인다. */
+.dialog--form .dialog__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #f6f8fa; }
 .dialog--form .dialog__title { font-size: var(--fs-body); }
 .dialog--form .dialog__body { padding: 16px; }
-.dialog--form .dialog__body > :deep(.actions:last-child) { justify-content: flex-end; margin: 0 -16px -16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.dialog--form .dialog__body > :deep(.actions:last-child) { position: sticky; bottom: 0; background: var(--ground); justify-content: flex-end; margin: 0 -16px -16px; padding: 12px 16px; border-top: 1px solid var(--line); }
 .dialog--form .dialog__body > :deep(.actions:last-child > .btn) { flex: none; }
 
 .dialog--notice { width: min(420px, 100vw - 32px); border-radius: 18px; text-align: center; }

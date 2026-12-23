@@ -4,14 +4,16 @@ from django.db.models import Case, Count, F, IntegerField, Q, Value, When, prefe
 from packaging.utils import canonicalize_name
 
 from config.search import filter_by_words, split_words
-from vulnerabilities.catalog import catalog_links, version_status
+from vulnerabilities.catalog import NONE_KNOWN, catalog_links, version_status
 from vulnerabilities.judgement import AFFECTED, UNKNOWN
 
 from .models import Package, PackageVersion
 from .purposes import described_in_korean, drop_generic, english_terms
 from .serializers import DependencySerializer
+from .versions import parse_version
 
 RECENT_VERSIONS = 10
+CLEAN_CANDIDATES = 100  # 취약점이 없는 버전은 높은 버전부터 이만큼만 찾는다
 
 
 def packages_with_counts():
@@ -71,12 +73,40 @@ def _groups(links):
     return len({link.vulnerability.alias_group_id for link in links})
 
 
+def _clean_version(package, releases, links):
+    """알려진 취약점을 찾지 못한 가장 높은 정식 버전. 배포를 취소한 버전은 뺀다. 확인하지 못하면 빈 문자열."""
+    usable = [(parsed, raw) for raw in releases if (parsed := parse_version(raw)) and not parsed.is_prerelease]
+    for _, raw in sorted(usable, reverse=True)[:CLEAN_CANDIDATES]:
+        if version_status(package, raw, links)[0] == NONE_KNOWN:
+            return raw
+    return ''
+
+
+def _releases(packages):
+    """{package_id: 설치할 수 있는 버전 목록}. 한 번의 조회로 가져온다."""
+    releases = {package.pk: [] for package in packages}
+    if releases:
+        rows = PackageVersion.objects.filter(package__in=releases, yanked_status__in=[
+            PackageVersion.YankedStatus.NONE, PackageVersion.YankedStatus.PARTIAL,
+        ]).values_list('package_id', 'version')
+        for package_id, version in rows:
+            releases[package_id].append(version)
+    return releases
+
+
 def attach_latest_counts(packages):
     """목록의 패키지마다 최신 버전에 해당하는 취약점 수를 붙인다. 확인하지 못했으면 0이 아니라 None이다."""
     links = catalog_links(packages)
+    affected = []
     for package in packages:
         status, current = version_status(package, package.latest_version, links[package.pk])
         package.latest_vulnerability_count = None if status == UNKNOWN else _groups(current)
+        package.clean_version = ''
+        if status == AFFECTED:
+            affected.append(package)
+    releases = _releases(affected)
+    for package in affected:
+        package.clean_version = _clean_version(package, releases[package.pk], links[package.pk])
     return packages
 
 
@@ -108,6 +138,7 @@ def describe(package):
         'security_status': status,
         'latest_vulnerability_count': _groups(current) if status == AFFECTED else 0,
         'versions': versions,
+        'clean_version': _clean_version(package, _releases([package])[package.pk], links) if status == AFFECTED else '',
         'dependency_status': latest.dependency_status if latest else PackageVersion.DependencyStatus.NOT_COLLECTED,
         'dependencies': DependencySerializer(dependencies, many=True).data,
         'vulnerabilities': [

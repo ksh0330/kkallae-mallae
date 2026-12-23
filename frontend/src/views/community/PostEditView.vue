@@ -117,7 +117,6 @@ watch(() => props.postId, load, { immediate: true })
           hint="비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
           rows="14"
           maxlength="10000"
-          placeholder="코드나 오류 메시지는 ``` 줄 사이에 적으면 코드 블록으로 보입니다."
           multiline
           required
           :errors="fields.body"

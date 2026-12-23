@@ -29,7 +29,7 @@ onMounted(() => props.inline && form.value.querySelector('textarea').focus())
 
 <template>
   <form ref="form" class="stack" @submit.prevent="submit()" @keydown.esc="inline && emit('cancel')">
-    <FormField v-model="body" :label="label" name="body" rows="3" maxlength="2000" placeholder="코드는 ``` 줄 사이에 적으면 코드 블록으로 보입니다." multiline required :errors="fields.body" />
+    <FormField v-model="body" :label="label" name="body" rows="3" maxlength="2000" multiline required :errors="fields.body" />
     <!-- 대댓글을 쓰는 사이에 댓글이 지워지면 parent 오류가 온다. -->
     <ErrorText v-if="message">{{ fields.parent?.join(' ') || message }}</ErrorText>
     <div class="actions actions--end">

@@ -19,9 +19,11 @@ class PackageListSerializer(PackageSerializer):
 
     latest_vulnerability_count = serializers.IntegerField(
         allow_null=True, help_text='최신 버전에 해당하는 취약점 수(별칭은 하나로 셈). 확인하지 못했으면 null')
+    clean_version = serializers.CharField(
+        help_text='최신 버전에 취약점이 있을 때, 알려진 취약점을 찾지 못한 가장 높은 정식 버전. 없으면 빈 문자열')
 
     class Meta(PackageSerializer.Meta):
-        fields = [*PackageSerializer.Meta.fields, 'latest_vulnerability_count']
+        fields = [*PackageSerializer.Meta.fields, 'latest_vulnerability_count', 'clean_version']
 
 
 class DependencySerializer(serializers.ModelSerializer):

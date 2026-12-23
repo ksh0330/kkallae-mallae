@@ -25,6 +25,21 @@ export const planChanges = (run) => {
   return (changed.find(({ strategy }) => strategy === run.recommendation?.strategy) ?? changed[0])?.changes ?? null
 }
 
+// 패키지끼리 버전 충돌 없이 설치되는지. 서버가 계산한 두 방법의 결과로만 말하고, 계산이 없으면 null.
+export function installStatus({ plans = [], source_file: file, conflicts = [] }) {
+  if (conflicts.length) return { text: `충돌 ${conflicts.length}건`, tone: 'block' }
+  if (!plans.length) return null
+  const solved = plans.filter((plan) => plan.status === 'resolved')
+  if (!solved.length) {
+    return plans.every((plan) => plan.status === 'conflict')
+      ? { text: '맞는 조합 없음', tone: 'block' }
+      : { text: '확인하지 못함', tone: 'unknown' }
+  }
+  const scope = unreadPackages(file).length ? ' (읽은 패키지 기준)' : ''
+  const changed = solved.every((plan) => plan.changes.length)
+  return { text: `${changed ? '바꾼 버전은 같이 설치 가능' : '같이 설치 가능'}${scope}`, tone: 'pass' }
+}
+
 // 결과 화면에서 가장 크게 보여줄 말. 분석이 끝났다는 상태가 아니라 무엇을 찾았는지 쓴다. 개수는 아래 막대에서 보여준다.
 // 찾지 못했을 때는 tone을 비워 안전하다는 뜻의 초록색으로 보이지 않게 한다.
 // 서버는 버전을 고정하지 않은 줄이 있으면 partial로 준다. 정말 확인하지 못한 것이 있을 때만 미확인이라고 쓴다.

@@ -48,9 +48,9 @@ class PostSearchTest(CommunityTestCase):
         self.assertEqual(self.titles(q='cve-2026-0001'), ['취약점 글'])
 
     def test_finds_outcome_and_platform_shown_in_the_list(self):
-        self.add('성공 글', outcome='installed', platform='windows')
-        self.add('실패 글', outcome='failed', platform='windows')
-        self.assertEqual(self.titles(q='설치 실패 windows'), ['실패 글'])
+        self.add('성공 글', outcome='info', platform='windows')
+        self.add('실패 글', outcome='question', platform='windows')
+        self.assertEqual(self.titles(q='질문 windows'), ['실패 글'])
 
     def test_combines_with_package_filter_and_pages(self):
         Post.objects.bulk_create(

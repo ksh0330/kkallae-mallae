@@ -12,6 +12,12 @@ class BoardTest(CommunityTestCase):
         self.assertNotIn('질문 글', titles('none'))
         self.assertEqual(self.client.get(LIST, {'outcome': 'nope'}).status_code, 400)
 
+    def test_pages_keep_category(self):
+        Post.objects.bulk_create(
+            [Post(author=self.author, title=f'정보 {n}', body='b', outcome='info') for n in range(21)])
+        second = self.client.get(LIST, {'outcome': 'info', 'sort': 'likes', 'page': 2}).data
+        self.assertEqual((second['count'], len(second['results'])), (21, 1))
+
     def test_several_platforms(self):
         self.client.force_authenticate(self.author)
         response = self.client.post(

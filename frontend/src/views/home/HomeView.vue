@@ -115,7 +115,6 @@ const WAYS = [
   display: grid; justify-items: start; align-content: start; gap: 8px; padding: 28px 24px; border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 16px; background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
 }
-.features__icon { transform: scale(1.12) rotate(-6deg); }
 .features__icon { display: block; margin-bottom: 8px; color: #aab6f5; }
 /* 카드 8개는 빈칸 없이 4열, 2열, 1열로만 놓는다. */
 .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -144,7 +143,7 @@ const WAYS = [
 }
 @keyframes float { 50% { transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .features__card, .features__icon { transition: none; }
-  .features__card:hover, .features__card:hover .features__icon { transform: none; }
+  .features__card { transition: none; }
+  .features__card:hover { transform: none; }
 }
 </style>

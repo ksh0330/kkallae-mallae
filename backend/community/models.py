@@ -24,13 +24,10 @@ class Post(models.Model):
         LINUX = 'linux', 'Linux'
 
     class Outcome(models.TextChoices):
-        INSTALLED = 'installed', '설치 성공'
-        FAILED = 'failed', '설치 실패'
-        WORKAROUND = 'workaround', '우회 방법'
-        CONFLICT = 'conflict', '버전 충돌'
-        SECURITY = 'security', '취약점'
         QUESTION = 'question', '질문'
         INFO = 'info', '정보'
+        CONFLICT = 'conflict', '버전 충돌'
+        SECURITY = 'security', '취약점'
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posts')
     # 카탈로그를 다시 적재하다 지워져도 글은 남긴다.
