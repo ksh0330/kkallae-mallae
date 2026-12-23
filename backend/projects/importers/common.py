@@ -15,6 +15,7 @@ URL_REASON = '인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패
 OTHER_INDEX_REASON = 'PyPI가 아닌 저장소에서 설치하는 패키지라 확인할 수 없습니다.'
 SYNTAX_REASON = '패키지 이름이나 버전 조건을 읽을 수 없습니다.'
 GROUP_REASON = '기본 설치에 들어가지 않는 묶음이라 넣지 않았습니다. 확인하려면 따로 올려 주세요.'
+OPTION_REASON = '설치 옵션이나 다른 파일을 가리키는 줄이라 읽지 않았습니다.'
 UNGROUPED_REASON = '개발용 묶음이 구분되어 있지 않은 파일이라 모든 패키지를 넣었습니다.'
 
 
@@ -66,7 +67,7 @@ class Converted:
         ):
             self.skip(shown, SYNTAX_REASON, line_number=line_number)
         elif parsed[0].input_status == UNSUPPORTED:
-            self.skip(shown, URL_REASON, line_number=line_number)
+            self.skip(shown, OPTION_REASON if text.startswith('-') else URL_REASON, line_number=line_number)
         else:
             [line] = parsed
             extras = f'[{",".join(line.extras)}]' if line.extras else ''
@@ -78,7 +79,8 @@ class Converted:
 
     def finish(self):
         if not self.lines:
-            detail = f' {self.unread[0]["text"]}: {self.unread[0]["reason"]}' if self.unread else ''
+            first = next((entry for entry in self.unread if entry['is_package']), None)
+            detail = f' {first["text"]}: {first["reason"]}' if first else ''
             raise UnreadableFile('no_requirements', f'{self.label}에서 분석할 패키지를 찾지 못했습니다.{detail}')
         if len(self.lines) > MAX_LINES - 1:  # 첫 줄은 설명이다
             raise UnreadableFile(
