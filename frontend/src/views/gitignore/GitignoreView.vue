@@ -166,7 +166,7 @@ onMounted(load)
   <section class="stack">
     <div class="head">
       <h1 class="h1">.gitignore 만들기</h1>
-      <p>프로젝트에 맞춰 채우거나 검색해서 추가하세요.</p>
+      <p>필요한 항목을 검색해서 추가하세요.</p>
       <TemplateSearch v-if="library" class="head__search" :templates="templates" :picked="picked" @toggle="toggle" />
       <ProjectMatch v-if="library && authStore.isAuthenticated" v-model="projectId" class="head__project" @suggest="applySuggestion" />
     </div>
