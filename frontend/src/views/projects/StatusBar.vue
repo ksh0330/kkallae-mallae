@@ -44,8 +44,4 @@ const shown = computed(() => props.segments.filter(({ count }) => count > 0))
   .status-bar--large .legend strong { font-size: var(--fs-key); font-weight: 800; line-height: 1.3; }
   .status-bar--large .legend svg { width: 26px; height: 26px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .bar { animation: grow .5s ease-out; transform-origin: left; }
-}
-@keyframes grow { from { transform: scaleX(0); } }
 </style>

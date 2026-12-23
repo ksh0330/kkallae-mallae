@@ -254,10 +254,7 @@ textarea.input { resize: vertical; }
   .account__item { min-height: 48px; }
   .auth__body { max-width: 520px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .btn, .nav a { transition: background-color .15s, border-color .15s, color .15s; }
-  details[open] > :not(summary) { animation: reveal .2s ease-out; }
-}
+/* 화면 공유에서 끊겨 보이지 않도록 움직임을 쓰지 않는다. 상태 변화는 색으로 바로 보여준다. */
 
 /* 추가 요청 표의 열 너비 */
 .reqs .c1 { width: 51%; } .reqs .c4 { width: 32%; } .reqs .c5 { width: 17%; }
@@ -311,11 +308,3 @@ textarea.input { resize: vertical; }
 .home .btn { min-height: 54px; padding-inline: 28px; border-radius: 32px; font-size: max(17px, var(--fs-body)); }
 .home-title { font-size: clamp(36px, 3.4vw, 50px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }
 .home-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-/* 글자가 스크롤에 맞춰 떠오른다. 올리면 되돌아가고, 지원하지 않는 브라우저에서는 그대로 보인다. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .home-rise { animation: home-rise linear backwards; animation-timeline: view(); animation-range: entry 0% cover 28%; }
-  }
-}
-@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
-@keyframes home-rise { from { opacity: 0; transform: translateY(48px); } }

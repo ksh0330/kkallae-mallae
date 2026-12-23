@@ -47,9 +47,4 @@ const shown = computed(() => sortSteps(props.steps).slice(0, MAX_STEPS))
 .step__body { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .step__body strong { font-size: max(var(--fs-body), var(--fs-lead) - 2px); }
 .step__go { color: var(--ink-2); }
-@media (prefers-reduced-motion: no-preference) {
-  .step { transition: background-color .15s, border-color .15s; }
-  .step__go { transition: transform .15s; }
-  .step:hover .step__go { transform: translateX(3px); }
-}
 </style>
