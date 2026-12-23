@@ -1,6 +1,7 @@
 <script setup>
-import { onBeforeUnmount, reactive, ref, watch } from 'vue'
-import ChoiceField from '@/components/ChoiceField.vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -70,7 +71,32 @@ watch(() => form.platforms, () => {
   delete fields.value.platforms
 })
 
+const platformErrors = computed(() => (platformError.value ? [platformError.value] : fields.value.platforms ?? []))
+
+function togglePlatform(value) {
+  form.platforms = form.platforms.includes(value)
+    ? form.platforms.filter((item) => item !== value)
+    : [...form.platforms, value]
+}
+
 let isSaving = false
+let isLeaving = false
+const initial = JSON.stringify(snapshot())
+const isDirty = () => JSON.stringify(snapshot()) !== initial
+const confirmLeave = () => window.confirm('작성 중인 내용이 있어요. 나가면 사라져요. 나갈까요?')
+// 홈 같은 다른 화면으로 옮길 때 한 번 묻는다.
+function guard() {
+  if (isSaving || isLeaving || !isDirty()) return true
+  return confirmLeave()
+}
+onBeforeRouteLeave(guard)
+onBeforeRouteUpdate(guard)
+
+function cancel() {
+  if (isDirty() && !confirmLeave()) return
+  isLeaving = true
+  emit('cancel')
+}
 
 async function send() {
   if (!form.platforms.length) {
@@ -82,15 +108,12 @@ async function send() {
   isSaving = false
 }
 
-// 새 프로젝트를 쓰던 중에 새로고침하거나 창을 닫으면 브라우저가 한 번 묻는다.
+// 쓰던 중에 새로고침하거나 창을 닫으면 브라우저가 한 번 묻는다.
 function warn(event) {
-  if (isSaving || !(form.name.trim() || form.description.trim() || packages.value.length)) return
-  event.preventDefault()
+  if (!isSaving && isDirty()) event.preventDefault()
 }
-if (!props.project) {
-  window.addEventListener('beforeunload', warn)
-  onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
-}
+window.addEventListener('beforeunload', warn)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
 </script>
 
 <template>
@@ -132,19 +155,27 @@ if (!props.project) {
       required
       :errors="fields.python_version"
     />
-    <ChoiceField
-      v-model="form.platforms"
-      label="쓰는 운영체제 (모두 선택)"
-      name="platforms"
-      :options="PLATFORMS"
-      multiple
-      :errors="platformError ? [platformError] : fields.platforms"
-    />
+    <fieldset class="field" :aria-describedby="platformErrors.length ? 'platforms-error' : undefined">
+      <legend>쓰는 운영체제 (모두 선택)</legend>
+      <div class="os">
+        <button
+          v-for="option in PLATFORMS"
+          :key="option.value"
+          class="btn os__item"
+          type="button"
+          :aria-pressed="form.platforms.includes(option.value)"
+          @click="togglePlatform(option.value)"
+        >
+          <AppIcon :name="form.platforms.includes(option.value) ? 'check' : 'plus'" :size="18" />{{ option.label }}
+        </button>
+      </div>
+      <ErrorText v-if="platformErrors.length" id="platforms-error" class="small">{{ platformErrors.join(' ') }}</ErrorText>
+    </fieldset>
     <PackagePicker v-if="!project" v-model="packages" />
     <p v-if="packages.length" class="small muted">고른 패키지 {{ packages.length }}개는 만든 뒤 판정을 보고 승인하면 추가됩니다.</p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">
-      <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
+      <button class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
         <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : submitLabel }}
       </button>
@@ -153,6 +184,37 @@ if (!props.project) {
 </template>
 
 <style scoped>
+.os {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 10rem));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.os__item {
+  min-height: var(--control);
+  border: 2px solid var(--line-strong);
+  background: var(--ground);
+}
+
+.os__item {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 이름이 끊기지 않게 아이콘을 뺀다. 켜짐은 채운 색으로 보인다. */
+@media (max-width: 479px) {
+  .os__item :deep(svg) {
+    display: none;
+  }
+}
+
+.os__item[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
 .filled {
   display: flex;
   align-items: center;

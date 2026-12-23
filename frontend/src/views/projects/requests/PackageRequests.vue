@@ -34,8 +34,12 @@ const packageName = computed(() =>
 const REQUEST_HASH = /^#request-(\d+)$/
 const requests = ref([])
 const page = ref(1)
+// 결정을 기다리는 요청을 위로 모은다.
+const sorted = computed(() =>
+  [...requests.value].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')),
+)
 const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
-const pageRequests = computed(() => requests.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+const pageRequests = computed(() => sorted.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
 const hasLoaded = ref(false)
@@ -44,7 +48,6 @@ const isFileChanged = ref(false)
 const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
-const selected = computed(() => requests.value.find(({ id }) => id === selectedId.value))
 let latestLoad = 0
 
 async function load() {
@@ -144,7 +147,7 @@ async function close() {
   selectedId.value = null
   if (REQUEST_HASH.test(route.hash)) router.replace({ query: route.query })
   // 그사이 다른 쪽을 보고 있었으면 닫은 요청이 있는 쪽으로 돌아가 초점을 둔다.
-  const index = requests.value.findIndex((item) => item.id === id)
+  const index = sorted.value.findIndex((item) => item.id === id)
   if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
   await nextTick()
   list.value?.querySelector(`[data-request="${id}"]`)?.focus()
@@ -165,6 +168,10 @@ watch(
   },
   { immediate: true },
 )
+watch([selectedId, () => requests.value.length], () => {
+  const index = sorted.value.findIndex((item) => item.id === selectedId.value)
+  if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
+})
 // 프로젝트 요약에 같은 목록을 쓴다. 불러오는 중이면 undefined, 실패하면 null이다.
 watch(
   () => (isLoading.value ? undefined : errorMessage.value ? null : requests.value),
@@ -216,7 +223,8 @@ watch(
         </tr>
       </thead>
       <tbody>
-        <tr v-for="request in pageRequests" :key="request.id">
+        <template v-for="request in pageRequests" :key="request.id">
+        <tr>
           <td class="c1 name">
             <button
               class="open"
@@ -240,24 +248,31 @@ watch(
             <StatusBadge :status="request.status" />
           </td>
         </tr>
+        <tr v-if="request.id === selectedId" class="opened">
+          <td colspan="4">
+            <RequestDetail
+              :request="request"
+              :project="project"
+              :decide="decide"
+              :reevaluate="reevaluate"
+              @close="close"
+              @request="requestAlternative"
+            />
+          </td>
+        </tr>
+        </template>
       </tbody>
     </table>
     <AppPagination v-model:page="page" :total-pages="totalPages" label="추가 요청 페이지" />
 
-    <RequestDetail
-      v-if="selected"
-      :key="selected.id"
-      :request="selected"
-      :project="project"
-      :decide="decide"
-      :reevaluate="reevaluate"
-      @close="close"
-      @request="requestAlternative"
-    />
   </section>
 </template>
 
 <style scoped>
+.opened > td {
+  padding: 12px 0 20px;
+}
+
 /* 패키지 이름은 누르기 쉽게 칸이 높아서 같은 줄의 글자와 가운데를 맞춘다. */
 .reqs tbody td {
   vertical-align: middle;

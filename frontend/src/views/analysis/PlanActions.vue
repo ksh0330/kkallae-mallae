@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { saveFile } from '@/composables/saveFile'
 import { showToast } from '@/composables/useToast'
@@ -37,6 +38,8 @@ const requests = computed(() =>
   })),
 )
 const canRequest = computed(() => requests.value.every(({ requirement }) => requirement))
+
+const confirm = ref(null)
 
 function askTeam() {
   const { id } = props.run.project
@@ -78,13 +81,23 @@ async function copy() {
       :main="main"
       :prepare="() => planFile(run, plan.changes)"
     />
-    <button v-if="canRequest" class="btn" type="button" @click="askTeam"><AppIcon name="users" />팀에 승인 요청</button>
+    <button v-if="canRequest" class="btn" type="button" @click="confirm.open()"><AppIcon name="users" />팀에 승인 요청</button>
     <button v-if="file" class="btn btn--icon btn--text" type="button" aria-label="고친 파일 받기" title="고친 파일 받기" @click="download">
       <AppIcon name="download" />
     </button>
     <button class="btn btn--icon btn--text" type="button" aria-label="바뀐 줄 복사" title="바뀐 줄 복사" @click="copy">
       <AppIcon name="copy" />
     </button>
+    <AppDialog ref="confirm" title="팀에 승인 요청">
+      <p>아래 {{ requests.length }}개를 추가 요청으로 올려요.</p>
+      <ul>
+        <li v-for="item in requests" :key="item.requirement"><code>{{ item.requirement }}</code></li>
+      </ul>
+      <div class="actions actions--end">
+        <button class="btn" type="button" @click="confirm.close()">취소</button>
+        <button class="btn btn--main" type="button" @click="askTeam">{{ requests.length }}개 요청 올리기</button>
+      </div>
+    </AppDialog>
   </div>
 </template>
 

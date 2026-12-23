@@ -22,7 +22,7 @@ defineProps({
         >
           <span class="stage__icon"><AppIcon :name="stage.isDone ? 'check' : stage.icon" /></span>
           <span>
-            <strong>{{ index + 1 }}. {{ stage.title }}</strong>
+            <strong><span class="stage__no">{{ index + 1 }}. </span>{{ stage.title }}</strong>
             <span class="stage__text">{{ stage.text }}</span>
           </span>
         </component>
@@ -50,6 +50,6 @@ a.stage.stage.stage:hover { border-color: var(--brand); }
 .stage strong { display: block; line-height: 1.35; }
 .stage__text { display: block; font-size: var(--fs-small); line-height: 1.4; }
 .stage--now .stage__text { color: var(--brand); font-weight: 700; }
-@media (max-width: 639px) { .stage__icon { display: none; } .stage.stage.stage { padding: 10px; } }
+@media (max-width: 639px) { .stage__icon { display: none; } .stage.stage.stage { padding: 10px 4px; justify-content: center; text-align: center; } .stage__no { display: block; } .stage strong { font-size: var(--fs-small); word-break: keep-all; } }
 @media (min-width: 1012px) { .stages { gap: 14px; } }
 </style>
