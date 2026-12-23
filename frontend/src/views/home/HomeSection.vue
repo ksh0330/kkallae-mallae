@@ -1,4 +1,5 @@
 <script setup>
+import SentenceLines from '@/components/SentenceLines.vue'
 import { vReveal } from '@/composables/reveal'
 
 // 홈의 구역. 제목과 한 문장을 가운데에 두고 간격을 모두 같게 한다.
@@ -14,7 +15,7 @@ defineProps({
     <div class="home-section__in">
       <header v-reveal class="home-section__head">
         <h2>{{ title }}</h2>
-        <p v-if="lead">{{ lead }}</p>
+        <p v-if="lead"><SentenceLines :text="lead" /></p>
       </header>
       <slot />
     </div>
