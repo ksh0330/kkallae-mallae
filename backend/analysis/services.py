@@ -283,7 +283,7 @@ def evaluate_request(project, dependency_file, requirement):
         add('LOOKUP_FAILED', name, '취약점 조회에 실패한 패키지가 있습니다.')
     similar = similar_popular_name(name)
     if similar:
-        add('SIMILAR_NAME', name, f'인기 패키지 {similar}와 이름이 한 글자 다릅니다. 이름을 확인하세요.')
+        add('SIMILAR_NAME', name, f'인기 패키지 {similar}와 이름이 비슷합니다. 오타가 아닌지 확인하세요.')
 
     order = list(VERDICTS)
     reasons.sort(key=lambda reason: order.index(reason['code']))

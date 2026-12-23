@@ -1,5 +1,12 @@
 """한국어 용도를 영어 단어로 바꾼다. PyPI 설명과 키워드가 대부분 영어라 한국어로는 찾을 수 없다."""
 
+import json
+import re
+from pathlib import Path
+
+# 많이 쓰는 패키지의 한국어 한 줄 설명 {정규화 이름: 설명}. 화면(plainNames.js)도 같은 파일을 읽는다.
+PLAIN_NAMES = json.loads(Path(__file__).with_name('plain_names.json').read_text(encoding='utf-8'))
+
 # 설명에 실제로 쓰이는 형태의 앞부분을 적는다(cryptograph는 cryptography와 cryptographic에 맞는다).
 PURPOSES = {
     '암호': ('cryptograph', 'encrypt', 'cipher'),
@@ -67,7 +74,27 @@ def drop_generic(words):
     return [word for word in words if word not in GENERIC]
 
 
-def english_terms(word):
-    """사전에 있는 말로 시작하면 그 영어 단어들. '이미지처리'처럼 붙여 쓴 말은 가장 긴 것을 고른다."""
+def find_purpose(word):
+    """word가 시작하는 사전의 말. '이미지처리'처럼 붙여 쓴 말은 가장 긴 것을 고르고, 없으면 빈 문자열이다."""
     found = [purpose for purpose in PURPOSES if word.startswith(purpose)]
-    return PURPOSES[max(found, key=len)] if found else ()
+    return max(found, key=len, default='')
+
+
+def english_terms(word):
+    return PURPOSES.get(find_purpose(word), ())
+
+
+def described_in_korean(word):
+    """한국어 한 줄 설명에 word가 나오는 패키지의 정규화 이름.
+
+    낱말의 앞부분만 비교하고 사전에 있는 말은 같은 말끼리만 맞춘다. '로그'로 '프로그램'이나 '로그인'을 찾지 않기 위해서다.
+    """
+    if not re.search('[가-힣]', word):
+        return []
+    purpose = find_purpose(word)
+    return [
+        name for name, summary in PLAIN_NAMES.items()
+        if any(
+            find_purpose(token) == purpose if purpose else token.startswith(word)
+            for token in re.findall(r'\w+', summary.lower()))
+    ]

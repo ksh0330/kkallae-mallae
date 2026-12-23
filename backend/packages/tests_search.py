@@ -1,7 +1,9 @@
 from django.utils import timezone
+from packaging.utils import canonicalize_name
 from rest_framework.test import APITestCase
 
 from .models import Package
+from .purposes import PLAIN_NAMES
 
 
 class PackageSearchTests(APITestCase):
@@ -43,6 +45,19 @@ class PackageSearchTests(APITestCase):
         self.add('structlog', summary='logging')
         self.assertEqual(self.names('로그'), ['structlog'])
         self.assertEqual(self.names('블로그'), [])
+
+    def test_korean_one_line_description_is_searched(self):
+        self.add('pyjwt', summary='JSON Web Token implementation in Python')
+        self.add('tqdm', summary='Fast, Extensible Progress Meter')
+        self.assertEqual(self.names('로그인 토큰'), ['pyjwt'])
+        self.assertEqual(self.names('막대로'), ['tqdm'])
+        self.assertEqual(self.names('로그'), [])  # '로그인'은 다른 말이다
+        self.assertEqual(self.names('인 토큰'), [])  # 낱말 중간부터는 찾지 않는다
+
+    def test_korean_descriptions_use_normalized_names(self):
+        for name, summary in PLAIN_NAMES.items():
+            self.assertEqual(name, canonicalize_name(name))
+            self.assertTrue(summary.strip())
 
     def test_punctuation_alone_does_not_match_every_hyphenated_name(self):
         self.add('typing-extensions')

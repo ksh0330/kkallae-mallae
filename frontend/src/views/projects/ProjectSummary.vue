@@ -17,23 +17,32 @@ const props = defineProps({
 })
 defineEmits(['open-request', 'open-settings'])
 
-const waiting = computed(() => props.requests?.filter(({ status }) => status === 'pending') ?? [])
+// 차단된 요청은 승인할 수 없으므로 승인을 기다리는 요청에 넣지 않는다.
+const pending = computed(() => props.requests?.filter(({ status }) => status === 'pending') ?? [])
+const groups = computed(() => {
+  const waiting = pending.value.filter(({ verdict }) => verdict !== 'block')
+  const blocked = pending.value.filter(({ verdict }) => verdict === 'block')
+  return [
+    { title: '승인을 기다리는 요청', items: waiting },
+    ...(blocked.length ? [{ title: '차단되어 승인할 수 없는 요청', items: blocked }] : []),
+  ]
+})
 const latestRun = computed(() => props.runs?.[0])
 const latestFileId = computed(() => props.project.latest_dependency_file?.id)
 </script>
 
 <template>
   <aside class="summary" aria-label="프로젝트 요약">
-    <section class="waiting">
+    <section v-for="group in groups" :key="group.title" class="waiting">
       <h2>
-        승인을 기다리는 요청
-        <span v-if="requests" class="count">{{ waiting.length }}</span>
+        {{ group.title }}
+        <span v-if="requests" class="count">{{ group.items.length }}</span>
       </h2>
       <p v-if="requests === undefined" class="muted">불러오는 중…</p>
       <p v-else-if="requests === null">요청을 불러오지 못했습니다.</p>
-      <p v-else-if="!waiting.length" class="muted">지금은 없습니다.</p>
+      <p v-else-if="!group.items.length" class="muted">지금은 없습니다.</p>
       <ul v-else>
-        <li v-for="request in waiting.slice(0, VISIBLE_REQUESTS)" :key="request.id">
+        <li v-for="request in group.items.slice(0, VISIBLE_REQUESTS)" :key="request.id">
           <button class="request" type="button" @click="$emit('open-request', request.id)">
             <span class="request__name">{{ request.requirement }}</span>
             <span class="tag" :class="`v-${findVerdict(request.verdict).value}`">
@@ -42,8 +51,8 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
           </button>
         </li>
       </ul>
-      <p v-if="waiting.length > VISIBLE_REQUESTS" class="small muted">
-        이 밖에 {{ waiting.length - VISIBLE_REQUESTS }}개가 더 있습니다.
+      <p v-if="group.items.length > VISIBLE_REQUESTS" class="small muted">
+        이 밖에 {{ group.items.length - VISIBLE_REQUESTS }}개가 더 있습니다.
       </p>
     </section>
 

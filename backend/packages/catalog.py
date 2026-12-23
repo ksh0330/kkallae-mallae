@@ -8,7 +8,7 @@ from vulnerabilities.catalog import catalog_links, version_status
 from vulnerabilities.judgement import AFFECTED
 
 from .models import Package, PackageVersion
-from .purposes import drop_generic, english_terms
+from .purposes import described_in_korean, drop_generic, english_terms
 from .serializers import DependencySerializer
 
 RECENT_VERSIONS = 10
@@ -42,6 +42,7 @@ def _conditions(word):
     name = canonicalize_name(word).strip('-') or word  # 기호뿐이면 적은 그대로 찾는다
     in_name = Q(normalized_name__contains=name)
     in_keywords, in_summary = Q(keywords__icontains=word), Q(summary__icontains=word)
+    in_summary |= Q(normalized_name__in=described_in_korean(word))
     for term in english_terms(word):
         in_name |= Q(normalized_name__contains=canonicalize_name(term.replace(' ', '-')))
         in_keywords |= Q(keywords__icontains=term)
@@ -50,7 +51,7 @@ def _conditions(word):
 
 
 def search(text):
-    """모든 단어가 이름, 키워드, 설명 중 어딘가에 있는 패키지.
+    """모든 단어가 이름, 키워드, 설명(한국어 한 줄 설명 포함) 중 어딘가에 있는 패키지.
 
     검색어 전체가 이름과 같은 것, 이름이 그 말로 시작하는 것, 이름에 있는 것이 먼저이고 그다음은 관련도, 다운로드 순위이다.
     """

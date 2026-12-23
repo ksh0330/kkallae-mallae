@@ -163,6 +163,13 @@ class SimilarNameTests(TestCase):
             for name in ('requests', 'reqests-x', 'flask', 'siz'):  # 짧은 이름은 우연히 겹치기 쉽다
                 self.assertEqual(similar_popular_name(name), '')
 
+    def test_swapped_neighbouring_characters(self):
+        with patch('packages.popularity.TOP_LIST', Path('missing')):
+            for name in ('reqeusts', 'erquests', 'requesst'):
+                self.assertEqual(similar_popular_name(name), 'requests')
+            for name in ('reqstues', 'rqeuesst', 'sxi'):  # 떨어진 글자, 두 번 바뀐 것, 짧은 이름
+                self.assertEqual(similar_popular_name(name), '')
+
     def test_package_in_the_top_list_is_not_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder, 'top.json.gz')

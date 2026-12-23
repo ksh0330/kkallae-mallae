@@ -1,4 +1,4 @@
-"""인기 패키지와 한 글자만 다른 이름 찾기. 악성 여부를 판정하지 않고 확인을 권할 때만 쓴다."""
+"""인기 패키지와 한 글자만 다르거나 이웃한 두 글자가 바뀐 이름 찾기. 악성 여부를 판정하지 않고 확인을 권할 때만 쓴다."""
 
 import gzip
 import json
@@ -28,21 +28,24 @@ def _top_names():
         return frozenset()
 
 
-def _one_edit_apart(left, right):
+def _one_typo_apart(left, right):
+    """한 글자를 바꾸거나 넣거나 뺀 것, 또는 이웃한 두 글자의 순서를 바꾼 것이면 True."""
     if left == right or abs(len(left) - len(right)) > 1:
         return False
     if len(left) > len(right):
         left, right = right, left
     start = next((i for i, (a, b) in enumerate(zip(left, right)) if a != b), len(left))
     same_length = len(left) == len(right)
+    if same_length and left[start:start + 2] == right[start:start + 2][::-1]:
+        return left[start + 2:] == right[start + 2:]
     return left[start + same_length:] == right[start + 1:]
 
 
 def similar_popular_name(name):
-    """name과 한 글자만 다른 인기 패키지 이름. 없거나 name 자체가 인기 패키지이면 빈 문자열."""
+    """name과 오타 하나만큼 다른 인기 패키지 이름. 없거나 name 자체가 인기 패키지이면 빈 문자열."""
     name = canonicalize_name(name)
     popular = list(Package.objects.exclude(download_rank=None).order_by('download_rank').values_list(
         'normalized_name', flat=True))
     if len(name) < MIN_LENGTH or name in popular or name in _top_names():
         return ''
-    return next((other for other in popular if _one_edit_apart(name, other)), '')
+    return next((other for other in popular if _one_typo_apart(name, other)), '')
