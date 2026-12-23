@@ -1,11 +1,13 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase
 from rest_framework.test import APITestCase
 
 from projects.models import DependencyFile, ProjectMember
 
 from ..models import AnalysisRun
+from ..serializers import unpinned_counts
 from .helpers import World, advisory, make_project, needs_uv
 
 
@@ -40,7 +42,8 @@ class AnalysisApiTests(APITestCase):
         self.assertEqual(created.json(), body)
         self.assertEqual((body['status'], body['project']['id']), ('completed', self.project.pk))
         self.assertEqual(body['summary'], {
-            'items': 1, 'affected': 1, 'unknown': 0, 'not_evaluated': 0, 'no_known_vulnerabilities': 0})
+            'items': 1, 'affected': 1, 'unknown': 0, 'not_evaluated': 0, 'no_known_vulnerabilities': 0,
+            'unpinned': {'affected': 0, 'unknown': 0, 'no_known_vulnerabilities': 0}})
         self.assertEqual([plan['strategy'] for plan in body['plans']], ['keep_major', 'resolve_all'])
         findings = body['items'][0]['findings']
         self.assertEqual([f['osv_id'] for f in findings], ['GHSA-1', 'PYSEC-1'])
@@ -81,3 +84,14 @@ class AnalysisApiTests(APITestCase):
         self.client.force_authenticate(None)
         for response in (self.client.get(self.url), self.client.post(self.url), self.client.get(detail)):
             self.assertError(response, 401, 'AUTHENTICATION_REQUIRED')
+
+
+class UnpinnedCountTests(SimpleTestCase):
+    def test_each_line_is_counted_once_with_its_worst_result(self):
+        run = AnalysisRun(unpinned=[
+            {'line_number': 1, 'security_status': 'no_known_vulnerabilities'},
+            {'line_number': 1, 'security_status': 'affected'},
+            {'line_number': 2, 'security_status': 'unknown'},
+            {'line_number': 3, 'security_status': 'no_known_vulnerabilities'},
+        ])
+        self.assertEqual(unpinned_counts(run), {'affected': 1, 'unknown': 1, 'no_known_vulnerabilities': 1})
