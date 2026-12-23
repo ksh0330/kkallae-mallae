@@ -8,6 +8,7 @@ from projects.views import (
     MemberCandidateView,
     PackageRequestDetailView,
     PackageRequestListView,
+    PackageRequestReevaluateView,
     ProjectDetailView,
     ProjectListView,
     ProjectMemberView,
@@ -48,6 +49,11 @@ urlpatterns = [
         '<int:project_id>/package-requests/<int:request_id>/',
         PackageRequestDetailView.as_view(),
         name='project-package-request-detail',
+    ),
+    path(
+        '<int:project_id>/package-requests/<int:request_id>/reevaluate/',
+        PackageRequestReevaluateView.as_view(),
+        name='project-package-request-reevaluate',
     ),
     path('<int:project_id>/baseline/', BaselineView.as_view(), name='project-baseline'),
     # 하연주 담당 프로젝트 하위 분석/추천 엔드포인트 연결

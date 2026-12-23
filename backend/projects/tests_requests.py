@@ -297,6 +297,64 @@ class PackageRequestAPITest(ProjectAPITestCase):
         self.assertEqual((response.status_code, response.data['status']), (200, 'rejected'))
         self.assertFalse(self.project.dependency_files.exists())
 
+    def judged(self, verdict='pass', **values):
+        return verdict_json(verdict, environments=[
+            {'python_version': self.project.python_version, 'platform': platform, 'status': 'resolved'}
+            for platform in self.project.platforms], **values)
+
+    def listed(self):
+        return self.client.get(self.url).data[0]
+
+    def test_tells_when_the_package_is_already_in_the_file(self):
+        DependencyFile.objects.create(project=self.project, raw_content='# x\na==1\nRequests==2.31.0\n')
+        for raw_text, is_same in [('requests', True), ('requests==2.31.0', True), ('requests==2.32.0', False)]:
+            with self.subTest(raw_text=raw_text):
+                self.assertEqual(self.create(raw_text=raw_text)['already_in_file'], {
+                    'line_number': 3, 'requirement': 'Requests==2.31.0', 'is_same': is_same})
+        self.assertIsNone(self.create(raw_text='idna')['already_in_file'])
+        approved = self.decide(self.create(raw_text='requests==2.32.0')['id']).data
+        self.assertIsNone(approved['already_in_file'])
+        self.assertFalse(approved['is_outdated'])
+
+    def test_waiting_request_is_evaluated_again_after_the_file_changed(self):
+        self.evaluate.return_value = self.judged()
+        self.login(self.member)
+        body = {'raw_text': 'requests', 'purpose': 'x'}
+        created = self.client.post(self.url, body, format='json').data
+        self.assertFalse(created['is_outdated'])
+        latest = DependencyFile.objects.create(project=self.project, raw_content='a==1\n')
+        self.assertTrue(self.listed()['is_outdated'])
+
+        self.evaluate.return_value = self.judged('review')
+        response = self.client.post(f'{self.url}{created["id"]}/reevaluate/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.data['verdict'], response.data['is_outdated']), ('review', False))
+        self.assertEqual(response.data['verdict_detail']['verdict'], 'review')
+        self.evaluate.assert_called_with(self.project, latest, 'requests')
+        self.assertEqual(self.project.package_requests.count(), 1)
+
+        self.project.python_version = '3.12.9'
+        self.project.save()
+        self.assertTrue(self.listed()['is_outdated'])
+
+    def test_only_waiting_requests_of_the_team_are_evaluated_again(self):
+        request_id = self.create()['id']
+        url = f'{self.url}{request_id}/reevaluate/'
+        self.login(self.outsider)
+        self.assert_error(self.client.post(url), 404, 'NOT_FOUND')
+        self.login(self.member)
+        self.assert_error(self.client.post(f'{self.url}{request_id + 100}/reevaluate/'), 404, 'NOT_FOUND')
+
+        def decide_meanwhile(*args):
+            PackageRequest.objects.filter(pk=request_id).update(status='rejected')
+            return self.judged('review')
+        self.evaluate.side_effect = decide_meanwhile
+        self.assert_error(self.client.post(url), 409, 'ALREADY_DECIDED')
+        self.assertEqual(PackageRequest.objects.get().verdict, 'pass')
+        self.evaluate.reset_mock()
+        self.assert_error(self.client.post(url), 409, 'ALREADY_DECIDED')
+        self.evaluate.assert_not_called()
+
     def test_request_is_decided_only_once(self):
         request_id = self.create()['id']
         stale = PackageRequest.objects.get(pk=request_id)
