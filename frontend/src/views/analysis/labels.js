@@ -91,8 +91,10 @@ export function countSummary({ affected, unknown, not_evaluated: skipped, no_kno
 }
 
 export function listStatus({ status, summary }) {
-  if (status !== 'partial') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
-  const { unconfirmed, checked, label } = countSummary(summary)
+  if (status !== 'partial' && status !== 'completed') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
+  const { affected, unconfirmed, checked, label } = countSummary(summary)
+  if (affected) return { text: `취약점 발견 ${affected}개`, tone: 'block' }
+  if (status === 'completed') return SECURITY_STATUS.no_known_vulnerabilities
   if (unconfirmed) return { text: `${label} ${unconfirmed}개`, tone: 'unknown' }
   return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
 }

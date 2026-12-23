@@ -12,6 +12,12 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
 import { postTags } from './outcomes'
 
+const SORTS = [
+  { value: 'relevance', label: '관련도 높은 순' },
+  { value: 'latest', label: '최신순' },
+  { value: 'likes', label: '좋아요 많은 순' },
+  { value: 'comments', label: '댓글 많은 순' },
+]
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20
 
@@ -24,6 +30,12 @@ const single = (value) => (typeof value === 'string' ? value : '')
 const packageName = computed(() => single(route.query.package))
 const writeLink = computed(() => ({ name: 'community-new', query: packageName.value ? { package: packageName.value } : {} }))
 const query = computed(() => single(route.query.q).trim())
+// 관련도는 검색어가 있을 때만 뜻이 있다. 고르지 않았으면 서버의 기본 순서와 같다.
+const sorts = computed(() => (query.value ? SORTS : SORTS.slice(1)))
+const defaultSort = computed(() => sorts.value[0].value)
+const sort = computed(() =>
+  sorts.value.some(({ value }) => value === route.query.sort) ? route.query.sort : defaultSort.value,
+)
 const page = computed(() => Math.max(1, Number.parseInt(single(route.query.page), 10) || 1))
 
 const posts = ref([])
@@ -49,6 +61,7 @@ async function load() {
     const { data } = await listPosts({
       q: query.value || undefined,
       package: packageName.value || undefined,
+      sort: sort.value,
       page: page.value,
     })
     if (current !== latestLoad) return
@@ -68,14 +81,19 @@ async function load() {
   }
 }
 
-function pageLink(number, { q = query.value, name = packageName.value } = {}) {
+function pageLink(number, { q = query.value, name = packageName.value, by = sort.value } = {}) {
   return {
     name: 'community-list',
-    query: { ...(q && { q }), ...(name && { package: name }), ...(number > 1 && { page: number }) },
+    query: {
+      ...(q && { q }),
+      ...(name && { package: name }),
+      ...(by !== defaultSort.value && { sort: by }),
+      ...(number > 1 && { page: number }),
+    },
   }
 }
 
-watch([query, packageName, page], load, { immediate: true })
+watch([query, packageName, sort, page], load, { immediate: true })
 </script>
 
 <template>
@@ -121,7 +139,15 @@ watch([query, packageName, page], load, { immediate: true })
       <SentenceLines :text="emptyMessage" />
     </p>
     <template v-else>
-      <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개, 관련도가 높은 순서` : `글 ${count}개` }}</p>
+      <div class="page-head">
+        <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>
+        <label class="sort small">
+          정렬
+          <select class="input" :value="sort" @change="router.push(pageLink(1, { by: $event.target.value }))">
+            <option v-for="option in sorts" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </label>
+      </div>
       <ul :aria-busy="isLoading">
         <li v-for="post in posts" :key="post.id" class="reason">
           <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
@@ -147,6 +173,14 @@ watch([query, packageName, page], load, { immediate: true })
 </template>
 
 <style scoped>
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .title {
   font-size: max(var(--fs-body), var(--fs-lead) - 1px);
   font-weight: 600;

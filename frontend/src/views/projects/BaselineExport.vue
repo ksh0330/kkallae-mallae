@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { getBaseline } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
 
 const props = defineProps({
@@ -27,14 +28,6 @@ async function copy() {
   }
 }
 
-function download() {
-  const url = URL.createObjectURL(new Blob([baseline.value.content], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = baseline.value.filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url))
-}
 </script>
 
 <template>
@@ -66,7 +59,7 @@ function download() {
         <pre class="content" tabindex="0" :aria-label="baseline.filename">{{ baseline.content }}</pre>
         <div class="actions">
           <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
-          <button v-if="baseline.type === 'constraints'" class="btn" type="button" @click="download">
+          <button v-if="baseline.type === 'constraints'" class="btn" type="button" @click="saveFile(baseline.content, baseline.filename)">
             <AppIcon name="download" />파일로 저장
           </button>
         </div>

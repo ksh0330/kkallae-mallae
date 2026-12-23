@@ -2,11 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import apiClient from '@/api/client'
+import { getAnalysisReport } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import { saveFile } from '@/composables/saveFile'
+import { useSubmit } from '@/composables/useSubmit'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import NextSteps from '@/views/projects/NextSteps.vue'
 import StatusBar from '@/views/projects/StatusBar.vue'
@@ -55,6 +58,7 @@ async function load() {
   loading.value = true
   error.value = null
   rerunError.value = ''
+  report.message.value = ''
   run.value = null
   try {
     const { data } = await apiClient.get(`/analyses/${encodeURIComponent(props.analysisId)}/`)
@@ -84,6 +88,12 @@ async function analyseAgain() {
   }
 }
 
+const report = useSubmit(async () => {
+  const { id } = run.value
+  const { data } = await getAnalysisReport(id)
+  saveFile(data, `depverdict-analysis-${id}.md`, 'text/markdown')
+})
+
 watch(() => props.analysisId, load, { immediate: true })
 </script>
 
@@ -99,7 +109,10 @@ watch(() => props.analysisId, load, { immediate: true })
   <div v-else-if="run" class="stack">
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
-    <p class="result"><StatusTag :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag></p>
+    <p class="result">
+      <StatusTag v-if="resultStatus(run).tone" :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag>
+      <strong v-else>{{ resultStatus(run).text }}</strong>
+    </p>
     <p class="headline"><SentenceLines :text="headline" /></p>
     <StatusBar :segments="resultSegments(run)" large />
     <p v-if="run.status !== 'failed'" class="lines small muted">
@@ -108,6 +121,7 @@ watch(() => props.analysisId, load, { immediate: true })
       <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
     </p>
     <p class="info-tags">
+      <span v-if="run.status !== 'failed'" class="info-tag">분석 완료</span>
       <span v-if="environment" class="info-tag">{{ environment }}</span>
       <span class="info-tag">{{ formatTime(run.completed_at || run.created_at) }}</span>
     </p>
@@ -115,11 +129,15 @@ watch(() => props.analysisId, load, { immediate: true })
       <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
         <AppIcon name="refresh" />{{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
       </button>
+      <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
+        <AppIcon name="download" />{{ report.isPending.value ? '받는 중…' : '보고서 내려받기' }}
+      </button>
       <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         이전 분석 보기
       </RouterLink>
     </div>
     <ErrorText v-if="rerunError">{{ rerunError }}</ErrorText>
+    <ErrorText v-if="report.message.value">보고서를 내려받지 못했습니다. 잠시 후 다시 시도하세요.</ErrorText>
     <NextSteps :steps="resultSteps(run)" />
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
@@ -136,7 +154,7 @@ watch(() => props.analysisId, load, { immediate: true })
 }
 
 @media (min-width: 1012px) {
-  .result .tag {
+  .result :is(.tag, strong) {
     font-size: var(--fs-key);
     line-height: 1.35;
     font-weight: 800;

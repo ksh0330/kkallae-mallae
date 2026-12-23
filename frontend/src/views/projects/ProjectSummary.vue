@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RUN_STATUS, runSummary } from '@/views/analysis/labels'
 import { formatDateTime } from './format'
+import { waitingRequests } from './nextSteps'
 import { platformLabels } from './platforms'
 import VerdictLabel from './requests/VerdictLabel.vue'
 import { findVerdict } from './requests/verdicts'
@@ -17,11 +18,9 @@ const props = defineProps({
 })
 defineEmits(['open-request', 'open-settings'])
 
-// 차단된 요청은 승인할 수 없으므로 승인을 기다리는 요청에 넣지 않는다.
-const pending = computed(() => props.requests?.filter(({ status }) => status === 'pending') ?? [])
 const groups = computed(() => {
-  const waiting = pending.value.filter(({ verdict }) => verdict !== 'block')
-  const blocked = pending.value.filter(({ verdict }) => verdict === 'block')
+  const waiting = waitingRequests(props.requests)
+  const blocked = props.requests?.filter(({ status, verdict }) => status === 'pending' && verdict === 'block') ?? []
   return [
     { title: '승인을 기다리는 요청', items: waiting },
     ...(blocked.length ? [{ title: '차단되어 승인할 수 없는 요청', items: blocked }] : []),

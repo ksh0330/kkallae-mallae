@@ -51,5 +51,8 @@ export const getBaseline = (id, type) =>
 
 export const listAnalyses = (id) => apiClient.get(`${projectUrl(id)}analyses/`)
 export const getAnalysis = (analysisId) => apiClient.get(`/analyses/${encodeURIComponent(analysisId)}/`)
+// 분석 결과를 정리한 Markdown 보고서
+export const getAnalysisReport = (analysisId) =>
+  apiClient.get(`/analyses/${encodeURIComponent(analysisId)}/report/`, { responseType: 'blob' })
 export const runAnalysis = (id) =>
   apiClient.post(`${projectUrl(id)}analyses/`, {}, { timeout: EVALUATION_TIMEOUT })
