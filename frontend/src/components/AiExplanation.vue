@@ -48,7 +48,7 @@ onMounted(async () => {
     />
     <div role="status">
       <div v-if="explanation" class="panel stack answer">
-        <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다. 결정은 판정과 이유로 하세요.</p>
+        <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다.</p>
         <p><SentenceLines :text="explanation.summary" /></p>
         <ul v-if="explanation.points.length" class="list">
           <li v-for="(point, index) in explanation.points" :key="index"><SentenceLines :text="point" /></li>

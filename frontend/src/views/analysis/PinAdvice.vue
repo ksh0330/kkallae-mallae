@@ -179,7 +179,7 @@ function download() {
 
         <div class="side stack">
           <div v-if="picked.length" class="panel stack">
-            <h3>서버가 검사한 결과</h3>
+            <h3>검사 결과</h3>
             <p>
               <StatusTag :tone="(PLAN_STATUS[result.combination.status] ?? PLAN_STATUS.unknown).tone">
                 {{ (PLAN_STATUS[result.combination.status] ?? PLAN_STATUS.unknown).text }}

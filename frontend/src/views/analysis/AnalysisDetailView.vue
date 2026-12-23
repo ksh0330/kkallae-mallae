@@ -3,19 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { isExplanationEnabled } from '@/api/ai'
 import apiClient from '@/api/client'
-import { getAnalysisReport } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import BackLink from '@/components/BackLink.vue'
-import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
-import { saveFile } from '@/composables/saveFile'
-import { useSubmit } from '@/composables/useSubmit'
-import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { unreadPackages } from '@/views/projects/dependencyFile'
+import FileDownloads from '@/views/projects/FileDownloads.vue'
 import NextSteps from '@/views/projects/NextSteps.vue'
 import StatusBar from '@/views/projects/StatusBar.vue'
 import UnreadItems from '@/views/projects/UnreadItems.vue'
@@ -74,7 +70,6 @@ async function load() {
   loading.value = true
   error.value = null
   rerunError.value = ''
-  report.message.value = ''
   run.value = null
   try {
     const { data } = await apiClient.get(`/analyses/${encodeURIComponent(props.analysisId)}/`)
@@ -104,12 +99,6 @@ async function analyseAgain() {
   }
 }
 
-const report = useSubmit(async () => {
-  const { id } = run.value
-  const { data } = await getAnalysisReport(id)
-  saveFile(data, `depverdict-analysis-${id}.md`, 'text/markdown')
-  showToast('보고서를 내려받았습니다.')
-})
 
 watch(() => props.analysisId, load, { immediate: true })
 </script>
@@ -142,14 +131,17 @@ watch(() => props.analysisId, load, { immediate: true })
       <button class="btn" type="button" :disabled="rerunning" @click="analyseAgain">
         <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '새 파일로 다시 분석' }}
       </button>
-      <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
-        <span v-if="report.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="download" />{{ report.isPending.value ? '받는 중' : '보고서 받기' }}
-      </button>
+      <FileDownloads
+        v-if="run.status !== 'failed'"
+        :key="run.id"
+        :project-id="run.project.id"
+        :project-name="run.project.name"
+        :run-id="run.id"
+      />
       <RouterLink v-if="run.previous_run" class="btn" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         지난 분석 보기
       </RouterLink>
     </div>
-    <ErrorText v-if="report.message.value">보고서를 내려받지 못했습니다. 잠시 후 다시 시도하세요.</ErrorText>
     <TaskProgress
       :pending="rerunning"
       title="최신 파일을 분석하는 중"
@@ -179,7 +171,6 @@ watch(() => props.analysisId, load, { immediate: true })
 
     <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">
       <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 추천</h2>
-      <p class="small muted">AI의 제안은 틀릴 수 있습니다.</p>
       <PinAdvice v-if="canPin" :key="run.id" :run="run" />
       <p v-else-if="hasUnpinned">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
       <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />

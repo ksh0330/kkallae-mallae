@@ -90,7 +90,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
     <p class="small muted">계산한 후보이며 설치해 본 결과는 아닙니다.</p>
     <div v-if="recommended" class="pick">
       <p class="pick__title">
-        <span class="badge">규칙으로 고른 추천</span>
+        <span class="badge">추천</span>
         <strong>{{ STRATEGY[recommended.strategy].title }}</strong>
       </p>
       <ul class="pick__reasons">
@@ -166,7 +166,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
     <details class="more small">
       <summary>계산 방법과 기록 수 설명</summary>
       <p class="lines muted">
-        <span>팀이 쓰는 운영체제와 Python에서 같이 설치되는 버전을 계산했습니다. </span>
+        <span>프로젝트의 운영체제와 Python에서 같이 설치되는 버전을 계산했습니다. </span>
         <span>기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. </span>
         <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
       </p>
