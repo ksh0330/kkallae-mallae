@@ -37,7 +37,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 1. **의존성 파일**: 분석할 파일을 정합니다.
 2. **취약점과 충돌 분석**: 알려진 취약점과 버전 충돌을 찾습니다. 파일마다 버전이 다르면 어느 파일의 어떤 버전인지 보여줍니다.
-3. **취약점 대응**: 같이 설치되는 버전 조합 두 가지를 비교해 하나를 적용하고, 다시 분석해 비교합니다.
+3. **취약점 대응**: 함께 설치되는 버전 조합 두 가지를 비교해 하나를 적용하고, 다시 분석해 비교합니다.
 4. **패키지 추가와 승인**: 추가 요청을 먼저 판정하고 팀원이 승인합니다. 통과한 요청은 한 번에 승인할 수 있습니다.
 
 정한 버전은 **파일 받기**에서 내려받습니다. `Dockerfile`은 읽은 패키지 목록을 고쳐 저장합니다. 실제 `Dockerfile`은 사람이 바꿉니다.
@@ -55,7 +55,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 의존성 분석 | PyPI와 OSV 실시간 조회, 취약점 판정, 분석 이력. 파일이 여러 개면 함께 분석하고 어느 파일의 패키지인지 구분 | 구현 |
 | 버전 충돌 검사 | 파일끼리 버전이 다르거나 같이 설치할 수 없는 패키지를 찾아 분석 결과 맨 위에 표시. 같이 설치되는 버전을 계산해 모든 파일에 적용 | 구현 |
 | 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교하고 하나를 추천. 고른 안을 새 의존성 파일로 저장하고 다시 분석 | 구현 |
-| 고정 버전 추천 | `==`로 고정하지 않은 패키지마다 함께 설치되는 버전을 추천. AI를 끄면 규칙으로 고른 버전을 보여줌 | 구현 |
+| 고정 버전 추천 | `==`로 버전을 지정하지 않은 패키지마다 함께 설치되는 버전을 추천. AI를 끄면 규칙으로 고른 버전을 보여줌 | 구현 |
 | 추가 요청과 승인 | 패키지 추가 요청을 자동 판정하고 팀원이 승인하거나 거절. 요청, 승인, 거절 시각을 표시 | 구현 |
 | 일괄 승인 | 통과한 요청을 한 번에 승인. 앞의 승인으로 파일이 바뀌므로 하나씩 다시 판정하고, 결과가 나빠진 요청은 남김. 확인 필요와 미확인은 이유를 확인한 것만 승인하고 차단은 제외 | 구현 |
 | 다른 버전 추천 | 통과하지 못했거나 거절된 요청 대신 쓸 버전이나 패키지를 AI가 고르고, 서버가 다시 판정해 통과한 것만 추천 | 구현 |
@@ -67,7 +67,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | AI 사용 한도 | 계정마다 하루 50회, 매일 0시(한국 시간) 초기화(서버에서 확인). 남은 횟수와 안내 화면 | 구현 |
 | 본인 AI 키 | 내 정보에 넣은 자기 AI 키로 AI 기능 사용. 키는 브라우저 탭에만 두고 서버에 저장하지 않음([안내](docs/own-ai-key.md)) | 구현 |
 | AI 설명 | 분석 결과와 판정을 쉬운 말로 설명하고, 규칙으로 고른 안을 이유와 함께 추천(GMS). 기본은 꺼짐 | 구현 |
-| 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 없지만 같이 설치되는 패키지의 취약점도 비교 | 구현 |
+| 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 없지만 함께 설치되는 패키지의 취약점도 비교 | 구현 |
 | 분석 보고서 | 분석 결과를 Markdown 파일로 내려받기 | 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
 | 배포 | 설정과 [안내 문서](docs/deploy.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
@@ -188,6 +188,7 @@ text의 기능을 만드는 데 필요한 패키지를 중요한 순서로 1~5�
 
 - 저장한 자료는 2026-12-22에 PyPI와 OSV에서 실제로 모았고, 패키지 탐색과 추천에 씁니다. `loaddata catalog`로 넣습니다.
 - 분석과 추가 요청은 저장한 자료가 아니라 PyPI와 OSV를 그때 조회합니다. OSV에 연결하지 못하면 저장한 취약점 자료를 확인한 시각과 함께 보여줍니다.
+- 저장소의 fixture는 `backend/packages/fixtures/catalog.json.gz`(패키지와 취약점)와 `backend/community/fixtures/community.json`(커뮤니티)입니다.
 - 모은 방법, 이용 조건, 검증 결과는 [`data/README.md`](data/README.md)에 있습니다.
 
 ## 추천 알고리즘
@@ -224,7 +225,7 @@ Git, Python 3.12, Node.js 24를 설치한 뒤 순서대로 실행합니다. Wind
 | 자료를 넣는 명령 | 들어가는 것 |
 |---|---|
 | `loaddata catalog` | 패키지 1,213개와 버전, 의존성, 취약점. 빈 DB에만 실행 |
-| `seed_community` | 커뮤니티 글 50개와 댓글, 좋아요. 다시 실행해도 늘어나지 않음 |
+| `loaddata community` | 커뮤니티 글 50개, 댓글 163개, 좋아요 361개와 예시 계정. `loaddata catalog` 다음에 실행하며 다시 실행해도 늘어나지 않음 |
 | `seed_demo` | 시연 계정 6개와 프로젝트 5개. 인터넷 필요 |
 
 **Windows (PowerShell)**
@@ -241,7 +242,7 @@ python -m venv .venv
 cd backend
 ..\.venv\Scripts\python.exe manage.py migrate
 ..\.venv\Scripts\python.exe manage.py loaddata catalog
-..\.venv\Scripts\python.exe manage.py seed_community
+..\.venv\Scripts\python.exe manage.py loaddata community
 $env:SEED_DEMO_PASSWORD = '정할_비밀번호'
 ..\.venv\Scripts\python.exe manage.py seed_demo
 Start-Process powershell '-NoExit','-Command','..\.venv\Scripts\python.exe manage.py runserver 8000'
@@ -264,7 +265,7 @@ python3.12 -m venv .venv
 cd backend
 ../.venv/bin/python manage.py migrate
 ../.venv/bin/python manage.py loaddata catalog
-../.venv/bin/python manage.py seed_community
+../.venv/bin/python manage.py loaddata community
 export SEED_DEMO_PASSWORD='정할_비밀번호'
 ../.venv/bin/python manage.py seed_demo
 ../.venv/bin/python manage.py runserver 8000
@@ -306,7 +307,7 @@ GMS_MODEL=gpt-6-sol
 ### 참고
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
-- 커뮤니티 시연 글은 `python manage.py seed_community`로 넣습니다(선택). 로그인할 수 없는 예시 계정의 글과 댓글이 들어가며, 여러 번 실행해도 늘어나지 않고 직접 쓴 글은 건드리지 않습니다.
+- 커뮤니티 시연 글은 `python manage.py loaddata community`로 넣습니다. 로그인할 수 없는 예시 계정의 글과 댓글이며 팀이 직접 작성한 시연용 내용입니다. 원본은 `backend/community/seed_data.py`이고 `seed_community` 명령으로도 넣을 수 있습니다.
 - 시연용 계정 6개(팀장 하연주, 팀원 김승현과 가상의 4명), 프로젝트 5개(개인과 6명 팀, 새 프로젝트와 기존 프로젝트, 취약점, 버전 충돌, 승인 대기), 분석 결과, 추가 요청이 필요하면 환경변수 `SEED_DEMO_PASSWORD`에 비밀번호를 정하고 `python manage.py seed_demo`를 실행합니다(선택). PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하고, 이미 있는 것은 건너뜁니다. `--reset`을 붙이면 `여행 일정 공유`를 뺀 4개를 지우고 처음 상태로 다시 만듭니다. 직접 만든 프로젝트는 그대로입니다.
 - 테스트: `python manage.py test` (700개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
@@ -319,14 +320,23 @@ GMS_MODEL=gpt-6-sol
 
 | 이름 | 역할 | 담당 영역 |
 |---|---|---|
-| 하연주 | 팀장 · 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 발표 자료 |
-| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인·프로젝트·분석 결과·커뮤니티 화면 |
+| 하연주 | 팀장, 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 발표 자료 |
+| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인, 프로젝트, 분석 결과, 커뮤니티 화면 |
 
 2026-12-23부터 하연주가 backend 전체와 문서, 발표 자료를, 김승현이 frontend를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델과 API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
 
 ## 학습 기록
 
 커밋, MR, 조사 기록에 남아 있는 내용으로 정리했습니다. 개인이 느낀 점은 [아래](#각자-배운-점)에 각자 씁니다.
+
+### 단계별로 배운 것
+
+| 단계 | 어려웠던 점 | 배운 것 |
+|---|---|---|
+| 기획 | 조회와 설명만으로는 기존 도구와 다른 점이 없었음 | 함께 설치되는 버전 계산과 팀 승인까지 범위를 정함 |
+| 데이터 수집 | PyPI에 없는 패키지도 OSV가 빈 결과를 줌 | 빈 결과와 확인하지 못한 결과를 구분해야 함 |
+| 설계와 구현 | 두 사람이 같은 파일을 고치면 충돌함 | 담당 파일과 API 계약을 먼저 정하고 개발함 |
+| 통합과 점검 | 화면마다 개수와 할 일의 기준이 달라 헷갈림 | 세는 기준을 먼저 정하고 모든 화면에 같이 적용함 |
 
 ### 부딪힌 문제와 해결
 
@@ -404,7 +414,7 @@ final-pjt/
 | [기획서](docs/design/service-plan.md) | 문제, 대상 사용자, 핵심 기능, 차별점, 범위 밖 항목 |
 | [Use Case Diagram](docs/design/use-case.md) | 사용자별 기능과 승인 규칙 |
 | [화면 설계](docs/design/screen-design.md) | 화면별 요소, API, 권한, 이동 동선 |
-| [WBS·Gantt Chart](docs/design/wbs-gantt.md) | 작업 분해, 담당, 실제 기록과 남은 일정 |
+| [WBS와 Gantt Chart](docs/design/wbs-gantt.md) | 작업 분해, 담당, 실제 기록과 남은 일정 |
 | [ERD](docs/design/data-model-erd.md) | 모델의 관계와 컬럼 |
 | [버전 변경 방식 비교](docs/data-research/version-plan-benchmark.md) | 버전을 따로 올릴 때와 조합을 계산할 때의 측정 결과 |
 
@@ -427,6 +437,39 @@ final-pjt/
 ## 데이터 모델
 
 모델 20개 중 `OwnKeyUsage`(본인 AI 키 사용 기록)를 뺀 19개의 ERD와 컬럼 설명은 [`docs/design/data-model-erd.md`](docs/design/data-model-erd.md)에 있습니다.
+
+```mermaid
+erDiagram
+    User ||--o{ Project : owns
+    Project ||--o{ ProjectMember : has
+    User ||--o{ ProjectMember : joins
+    Project ||--o{ PackageRequest : receives
+    User |o--o{ PackageRequest : requests
+    User |o--o{ PackageRequest : decides
+    Project ||--o{ DependencyFile : uploads
+    Project ||--o{ AnalysisRun : analyzed_by
+    DependencyFile |o--o{ AnalysisRun : source_of
+    AnalysisRun |o--o{ AnalysisRun : previous_run
+    AnalysisRun ||--o{ AnalysisItem : contains
+    Package |o--o{ AnalysisItem : identified_as
+    AnalysisItem ||--o{ Finding : has
+    Vulnerability ||--o{ Finding : reported_as
+    User |o--o{ AIExplanation : asks_for
+    Package ||--o{ PackageVersion : releases
+    PackageVersion ||--o{ PackageDependency : declares
+    Package ||--o{ PackageVulnerability : affected_by
+    Vulnerability ||--o{ PackageVulnerability : affects
+    Vulnerability ||--o{ VulnerabilityAlias : also_known_as
+    User ||--o{ Post : writes
+    Package |o--o{ Post : tagged_in
+    Vulnerability |o--o{ Post : tagged_in
+    Post ||--o{ Comment : has
+    User ||--o{ Comment : writes
+    Comment ||--o{ Comment : replies
+    Post ||--o{ PostLike : has
+    Post ||--o{ PostView : has
+    User ||--o{ PostLike : gives
+```
 
 ## Git 협업 규칙 (NF1201)
 
@@ -475,6 +518,8 @@ chore: set up development environment
 ## 협업 증빙
 
 2026-12-23 14시 7분까지 `develop`에 MR 112개를 병합했습니다. 병합한 브랜치 목록, GitLab의 커밋과 MR 화면은 [협업 기록](docs/collaboration.md)에 있습니다.
+
+![GitLab 커밋 목록. 김승현과 하연주의 커밋과 병합 기록이 시간순으로 보인다](docs/images/gitlab-commits.jpg)
 
 ### 협업 원칙 점검
 
