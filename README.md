@@ -53,7 +53,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 팀 프로젝트 | 새 프로젝트와 기존 프로젝트로 나눠 만들고 단계별로 진행. 사용자명이나 이메일로 팀원을 찾아 추가(최대 6명). 팀원이 아니면 404 | 구현 |
 | 의존성 파일 | `requirements.txt`와 다른 형식 8가지(`pyproject.toml`, `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pylock.toml`, `pdm.lock`, `environment.yml`의 pip 항목, `Dockerfile`)를 읽음. 읽지 못한 항목은 이유와 함께 표시 | 구현 |
 | 의존성 분석 | PyPI와 OSV 실시간 조회, 취약점 판정, 분석 이력. 파일이 여러 개면 함께 분석하고 어느 파일의 패키지인지 구분 | 구현 |
-| 버전 충돌 검사 | 파일끼리 버전이 다르거나 같이 설치할 수 없는 패키지를 찾아 분석 결과 맨 위에 표시. 같이 설치되는 버전을 계산해 모든 파일에 적용 | 구현 |
+| 버전 충돌 검사 | 파일끼리 버전이 다르거나 함께 설치할 수 없는 패키지를 찾아 분석 결과 맨 위에 표시. 함께 설치되는 버전을 계산해 모든 파일에 적용 | 구현 |
 | 두 가지 안 | 함께 설치되는 버전 조합을 `uv`로 계산해 "주 버전 유지"와 "취약점 최소화" 안을 비교하고 하나를 추천. 고른 안을 새 의존성 파일로 저장하고 다시 분석 | 구현 |
 | 고정 버전 추천 | `==`로 버전을 지정하지 않은 패키지마다 함께 설치되는 버전을 추천. AI를 끄면 규칙으로 고른 버전을 보여줌 | 구현 |
 | 추가 요청과 승인 | 패키지 추가 요청을 자동 판정하고 팀원이 승인하거나 거절. 요청, 승인, 거절 시각을 표시 | 구현 |
@@ -212,14 +212,14 @@ text의 기능을 만드는 데 필요한 패키지를 중요한 순서로 1~5�
 
 **고정 버전** (`backend/recommendations/pins.py`)
 
-`==`로 고정하지 않은 패키지마다, 딸려 오는 패키지까지 함께 설치되는 조합과 취약점 기록으로 후보를 최대 3개 고르고 하나를 기본으로 추천합니다.
+`==`로 버전을 지정하지 않은 패키지마다, 의존하는 패키지까지 함께 설치되는 조합과 취약점 기록으로 후보를 최대 3개 고르고 하나를 기본으로 추천합니다.
 AI를 켜면 AI가 후보 중에서 고르고 이유를 씁니다. 후보나 근거를 벗어난 답은 버리고 기본 추천을 씁니다.
 
 ## 시작하기
 
-Python 3.12와 Node.js 24에서 확인했습니다. 분석과 추가 요청은 PyPI와 OSV를 실시간으로 조회하므로 인터넷 연결이 필요합니다.
+Python 3.11과 3.12, Node.js 24에서 확인했습니다. 분석과 추가 요청은 PyPI와 OSV를 실시간으로 조회하므로 인터넷 연결이 필요합니다.
 
-Git, Python 3.12, Node.js 24를 설치한 뒤 순서대로 실행합니다. Windows에서는 메모장이 열리면 `GMS_API_KEY`만 넣고 저장합니다(비워 두면 AI 버튼만 나오지 않습니다).
+Git, Python 3.11 또는 3.12, Node.js 24를 설치한 뒤 순서대로 실행합니다. Windows에서는 메모장이 열리면 `GMS_API_KEY`만 넣고 저장합니다(비워 두면 AI 버튼만 나오지 않습니다).
 `정할_비밀번호`는 시연 계정에 쓸 8자 이상의 비밀번호로 바꿔서 실행합니다.
 
 | 자료를 넣는 명령 | 들어가는 것 |
@@ -251,7 +251,7 @@ npm ci
 npm run dev
 ```
 
-**macOS** (2026-12-23에 Apple Silicon 맥북에서 새로 clone해 확인). `.env`를 열어 `GMS_API_KEY`를 넣은 뒤 이어서 실행합니다.
+**macOS** (2026-12-24에 Apple Silicon 맥북에서 새로 clone해 Python 3.11로 확인). Python 3.12를 쓰면 `python3.11`을 `python3.12`로 바꿉니다. `.env`를 열어 `GMS_API_KEY`를 넣은 뒤 이어서 실행합니다.
 
 ```bash
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
@@ -260,7 +260,7 @@ git switch develop
 cp .env.example .env
 cp frontend/.env.example frontend/.env
 open -e .env
-python3.12 -m venv .venv
+python3.11 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
 cd backend
 ../.venv/bin/python manage.py migrate
