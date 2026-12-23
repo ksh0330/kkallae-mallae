@@ -32,10 +32,7 @@ watch(projects, (items) => {
     <p>{{ errorMessage }}</p>
     <button class="btn" type="button" @click="load">다시 시도</button>
   </div>
-  <p v-else-if="!projects.length" class="muted">
-    <RouterLink :to="{ name: 'project-list', query: { new: '1' } }">프로젝트를 만들면</RouterLink> 알맞은 항목을 자동으로 선택합니다.
-  </p>
-  <div v-else class="field">
+  <div v-else-if="projects.length" class="field">
     <label for="gitignore-project">내 프로젝트에 맞추기</label>
     <select id="gitignore-project" v-model="projectId" class="input" :disabled="isPending" @change="submit">
       <option value="">프로젝트를 고르세요</option>
