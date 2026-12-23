@@ -150,11 +150,11 @@ watch(() => props.analysisId, load, { immediate: true })
       :error="rerunError"
       @retry="analyseAgain"
     />
-    <PinAdvice v-if="run.status !== 'failed'" :key="run.id" :run="run" />
     <NextSteps :steps="resultSteps(run)" />
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
     <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
+    <PinAdvice v-if="run.status !== 'failed'" :key="run.id" :run="run" />
     <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" />
     <AnalysisItemList v-if="run.items.length" :items="run.items" :unpinned="run.unpinned" />
   </div>

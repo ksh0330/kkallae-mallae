@@ -37,6 +37,14 @@ const remaining = computed(() =>
 )
 // 다시 눌러도 같은 답이 오는 경우에는 다시 시도 버튼을 보이지 않는다.
 const NO_RETRY = ['AI_DISABLED', 'AI_LIMIT_EXCEEDED', 'NO_CANDIDATES']
+// 추천을 적용하면 설치되는 패키지. 환경마다 버전이 달라도 패키지 하나로 센다.
+const checked = computed(() => {
+  const packages = result.value.combination.packages ?? []
+  const count = (list) => new Set(list.map((item) => item.package)).size
+  const all = count(packages)
+  const direct = count(packages.filter((item) => item.direct))
+  return { all, direct, brought: all - direct, unknown: count(packages.filter((item) => item.security_status === 'unknown')) }
+})
 const canRetryAi = computed(() => !result.value.ai.used && !NO_RETRY.includes(result.value.ai.code))
 const aiMessage = computed(() =>
   result.value.ai.code === 'AI_DISABLED' ? 'AI를 쓸 수 없어 규칙으로 고른 버전을 보여줍니다.' : result.value.ai.message,
@@ -158,6 +166,11 @@ function download() {
                 {{ (PLAN_STATUS[result.combination.status] ?? PLAN_STATUS.unknown).text }}
               </StatusTag>
             </p>
+            <div v-if="checked.all">
+              <p class="checked">확인한 패키지 <strong>{{ checked.all }}개</strong></p>
+              <p class="small muted">파일에 적은 {{ checked.direct }}개, 딸려 오는 {{ checked.brought }}개</p>
+              <p v-if="checked.unknown" class="small">그중 {{ checked.unknown }}개는 취약점을 확인하지 못했습니다.</p>
+            </div>
             <p v-if="remaining">함께 설치되는 패키지까지 취약점 기록 {{ remaining }}건이 남습니다.</p>
             <p class="lines small muted">
               <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
@@ -199,6 +212,11 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.checked strong {
+  font-size: var(--fs-h2);
+  font-weight: 800;
 }
 
 .pin__name {
