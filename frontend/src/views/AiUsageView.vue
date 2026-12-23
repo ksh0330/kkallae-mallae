@@ -3,10 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { canUseAi, getAiUsage } from '@/api/ai'
 import { aiKey } from '@/api/aiKey'
 import { parseApiError } from '@/api/errors'
-import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { formatDateTime } from './projects/format'
+import { refillText } from '@/composables/aiRefill'
 
 const usage = ref(null)
 const isLoading = ref(true)
@@ -15,24 +14,15 @@ const percent = computed(() =>
   usage.value.limit ? Math.max(0, Math.min(100, (usage.value.remaining / usage.value.limit) * 100)) : 0,
 )
 
-const COUNTED = [
-  ['프로젝트 제안받기', '만들고 싶은 서비스를 적으면 이름, 기능, 패키지를 세 가지로 제안'],
-  ['내게 맞는 프로젝트 추천받기', '내 프로젝트나 관심 분야에 맞는 새 프로젝트를 다섯 가지까지 추천'],
-  ['기능에 맞는 패키지 추천받기', '추가할 기능을 적으면 어울리는 패키지를 추천'],
-  ['AI 쉬운 설명', '분석 결과와 추가 요청의 판정을 쉬운 말로 설명'],
-]
-const FREE = [
-  ['패키지 판정과 취약점 분석', '판정은 AI가 아니라 PyPI와 OSV의 데이터로 계산'],
-  ['용도별 패키지 목록', '미리 준비한 목록에서 고르기'],
-  ['패키지 검색과 자동완성', '이름이나 용도로 찾기'],
-  ['이미 만든 설명과 제안 다시 보기', '같은 내용이면 저장한 답을 다시 표시'],
-]
-const QUESTIONS = [
-  ['횟수는 언제 다시 생기나요?', 'AI를 쓰고 24시간이 지날 때마다 1번씩 다시 생깁니다. 자정에 한꺼번에 생기지는 않습니다.'],
-  ['답을 받지 못해도 횟수가 줄어드나요?', '네. AI에 요청을 보냈다면 답을 받지 못했어도 1번으로 셉니다.'],
+const questions = computed(() => [
+  ['횟수는 언제 다시 생기나요?', usage.value?.resets_at
+    ? `매일 밤 12시(한국 시간)에 ${usage.value.limit}회로 초기화됩니다.`
+    : 'AI를 쓰고 24시간이 지날 때마다 1회씩 다시 생깁니다.'],
+  ['어떤 기능에서 횟수가 줄어드나요?', '프로젝트 제안과 추천, 패키지 추천, AI 쉬운 설명입니다. AI에 요청을 보냈다면 답을 받지 못해도 1회로 셉니다.'],
+  ['횟수 없이 쓰는 기능은 무엇인가요?', '판정과 취약점 분석, 패키지 검색, 저장해 둔 설명 다시 보기는 횟수가 줄지 않습니다.'],
   ['한도를 늘릴 수 있나요?', '내 정보에서 본인의 AI 키를 등록하면 이 횟수를 쓰지 않습니다. 요금은 그 키의 계정에 청구됩니다.'],
-  ['한도가 남았는데 쓸 수 없다고 나와요.', '서비스 전체에도 하루 한도가 있습니다. 사용이 많은 날에는 시간이 지난 뒤 다시 시도해 주세요.'],
-]
+  ['횟수가 남았는데 쓸 수 없다고 나와요.', '서비스 전체에도 하루 한도가 있습니다. 시간이 지난 뒤 다시 시도해 주세요.'],
+])
 
 async function load() {
   isLoading.value = true
@@ -57,12 +47,13 @@ onMounted(load)
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
-    <section v-else class="usage" aria-labelledby="usage-heading">
-      <h2 id="usage-heading" class="h2">최근 24시간 사용량</h2>
-      <p v-if="aiKey">지금은 내 키를 쓰는 중이라 아래 횟수가 줄지 않습니다.</p>
-      <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>
-      <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
-      <p>{{ usage.limit }}번 중 {{ usage.used }}번 사용</p>
+    <section v-else class="usage" aria-label="남은 횟수">
+      <p v-if="aiKey" class="left">내 키 사용 중<template v-if="usage.own_key?.requests_today != null"> · 오늘 <strong>{{ usage.own_key.requests_today }}번</strong></template></p>
+      <template v-else>
+        <p class="left"><strong>{{ usage.remaining }}회</strong> 남음</p>
+        <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
+        <p v-if="refillText(usage)" class="muted">{{ refillText(usage) }}</p>
+      </template>
       <p class="lines" v-if="!canUseAi(usage)">
         <span>지금은 AI 기능이 꺼져 있습니다. </span>
         <span>{{ usage.own_key_enabled ? '내 정보에서 내 AI 키를 등록하면 쓸 수 있습니다.' : '다른 기능은 모두 쓸 수 있습니다.' }} </span>
@@ -71,36 +62,12 @@ onMounted(load)
         <span>지금은 전체 사용량이 많아 AI를 잠시 쓸 수 없습니다. </span>
         <span>다른 기능은 모두 쓸 수 있습니다. </span>
       </p>
-      <p v-if="usage.next_at" class="small muted">
-        {{ formatDateTime(usage.next_at) }}에 {{ usage.remaining ? '1번을 더 쓸 수 있습니다.' : '다시 쓸 수 있습니다.' }}
-      </p>
     </section>
-
-    <div class="columns">
-      <section class="section stack">
-        <h2 class="h2">횟수가 줄어드는 기능</h2>
-        <ul>
-          <li v-for="[name, text] in COUNTED" :key="name" class="item">
-            <AppIcon name="spark" />
-            <span><strong>{{ name }}</strong><span class="small muted what">{{ text }}</span></span>
-          </li>
-        </ul>
-      </section>
-      <section class="section stack">
-        <h2 class="h2">횟수와 관계없이 쓰는 기능</h2>
-        <ul>
-          <li v-for="[name, text] in FREE" :key="name" class="item">
-            <AppIcon name="check" />
-            <span><strong>{{ name }}</strong><span class="small muted what">{{ text }}</span></span>
-          </li>
-        </ul>
-      </section>
-    </div>
 
     <section class="section stack">
       <h2 class="h2">자주 묻는 질문</h2>
       <div>
-        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more faq">
+        <details v-for="[question, answer] in questions" :key="question" class="more faq">
           <summary>{{ question }}</summary>
           <p class="answer muted"><SentenceLines :text="answer" /></p>
         </details>
@@ -139,27 +106,6 @@ onMounted(load)
   background: var(--brand);
 }
 
-.columns {
-  display: grid;
-  margin-top: 16px;
-}
-
-.item {
-  display: flex;
-  gap: 12px;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.item .app-icon {
-  margin-top: 2px;
-  color: var(--brand);
-}
-
-.what {
-  display: block;
-}
-
 .faq {
   border-bottom: 1px solid var(--line);
   font-size: var(--fs-lead);
@@ -172,12 +118,5 @@ onMounted(load)
 .answer {
   max-width: 44em;
   padding-bottom: 12px;
-}
-
-@media (min-width: 768px) {
-  .columns {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 56px;
-  }
 }
 </style>
