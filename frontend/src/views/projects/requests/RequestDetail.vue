@@ -103,7 +103,7 @@ watch(() => props.project.latest_dependency_file?.id, loadUsed)
       </button>
       <template v-else-if="advice.recommendation">
         <p><strong>{{ advice.recommendation.requirement }}</strong> <span class="tag v-pass">통과</span></p>
-        <p v-if="isOther" class="small"><strong>버전 변경이 아닌 다른 패키지로의 교체 추천입니다.</strong></p>
+        <p v-if="isOther" class="small"><strong>버전을 바꾸는 대신 다른 패키지를 추천합니다.</strong></p>
         <p v-if="isOther && similar.length" class="small">같은 용도로 이미 사용 중인 패키지: {{ similar.join(', ') }}. 추가하기 전에 확인하세요.</p>
         <p class="small">{{ advice.recommendation.reason }}</p>
         <button class="btn btn--main" type="button" :disabled="applying.isPending.value" @click="applying.submit()">

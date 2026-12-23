@@ -3,7 +3,7 @@ import AppIcon from '@/components/AppIcon.vue'
 
 // 프로젝트의 진행 단계. 누르면 그 단계의 화면을 연다. 끝난 단계, 지금 할 일, 보고 있는 단계를 다르게 보여 준다.
 defineProps({
-  // { id, title, short, done, note, isCurrent }
+  // { id, title, short, done, note, remaining, isCurrent }
   items: { type: Array, required: true },
   selected: { type: String, required: true },
 })
@@ -17,7 +17,7 @@ const emit = defineEmits(['go'])
         <button
           type="button"
           class="step"
-          :class="{ 'step--extra': item.extra, 'step--active': item.id === selected, 'step--done': item.done, 'step--now': item.isCurrent }"
+          :class="{ 'step--extra': item.extra, 'step--active': item.id === selected, 'step--done': item.done, 'step--now': item.isCurrent, 'step--remaining': item.remaining }"
           :aria-current="item.id === selected ? 'step' : undefined"
           @click="emit('go', item.id)"
         >
@@ -25,6 +25,7 @@ const emit = defineEmits(['go'])
           <span class="step__title"><span class="full">{{ item.title }}</span><span class="short" aria-hidden="true">{{ item.short }}</span></span>
           <span v-if="item.done" class="sr-only">완료</span>
           <span v-if="item.note" class="step__note">{{ item.note }}</span>
+          <span v-if="item.remaining" class="step__remaining">{{ item.remaining }}</span>
         </button>
       </li>
     </ol>
@@ -99,6 +100,11 @@ ol {
   display: none;
 }
 
+.step__remaining {
+  font-size: 12px;
+  white-space: normal;
+}
+
 .step--extra .step__mark {
   border-color: transparent;
 }
@@ -139,6 +145,15 @@ ol {
 
   .step__note {
     margin-left: auto;
+  }
+
+  .step--remaining {
+    flex-wrap: wrap;
+  }
+
+  .step__remaining {
+    flex-basis: 100%;
+    padding-left: 32px;
   }
 
   .step--extra {

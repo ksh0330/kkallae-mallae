@@ -103,6 +103,8 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   const steps = []
   const add = (kind, icon, title, text, button, to) =>
     steps.push({ key: `${project.id}-${kind}`, kind, icon, title, text, button, to, projectName: project.name })
+  // 바꿀 버전이 없는 대응. 단계는 끝난 것으로 보되 남은 취약점 수를 적어 둔다.
+  const block = (findings) => Object.assign(steps.at(-1), { isBlocked: true, unfixed: groupFindings(findings).length })
 
   const file = project.latest_dependency_file
   const run = findCurrentRun(project, runs)
@@ -139,18 +141,18 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
           const names = found.slice(0, VISIBLE_PACKAGES).map((entry) => entry.package).join(', ')
           const isUnfixed = found.every((entry) => entry.findings.every((finding) => !finding.fixed_versions.length))
           add(
-            'vulnerable', 'alert', isUnfixed ? '수정된 버전이 아직 없어요' : '함께 설치되는 패키지의 취약점 확인하기',
+            'vulnerable', 'alert', isUnfixed ? '수정된 버전이 아직 없습니다' : '함께 설치되는 패키지의 취약점 확인하기',
             `함께 설치되는 ${names}에서 취약점이 발견되었습니다.`, '취약점 보기', { ...result, hash: '#items' },
           )
           // 바꿀 버전이 없으므로 알리기만 하고 단계는 끝난 것으로 본다.
-          if (isUnfixed) steps.at(-1).isBlocked = true
+          if (isUnfixed) block(found.flatMap((entry) => entry.findings))
         } else if (detail && isUnfixable(detail)) {
-          add('vulnerable', 'alert', '수정된 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
-          steps.at(-1).isBlocked = true
+          add('vulnerable', 'alert', '수정된 버전이 아직 없습니다', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
+          block(detail.items.filter((item) => itemStatus(item, detail.unpinned) === 'affected').flatMap((item) => item.findings))
         } else {
           isOpenOnly = !run.summary.affected && !transitive
           add(
-            'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
+            'vulnerable', 'alert', '취약한 패키지의 버전 변경',
             detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 변경할 버전을 확인하세요.', '대응 방법 보기',
             isOpenOnly ? { ...result, hash: '#pins' } : result,
           )
@@ -191,6 +193,7 @@ export function findStages({ project, runs, steps }) {
   const isLeft = steps.some(({ kind, isBlocked }) =>
     !isBlocked && ['conflict', 'vulnerable', 'unconfirmed'].includes(kind))
   const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
+  const unfixed = steps.find(({ isBlocked }) => isBlocked)?.unfixed
   const page = (hash) => ({ hash })
   return [
     { icon: 'upload', title: '의존성 파일', done: hasFile, to: page('#files') },
@@ -201,6 +204,7 @@ export function findStages({ project, runs, steps }) {
       text: steps.some(({ isBlocked }) => isBlocked) ? '수정된 버전 없음'
         : countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '알려진 취약점 없음',
       to: isAnalysed ? { name: 'analysis-detail', params: { analysisId: run.id } } : null,
+      remaining: unfixed ? `수정된 버전을 기다리는 취약점 ${unfixed}개` : '',
     },
   ].map((stage, index) => {
     const isCurrent = index === current

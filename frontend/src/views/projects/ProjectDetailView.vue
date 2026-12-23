@@ -112,7 +112,7 @@ const outline = computed(() => {
   return [
     { id: 'files', title: '의존성 파일', short: '파일', ...state(file) },
     { id: 'analysis', title: '취약점과 충돌 분석', short: '분석', ...state(analyse) },
-    { id: 'todo', title: '취약점 대응', short: '대응', ...state(respond) },
+    { id: 'todo', title: '취약점 대응', short: '대응', ...state(respond), remaining: respond.remaining },
     {
       id: 'requests', title: '패키지 추가와 승인', short: '승인',
       done: Boolean(requests.value?.length) && !waiting, note: waiting ? `대기 ${waiting}` : '',
@@ -152,7 +152,9 @@ watch(isReady, async (ready) => {
   if (!ready) return
   const seen = readSeen()
   const current = outline.value.find(({ isCurrent }) => isCurrent)?.id
-  chosen.value = seen.step ?? current ?? (waitingRequests(requests.value).length ? 'requests' : 'files')
+  // 설정 화면은 되살리지 않는다. 남은 단계가 없으면 분석 결과로 가는 대응 화면을 연다.
+  const rest = waitingRequests(requests.value).length ? 'requests' : reportRunId.value ? 'todo' : 'files'
+  chosen.value = (seen.step !== 'settings' && seen.step) || current || rest
   const { back, forward } = window.history.state ?? {}
   const returned = Boolean(forward) || String(back ?? '').startsWith('/analyses/')
   await nextTick()
@@ -319,6 +321,8 @@ watch(() => props.projectId, load, { immediate: true })
             :project-id="projectId"
             :project-name="project.name"
             :run-id="reportRunId"
+            can-analyse
+            @analyse="analyse"
           /></div>
         </section>
 

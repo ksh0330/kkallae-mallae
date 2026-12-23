@@ -23,7 +23,8 @@ function card(id) {
   const isAnalysed = Boolean(run) && run.status !== 'failed'
   return {
     stages: findStages({ project, runs, steps }),
-    next: steps[0] && (steps[0].isOptional ? `권장: ${steps[0].title}` : steps[0].title),
+    next: steps[0]?.title,
+    isOptionalNext: Boolean(steps[0]?.isOptional),
     waiting: waitingRequests(requests).length,
     analysedAt: runs?.[0]?.created_at,
     members: members?.length,
@@ -73,7 +74,7 @@ function card(id) {
           </div>
         </dl>
         <p class="next">
-          <strong>{{ card(project.id).next ?? '현재 할 일이 없습니다' }}</strong>
+          <strong><span v-if="card(project.id).isOptionalNext" class="tag">권장</span> {{ card(project.id).next ?? '현재 할 일이 없습니다' }}</strong>
           <AppIcon name="chevron-right" :size="18" />
         </p>
         <p v-if="card(project.id).analysedAt" class="small muted">마지막 분석 {{ formatDateTime(card(project.id).analysedAt) }}</p>
