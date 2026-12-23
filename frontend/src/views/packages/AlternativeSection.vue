@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth'
 import { platformLabels } from '@/views/projects/platforms'
 import { INSTALL, SECURITY, daysAgoIsOld, formatDate } from './labels'
 import { plainSummary } from './plainNames'
+import { saveProject, savedProject } from './remember'
 import StatusTag from './StatusTag.vue'
 
 const props = defineProps({
@@ -19,7 +20,7 @@ const props = defineProps({
 const route = useRoute()
 const authStore = useAuthStore()
 const projects = ref([])
-const projectId = ref('')
+const projectId = ref(savedProject('alternatives', authStore.user?.id))
 const alternatives = ref([])
 const isLoading = ref(false)
 const errorMessage = ref('')
@@ -30,6 +31,8 @@ async function loadProjects() {
   projectError.value = ''
   try {
     projects.value = (await listProjects()).data
+    // 그사이 지워졌거나 나온 프로젝트이면 고르지 않은 상태로 돌린다.
+    if (!projects.value.some(({ id }) => id === projectId.value)) projectId.value = ''
   } catch (error) {
     projectError.value = parseApiError(error).message
   }
@@ -75,7 +78,12 @@ watch(
       </p>
       <div v-if="projects.length" class="field project">
         <label for="alternative-project">같이 설치되는지 확인할 내 프로젝트</label>
-        <select id="alternative-project" v-model="projectId" class="input">
+        <select
+          id="alternative-project"
+          v-model="projectId"
+          class="input"
+          @change="saveProject('alternatives', authStore.user?.id, projectId)"
+        >
           <option value="">선택 안 함</option>
           <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
         </select>
