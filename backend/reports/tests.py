@@ -136,6 +136,30 @@ class ReportContentTests(ReportTestCase):
         self.assertIn('버전이 정해지지 않아', text)
         self.assertIn('| -e ./local | - | 조회하지 않음 |', text)
 
+    def test_unpinned_lines_use_the_same_verdict_as_the_screen(self):
+        entry = {'specifier': '>=1', 'aliases': {}, 'complete': True}
+        run = self.run_with(status='partial', unpinned=[
+            {**entry, 'line_number': 1, 'package': 'pillow', 'version': '11.0', 'security_status': 'affected',
+             'evidence_ids': ['GHSA-1', 'PYSEC-1']},
+            {**entry, 'line_number': 1, 'package': 'pillow', 'version': '12.0', 'evidence_ids': [],
+             'security_status': 'no_known_vulnerabilities'},
+            {**entry, 'line_number': 2, 'package': 'web', 'version': '2.0', 'evidence_ids': [],
+             'security_status': 'no_known_vulnerabilities'},
+            {**entry, 'line_number': 3, 'package': 'idna', 'version': '', 'evidence_ids': [],
+             'security_status': 'unknown', 'complete': False},
+        ])
+        for name in ('Pillow', 'web', 'idna'):
+            self.item(run, name, specifier='', pinned_version='', input_status='version_not_pinned',
+                      query_status='not_queried', security_status='not_evaluated')
+        text = self.report(run)
+        self.assertIn('패키지 3개 중 1개에서 알려진 취약점을 찾았습니다. 1개는 확인하지 못했습니다.', text)
+        self.assertIn('| Pillow | - | 취약점 발견 | 11.0: 기록 2건, 12.0: 찾지 못함 |', text)
+        self.assertIn('| web | - | 버전 미고정 | 2.0: 찾지 못함 |', text)
+        self.assertIn('| idna | - | 미확인 | 확인하지 못함 |', text)
+        self.assertIn('### pillow 11.0 (버전 미고정, 지금 설치되는 버전)', text)
+        self.assertIn('[PYSEC-1](https://osv.dev/vulnerability/PYSEC-1)', text)
+        self.assertNotIn('조회하지 않음', text)
+
     def test_failed_run_shows_the_reason_instead_of_a_result(self):
         text = self.report(self.run_with(status='failed', error_code='no_requirements'))
         self.assertIn('- 상태: 분석 실패', text)

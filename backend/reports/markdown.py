@@ -14,6 +14,8 @@ RUN_STATUS = {'completed': '분석 완료', 'partial': '일부 미확인', 'fail
 SECURITY_STATUS = {
     'affected': '취약점 발견', 'unknown': '미확인', 'not_evaluated': '조회하지 않음',
     'no_known_vulnerabilities': '알려진 취약점 미발견',
+    # 지금 설치되는 버전에서는 찾지 못했지만 버전이 바뀔 수 있어 통과로 쓰지 않는다.
+    'unpinned': '버전 미고정',
 }
 PLAN_STATUS = {'resolved': '같이 설치 가능', 'conflict': '맞는 조합 없음', 'unknown': '확인하지 못함'}
 STRATEGY = {'keep_major': '주 버전 유지', 'resolve_all': '취약점 최소화'}
@@ -81,6 +83,32 @@ def _is_affected(records):
     return any(record['judgement'] == 'affected' for record in records)
 
 
+def _installed(item, run):
+    """버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과(run.unpinned)"""
+    return [entry for entry in run['unpinned'] if entry['line_number'] == item['line_number']]
+
+
+def _status(item, run):
+    """화면(labels.js의 itemStatus)과 같은 판정. 결과가 여럿이면 가장 주의할 것을 쓴다."""
+    found = {entry['security_status'] for entry in _installed(item, run)}
+    if not found:
+        return item['security_status']
+    status = next(s for s in ('affected', 'unknown', 'no_known_vulnerabilities') if s in found)
+    return 'unpinned' if status == 'no_known_vulnerabilities' else status
+
+
+def _installed_count(entries):
+    found = [entry for entry in entries if entry['version']]
+    if not found:
+        return '확인하지 못함'
+    counts = {
+        'affected': lambda entry: f'기록 {len(entry["evidence_ids"])}건',
+        'unknown': lambda entry: '확인하지 못함',
+        'no_known_vulnerabilities': lambda entry: '찾지 못함',
+    }
+    return ', '.join(f'{_text(e["version"])}: {counts[e["security_status"]](e)}' for e in found)
+
+
 def _count(item):
     groups = _groups(item)
     affected = sum(_is_affected(records) for records in groups)
@@ -97,8 +125,11 @@ def _headline(run):
     if run['status'] == 'failed':
         return RUN_ERROR.get(run['error_code'], '파일을 분석하지 못했습니다.')
     summary = run['summary']
-    total, affected = summary['items'], summary['affected']
-    unconfirmed = summary['unknown'] + summary['not_evaluated']
+    # 버전을 고정하지 않은 줄은 not_evaluated에도 들어 있어, 화면(countSummary)처럼 확인을 마친 만큼 뺀다.
+    unpinned = summary['unpinned']
+    total, affected = summary['items'], summary['affected'] + unpinned['affected']
+    unconfirmed = (
+        summary['unknown'] + summary['not_evaluated'] - unpinned['affected'] - unpinned['no_known_vulnerabilities'])
     if not total:
         return '저장된 패키지별 결과가 없습니다.'
     if affected:
@@ -125,14 +156,24 @@ def _overview(run, analysed_at):
     ]
 
 
-def _items(items):
+def _reason(item, run):
+    versions = [_text(entry['version']) for entry in _installed(item, run) if entry['version']]
+    if versions:
+        return f'버전이 고정되지 않아 지금 설치하면 받는 {", ".join(versions)} 버전으로 확인했습니다. 나중에는 달라질 수 있습니다.'
+    if _installed(item, run):
+        return '버전이 고정되지 않았고, 설치될 버전도 정하지 못해 확인하지 못했습니다.'
+    return INPUT_REASON.get(item['input_status']) or ERROR_REASON.get(item['error_code'])
+
+
+def _items(run):
+    items = run['items']
     lines = ['## 패키지별 결과', '', *_table(['패키지', '버전', '결과', '알려진 취약점'], [
-        [_name(item), _version(item), SECURITY_STATUS[item['security_status']], _count(item)] for item in items
+        [_name(item), _version(item), SECURITY_STATUS[_status(item, run)],
+         _installed_count(_installed(item, run)) if _installed(item, run) else _count(item)] for item in items
     ]), '']
-    reasons = [
-        (item, INPUT_REASON.get(item['input_status']) or ERROR_REASON.get(item['error_code'])) for item in items]
+    reasons = [(item, _reason(item, run)) for item in items]
     notes = [f'- 파일 {item["line_number"]}번째 줄 {_name(item)}: {reason}' for item, reason in reasons if reason]
-    return [*lines, '확인하지 못한 이유', '', *notes, ''] if notes else lines
+    return [*lines, '확인하지 못했거나 따로 볼 점', '', *notes, ''] if notes else lines
 
 
 def _vulnerability(records):
@@ -148,9 +189,10 @@ def _vulnerability(records):
     ]
 
 
-def _vulnerabilities(items):
-    found = [item for item in items if item['findings']]
-    if not found:
+def _vulnerabilities(run):
+    found = [item for item in run['items'] if item['findings']]
+    installed = [entry for entry in run['unpinned'] if entry['evidence_ids']]
+    if not found and not installed:
         return []
     lines = ['## 취약점 상세', '']
     for item in found:
@@ -158,6 +200,10 @@ def _vulnerabilities(items):
         for records in _groups(item):
             lines += _vulnerability(records)
         lines.append('')
+    for entry in installed:
+        lines += [
+            f'### {_text(entry["package"])} {_text(entry["version"])} (버전 미고정, 지금 설치되는 버전)', '',
+            f'- 근거: {", ".join(map(_osv_link, entry["evidence_ids"]))}', '']
     return lines
 
 
@@ -212,6 +258,6 @@ def build_report(analysis_run):
     run = AnalysisDetailSerializer(analysis_run).data
     lines = _overview(run, analysis_run.completed_at or analysis_run.created_at)
     if run['items']:
-        lines += _items(run['items'])
-    lines += [*_vulnerabilities(run['items']), *_plans(run['plans'])]
+        lines += _items(run)
+    lines += [*_vulnerabilities(run), *_plans(run['plans'])]
     return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip() + '\n'
