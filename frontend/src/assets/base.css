@@ -288,6 +288,10 @@ textarea.input { height: auto; min-height: var(--control); resize: vertical; }
 .drawer__nav { display: grid; }
 .drawer__nav a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-bottom: 1px solid var(--line); font-weight: 600; text-decoration: none; }
 .drawer__nav a[aria-current] { color: var(--brand); font-weight: 800; }
+.drawer__mine { margin-top: 16px; border-top: 2px solid var(--line-strong); }
+.account__projects[aria-current] { color: var(--brand); font-weight: 800; box-shadow: inset 0 -4px 0 var(--brand); }
+.account__projects { min-height: var(--topbar); font-weight: 600; }
+.account__projects:hover { color: var(--brand); text-decoration: none; }
 .drawer__account { display: grid; gap: 8px; margin-top: 16px; }
 .drawer[open] { animation: drawer-in 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes drawer-in { from { transform: translateX(100%); } }

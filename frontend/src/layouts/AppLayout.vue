@@ -17,11 +17,12 @@ const isLoggingOut = ref(false)
 // 로그인하지 않아도 같은 메뉴를 보여준다. 로그인이 필요한 메뉴는 누르면 그 자리에서 안내한다.
 const navItems = [
   { label: '홈', to: '/' },
-  { label: '내 프로젝트', to: '/projects', needsLogin: true },
   { label: '패키지 검색', to: '/packages' },
   { label: '커뮤니티', to: '/community' },
   { label: '.gitignore', to: '/gitignore' },
 ]
+// 내 것인 "내 프로젝트"는 오른쪽의 계정 묶음에 둔다.
+const projects = { label: '내 프로젝트', to: '/projects', needsLogin: true }
 const loginDialog = ref(null)
 
 // 화면을 옮길 때마다 AI 남은 횟수를 다시 본다.
@@ -84,6 +85,7 @@ async function logout() {
           </RouterLink>
         </nav>
         <div class="account">
+          <RouterLink :to="projects.to" class="account__item account__projects" :aria-current="isCurrent(projects.to) ? 'page' : undefined" @click.capture="guide($event, projects)">{{ projects.label }}</RouterLink>
           <template v-if="authStore.isAuthenticated">
             <button v-if="aiUsage?.enabled" type="button" class="account__ai" popovertarget="ai-bubble" @click="refreshAiUsage">
               AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span>
@@ -120,6 +122,9 @@ async function logout() {
           </RouterLink>
         </nav>
         <AiUsageSummary v-if="authStore.isAuthenticated && aiUsage?.enabled" class="drawer__ai" />
+        <nav class="drawer__nav drawer__mine" aria-label="내 메뉴">
+          <RouterLink :to="projects.to" :aria-current="isCurrent(projects.to) ? 'page' : undefined" @click.capture="guide($event, projects)" @click="closeDrawer">{{ projects.label }}</RouterLink>
+        </nav>
         <div class="drawer__account">
           <button v-if="authStore.isAuthenticated" type="button" class="btn" :disabled="isLoggingOut" @click="logout">로그아웃</button>
           <template v-else>
