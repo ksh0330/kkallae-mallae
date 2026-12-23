@@ -126,7 +126,7 @@ onMounted(async () => {
                   </td>
                   <td data-label="조건">{{ item.when || '-' }}</td>
                   <td data-label="영향">{{ item.impact || '-' }}</td>
-                  <td data-label="고친 버전">{{ item.fixed_versions.join(', ') || '없음' }}</td>
+                  <td data-label="고친 버전">{{ item.fixed_versions.join(', ') || '아직 없음' }}</td>
                 </tr>
               </tbody>
             </table>

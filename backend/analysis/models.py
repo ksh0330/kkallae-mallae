@@ -28,6 +28,8 @@ class AnalysisRun(models.Model):
     plans = models.JSONField(default=list, blank=True, help_text='두 가지 안. docs/team-plan.md 5절')
     unpinned = models.JSONField(
         default=list, blank=True, help_text='버전을 고정하지 않은 줄을 계산한 설치 버전으로 확인한 결과')
+    transitive = models.JSONField(
+        null=True, blank=True, help_text='파일에 없지만 같이 설치되는 패키지의 확인 결과. null이면 저장하기 전의 분석')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     judgement_version = models.CharField(max_length=20, blank=True)
     error_code = models.CharField(max_length=50, blank=True)

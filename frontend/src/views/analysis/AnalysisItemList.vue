@@ -11,6 +11,10 @@ import {
 const props = defineProps({
   items: { type: Array, required: true },
   unpinned: { type: Array, default: () => [] },
+  // 파일에 없지만 같이 설치되는 패키지
+  transitive: { type: Array, default: () => [] },
+  // 함께 분석한 파일 [{dependency_file, name, format}]
+  files: { type: Array, default: () => [] },
   // 다른 형식에서 바꾼 파일이면 줄 번호가 올린 파일과 달라 보여주지 않는다.
   showLines: { type: Boolean, default: true },
   // 확인하지 못한 항목에서 AI 설명으로 잇는 링크의 문구. 쓸 수 있는 기능이 없으면 비어 있다.
@@ -32,20 +36,54 @@ function describe(item) {
 
 const ORDER = ['affected', 'unknown', 'not_evaluated', 'unpinned', 'no_known_vulnerabilities']
 
-const rows = computed(() =>
-  props.items
-    .map(describe)
-    .sort(
-      (a, b) =>
-        ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.line_number - b.line_number,
-    ),
-)
+// 어느 파일의 몇 번째 줄인지. 다른 형식에서 바꾼 파일은 줄 번호가 올린 파일과 달라 파일 이름만 쓴다.
+function sourceText({ source, line_number: line }) {
+  if (!source) return props.showLines && line ? `파일 ${line}번째 줄` : ''
+  const file = props.files.find(({ dependency_file: id }) => id === source.dependency_file)
+  const name = props.files.length > 1 ? source.name : ''
+  if (file?.format) return name
+  return `${name || '파일'} ${source.line_number}번째 줄`
+}
+
+const installedOnly = () => {
+  const direct = new Set(props.items.map((item) => item.normalized_name))
+  return props.transitive.filter((entry) => !direct.has(entry.package)).map((entry) => ({
+    id: `transitive-${entry.package}-${entry.version}`,
+    package_name: entry.package,
+    normalized_name: entry.package,
+    pinned_version: entry.version,
+    status: entry.security_status,
+    tag: SECURITY_STATUS[entry.security_status],
+    groups: groupFindings(entry.findings),
+    installed: [],
+    transitive: true,
+  }))
+}
+
+// 같은 패키지를 여러 곳에 같은 버전으로 적었으면 한 줄로 묶고 적은 곳을 모두 쓴다.
+const rows = computed(() => {
+  const merged = new Map()
+  const described = [...props.items.map(describe), ...installedOnly()]
+  described.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || (a.line_number ?? 1e9) - (b.line_number ?? 1e9))
+  for (const row of described) {
+    const key = row.normalized_name ? `${row.normalized_name}|${row.pinned_version || row.specifier}|${row.status}` : row.id
+    if (!merged.has(key)) merged.set(key, { ...row, sources: [] })
+    const source = row.transitive ? '' : sourceText(row)
+    if (source) merged.get(key).sources.push(source)
+  }
+  return [...merged.values()]
+})
+
+const packages = (list) => new Set(list.map((row) => row.normalized_name || row.id)).size
+
 // 확인할 것이 있는 패키지를 먼저 펼쳐 보여주고, 알려진 취약점을 찾지 못한 패키지는 접는다. 그것뿐이면 접지 않는다.
+// 한 곳에서라도 확인할 것이 있는 패키지는 접지 않는다. 그래야 위 막대의 개수와 맞는다.
 const parts = computed(() => {
-  const clear = rows.value.filter(({ status }) => status === 'no_known_vulnerabilities')
-  const others = rows.value.filter(({ status }) => status !== 'no_known_vulnerabilities')
+  const noted = new Set(rows.value.filter(({ status }) => status !== 'no_known_vulnerabilities').map((row) => row.normalized_name || row.id))
+  const clear = rows.value.filter((row) => !noted.has(row.normalized_name || row.id))
+  const others = rows.value.filter((row) => noted.has(row.normalized_name || row.id))
   if (!others.length || !clear.length) return [{ key: 'all', rows: rows.value }]
-  return [{ key: 'others', rows: others }, { key: 'clear', rows: clear, folded: true }]
+  return [{ key: 'others', rows: others }, { key: 'clear', rows: clear, count: packages(clear), folded: true }]
 })
 </script>
 
@@ -53,14 +91,15 @@ const parts = computed(() => {
   <section id="items" class="section stack" aria-labelledby="items-title">
     <h3 id="items-title" class="h2">패키지별 결과</h3>
     <component :is="part.folded ? 'details' : 'div'" v-for="part in parts" :key="part.key" :class="{ more: part.folded }">
-      <summary v-if="part.folded">알려진 취약점 미발견 {{ part.rows.length }}개 보기</summary>
+      <summary v-if="part.folded">알려진 취약점 미발견 {{ part.count }}개 보기</summary>
       <ul>
         <li v-for="item in part.rows" :key="item.id" class="reason">
           <div class="line">
             <strong class="name">{{ item.package_name || item.raw_line }}</strong>
             <span v-if="item.package_name" class="pkg">{{ item.pinned_version || item.specifier }}</span>
             <StatusTag :tone="item.tag.tone">{{ item.tag.text }}</StatusTag>
-            <span v-if="showLines" class="small muted">파일 {{ item.line_number }}번째 줄</span>
+            <span v-if="item.transitive" class="small muted">파일에 없지만 같이 설치됨</span>
+            <span v-else-if="item.sources.length" class="small muted">{{ item.sources.join(' · ') }}</span>
           </div>
           <p v-if="plainSummary(item.normalized_name)" class="small">{{ plainSummary(item.normalized_name) }}</p>
           <p v-if="item.reason" class="small muted"><SentenceLines :text="item.reason" /></p>

@@ -43,7 +43,8 @@ class AnalysisApiTests(APITestCase):
         self.assertEqual((body['status'], body['project']['id']), ('completed', self.project.pk))
         self.assertEqual(body['summary'], {
             'items': 1, 'affected': 1, 'unknown': 0, 'not_evaluated': 0, 'no_known_vulnerabilities': 0,
-            'unpinned': {'affected': 0, 'unknown': 0, 'no_known_vulnerabilities': 0}})
+            'unpinned': {'affected': 0, 'unknown': 0, 'no_known_vulnerabilities': 0},
+            'transitive': {'affected': 0}})
         self.assertEqual([plan['strategy'] for plan in body['plans']], ['keep_major', 'resolve_all'])
         self.assertEqual((body['recommendation']['strategy'], body['recommendation']['title']), ('keep_major', '주 버전 유지'))
         findings = body['items'][0]['findings']

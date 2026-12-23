@@ -8,6 +8,8 @@ const props = defineProps({
   comparison: { type: Object, required: true },
   // 이번 분석에서 찾은 취약점 전체 수
   total: { type: Number, required: true },
+  // 그중 파일에 없지만 같이 설치되는 패키지의 것
+  transitive: { type: Number, default: 0 },
 })
 
 const groups = computed(() =>
@@ -40,9 +42,12 @@ function byPackage(entries) {
   <details id="comparison" class="section">
     <summary><span class="h2">지난 분석과 비교</span></summary>
     <div class="stack body">
-    <p class="change">이번 분석의 취약점 <strong>{{ total }}개</strong></p>
+    <p class="change">
+      이번 분석의 취약점 <strong>{{ total }}개</strong>
+      <span v-if="transitive" class="small muted">(직접 넣은 패키지 {{ total - transitive }}개, 같이 설치되는 패키지 {{ transitive }}개)</span>
+    </p>
     <p v-if="before || after">
-      비교할 수 있는 것은 {{ before }}개 → {{ after }}개<template v-if="comparison.unconfirmed.length">, 비교하지 못한 것은 {{ comparison.unconfirmed.length }}개</template>
+      지난 분석 {{ before }}개 → 이번 {{ after }}개<template v-if="comparison.unconfirmed.length">, 비교하지 못한 것은 {{ comparison.unconfirmed.length }}개</template>
     </p>
     <p class="small muted">
       <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: comparison.run_id } }">
