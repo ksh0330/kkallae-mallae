@@ -1,12 +1,13 @@
 import { unreadPackages, unreadSegment } from '@/views/projects/dependencyFile'
 import { describePackages, isUnfixable } from '@/views/projects/nextSteps'
-import { RUN_ERROR, RUN_STATUS, installedStatus, itemStatus, unpinnedLines } from './labels'
+import { RUN_ERROR, RUN_STATUS, installedStatus, packageStatuses, unpinnedLines } from './labels'
 
 const VISIBLE_PACKAGES = 2
 
 // 막대그래프 항목. 아래 패키지별 결과에 붙은 판정과 같은 기준으로 센다.
 export function resultSegments({ items, unpinned, source_file: file }) {
-  const count = (...statuses) => items.filter((item) => statuses.includes(itemStatus(item, unpinned))).length
+  const packages = packageStatuses({ items, unpinned })
+  const count = (...statuses) => packages.filter((status) => statuses.includes(status)).length
   return [
     { tone: 'block', label: '취약한 패키지', count: count('affected') },
     { tone: 'unknown', label: '미확인', count: count('unknown', 'not_evaluated') },

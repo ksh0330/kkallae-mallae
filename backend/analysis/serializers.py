@@ -123,14 +123,35 @@ class AnalysisItemSerializer(serializers.ModelSerializer):
         return FindingSerializer(findings, many=True, context={'groups': _finding_groups(findings)}).data
 
 
-def unpinned_counts(run):
+def package_items(run):
+    """패키지마다 한 줄. 같은 패키지를 여러 줄에 적었으면 가장 주의할 줄을 남긴다."""
+    lines = {}
+    for entry in run.unpinned:
+        lines.setdefault(entry['line_number'], set()).add(entry['security_status'])
+    order = ('affected', 'unknown', 'not_evaluated', 'unpinned', 'no_known_vulnerabilities')
+
+    def rank(item):
+        found = lines.get(item.line_number)
+        if not found:
+            return order.index(item.security_status)
+        return order.index(next((status for status in order if status in found), 'unpinned'))
+
+    chosen = {}
+    for item in run.items.all():
+        if item.normalized_name not in chosen or rank(item) < rank(chosen[item.normalized_name]):
+            chosen[item.normalized_name] = item
+    return list(chosen.values())
+
+
+def unpinned_counts(run, numbers=None):
     """버전을 고정하지 않은 줄의 결과별 개수. 환경마다 버전이 달라 결과가 여럿이면 가장 주의할 것 하나로 센다.
 
     이 줄들은 summary의 not_evaluated에도 들어 있다.
     """
     lines = {}
     for entry in run.unpinned:
-        lines.setdefault(entry['line_number'], set()).add(entry['security_status'])
+        if numbers is None or entry['line_number'] in numbers:
+            lines.setdefault(entry['line_number'], set()).add(entry['security_status'])
     order = ('affected', 'unknown', 'no_known_vulnerabilities')
     counts = Counter(next(status for status in order if status in found) for found in lines.values())
     return {status: counts[status] for status in order}
@@ -152,12 +173,13 @@ class AnalysisListSerializer(serializers.ModelSerializer):
         return is_environment_changed(run)
 
     def get_summary(self, run):
-        counts = Counter(item.security_status for item in run.items.all())
+        items = package_items(run)
+        counts = Counter(item.security_status for item in items)
         return {
             'items': sum(counts.values()),
             **{status: counts[status] for status in (
                 'affected', 'unknown', 'not_evaluated', 'no_known_vulnerabilities')},
-            'unpinned': unpinned_counts(run),
+            'unpinned': unpinned_counts(run, {item.line_number for item in items}),
         }
 
 

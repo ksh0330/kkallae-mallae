@@ -1,7 +1,7 @@
 import { getProject } from '@/api/projects'
 
-// 고른 버전을 새 의존성 파일로 만든다. 바꿀 줄의 버전만 바꾸고 주석, 순서, 환경 조건, extras는 그대로 둔다.
-// 원문과 다르게 만들 위험이 있으면 만들지 않고 이유를 알린다.
+// 고른 버전을 적용하면 바뀌는 줄. 바꿀 줄의 버전만 바꾸고 주석, 순서, 환경 조건, extras는 그대로 둔다.
+// 원문과 다르게 만들 위험이 있으면 만들지 않고 이유를 알린다. 저장은 서버가 같은 규칙으로 한다.
 export class CannotApply extends Error {}
 
 const NEWLINE = /(\r\n|\r|\n)/
@@ -48,16 +48,38 @@ export function applyVersions(content, changes, items) {
   return { content: next, lines: [...lines, ...added.map((after) => ({ before: '', after }))] }
 }
 
-// 분석에 쓴 파일이 지금도 최신인지 확인하고 최신 파일의 정보를 돌려준다.
+// 분석에 쓴 파일들이 지금도 그대로인지 확인하고 그 파일들의 정보를 돌려준다.
 export async function checkLatest(run) {
   const { data } = await getProject(run.project.id)
-  const latest = data.latest_dependency_file
-  if (latest?.id !== run.dependency_file) throw new CannotApply(OUTDATED)
-  return latest
+  const used = run.files.map((file) => file.dependency_file)
+  const current = data.dependency_files.map((file) => file.id)
+  if (current.length !== used.length || !used.every((id) => current.includes(id))) throw new CannotApply(OUTDATED)
+  return data.dependency_files
 }
 
-// 저장된 원문에서 버전을 바꾼다.
+// 파일별로 바뀌는 줄. 같은 패키지를 두 파일에 적었으면 둘 다 바꾸고, 어느 파일에도 없으면 새 줄로 더한다.
+export function changedLines(files, changes, items) {
+  if (changes.some((change) => change.environments)) applyVersions('', changes, [])
+  const found = new Set()
+  const lines = []
+  for (const file of files) {
+    const here = items
+      .filter((item) => item.source.dependency_file === file.id)
+      .map((item) => ({ ...item, line_number: item.source.line_number }))
+    const changed = changes.filter((change) => here.some((item) => item.normalized_name === change.package))
+    if (!changed.length) continue
+    changed.forEach((change) => found.add(change.package))
+    const name = files.length > 1 ? file.name : ''
+    const edited = applyVersions(file.requirements_txt, changed, here).lines
+    // 이미 그 버전인 줄은 보여주지 않는다.
+    lines.push(...edited.filter((line) => line.before !== line.after).map((line) => ({ ...line, file: name })))
+  }
+  const added = changes.filter((change) => !found.has(change.package))
+  return [...lines, ...added.map((change) => ({ file: '', before: '', after: `${change.package}==${change.to}` }))]
+}
+
+// 적용할 { versions, lines }
 export async function planFile(run, changes) {
-  const latest = await checkLatest(run)
-  return applyVersions(latest.requirements_txt, changes, run.items)
+  const lines = changedLines(await checkLatest(run), changes, run.items)
+  return { versions: Object.fromEntries(changes.map((change) => [change.package, change.to])), lines }
 }

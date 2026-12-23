@@ -49,9 +49,11 @@ export function describePackages({ items, plans, unpinned, recommendation }) {
   const resolved = plans.filter(({ status }) => status === 'resolved')
   const picked = resolved.find(({ strategy }) => strategy === recommendation?.strategy)
   const changes = (picked ? [picked] : resolved).flatMap((plan) => plan.changes)
-  const affected = items
+  const worst = items
     .filter((item) => itemStatus(item, unpinned) === 'affected')
     .sort((a, b) => rank(a) - rank(b))
+  // 같은 패키지를 두 파일에 적었어도 한 번만 말한다.
+  const affected = worst.filter((item, index) => worst.findIndex((other) => other.normalized_name === item.normalized_name) === index)
   if (picked?.changes.length) {
     const changed = [...new Map(picked.changes.map((change) => [change.package, change])).values()]
     const shown = changed.slice(0, VISIBLE_PACKAGES).map((change) => `${change.package} ${change.from} → ${change.to} 후보`)

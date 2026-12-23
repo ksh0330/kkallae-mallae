@@ -2,15 +2,15 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { isTimeout, parseApiError } from '@/api/errors'
-import { runAnalysis, uploadDependencyFile } from '@/api/projects'
+import { applyToFiles, runAnalysis } from '@/api/projects'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import { showToast } from '@/composables/useToast'
-import { DEPENDENCY_FILE, unreadPackages } from '@/views/projects/dependencyFile'
-import { CannotApply, checkLatest } from './applyChanges'
+import { unreadPackages } from '@/views/projects/dependencyFile'
+import { CannotApply } from './applyChanges'
 import { ANALYSIS_STEPS } from './labels'
 
 // 고른 버전을 새 의존성 파일로 저장하고, 다시 분석해 이전 결과와 비교하는 화면까지 잇는다.
@@ -21,14 +21,14 @@ const props = defineProps({
   // 창 제목. 없으면 버튼 이름을 쓴다.
   title: { type: String, default: '' },
   warning: { type: String, default: '' },
-  // 저장할 { content, lines }를 돌려주는 함수
+  // 적용할 { versions, lines }를 돌려주는 함수
   prepare: { type: Function, required: true },
   main: { type: Boolean, default: false },
 })
 
 const router = useRouter()
 const dialog = ref(null)
-const file = ref(null)
+const plan = ref(null)
 // '', preparing, saving, analysing
 const busy = ref('')
 const message = ref('')
@@ -40,10 +40,10 @@ async function open() {
   message.value = ''
   dialog.value.open()
   if (busy.value || isSaved.value) return
-  file.value = null
+  plan.value = null
   busy.value = 'preparing'
   try {
-    file.value = await props.prepare()
+    plan.value = await props.prepare()
   } catch (error) {
     message.value = describe(error)
   } finally {
@@ -75,13 +75,8 @@ async function apply() {
   busy.value = 'saving'
   message.value = ''
   try {
-    // 창을 열어 둔 사이 팀원이 파일을 바꿨으면 덮지 않는다.
-    await checkLatest(props.run)
-    await uploadDependencyFile(
-      props.run.project.id,
-      new File([file.value.content], DEPENDENCY_FILE.name, { type: 'text/plain' }),
-      'version',
-    )
+    // 창을 열어 둔 사이 팀원이 파일을 바꿨으면 서버가 거절한다.
+    await applyToFiles(props.run.id, plan.value.versions)
   } catch (error) {
     message.value = isTimeout(error)
       ? '저장했는지 확인하지 못했습니다. 프로젝트의 의존성 파일에서 등록 시각을 확인하세요.'
@@ -101,14 +96,15 @@ async function apply() {
     <p v-if="busy === 'preparing'" class="waiting" role="status">
       <span class="spinner" aria-hidden="true" />바뀌는 줄을 확인하는 중…
     </p>
-    <template v-else-if="file">
+    <template v-else-if="plan">
       <div class="stack">
         <p v-if="warning" class="major"><AppIcon name="alert" />{{ warning }}</p>
-        <p>아래 {{ file.lines.length }}줄이 바뀐 새 의존성 파일을 저장하고 다시 분석합니다.</p>
+        <p>아래 {{ plan.lines.length }}줄이 바뀐 새 의존성 파일을 저장하고 다시 분석합니다.</p>
         <ul class="lines-list">
-          <li v-for="line in file.lines" :key="line.after">
+          <li v-for="(line, index) in plan.lines" :key="index">
+            <span v-if="line.file" class="small muted">{{ line.file }}</span>
             <code v-if="line.before" class="before"><span class="sr-only">전: </span>{{ line.before }}</code>
-            <span v-else class="small muted">새로 추가</span>
+            <span v-else-if="!line.before" class="small muted">새로 추가</span>
             <code class="after"><span class="sr-only">후: </span>{{ line.after }}</code>
           </li>
         </ul>
@@ -126,7 +122,7 @@ async function apply() {
       <button v-if="isSaved" class="btn btn--main" type="button" :disabled="Boolean(busy)" @click="analyse">
         <span v-if="busy" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ busy ? '분석하는 중' : '분석 다시 실행' }}
       </button>
-      <button v-else-if="file" class="btn btn--main" type="button" :disabled="Boolean(busy)" @click="apply">
+      <button v-else-if="plan" class="btn btn--main" type="button" :disabled="Boolean(busy)" @click="apply">
         <span v-if="busy" class="spinner" aria-hidden="true" />{{ busy ? '저장하는 중' : '저장하고 다시 분석' }}
       </button>
     </div>

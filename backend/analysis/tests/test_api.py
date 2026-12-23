@@ -56,6 +56,13 @@ class AnalysisApiTests(APITestCase):
         self.assertEqual([(run['id'], run['summary']) for run in listed], [(body['id'], body['summary'])])
         self.assertNotIn('items', listed[0])
 
+    @needs_uv
+    def test_package_written_twice_is_counted_once(self):
+        self.add_file('web==1.0\nweb==1.0')
+        with World({'web': {'1.0': []}}, [advisory('GHSA-1', 'web', ('introduced', '0'))]).running():
+            body = self.client.post(self.url).json()
+        self.assertEqual((len(body['items']), body['summary']['items'], body['summary']['affected']), (2, 1, 1))
+
     def test_latest_file_is_used_unless_one_is_chosen(self):
         first, latest = self.add_file('a==1'), self.add_file('b==1')
         with patch('analysis.views.run_analysis', side_effect=lambda project, files: AnalysisRun.objects.create(
