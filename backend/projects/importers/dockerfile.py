@@ -13,6 +13,7 @@ CONSTRAINT_REASON = '버전을 제한하는 다른 파일은 반영하지 않았
 VARIABLE_REASON = '값을 알 수 없는 변수가 있어 읽을 수 없습니다.'
 IMAGE_REASON = '이 이미지에 이미 들어 있는 패키지는 확인하지 못했습니다.'
 
+MAX_VALUE = 2000
 _PYPI = ('https://pypi.org/simple', 'https://pypi.python.org/simple')
 _ESCAPE = re.compile(r'#\s*escape\s*=\s*(\S)\s*', re.I)
 _VARIABLE = re.compile(r'\$(?:(\w+)|\{(\w+)(?::?-([^}]*))?\})')
@@ -77,6 +78,9 @@ def _expand(text, variables):
     def value(match):
         found = variables.get(match[1] or match[2]) or match[3]
         return match[0] if found is None else found
+    # ENV A=$A$A처럼 되풀이하면 값이 끝없이 커진다.
+    if sum(len(variables.get(match[1] or match[2]) or '') for match in _VARIABLE.finditer(text)) > MAX_VALUE:
+        return text
     return _VARIABLE.sub(value, text)
 
 

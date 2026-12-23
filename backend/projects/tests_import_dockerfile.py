@@ -63,6 +63,12 @@ RUN pip install last==1.0
         # 따옴표가 없으면 셸은 >를 파일 저장으로 읽어 버전 조건 없이 설치한다.
         self.assertEqual(read('Dockerfile', 'FROM python:3.12\nRUN pip install flask>=3.0\n')[0], ['flask'])
 
+    def test_variables_that_keep_growing_are_not_expanded(self):
+        content = 'FROM python:3.12\nENV A=xx\n' + 'ENV A=$A$A\n' * 60 + 'RUN pip install web==1.0 $A\n'
+        result = convert('Dockerfile', content)
+        self.assertEqual(result.lines, ['web==1.0'])
+        self.assertLess(max(len(entry['text']) for entry in result.unread), 201)
+
     def test_names_and_images(self):
         body = 'FROM {}\nRUN pip install web==1.0\n'
         for name in ['Dockerfile', 'dockerfile', 'Dockerfile.dev', 'api.Dockerfile']:
