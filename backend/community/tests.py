@@ -69,6 +69,26 @@ class PostAPITest(CommunityTestCase):
         for field in ['vulnerability', 'package_version', 'python_version', 'platform', 'outcome']:
             self.assertEqual(response.data[field], body[field])
 
+    def test_vulnerability_accepts_cve_number(self):
+        now = timezone.now()
+        make = lambda osv_id, **extra: Vulnerability.objects.create(
+            osv_id=osv_id, alias_group_id='x', modified_at=now, collected_at=now, **extra)
+        self.login(self.other)
+        send = lambda value: self.client.post(LIST, {'title': 't', 'body': 'b', 'vulnerability': value}, format='json')
+        cve = 'CVE-2024-0001'
+        self.assert_error(send(cve), 400, 'VALIDATION_ERROR', 'vulnerability')
+        # 하나씩 더할수록 앞의 것보다 먼저 고른다. 철회된 것, PYSEC, GHSA 순
+        for record in [make('GHSA-0000-0000-0000', withdrawn_at=now), make('PYSEC-2024-1'), self.vulnerability]:
+            record.aliases.create(alias=cve)
+            for value in (cve, ' cve-2024-0001 '):
+                response = send(value)
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertEqual(response.data['vulnerability'], record.pk)
+        make('GHSA-zzzz-zzzz-zzzz').aliases.create(alias=cve)
+        self.assertEqual(send(cve).data['vulnerability'], self.vulnerability.pk)
+        for value in ('CVE-2024-9999', 'CVE-', 'PYSEC-2024-9'):
+            self.assert_error(send(value), 400, 'VALIDATION_ERROR', 'vulnerability')
+
     def test_invalid_values(self):
         self.login(self.author)
         for field, value in [

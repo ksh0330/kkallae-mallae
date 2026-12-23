@@ -3,10 +3,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, getPost, updatePost } from '@/api/community'
 import { parseApiError } from '@/api/errors'
+import AppDialog from '@/components/AppDialog.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ChoiceField from '@/components/ChoiceField.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import { useLeaveConfirm } from '@/composables/useLeaveConfirm'
 import { useSubmit } from '@/composables/useSubmit'
 import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -39,14 +41,22 @@ const EMPTY = {
 const form = reactive({ ...EMPTY })
 let latestLoad = 0
 
+// 마지막으로 불러오거나 저장한 내용과 다르면 나가기 전에 묻는다.
+const saved = ref('')
+const markSaved = () => (saved.value = JSON.stringify(form))
+const leaveDialog = ref(null)
+const { leave, stay } = useLeaveConfirm(leaveDialog, () => JSON.stringify(form) !== saved.value)
+
 // 새 글과 수정 화면을 오가면 이 컴포넌트가 재사용되므로 대상이 바뀔 때마다 처음부터 채운다.
 async function load() {
   const current = ++latestLoad
   errorMessage.value = ''
   Object.assign(form, EMPTY)
+  markSaved()
   if (isNew.value) {
     isLoading.value = false
     form.package = typeof route.query.package === 'string' ? route.query.package : ''
+    markSaved()
     return
   }
   isLoading.value = true
@@ -59,6 +69,7 @@ async function load() {
     }
     for (const name of Object.keys(EMPTY)) form[name] = data[name] ?? ''
     form.package = data.package?.name ?? ''
+    markSaved()
   } catch (error) {
     if (current !== latestLoad) return
     const parsed = parseApiError(error)
@@ -71,6 +82,7 @@ async function load() {
 const { isPending, message, fields, submit } = useSubmit(async () => {
   const from = route.fullPath
   const { data } = await (isNew.value ? createPost({ ...form }) : updatePost(props.postId, { ...form }))
+  markSaved()
   showToast(isNew.value ? '글을 등록했습니다.' : '저장했습니다.')
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.fullPath === from) {
@@ -107,8 +119,8 @@ watch(() => props.postId, load, { immediate: true })
         />
       </div>
       <div class="side stack">
-        <h2 class="h2">환경과 결과 (선택)</h2>
-        <ChoiceField v-model="form.outcome" label="결과" name="outcome" :options="[NONE, ...OUTCOMES]" :errors="fields.outcome" />
+        <h2 class="h2">말머리와 환경 (선택)</h2>
+        <ChoiceField v-model="form.outcome" label="말머리" name="outcome" :options="[{ value: '', label: '일반' }, ...OUTCOMES]" :errors="fields.outcome" />
         <FormField
           v-model="form.package"
           label="패키지"
@@ -134,7 +146,8 @@ watch(() => props.postId, load, { immediate: true })
           v-model="form.vulnerability"
           label="취약점 ID"
           name="vulnerability"
-          placeholder="GHSA-9hjg-9r4m-mvj7"
+          placeholder="CVE-2024-47081"
+          hint="GHSA나 CVE 번호를 씁니다. CVE는 같은 취약점의 GHSA 번호로 저장합니다."
           :check="checkVulnerability"
           maxlength="64"
           autocapitalize="none"
@@ -167,10 +180,20 @@ watch(() => props.postId, load, { immediate: true })
         </div>
       </div>
     </form>
+
+    <AppDialog ref="leaveDialog" kind="warning" title="쓰던 글이 있어요" @close="stay">
+      <p>나가면 저장하지 않은 내용이 사라집니다.</p>
+      <div class="actions">
+        <button class="btn" type="button" @click="leave">나가기</button>
+        <button class="btn btn--main" type="button" autofocus @click="leaveDialog.close()">계속 쓰기</button>
+      </div>
+    </AppDialog>
   </section>
 </template>
 
 <style scoped>
+/* 고를 것이 넷이라 두 칸씩 맞춘다. */
+.side :deep(.choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .end {
   margin-top: 16px;
 }
