@@ -1,10 +1,10 @@
 <script setup>
 import { ref } from 'vue'
-import { useRoute } from 'vue-router'
 import { addComment, deleteComment } from '@/api/community'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import LoginDialog from '@/components/LoginDialog.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
@@ -14,10 +14,10 @@ const props = defineProps({
   post: { type: Object, required: true },
 })
 
-const route = useRoute()
 const authStore = useAuthStore()
 const comments = ref([...props.post.comments])
 const body = ref('')
+const loginDialog = ref(null)
 const { isPending, message, fields, submit } = useSubmit(async () => {
   const { data } = await addComment(props.post.id, body.value)
   comments.value.push(data)
@@ -62,10 +62,10 @@ async function remove(id) {
         </button>
       </div>
     </form>
-    <p v-else>
-      <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 댓글을 쓸 수
-      있습니다.
-    </p>
+    <template v-else>
+      <button class="btn" type="button" @click="loginDialog.open()"><AppIcon name="edit" />댓글 쓰기</button>
+      <LoginDialog ref="loginDialog" text="댓글은 로그인하면 쓸 수 있습니다." />
+    </template>
   </section>
 </template>
 

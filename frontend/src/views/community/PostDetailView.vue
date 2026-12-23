@@ -1,12 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { deletePost, getPost, setLike } from '@/api/community'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
+import LoginDialog from '@/components/LoginDialog.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
@@ -19,7 +20,6 @@ const props = defineProps({
   postId: { type: String, required: true },
 })
 
-const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const post = ref(null)
@@ -51,6 +51,7 @@ async function load() {
   }
 }
 
+const loginDialog = ref(null)
 const like = useSubmit(async () => {
   const target = post.value
   const { data } = await setLike(target.id, !target.is_liked)
@@ -122,19 +123,15 @@ watch(() => props.postId, load, { immediate: true })
 
       <div class="actions">
         <button
-          v-if="authStore.isAuthenticated"
-          class="btn"
+          class="btn like"
           type="button"
+          :aria-label="`좋아요 ${post.like_count}개`"
           :aria-pressed="post.is_liked"
           :disabled="like.isPending.value"
-          @click="like.submit()"
+          @click="authStore.isAuthenticated ? like.submit() : loginDialog.open()"
         >
-          <AppIcon name="heart" :filled="post.is_liked" />
-          {{ post.is_liked ? '좋아요 취소' : '좋아요' }} {{ post.like_count }}
+          <AppIcon name="heart" :filled="post.is_liked" />{{ post.like_count }}
         </button>
-        <RouterLink v-else class="btn" :to="{ name: 'login', query: { redirect: route.fullPath } }">
-          <AppIcon name="heart" />로그인하고 좋아요 {{ post.like_count }}
-        </RouterLink>
         <RouterLink
           v-if="isAuthor"
           class="btn"
@@ -146,6 +143,8 @@ watch(() => props.postId, load, { immediate: true })
       </div>
       <ErrorText v-if="like.message.value">{{ like.message.value }}</ErrorText>
 
+      <LoginDialog ref="loginDialog" text="좋아요는 로그인하면 누를 수 있습니다." />
+
       <PostComments :key="post.id" :post="post" />
     </template>
   </article>
@@ -154,5 +153,23 @@ watch(() => props.postId, load, { immediate: true })
 <style scoped>
 .body {
   white-space: pre-wrap;
+}
+.actions > .like {
+  min-width: 0;
+}
+
+.like[aria-pressed='true'] {
+  border-color: var(--block);
+}
+
+.like[aria-pressed='true'] .app-icon {
+  color: var(--block);
+}
+
+/* 응답을 기다리는 짧은 동안 색이 바뀌어 깜빡이지 않게 한다. */
+.like:disabled {
+  border-color: var(--line-strong);
+  background: var(--ground);
+  color: var(--ink);
 }
 </style>
