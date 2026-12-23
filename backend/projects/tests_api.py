@@ -167,6 +167,16 @@ class ProjectMemberAPITest(ProjectAPITestCase):
             self.assert_error(response, 409, 'ALREADY_MEMBER')
         self.assertEqual(self.project.members.count(), 2)
 
+    def test_team_is_limited_to_six_including_the_owner(self):
+        self.login(self.owner)
+        for number in range(4):
+            make_user(f'mate{number}')
+            response = self.client.post(self.members, {'username': f'mate{number}'}, format='json')
+            self.assertEqual(response.status_code, 201)
+        self.assert_error(
+            self.client.post(self.members, {'username': 'outsider'}, format='json'), 409, 'TEAM_FULL')
+        self.assertEqual(self.project.members.count(), 6)
+
 
 class MemberCandidateAPITest(ProjectAPITestCase):
     def search(self, q):

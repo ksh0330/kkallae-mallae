@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 
 from analysis.models import AnalysisRun
 from analysis.tests.helpers import World, advisory, needs_uv
-from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV
+from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV, TEAM
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 
 PASSWORD = 'stage-2026'
@@ -47,19 +47,19 @@ class SeedDemoTests(TestCase):
     def test_creates_everything_once(self):
         output = self.seed(password=PASSWORD)
         self.assertNotIn(PASSWORD, output)
-        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
         run, request = AnalysisRun.objects.get(), PackageRequest.objects.get()
         self.assertEqual(run.status, 'completed')
         self.assertEqual(
             list(run.items.filter(security_status='affected').values_list('normalized_name', flat=True)), ['urllib3'])
         self.assertEqual((request.requester.email, request.status, request.verdict), (MATE[1], 'pending', 'review'))
         self.seed()  # 계정이 있으면 비밀번호 없이도 다시 실행할 수 있다
-        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
 
-    def test_both_accounts_log_in_with_email_and_see_the_project(self):
+    def test_every_account_logs_in_with_email_and_see_the_project(self):
         with patch.dict(os.environ, {PASSWORD_ENV: PASSWORD}):
             self.seed()
-        for _, email in (LEADER, MATE):
+        for _, email in TEAM:
             response = self.login(email)
             self.assertEqual(response.status_code, 200)
             client = APIClient()
@@ -68,6 +68,17 @@ class SeedDemoTests(TestCase):
         self.seed(password='changed-2026')
         self.assertEqual(self.login(LEADER[1], 'changed-2026').status_code, 200)
         self.assertEqual(self.login(LEADER[1]).status_code, 401)
+
+    def test_renames_the_two_accounts_made_before_the_team_grew(self):
+        for username, email in (('시연팀장', LEADER[1]), ('시연팀원', MATE[1])):
+            get_user_model().objects.create_user(username=username, email=email, password=PASSWORD)
+        with self.assertRaises(CommandError):
+            self.seed()  # 새 계정 4개의 비밀번호가 없다
+        self.assertTrue(get_user_model().objects.filter(username='시연팀장').exists())
+        self.seed(password=PASSWORD)
+        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
+        self.assertEqual(
+            list(get_user_model().objects.order_by('id').values_list('username', 'email')), list(TEAM))
 
     def test_password_is_required_and_checked(self):
         for options in ({}, {'password': 'aaaa'}):
@@ -92,13 +103,13 @@ class SeedDemoTests(TestCase):
             with self.subTest(source=source), self.assertRaises(CommandError):
                 self.seed(password=PASSWORD)
             setattr(self.world, source, False)
-            self.assertEqual(self.counts(), [2, 1, 2, 1, 0, 0])
+            self.assertEqual(self.counts(), [6, 1, 6, 1, 0, 0])
         self.seed()
-        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
 
     def test_failed_request_lookup_keeps_only_the_analysis(self):
         with patch('projects.package_requests.evaluate_request', side_effect=RuntimeError), self.assertLogs(
             'projects.package_requests', 'ERROR',
         ), self.assertRaises(CommandError):
             self.seed(password=PASSWORD)
-        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 0])
+        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 0])
