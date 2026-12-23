@@ -73,9 +73,7 @@ export function currentAdvisories(item) {
   if (!item?.pinned_version) return ''
   const affected = item.findings.filter((finding) => finding.judgement === 'affected')
   const count = affected.length
-  const text = count
-    ? `취약점 ${new Set(affected.map((finding) => finding.group_id)).size}개 (기록 ${count}건)`
-    : '취약점 기록 0건'
+  const text = `취약점 ${new Set(affected.map((finding) => finding.group_id)).size}개`
   const incomplete =
     item.query_status !== 'success' || item.findings.some((finding) => finding.judgement === 'unknown')
   if (!incomplete) return text
@@ -115,7 +113,15 @@ export function listStatus({ status, summary }) {
 export const planAdvisories = (plan, name) =>
   plan.remaining
     .filter((entry) => entry.package === name && entry.judgement === 'affected')
-    .reduce((total, entry) => total + entry.evidence_ids.length, 0)
+    .reduce((total, entry) => total + countAdvisories(null, entry.evidence_ids), 0)
+
+// 취약점 ID 목록을 개수로 센다. 같은 취약점이 GHSA와 PYSEC에 따로 올라 있으면 하나로 센다.
+export function countAdvisories(item, ids) {
+  const groups = new Map((item?.findings ?? []).map((finding) => [finding.osv_id, finding.group_id]))
+  if (ids.every((id) => groups.has(id))) return new Set(ids.map((id) => groups.get(id))).size
+  const main = ids.filter((id) => !id.startsWith('PYSEC-')).length
+  return Math.max(main, ids.length - main)
+}
 
 export const COMPARISON_KINDS = [
   { key: 'new', text: '새로 생김', tone: 'block', hint: '이전 분석에는 없던 취약점입니다.' },
@@ -135,7 +141,7 @@ export function installedCheck({ version, security_status: status, evidence_ids:
   if (!version) return '설치될 버전을 정하지 못해 확인하지 못했습니다.'
   const result =
     status === 'affected'
-      ? `취약점 기록 ${ids.length}건`
+      ? `취약점 ${countAdvisories(null, ids)}개`
       : status === 'unknown' ? '확인하지 못함' : '알려진 취약점 미발견'
   return `지금 설치하면 ${version} · ${result}`
 }
@@ -174,7 +180,7 @@ export function advisoriesInPlans({ items, plans, unpinned = [] }) {
   if (!found.length) return ''
   const total = found.reduce((sum, { count }) => sum + count, 0)
   const shown = found.slice(0, 3).map(({ name }) => name).join(', ')
-  return `같이 설치될 버전까지 계산하면 패키지 ${found.length}개(${shown}${found.length > 3 ? ' 등' : ''})에 알려진 취약점 기록 ${total}건이 있습니다.`
+  return `같이 설치될 버전까지 계산하면 패키지 ${found.length}개(${shown}${found.length > 3 ? ' 등' : ''})에 알려진 취약점 ${total}개가 있습니다.`
 }
 
 // 같은 취약점의 GHSA·PYSEC 레코드를 하나로 묶고 심각한 순서로 정렬한다.

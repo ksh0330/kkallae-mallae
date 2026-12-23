@@ -4,7 +4,7 @@ import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { unreadPackages } from '@/views/projects/dependencyFile'
 import { plainSummary } from '@/views/packages/plainNames'
-import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
+import { PLAN_STATUS, PLATFORM, STRATEGY, countAdvisories, currentAdvisories } from './labels'
 import PlanActions from './PlanActions.vue'
 
 const props = defineProps({
@@ -22,10 +22,14 @@ const isResolved = computed(() => props.plans.every((plan) => plan.status === 'r
 const recommendation = computed(() => props.run.recommendation ?? null)
 const recommended = computed(() => props.plans.find(({ strategy }) => strategy === recommendation.value?.strategy))
 
-const unclearCount = (plan, name) =>
-  plan.remaining
-    .filter((entry) => entry.package === name && entry.judgement === 'unknown')
-    .reduce((total, entry) => total + entry.evidence_ids.length, 0)
+const remainingCount = (plan, item, name, judgement) =>
+  countAdvisories(item, [
+    ...new Set(
+      plan.remaining
+        .filter((entry) => entry.package === name && entry.judgement === judgement)
+        .flatMap((entry) => entry.evidence_ids),
+    ),
+  ])
 
 // 보통은 버전 하나. 환경마다 다르면 버전별로 나누고, 바뀌지 않는 환경도 빠뜨리지 않고 적는다.
 function versionsOf(plan, changes, from) {
@@ -76,8 +80,8 @@ const rows = computed(() => {
           versions: versionsOf(plan, changes[index], from),
           changed: changes[index].length > 0,
           major: changes[index].some((change) => change.major),
-          count: planAdvisories(plan, name),
-          unclear: unclearCount(plan, name),
+          count: remainingCount(plan, item, name, 'affected'),
+          unclear: remainingCount(plan, item, name, 'unknown'),
           confirmed: plan.status === 'resolved',
         })),
       }
@@ -141,10 +145,10 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
                 <span v-if="item.where" class="sub where">{{ item.where }}</span>
               </template>
               <span v-if="cell.major" class="major">맨 앞 숫자 바뀜(주 버전)</span>
-              <span v-if="cell.count" class="sub left">취약점 기록 {{ cell.count }}건 남음</span>
-              <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 기록 없음</span>
+              <span v-if="cell.count" class="sub left">취약점 {{ cell.count }}개 남음</span>
+              <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 없음</span>
               <span v-else-if="!cell.unclear" class="sub">확인하지 못함</span>
-              <span v-if="cell.unclear" class="sub left">해당하는지 모르는 기록 {{ cell.unclear }}건</span>
+              <span v-if="cell.unclear" class="sub left">해당하는지 모르는 취약점 {{ cell.unclear }}개</span>
             </td>
           </tr>
         </tbody>
@@ -165,11 +169,11 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
       </table>
     </div>
     <details class="more small">
-      <summary>계산 방법과 기록 수 설명</summary>
+      <summary>계산 방법 설명</summary>
       <p class="lines muted">
         <span>프로젝트의 운영체제와 Python에서 같이 설치되는 버전을 계산했습니다. </span>
-        <span>기록 수는 공개 취약점 목록(OSV)에 등록된 건수입니다. </span>
-        <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
+        <span>취약점은 공개 취약점 목록(OSV)에서 찾습니다. </span>
+        <span>같은 취약점이 두 곳에 등록돼 있으면 1개로 셉니다. </span>
       </p>
     </details>
     </template>
@@ -369,7 +373,7 @@ tfoot .picked {
     margin-left: 6px;
   }
 
-  td[data-plan]:not(.picked) {
+  td[data-plan] {
     border-bottom: 0;
   }
 
@@ -380,10 +384,12 @@ tfoot .picked {
     color: var(--ink-2);
   }
 
+  /* 칸마다 테두리를 두르면 패키지 사이에서 끊겨 보여 바탕색으로만 구분한다. */
   .picked,
   thead .picked,
   tfoot .picked {
-    border: 2px solid var(--brand);
+    border: 0;
+    background: var(--brand-tint);
   }
 
   .version {

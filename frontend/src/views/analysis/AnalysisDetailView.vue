@@ -21,8 +21,8 @@ import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
-import { ANALYSIS_STEPS, PLATFORM, advisoriesInPlans, formatTime, runErrorMessage, unpinnedLines } from './labels'
-import { planChanges, resultSegments, resultStatus, resultSteps } from './resultSteps'
+import { ANALYSIS_STEPS, PLATFORM, advisoriesInPlans, countAdvisories, formatTime, runErrorMessage, unpinnedLines } from './labels'
+import { resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -73,7 +73,17 @@ isExplanationEnabled().then((value) => (hasAi.value = value))
 const isAnalysed = computed(() => run.value.status !== 'failed')
 const hasUnpinned = computed(() => isAnalysed.value && unpinnedLines(run.value).length > 0)
 const unreadCount = computed(() => unreadPackages(run.value.source_file).length)
-const canPin = computed(() => hasUnpinned.value && !planChanges(run.value))
+// 지금 파일의 취약점 수. 같은 취약점의 중복 등록은 하나로 센다. 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다.
+const totalAdvisories = computed(() =>
+  run.value.items.reduce((total, item) => {
+    const found = item.findings.filter((finding) => finding.judgement === 'affected')
+    if (found.length) return total + new Set(found.map((finding) => finding.group_id)).size
+    const installed = (run.value.unpinned ?? []).filter(
+      (entry) => entry.line_number === item.line_number && entry.security_status === 'affected',
+    )
+    return total + countAdvisories(null, [...new Set(installed.flatMap((entry) => entry.evidence_ids))])
+  }, 0),
+)
 
 function describe(failure) {
   const status = failure.response?.status
@@ -174,8 +184,10 @@ watch(() => props.analysisId, load, { immediate: true })
       :error="rerunError"
       @retry="analyseAgain"
     />
-    <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
     <NextSteps v-if="!changed" :steps="resultSteps(run)" />
+    <div v-if="hasUnpinned && !changed" id="pins">
+      <PinAdvice :key="run.id" :run="run" />
+    </div>
 
     <section v-if="run.items.length" class="group" aria-labelledby="confirmed-title">
       <h2 id="confirmed-title" class="group__title">확인된 결과</h2>
@@ -194,12 +206,11 @@ watch(() => props.analysisId, load, { immediate: true })
       </section>
     </section>
 
-    <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">
-      <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 추천</h2>
-      <PinAdvice v-if="canPin && !changed" :key="run.id" :run="run" />
-      <p v-else-if="hasUnpinned && !canPin">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
+    <section v-if="isAnalysed && hasAi" id="ai" class="group group--ai" aria-labelledby="ai-title">
+      <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 설명</h2>
       <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
     </section>
+    <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" :total="totalAdvisories" />
   </div>
 </template>
 

@@ -6,6 +6,8 @@ import { COMPARISON_KINDS, formatTime, versionChange } from './labels'
 
 const props = defineProps({
   comparison: { type: Object, required: true },
+  // 이번 분석에서 찾은 취약점 전체 수
+  total: { type: Number, required: true },
 })
 
 const groups = computed(() =>
@@ -35,10 +37,12 @@ function byPackage(entries) {
 </script>
 
 <template>
-  <section id="comparison" class="section stack" aria-labelledby="comparison-title">
-    <h2 id="comparison-title" class="h2">지난 분석과 비교</h2>
-    <p v-if="before || after" class="change">
-      알려진 취약점 <strong>{{ before }}개 → {{ after }}개</strong>
+  <details id="comparison" class="section">
+    <summary><span class="h2">지난 분석과 비교</span></summary>
+    <div class="stack body">
+    <p class="change">이번 분석의 취약점 <strong>{{ total }}개</strong></p>
+    <p v-if="before || after">
+      비교할 수 있는 것은 {{ before }}개 → {{ after }}개<template v-if="comparison.unconfirmed.length">, 비교하지 못한 것은 {{ comparison.unconfirmed.length }}개</template>
     </p>
     <p class="small muted">
       <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: comparison.run_id } }">
@@ -71,10 +75,19 @@ function byPackage(entries) {
         </li>
       </ul>
     </details>
-  </section>
+    </div>
+  </details>
 </template>
 
 <style scoped>
+summary {
+  cursor: pointer;
+}
+
+.body {
+  margin-top: 12px;
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;
