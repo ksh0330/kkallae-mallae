@@ -3,7 +3,7 @@ from rest_framework import serializers
 from .models import Package, PackageDependency
 
 
-class PackageListSerializer(serializers.ModelSerializer):
+class PackageSerializer(serializers.ModelSerializer):
     vulnerability_count = serializers.IntegerField(help_text='모든 버전을 통틀어 등록된 취약점 수(별칭은 하나로 셈)')
 
     class Meta:
@@ -14,21 +14,31 @@ class PackageListSerializer(serializers.ModelSerializer):
         ]
 
 
+class PackageListSerializer(PackageSerializer):
+    """catalog.attach_latest_counts()를 거친 패키지를 받는다."""
+
+    latest_vulnerability_count = serializers.IntegerField(
+        allow_null=True, help_text='최신 버전에 해당하는 취약점 수(별칭은 하나로 셈). 확인하지 못했으면 null')
+
+    class Meta(PackageSerializer.Meta):
+        fields = [*PackageSerializer.Meta.fields, 'latest_vulnerability_count']
+
+
 class DependencySerializer(serializers.ModelSerializer):
     class Meta:
         model = PackageDependency
         fields = ['name', 'requirement', 'specifier', 'marker']
 
 
-class PackageDetailSerializer(PackageListSerializer):
+class PackageDetailSerializer(PackageSerializer):
     """security_status, versions, vulnerabilities는 catalog.describe()의 결과이다."""
 
     license = serializers.SerializerMethodField()
     project_urls = serializers.SerializerMethodField()
 
-    class Meta(PackageListSerializer.Meta):
+    class Meta(PackageSerializer.Meta):
         fields = [
-            *PackageListSerializer.Meta.fields, 'requires_python', 'license', 'license_status', 'project_urls',
+            *PackageSerializer.Meta.fields, 'requires_python', 'license', 'license_status', 'project_urls',
             'osv_checked_at', 'collected_at',
         ]
 

@@ -6,7 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .catalog import describe, packages_with_counts, search
+from .catalog import attach_latest_counts, describe, packages_with_counts, search
 from .serializers import PackageDetailSerializer, PackageListSerializer
 
 
@@ -24,6 +24,9 @@ class PackageListView(ListAPIView):
 
     def get_queryset(self):
         return search(self.request.query_params.get('q', ''))
+
+    def paginate_queryset(self, queryset):
+        return attach_latest_counts(super().paginate_queryset(queryset))  # 보여줄 20개만 판정한다
 
 
 class PackageDetailView(APIView):
