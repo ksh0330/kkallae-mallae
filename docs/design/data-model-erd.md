@@ -222,6 +222,7 @@ erDiagram
         text snapshot_content
         json environment
         json plans
+        json unpinned
         varchar status
         varchar judgement_version
         varchar error_code
@@ -445,6 +446,7 @@ erDiagram
 | `snapshot_content` | Text | 분석한 파일 내용의 사본. 업로드할 때 URL의 인증 정보를 가림 |
 | `environment` | JSON | 분석 당시의 `python_version`, `platforms` |
 | `plans` | JSON | 두 가지 안. 형식은 [`team-plan.md`](../team-plan.md) 5절. 실패한 분석은 빈 목록 |
+| `unpinned` | JSON, 기본 `[]` | 버전을 고정하지 않은 줄이 지금 설치될 버전과 그 버전의 취약점. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
 | `previous_run` | Self FK SET_NULL null | 같은 프로젝트에서 직전에 `completed`나 `partial`로 끝난 분석. 서비스가 자동으로 연결 |
 | `status` | Char(20), 기본 `pending` | `pending` / `completed` / `partial` / `failed` |
 | `judgement_version` | Char(20) | 판정 규칙이 바뀐 분석을 구분 |
@@ -512,17 +514,17 @@ erDiagram
 
 ### 재분석 비교 (저장하지 않고 계산)
 
-**아직 구현하지 않았습니다.** 지금은 `previous_run`으로 이전 분석을 열 수 있는 링크만 있습니다. 아래는 구현할 때 쓸 규칙입니다.
+분석 상세를 조회할 때 `previous_run`과 비교합니다(`backend/analysis/comparison.py`). 같은 패키지에서 OSV ID나 별칭이 이어지면 같은 취약점으로 봅니다. 파일에 적은 패키지만 비교하고 간접 의존성은 비교하지 않습니다.
 
-같은 프로젝트에서 `normalized_name`이 같고 `{osv_id + aliases}` 집합이 겹치면 같은 취약점으로 봅니다. 버전과 `alias_group_id`는 기준으로 쓰지 않습니다.
-
-| 이전 | 신규 | 결과 |
+| 이전 | 이번 | 결과 |
 |---|---|---|
-| affected | affected | `persistent` |
-| affected | 정상 조회했고 해당 취약점 없음 | `no_longer_detected` (철회된 경우 사유를 함께 표시) |
-| affected | 조회 실패·버전 미고정·`unknown` | `unverified` |
-| affected | 입력에서 패키지가 빠짐 | `dependency_removed` (실제 환경에서 제거됐다는 뜻은 아님) |
-| 없음 | affected | `new` |
+| 있음 | 있음 | `remaining` |
+| 있음 | 확인을 마쳤고 없음 | `resolved` |
+| 있음 | 파일에서 패키지가 빠짐 | `resolved`. `removed`가 `true`. 간접 의존성으로는 남아 있을 수 있음 |
+| 있음 | 확인하지 못함 | `unconfirmed` |
+| 없음 | 있음 | `new`. 이전에 확인하지 못한 패키지였으면 `unconfirmed` |
+
+이번 파일에 읽지 못한 줄이 있으면 빠진 패키지도 `unconfirmed`로 둡니다. 응답 형식은 [`team-plan.md`](../team-plan.md) 5절에 있습니다.
 
 ### User — `accounts` 앱
 
