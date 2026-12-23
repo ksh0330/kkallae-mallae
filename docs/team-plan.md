@@ -173,6 +173,18 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `evidence_ids`: OSV ID 목록. 같은 취약점이 GHSA와 PYSEC에 따로 있으면 둘 다 들어가므로 취약점 개수와 다를 수 있습니다.
 - 조합을 찾지 못한 환경의 취약점은 들어가지 않습니다. 빈 목록이어도 `status`가 `resolved`가 아니면 취약점이 없다는 뜻이 아닙니다.
 
+### 버전을 고정하지 않은 줄 (`AnalysisRun.unpinned`)
+
+`==`로 고정하지 않은 줄을, 조합 계산에서 지금 설치되는 버전으로 확인한 결과입니다. 항목(`items`)의 상태는 그대로 `조회하지 않음`입니다.
+
+```json
+[{"line_number": 2, "package": "requests", "specifier": ">=2.31", "version": "2.33.0", "security_status": "no_known_vulnerabilities", "evidence_ids": []}]
+```
+
+- `security_status`: `affected`, `unknown`, `no_known_vulnerabilities`
+- `version`: 정하지 못했으면 빈 문자열(`unknown`). 팀 환경마다 다르면 버전별로 하나씩 담습니다.
+- 이 필드가 생기기 전의 분석은 빈 목록입니다.
+
 ### API
 
 | Method | URL | 담당 | 비고 |

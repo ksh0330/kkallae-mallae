@@ -23,6 +23,8 @@ class AnalysisRun(models.Model):
     snapshot_content = models.TextField(blank=True)
     environment = models.JSONField(default=dict, blank=True, help_text='분석 당시 Python 버전과 플랫폼')
     plans = models.JSONField(default=list, blank=True, help_text='두 가지 안. docs/team-plan.md 5절')
+    unpinned = models.JSONField(
+        default=list, blank=True, help_text='버전을 고정하지 않은 줄을 계산한 설치 버전으로 확인한 결과')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     judgement_version = models.CharField(max_length=20, blank=True)
     error_code = models.CharField(max_length=50, blank=True)

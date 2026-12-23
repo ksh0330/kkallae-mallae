@@ -92,7 +92,7 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     items = AnalysisItemSerializer(many=True)
 
     class Meta(AnalysisListSerializer.Meta):
-        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'items']
+        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items']
 
     def get_project(self, run):
         return {'id': run.project_id, 'name': run.project.name}
