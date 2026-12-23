@@ -187,9 +187,8 @@ CACHES = {'default': {
 # 요청 횟수 제한(config/throttles.py). 로컬 개발과 테스트에서는 끈다.
 REQUEST_LIMITS_ENABLED = _get_bool('REQUEST_LIMITS_ENABLED', default=not DEBUG)
 REST_FRAMEWORK['DEFAULT_THROTTLE_CLASSES'] = ['config.throttles.RequestLimitThrottle']
-# 앞단 프록시 수. 정하면 접속 주소를 꾸며 제한을 피할 수 없다.
-if os.getenv('DJANGO_NUM_PROXIES'):
-    REST_FRAMEWORK['NUM_PROXIES'] = int(os.getenv('DJANGO_NUM_PROXIES'))
+# 접속 주소를 알려 주는 헤더. Render에서만 믿는다. 다른 곳에서는 방문자가 꾸며 보낼 수 있다.
+CLIENT_ADDRESS_HEADER = 'HTTP_CF_CONNECTING_IP' if os.getenv('RENDER_EXTERNAL_HOSTNAME') else ''
 
 GMS_API_KEY = os.getenv('GMS_API_KEY', '')
 GMS_API_BASE_URL = os.getenv('GMS_API_BASE_URL', '')

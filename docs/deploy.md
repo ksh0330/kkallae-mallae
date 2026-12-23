@@ -1,6 +1,6 @@
 # 배포 안내
 
-> 2026-12-23에 설정을 다시 점검했습니다. 요금과 제한은 2026-12-22 기준입니다. 코드와 설정은 준비했고 **실제로 배포하지는 않았습니다.** 요금과 제한은 공식 문서에서 확인했으며 바뀔 수 있습니다.
+> 2026-12-24에 Netlify, Render, Neon 무료 플랜으로 배포했습니다. 화면 주소는 https://kkallae-mallae.netlify.app 입니다. 요금과 제한은 2026-12-22 기준이며 바뀔 수 있습니다.
 
 ## 추천 구성
 
@@ -25,19 +25,18 @@
    - `DATABASE_URL`: 2번의 주소
    - `CORS_ALLOWED_ORIGINS`: 화면 주소. 아직 모르면 `https://example.com`을 넣고 5번에서 바꿉니다.
    - GMS 키는 넣지 않습니다. `AI_EXPLANATION_ENABLED=True`라서 본인 AI 키를 등록한 사람만 AI를 씁니다.
-   - 첫 빌드가 테이블을 만들고 카탈로그를 넣습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
+   - 빌드가 테이블을 만들고 카탈로그와 커뮤니티 시연 글을 넣습니다. 시연 글의 글쓴이 계정은 비밀번호가 없어 로그인할 수 없고, 다시 배포해도 글이 늘거나 가입자의 자료가 지워지지 않습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
 4. **Netlify.** 같은 저장소를 연결하고 환경 변수 `VITE_API_BASE_URL`에 `https://<API 주소>/api`를 넣어 배포합니다. 빠뜨리면 빌드가 멈춥니다.
 5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
 6. **확인.** 가입 → 프로젝트 → 파일 업로드 → 분석을 한 번 실행하고, 프로젝트 화면에서 새로고침해 봅니다.
 
-관리자 계정이나 커뮤니티 시연 글이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
+관리자 계정이 필요하면 내 PC에서 배포 DB에 연결해 만듭니다. 무료 Render에는 셸이 없습니다.
 
 ```powershell
 pip install -r backend/requirements-prod.txt
 $env:DATABASE_URL = "Neon 연결 주소"
 cd backend
 python manage.py createsuperuser
-python manage.py seed_community
 Remove-Item Env:DATABASE_URL
 ```
 
@@ -66,7 +65,7 @@ Remove-Item Env:DATABASE_URL
 
 ## 요청 횟수 제한
 
-`DJANGO_DEBUG=False`일 때만 셉니다(`backend/config/throttles.py`). 넘으면 429 `RATE_LIMITED`로 답합니다.
+`DJANGO_DEBUG=False`일 때만 셉니다(`backend/config/throttles.py`). 넘으면 429 `RATE_LIMITED`로 답합니다. Render에서는 Cloudflare가 알려 주는 접속 주소(`CF-Connecting-IP`)로 셉니다.
 
 | 요청 | 제한 |
 |---|---|
@@ -90,7 +89,6 @@ Remove-Item Env:DATABASE_URL
 | `CORS_ALLOWED_ORIGINS` | 화면 주소 |
 | `DJANGO_BEHIND_PROXY` | 기본값 `True`. 호스팅의 프록시가 알려 주는 HTTPS 표시를 믿음. 틀리면 본인 AI 키를 `AI_KEY_HTTPS`로 거절함 |
 | `AI_EXPLANATION_ENABLED` | `True`. GMS 키를 넣지 않아 본인 AI 키를 등록한 사람만 씀 |
-| `DJANGO_NUM_PROXIES` | 앞단 프록시 수. 배포한 뒤 확인해 넣음 |
 | `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
 
 나머지는 `.env.example`에 있습니다. 비밀값은 저장소가 아니라 각 서비스의 환경 변수 화면에만 넣습니다.
@@ -130,8 +128,8 @@ python manage.py refresh_security_data
 ## 확인한 것과 하지 않은 것
 
 - 확인: PostgreSQL 16에서 백엔드 테스트 통과, 빈 DB 적재와 정합성 검사, 리눅스에서 `gunicorn`으로 가입부터 분석까지 실행, HTTPS 이동, 허용하지 않은 주소 거부, 관리자 화면 CSS.
-- 로그인 실패 제한은 프록시가 보낸 접속 주소로 셉니다. 실제 서버에서 주소를 꾸며 피할 수 없는지는 배포한 뒤 확인해야 합니다.
-- 하지 않음: 실제 Render·Neon·Netlify 배포, `netlify.toml`과 `render.yaml`을 각 서비스가 읽는지, 여러 명이 동시에 쓰는 부하.
+- 확인: 배포와 가입, 로그인, 글, 댓글, 좋아요 저장, 요청 횟수 제한.
+- 하지 않음: 여러 명이 동시에 쓰는 부하.
 
 ## 출처
 

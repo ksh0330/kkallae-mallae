@@ -3,6 +3,11 @@
 > AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼
 > SSAFY 16기 Python 5반 1팀 최종 관통 프로젝트
 
+- 배포 주소: <https://kkallae-mallae.netlify.app>
+- GitHub 저장소: <https://github.com/ksh0330/kkallae-mallae>
+
+첫 접속은 서버가 깨어나는 데 1분쯤 걸릴 수 있습니다. 배포 사이트의 AI 기능은 본인 API 키를 등록해야 쓸 수 있습니다([등록 방법](docs/own-ai-key.md)).
+
 AI가 추천한 패키지를 설치하기 전에, 팀 환경에서 함께 설치되고 알려진 취약점이 남지 않는 조합인지 판정하고 팀의 기준으로 남기는 서비스입니다.
 PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개발하는 2~6인 입문자 팀을 위해 만들었습니다.
 
@@ -17,6 +22,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 주요 기능과 화면 | [핵심 기능과 구현 상태](#핵심-기능과-구현-상태), [화면 캡처](#화면-캡처) |
 | AI를 어떻게 썼는지, 주요 프롬프트 | [생성형 AI 활용](#생성형-ai-활용) |
 | 실행 방법 | [시작하기](#시작하기), [시연 순서](docs/demo.md) |
+| 배포 구성 | [배포 구성](#배포-구성) |
 | 역할 분담 | [팀 구성 및 역할](#팀-구성-및-역할) |
 | 데이터와 외부 API | [데이터와 외부 API](#데이터와-외부-api) |
 | 추천 알고리즘 | [추천 알고리즘](#추천-알고리즘) |
@@ -44,7 +50,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ## 핵심 기능과 구현 상태
 
-`develop` 기준입니다(2026-12-23).
+`main` 기준입니다(2026-12-24).
 
 | 기능 | 내용 | 상태 |
 |---|---|---|
@@ -70,7 +76,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 없지만 함께 설치되는 패키지의 취약점도 비교 | 구현 |
 | 분석 보고서 | 분석 결과를 Markdown 파일로 내려받기 | 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
-| 배포 | 설정과 [안내 문서](docs/deploy.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
+| 배포 | Netlify, Render, Neon으로 배포([배포 구성](#배포-구성)) | 배포 |
 
 남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
 
@@ -228,7 +234,7 @@ Git, Python 3.11 또는 3.12, Node.js 24를 설치한 뒤 순서대로 실행합
 ```powershell
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
 cd final-pjt
-git switch develop
+git switch main
 Copy-Item .env.example .env
 Copy-Item frontend\.env.example frontend\.env
 notepad .env
@@ -251,7 +257,7 @@ npm run dev
 ```bash
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
 cd final-pjt
-git switch develop
+git switch main
 cp .env.example .env
 cp frontend/.env.example frontend/.env
 open -e .env
@@ -315,10 +321,10 @@ GMS_MODEL=gpt-6-sol
 
 | 이름 | 역할 | 담당 영역 |
 |---|---|---|
-| 하연주 | 팀장, 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 발표 자료 |
-| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인, 프로젝트, 분석 결과, 커뮤니티 화면 |
+| 하연주 | 팀장, 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 시연 영상 |
+| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인, 프로젝트, 분석 결과, 커뮤니티 화면, 발표 자료 |
 
-2026-12-23부터 하연주가 backend 전체와 문서, 발표 자료를, 김승현이 frontend를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델과 API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
+2026-12-23부터 하연주가 backend 전체와 문서, 시연 영상을, 김승현이 frontend와 발표 자료를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델과 API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
 
 ## 학습 기록
 
@@ -385,6 +391,16 @@ GMS_MODEL=gpt-6-sol
 | 생성형 AI | SSAFY GMS (서버에서만 호출) |
 
 공식 명세서 제약: Backend는 Django, Frontend는 Vue 또는 Vanilla JS만 사용합니다. 그 외 프레임워크는 사용하지 않습니다.
+
+## 배포 구성
+
+| 부분 | 서비스 |
+|---|---|
+| 화면(Vue) | Netlify |
+| 서버(Django API) | Render |
+| DB(PostgreSQL) | Neon |
+
+설정 방법과 무료 플랜의 제한은 [배포 안내](docs/deploy.md)에 있습니다.
 
 ## 저장소 구조
 

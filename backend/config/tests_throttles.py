@@ -24,6 +24,18 @@ class RequestLimitTests(APITestCase):
         self.assertIn('Retry-After', blocked.headers)
         self.assertEqual(self._register('10.0.0.2').status_code, 400)
 
+    @override_settings(CLIENT_ADDRESS_HEADER='HTTP_CF_CONNECTING_IP')
+    def test_changing_proxy_addresses_do_not_reset_the_count(self):
+        def register(edge):
+            return self.client.post(
+                '/api/accounts/register/', {}, format='json',
+                HTTP_CF_CONNECTING_IP='10.0.0.4', HTTP_X_FORWARDED_FOR=f'10.0.0.4, 172.16.0.{edge}')
+
+        for edge in range(10):
+            self.assertEqual(register(edge).status_code, 400)
+
+        self.assertEqual(register(10).status_code, 429)
+
     def test_posts_are_limited_per_user_and_reading_is_not_counted_as_writing(self):
         self.client.force_authenticate(get_user_model().objects.create_user(username='limit', password='x'))
         for _ in range(10):

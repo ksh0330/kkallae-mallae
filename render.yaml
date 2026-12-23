@@ -11,7 +11,8 @@ services:
       cd backend &&
       python manage.py collectstatic --noinput &&
       python manage.py migrate --noinput &&
-      python manage.py load_catalog
+      python manage.py load_catalog &&
+      python manage.py seed_community
     # 분석 한 번이 최대 75초쯤 걸린다. 분석하는 동안에도 다른 요청을 받도록 스레드를 쓴다.
     startCommand: cd backend && gunicorn config.wsgi --workers 1 --threads 4 --timeout 120
     healthCheckPath: /api/health/
