@@ -253,7 +253,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음. 로그인 본문은 `email`, `password`이고 이메일은 대소문자를 구분하지 않음. 화면이 바뀔 때까지 `email` 대신 `username`도 받음. 틀리면 가입 여부와 관계없이 같은 401 `INVALID_CREDENTIALS` |
 | GET | `/api/accounts/me/` | 김승현 | |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
-| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함 |
+| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함. `analysis_state`는 `{status, run_id, analysed_environment}`이고 `status`는 `no_file`, `not_analysed`, `environment_changed`(환경이 바뀐 뒤 다시 분석하지 않음), `up_to_date`. 없는 Python 버전은 400(`projects/python_versions.json`) |
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
@@ -263,7 +263,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/projects/{id}/dependency-files/{fid}/restore/` | 하연주 | 201. 그 내용을 새 파일(`source`는 `restore`)로 저장. 지난 기록은 그대로. 지금 파일과 내용이 같으면 409 `SAME_AS_LATEST`, 읽을 수 있는 패키지가 없으면 409 `DEPENDENCY_FILE_INVALID` |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
-| GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
+| GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`, `ENVIRONMENT_CHANGED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |

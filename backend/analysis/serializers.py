@@ -6,6 +6,7 @@ from projects.models import DependencyFile
 from vulnerabilities.grouping import group_ids
 
 from .comparison import compare
+from .environment import is_environment_changed
 from .models import AnalysisItem, AnalysisRun, Finding
 from .plan_file import plan_files
 from .recommendation import recommend_plan
@@ -86,13 +87,18 @@ def unpinned_counts(run):
 
 class AnalysisListSerializer(serializers.ModelSerializer):
     summary = serializers.SerializerMethodField()
+    is_environment_changed = serializers.SerializerMethodField(
+        help_text='이 분석 뒤에 프로젝트의 Python 버전이나 운영체제가 바뀌었는지')
 
     class Meta:
         model = AnalysisRun
         fields = [
             'id', 'status', 'error_code', 'dependency_file', 'previous_run', 'environment', 'summary',
-            'created_at', 'completed_at',
+            'created_at', 'completed_at', 'is_environment_changed',
         ]
+
+    def get_is_environment_changed(self, run):
+        return is_environment_changed(run)
 
     def get_summary(self, run):
         counts = Counter(item.security_status for item in run.items.all())

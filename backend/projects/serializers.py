@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from analysis.environment import analysis_state
 from projects.importers import UnreadableFile, convert, max_bytes
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve
@@ -79,13 +80,17 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class ProjectDetailSerializer(ProjectSerializer):
     latest_dependency_file = serializers.SerializerMethodField()
+    analysis_state = serializers.SerializerMethodField(help_text='지금 파일과 환경을 분석했는지')
 
     class Meta(ProjectSerializer.Meta):
-        fields = [*ProjectSerializer.Meta.fields, 'latest_dependency_file']
+        fields = [*ProjectSerializer.Meta.fields, 'latest_dependency_file', 'analysis_state']
 
     def get_latest_dependency_file(self, project):
         latest = project.dependency_files.first()
         return DependencyFileSerializer(latest).data if latest else None
+
+    def get_analysis_state(self, project):
+        return analysis_state(project, project.dependency_files.first())
 
 
 class ProjectMemberSerializer(serializers.ModelSerializer):

@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsProjectOwner, get_project_or_404
+from analysis.environment import analysis_state
 from analysis.file_warnings import MISSING, build_warnings, check_file
 from config.exceptions import AppAPIException
 from projects.models import Project, ProjectMember
@@ -233,5 +234,7 @@ class BaselineView(APIView):
             'content': content,
             'dependency_file_id': latest.pk,
             'is_analysed': is_analysed,
-            'warnings': build_warnings(latest, is_analysed, results),
+            'warnings': build_warnings(
+                latest, is_analysed, results,
+                is_environment_changed=analysis_state(project, latest)['status'] == 'environment_changed'),
         })

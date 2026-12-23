@@ -97,7 +97,7 @@ def check_file(dependency_file):
     return False, {**_find_missing(unchecked), **results}
 
 
-def build_warnings(dependency_file, is_analysed, results):
+def build_warnings(dependency_file, is_analysed, results, *, is_environment_changed=False):
     """[{code, line_number, package, version, message, evidence_ids}]. 파일 전체의 경고는 line_number가 null이다."""
     warnings = []
 
@@ -109,6 +109,8 @@ def build_warnings(dependency_file, is_analysed, results):
 
     if not is_analysed:
         add('NOT_ANALYSED', '지금 의존성 파일은 아직 분석하지 않았습니다. 분석해야 취약점이 있는지 알 수 있습니다.')
+    elif is_environment_changed:
+        add('ENVIRONMENT_CHANGED', '분석한 뒤에 Python 버전이나 운영체제가 바뀌었습니다. 다시 분석해야 지금 환경의 결과를 알 수 있습니다.')
     try:
         lines = [line for line in parse_requirements(dependency_file.raw_content) if line.normalized_name]
     except RequirementsFileError:
