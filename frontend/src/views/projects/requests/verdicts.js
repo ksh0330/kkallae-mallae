@@ -10,7 +10,7 @@ export const VERDICTS = [
     value: 'review',
     label: '확인 필요',
     icon: 'M8 1l7.5 14H.5zM7 6v4h2V6zM7 11.5v2h2v-2z',
-    summary: '아래 이유를 확인한 뒤 팀에서 결정하세요.',
+    summary: '아래 이유를 확인하고 결정하세요.',
   },
   {
     value: 'unknown',
