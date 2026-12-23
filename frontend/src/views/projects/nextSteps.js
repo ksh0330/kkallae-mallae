@@ -6,7 +6,7 @@ import { findVerdict } from './requests/verdicts'
 // 펼쳐 보여 주는 할 일 수. 나머지는 접는다.
 export const MAX_STEPS = 4
 // 급한 순서. 여러 프로젝트의 할 일을 모을 때도 이 순서로 고른다.
-const ORDER = ['conflict', 'vulnerable', 'upload', 'analyse', 'failed', 'review', 'decide', 'unconfirmed', 'waiting', 'unpinned']
+const ORDER = ['conflict', 'vulnerable', 'upload', 'analyse', 'failed', 'review', 'decide', 'unconfirmed', 'unpinned']
 const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
@@ -169,7 +169,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     }
   }
 
-  // 내가 지금 승인할 수 있는 요청만. 판정이 통과가 아닌 것은 먼저 따로 알린다.
+  // 지금 승인할 수 있는 요청만. 판정이 통과가 아닌 것은 먼저 따로 알린다.
   const waiting = waitingRequests(requests).filter((request) => request.can_approve)
   const ask = (kind, icon, title, list) => {
     // 목록은 새 것부터이므로 마지막이 가장 오래된 요청이다.
@@ -180,11 +180,6 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   }
   ask('review', 'alert', '확인이 필요한 요청 검토하기', waiting.filter(({ verdict }) => verdict !== 'pass'))
   ask('decide', 'check', '요청 승인하기', waiting.filter(({ verdict }) => verdict === 'pass'))
-  if (waiting.length) {
-    // 승인할 것이 있으면 기다리라고 하지 않는다.
-  } else if (waitingRequests(requests).length) {
-    add('waiting', 'clock', '팀원의 승인 기다리기', '내가 올린 요청은 다른 팀원이 승인합니다.', '요청 보기', page('#requests'))
-  }
   return sortSteps(steps)
 }
 

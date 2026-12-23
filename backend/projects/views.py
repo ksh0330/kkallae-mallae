@@ -184,7 +184,7 @@ class PackageRequestView(APIView):
 
     def respond(self, project, data, status_code=status.HTTP_200_OK, **kwargs):
         context = {
-            'request': self.request, 'member_count': project.members.count(),
+            'request': self.request,
             'project': project, 'latest_file': current_file_set(project),
         }
         return Response(

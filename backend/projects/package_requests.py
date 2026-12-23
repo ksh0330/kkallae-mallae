@@ -132,7 +132,7 @@ def decide_request(package_request, user, *, status, note=''):
     project = package_request.project
     if (
         status == PackageRequest.Status.APPROVED and package_request.status == PackageRequest.Status.PENDING
-        and can_approve(package_request, user, project.members.count())
+        and can_approve(package_request)
     ):
         # 외부 조회가 필요할 수 있으므로 트랜잭션을 열기 전에 확인한다.
         latest = current_file_set(project)
@@ -161,11 +161,6 @@ def _approve(package_request, user, checked_file, version):
         _refuse('차단된 요청은 승인할 수 없습니다.', 'REQUEST_BLOCKED')
     # 서로 다른 요청이 동시에 승인되어 한쪽 변경이 사라지지 않도록 프로젝트를 잠근다.
     project = Project.objects.select_for_update().get(pk=package_request.project_id)
-    if not can_approve(package_request, user, project.members.count()):
-        _refuse(
-            '내가 올린 요청은 다른 팀원이 승인해야 합니다.', 'SELF_APPROVAL_NOT_ALLOWED',
-            http_status.HTTP_403_FORBIDDEN,
-        )
     latest = current_file_set(project)
     requirement = package_request.requirement
     # 확인하는 동안 다른 요청이 승인되었으면 그 버전은 확인한 조합이 아니므로 적지 않는다.
@@ -209,8 +204,6 @@ def cancel_request(package_request, user):
     return package_request
 
 
-def can_approve(package_request, user, member_count):
-    """팀원이 둘 이상이면 요청자 본인은 승인할 수 없다. 차단된 요청은 아무도 승인할 수 없다."""
-    if package_request.verdict == PackageRequest.Verdict.BLOCK:
-        return False
-    return member_count < 2 or package_request.requester_id != user.pk
+def can_approve(package_request):
+    """팀원이면 자기 요청도 승인할 수 있고, 누가 승인했는지는 기록에 남는다. 차단된 요청은 아무도 승인할 수 없다."""
+    return package_request.verdict != PackageRequest.Verdict.BLOCK

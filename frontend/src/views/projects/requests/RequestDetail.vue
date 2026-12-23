@@ -45,6 +45,8 @@ const applying = useSubmit(() => props.useRecommendation(props.request, advice.v
 const canRecommend = computed(() =>
   props.request.status === 'rejected' || (props.request.status === 'pending' && props.request.verdict !== 'pass'),
 )
+const isSelfApproved = computed(() => props.request.status === 'approved'
+  && Boolean(props.request.requester) && props.request.requester.id === props.request.decided_by?.id)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 // 팀 환경 가운데 같이 설치되는 곳의 수
@@ -130,6 +132,7 @@ onMounted(loadUsed)
         <dd class="environment">
           <StatusBadge :status="request.status" />
           <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}, {{ formatDateTime(request.decided_at) }}</template>
+          <span v-if="isSelfApproved" class="tag">본인 승인</span>
         </dd>
       </template>
       <template v-if="request.decision_note">

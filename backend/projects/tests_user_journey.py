@@ -65,7 +65,6 @@ class UserJourneyTest(APITestCase):
                     'status': decision, 'decision_note': '팀에서 확인'}, status=status)
 
             decide(outsider, wanted, 'approved', 404)
-            decide(mate, wanted, 'approved', 403)
             decide(leader, made_up, 'approved', 409)
             decide(leader, made_up, 'rejected')
             approved = decide(leader, wanted, 'approved')
