@@ -10,7 +10,8 @@ from django.views.decorators.debug import sensitive_variables
 from explanations.models import AIExplanation
 from explanations.providers import PROVIDERS
 from explanations.services import OWN_KEY_LIMIT
-from projects.tests import make_user
+from projects.models import PackageRequest
+from projects.tests import make_project, make_user
 from projects.tests_api import ProjectAPITestCase
 
 CALL = 'explanations.providers.requests.request'
@@ -87,6 +88,20 @@ class OwnKeyTest(ProjectAPITestCase):
                 result, sent = self.ask(provider, return_value=answered(provider, '설명입니다'))
                 self.assertEqual(result.data['error']['code'], 'AI_INVALID_RESPONSE')
                 self.assertEqual(sent.call_count, 2)
+
+    def test_explanation_has_the_same_format_for_every_provider(self):
+        project = make_project(self.user)
+        request = PackageRequest.objects.create(
+            project=project, requester=self.user, requirement='flask==3.0.0', verdict='pass', verdict_detail={'reasons': []})
+        good = {'conclusion': '알려진 문제를 찾지 못했습니다.', 'packages': [], 'cautions': [], 'next_steps': ['테스트하세요.']}
+        bad = {**good, 'packages': [{'name': 'evil', 'from': '1.0', 'to': '2.0', 'reason': '바꾸세요.'}]}
+        for provider in PROVIDERS:
+            with self.subTest(provider=provider), mock.patch(
+                    CALL, side_effect=[answered(provider, json.dumps(bad)), answered(provider, json.dumps(good))]) as sent:
+                result = self.client.post(
+                    '/api/ai/explanations/', {'target': 'package_request', 'id': request.pk}, format='json', **headers(provider))
+                self.assertEqual((result.status_code, sent.call_count), (200, 2))
+                self.assertEqual((result.data['conclusion'], result.data['packages']), (good['conclusion'], []))
 
     def test_own_key_does_not_use_or_need_the_daily_limit(self):
         for i in range(3):

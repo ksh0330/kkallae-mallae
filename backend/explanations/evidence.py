@@ -6,15 +6,46 @@
 from collections import Counter
 
 from analysis.recommendation import recommend_plan
+from analysis.serializers import run_groups
 from analysis.services import existing_lines
+from vulnerabilities.grouping import count_vulnerabilities
+
+from .old_recommendation import recommend_plan_v4
 
 MAX_IDS = 5
 MAX_ROWS = 20
 
 
-def _ids(values):
-    values = sorted(values or [])
-    return {'evidence_id_count': len(values), 'evidence_ids': values[:MAX_IDS]}
+class _Now:
+    """취약점을 화면과 같은 방식으로 센다. 여러 곳에 등록된 같은 취약점은 1개이다."""
+
+    def __init__(self, groups=None):
+        self.groups = groups or {}
+
+    def ids(self, package, values):
+        values = sorted(values or [])
+        return {'vulnerability_count': count_vulnerabilities(values, self.groups.get(package)), 'evidence_ids': values[:MAX_IDS]}
+
+    def severities(self, findings):
+        return {}  # 기록마다 매긴 등급이라 취약점 수와 맞지 않는다.
+
+    def recommend(self, plans):
+        chosen = recommend_plan(plans, self.groups)
+        return chosen and {key: value for key, value in chosen.items() if not key.endswith('_records')}
+
+
+class _Version4:
+    """프롬프트 4가 쓰던 근거. 그때 저장한 설명을 찾는 데만 쓴다."""
+
+    def ids(self, package, values):
+        values = sorted(values or [])
+        return {'evidence_id_count': len(values), 'evidence_ids': values[:MAX_IDS]}
+
+    def severities(self, findings):
+        return {'severities': dict(sorted(Counter(finding.severity or 'unknown' for finding in findings).items()))}
+
+    def recommend(self, plans):
+        return recommend_plan_v4(plans)
 
 
 def _rows(rows):
@@ -25,14 +56,16 @@ def _environments(rows):
     return [{key: row.get(key) for key in ('python_version', 'platform', 'status')} for row in rows or []]
 
 
-def _reasons(rows):
+def _reasons(rows, style):
     return _rows([
-        {'code': reason.get('code'), 'package': reason.get('package'), **_ids(reason.get('evidence_ids'))}
+        {'code': reason.get('code'), 'package': reason.get('package'),
+         **style.ids(reason.get('package'), reason.get('evidence_ids'))}
         for reason in rows or []
     ])
 
 
-def package_request_evidence(package_request):
+def package_request_evidence(package_request, *, old=False):
+    style = _Version4() if old else _Now()
     detail = package_request.verdict_detail
     names = [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS]
     # 판정한 뒤에 파일이 바뀔 수 있으므로 지금의 최신 파일로 확인한다.
@@ -43,15 +76,15 @@ def package_request_evidence(package_request):
         'type': 'package_request',
         'requirement': package_request.requirement,
         'verdict': package_request.verdict,
-        'reasons': _reasons(detail.get('reasons')),
-        'existing_reasons': _reasons(detail.get('existing_reasons')),
+        'reasons': _reasons(detail.get('reasons'), style),
+        'existing_reasons': _reasons(detail.get('existing_reasons'), style),
         'environments': _environments(detail.get('environments')),
         'alternatives': [name for name in names if name not in installed],
         **({'alternatives_in_use': in_use} if in_use else {}),
     }
 
 
-def _item(item):
+def _item(item, style):
     findings = list(item.findings.all())
     return {
         'package': item.normalized_name,
@@ -59,12 +92,12 @@ def _item(item):
         'input_status': item.input_status,
         'query_status': item.query_status,
         'security_status': item.security_status,
-        'severities': dict(sorted(Counter(finding.severity or 'unknown' for finding in findings).items())),
-        **_ids([finding.vulnerability_id for finding in findings]),
+        **style.severities(findings),
+        **style.ids(item.normalized_name, [finding.vulnerability_id for finding in findings]),
     }
 
 
-def _plan(plan):
+def _plan(plan, style):
     return {
         'strategy': plan.get('strategy'),
         'status': plan.get('status'),
@@ -75,22 +108,23 @@ def _plan(plan):
             for change in plan.get('changes') or []
         ]),
         'remaining': _rows([
-            {**{key: row.get(key) for key in ('package', 'version', 'judgement')}, **_ids(row.get('evidence_ids'))}
+            {**{key: row.get(key) for key in ('package', 'version', 'judgement')}, **style.ids(row.get('package'), row.get('evidence_ids'))}
             for row in plan.get('remaining') or []
         ]),
         'environments': _environments(plan.get('environments')),
     }
 
 
-def _unpinned(entry):
+def _unpinned(entry, style):
     """버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과."""
     return {
         **{key: entry.get(key) for key in ('package', 'version', 'security_status')},
-        **_ids(entry.get('evidence_ids')),
+        **style.ids(entry.get('package'), entry.get('evidence_ids')),
     }
 
 
-def analysis_evidence(run):
+def analysis_evidence(run, *, old=False):
+    style = _Version4() if old else _Now(run_groups(run))
     # 버전을 고정하지 않은 줄은 항목에는 '평가 안 함'이므로, 설치 예정 버전의 결과로 바꿔 보낸다.
     installed = {entry['line_number'] for entry in run.unpinned}
     items = [item for item in run.items.prefetch_related('findings') if item.line_number not in installed]
@@ -103,9 +137,9 @@ def analysis_evidence(run):
         'error_code': run.error_code,
         'environment': {key: run.environment.get(key) for key in ('python_version', 'platforms')},
         'security_status_counts': dict(sorted(Counter(item.security_status for item in items).items())),
-        'items': _rows([_item(item) for item in notable]),
+        'items': _rows([_item(item, style) for item in notable]),
         'unpinned': _rows(sorted(
-            [_unpinned(entry) for entry in run.unpinned], key=lambda entry: entry['security_status'] != 'affected')),
-        'plans': [_plan(plan) for plan in run.plans or []],
-        'recommendation': recommend_plan(run.plans or []),
+            [_unpinned(entry, style) for entry in run.unpinned], key=lambda entry: entry['security_status'] != 'affected')),
+        'plans': [_plan(plan, style) for plan in run.plans or []],
+        'recommendation': style.recommend(run.plans or []),
     }
