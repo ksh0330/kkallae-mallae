@@ -163,7 +163,7 @@ watch([query, packageName, sort, page], load, { immediate: true })
     </div>
     <div v-else-if="!posts.length" class="state stack">
       <p><SentenceLines :text="emptyMessage" /></p>
-      <RouterLink v-if="query || packageName" class="btn" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
+      <RouterLink v-if="query || packageName" class="btn btn--text" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
     </div>
     <template v-else>
       <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>

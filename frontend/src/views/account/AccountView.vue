@@ -60,7 +60,7 @@ const checkConfirm = (value) => (value === password.new_password ? '' : '비밀�
     </form>
 
     <div class="actions">
-      <RouterLink class="btn" :to="{ name: 'project-list' }">내 프로젝트</RouterLink>
+      <RouterLink class="btn btn--text" :to="{ name: 'project-list' }">내 프로젝트</RouterLink>
     </div>
   </section>
 </template>

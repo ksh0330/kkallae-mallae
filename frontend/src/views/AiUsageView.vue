@@ -56,7 +56,7 @@ onMounted(load)
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
-    <section v-else class="panel usage" aria-labelledby="usage-heading">
+    <section v-else class="usage" aria-labelledby="usage-heading">
       <h2 id="usage-heading" class="h2">최근 24시간 사용량</h2>
       <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>
       <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>

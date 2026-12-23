@@ -37,7 +37,7 @@ async function copy() {
       <AppIcon name="file" :size="18" />
       <strong class="codeblock__name">{{ filename }}</strong>
       <span class="codeblock__count">{{ lines.length }}줄</span>
-      <button class="btn btn--small codeblock__copy" type="button" @click="copy"><AppIcon name="copy" :size="18" />복사</button>
+      <button class="btn btn--small btn--text codeblock__copy" type="button" @click="copy"><AppIcon name="copy" :size="18" />복사</button>
     </figcaption>
     <pre tabindex="0" :aria-label="`${filename} 내용`"><code><span
       v-for="(line, index) in lines"

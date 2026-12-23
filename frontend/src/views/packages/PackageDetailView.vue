@@ -167,7 +167,7 @@ watch(() => props.name, load, { immediate: true })
             </li>
           </ul>
           <div v-if="groups.length > FIRST && !showAll">
-            <button class="btn" type="button" @click="showAll = true">취약점 {{ groups.length }}개 모두 보기</button>
+            <button class="btn btn--text" type="button" @click="showAll = true">취약점 {{ groups.length }}개 모두 보기</button>
           </div>
         </section>
 
