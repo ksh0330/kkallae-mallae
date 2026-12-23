@@ -79,7 +79,7 @@ watch(() => props.name, load, { immediate: true })
 
 <template>
   <section class="stack">
-    <BackLink :to="{ name: 'package-list', query: lastQuery }">패키지 목록</BackLink>
+    <BackLink :to="{ name: 'package-list', query: lastQuery, state: { restore: true } }">패키지 목록</BackLink>
 
     <AppSkeleton v-if="isLoading" kind="article" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">

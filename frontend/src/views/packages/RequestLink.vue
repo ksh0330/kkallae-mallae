@@ -3,6 +3,8 @@ import AppSkeleton from '@/components/AppSkeleton.vue'
 import { ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useProjects } from '@/composables/useProjects'
+import { useAuthStore } from '@/stores/auth'
+import { saveProject, savedProject } from './remember'
 
 // 프로젝트를 골라 이 패키지의 추가 요청 양식으로 이동한다. 로그인한 사용자에게만 쓴다.
 defineProps({
@@ -10,10 +12,12 @@ defineProps({
 })
 
 const { projects, isLoading, errorMessage, load } = useProjects()
+const userId = useAuthStore().user?.id
 const projectId = ref('')
 
-watch(projects, ([first]) => {
-  projectId.value = first?.id ?? ''
+watch(projects, (list) => {
+  const last = savedProject('request', userId)
+  projectId.value = (list.find(({ id }) => id === last) ?? list[0])?.id ?? ''
 })
 </script>
 
@@ -30,7 +34,12 @@ watch(projects, ([first]) => {
   <div v-else class="form-row request">
     <div class="field">
       <label for="request-project">이 패키지를 요청할 프로젝트</label>
-      <select id="request-project" v-model="projectId" class="input">
+      <select
+        id="request-project"
+        v-model="projectId"
+        class="input"
+        @change="saveProject('request', userId, projectId)"
+      >
         <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
       </select>
     </div>
