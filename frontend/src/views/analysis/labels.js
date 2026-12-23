@@ -120,7 +120,7 @@ export const planAdvisories = (plan, name) =>
 export const COMPARISON_KINDS = [
   { key: 'new', text: '새로 생김', tone: 'block', hint: '이전 분석에는 없던 취약점입니다.' },
   { key: 'resolved', text: '해결됨', tone: 'pass', hint: '이전 분석에는 있었고 이번에는 없는 취약점입니다.' },
-  { key: 'remaining', text: '그대로', tone: 'review', hint: '두 분석에 모두 있는 취약점입니다.' },
+  { key: 'remaining', text: '아직 남음', tone: 'review', hint: '두 분석에 모두 있는 취약점입니다.' },
   { key: 'unconfirmed', text: '판단 못 함', tone: 'unknown', hint: '한쪽에서 확인하지 못해 해결됐는지 알 수 없습니다.' },
 ]
 

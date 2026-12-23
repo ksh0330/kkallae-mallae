@@ -13,6 +13,7 @@ import { ANALYSIS_STEPS, listStatus, runErrorMessage } from '@/views/analysis/la
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { formatDateTime } from './format'
 import { runSegments } from './nextSteps'
+import { clearRunning, isFinished, markRunning, RUNNING_WAIT, runningSince } from './running'
 import StatusBar from './StatusBar.vue'
 
 const PAGE_SIZE = 5
@@ -21,12 +22,18 @@ const props = defineProps({
   projectId: { type: String, required: true },
   latestFile: { type: Object, default: null },
 })
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change', 'running'])
 const latestFileId = computed(() => props.latestFile?.id)
 
 const router = useRouter()
 let isGone = false
-onBeforeUnmount(() => (isGone = true))
+let timer
+// 새로고침하기 전에 시작한 분석을 기다리는 중
+const isResuming = ref(false)
+onBeforeUnmount(() => {
+  isGone = true
+  clearTimeout(timer)
+})
 
 const runs = ref([])
 const isLoading = ref(true)
@@ -55,6 +62,20 @@ async function load() {
   }
 }
 
+// 끝났는지 목록을 몇 초마다 다시 본다.
+function resume(since) {
+  if (isFinished(runs.value, since) || Date.now() - since > RUNNING_WAIT) {
+    isResuming.value = false
+    clearRunning(props.projectId)
+    return
+  }
+  isResuming.value = true
+  timer = setTimeout(async () => {
+    await load()
+    if (!isGone) resume(since)
+  }, 3000)
+}
+
 function retry() {
   isLoading.value = true
   load()
@@ -62,13 +83,19 @@ function retry() {
 
 const { isPending, message, fields, submit } = useSubmit(async () => {
   notice.value = ''
+  markRunning(props.projectId)
   try {
     const { data } = await runAnalysis(props.projectId)
+    clearRunning(props.projectId)
     // 기다리는 동안 다른 화면으로 옮겼으면 끌고 오지 않는다.
     if (!isGone) await router.push({ name: 'analysis-detail', params: { analysisId: data.id } })
     return
   } catch (error) {
-    if (!isTimeout(error)) throw error
+    if (!isTimeout(error)) {
+      // 화면을 벗어나 요청이 끊긴 것이면 기억을 남겨 돌아왔을 때 이어 받는다.
+      if (error.response) clearRunning(props.projectId)
+      throw error
+    }
     notice.value =
       '응답이 늦어 목록을 다시 불러왔습니다. 결과가 아직 없으면 잠시 후 새로고침하세요.'
   }
@@ -83,9 +110,15 @@ watch(
   { immediate: true },
 )
 
-load()
+load().then(() => {
+  const since = runningSince(props.projectId)
+  if (since && !isGone) resume(since)
+})
 
-defineExpose({ run: () => !isPending.value && submit() })
+const isRunning = computed(() => isPending.value || isResuming.value)
+watch(isRunning, (value) => emit('running', value), { immediate: true })
+
+defineExpose({ run: () => !isRunning.value && submit() })
 </script>
 
 <template>
@@ -93,13 +126,8 @@ defineExpose({ run: () => !isPending.value && submit() })
     <h2 class="h2">취약점 분석</h2>
     <p v-if="!latestFileId" class="muted">의존성 파일을 올리면 분석할 수 있습니다.</p>
     <template v-else>
-      <div v-if="!isLoading && (!runs.length || isOutdated)" class="actions">
-        <button class="btn btn--main" type="button" :disabled="isPending" @click="submit()">
-          <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="search" />{{ isPending ? '분석하는 중' : '분석 시작' }}
-        </button>
-      </div>
       <TaskProgress
-        :pending="isPending"
+        :pending="isRunning"
         title="최신 파일을 분석하는 중"
         :steps="ANALYSIS_STEPS"
         :error="fields.dependency_file?.join(' ') || (message && `의존성 파일은 저장돼 있습니다. 분석만 실패했습니다. ${message}`)"
@@ -126,7 +154,7 @@ defineExpose({ run: () => !isPending.value && submit() })
           >
             {{ runs[0].status === 'failed' ? '이유 보기' : '결과 보기' }}
           </RouterLink>
-          <button v-if="!isOutdated" class="btn" type="button" :disabled="isPending" @click="submit()">
+          <button v-if="!isOutdated" class="btn" type="button" :disabled="isRunning" @click="submit()">
             <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '분석하는 중' : '다시 분석' }}
           </button>
         </div>

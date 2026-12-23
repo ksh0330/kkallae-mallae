@@ -1,10 +1,11 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { createExplanation, isExplanationEnabled } from '@/api/ai'
+import { createExplanation, isExplanationEnabled, refreshAiUsage } from '@/api/ai'
 import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 import AiUse from '@/views/analysis/AiUse.vue'
 import AppIcon from './AppIcon.vue'
+import SentenceLines from './SentenceLines.vue'
 import TaskProgress from './TaskProgress.vue'
 
 // 저장된 판정을 AI가 쉽게 풀어 쓴 글. 서버에서 기능을 켜지 않으면 아무것도 보이지 않는다.
@@ -18,8 +19,12 @@ const props = defineProps({
 const isEnabled = ref(false)
 const explanation = useKept(`explain:${props.target}:${props.targetId}`, null)
 const { isPending, message, submit } = useSubmit(async () => {
-  const { data } = await createExplanation(props.target, props.targetId)
-  explanation.value = data
+  try {
+    explanation.value = (await createExplanation(props.target, props.targetId)).data
+  } finally {
+    // 상단의 남은 횟수를 바로 바꾼다.
+    refreshAiUsage()
+  }
 })
 
 onMounted(async () => {
@@ -42,16 +47,16 @@ onMounted(async () => {
       @retry="submit()"
     />
     <div role="status">
-      <div v-if="explanation" class="panel stack">
+      <div v-if="explanation" class="panel stack answer">
         <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다. 결정은 판정과 이유로 하세요.</p>
-        <p>{{ explanation.summary }}</p>
+        <p><SentenceLines :text="explanation.summary" /></p>
         <ul v-if="explanation.points.length" class="list">
-          <li v-for="(point, index) in explanation.points" :key="index">{{ point }}</li>
+          <li v-for="(point, index) in explanation.points" :key="index"><SentenceLines :text="point" /></li>
         </ul>
         <template v-if="explanation.next_steps.length">
           <p><strong>확인할 일</strong></p>
           <ul class="list">
-            <li v-for="(step, index) in explanation.next_steps" :key="index">{{ step }}</li>
+            <li v-for="(step, index) in explanation.next_steps" :key="index"><SentenceLines :text="step" /></li>
           </ul>
         </template>
       </div>
@@ -60,6 +65,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.answer > * {
+  max-width: 44em;
+}
+
 .list {
   padding-left: 1.2em;
   list-style: disc;

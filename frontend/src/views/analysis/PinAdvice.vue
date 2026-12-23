@@ -96,6 +96,13 @@ const environments = (item) =>
     .filter(({ version }) => version)
     .map(({ platform, python_version: python, version }) => `${PLATFORM[platform] || platform}, Python ${python}: ${version}`)
 
+// 모든 후보에 같은 취약점 기록이 있으면 버전을 바꿔서 없앨 수 없다.
+function hasNoFix(item) {
+  const [first, ...rest] = item.candidates.map((candidate) => candidate.evidence_ids)
+  return Boolean(first) && first.some((id) => rest.every((ids) => ids.includes(id)))
+}
+const applyLabel = computed(() => (picked.value.every(hasNoFix) ? '현재 버전으로 고정' : '이 버전 적용'))
+
 // 서버가 만든 파일을 그대로 저장한다. 확인 창에는 바뀌는 줄만 보여준다.
 async function pinnedFile() {
   const content = result.value.requirements_txt
@@ -155,7 +162,9 @@ function download() {
                 <strong>{{ item.version }}</strong>
                 <StatusTag v-if="check(item)" :tone="check(item).tone">{{ check(item).text }}</StatusTag>
               </p>
-              <p><span class="info-tag">{{ item.source === 'ai' ? 'AI가 고름' : '규칙으로 고름' }}</span> {{ item.reason }}</p>
+              <p v-if="hasNoFix(item)" class="nofix"><strong>고친 버전이 아직 없어요.</strong></p>
+              <p><span class="info-tag">{{ item.source === 'ai' ? 'AI가 고름' : '규칙으로 고름' }}</span></p>
+              <p class="why"><SentenceLines :text="item.reason" /></p>
             </li>
             <li v-for="item in skipped" :key="item.line_number" class="reason pin">
               <p class="pin__move">
@@ -192,7 +201,7 @@ function download() {
             <p v-if="skipped.length" class="small">{{ skipped.length }}개는 고정하지 못해 원래 내용 그대로입니다.</p>
             <CodeBlock :code="result.requirements_txt" filename="requirements.txt" />
             <div class="actions">
-              <ApplyChanges :run="run" label="이 버전 적용" :prepare="pinnedFile" />
+              <ApplyChanges :run="run" :label="applyLabel" :prepare="pinnedFile" />
               <button class="btn" type="button" @click="download"><AppIcon name="download" />내려받기</button>
             </div>
           </template>
@@ -219,6 +228,14 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.why {
+  max-width: 40em;
+}
+
+.nofix {
+  color: var(--block);
 }
 
 .checked strong {

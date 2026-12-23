@@ -11,7 +11,8 @@ import { packageKey, packagesInBaseline } from '../pickedPackages'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
 import RequestDecision from './RequestDecision.vue'
-import { ENVIRONMENT_LABELS, ENVIRONMENT_TONES, findVerdict, STATUS_ICONS, STATUS_LABELS } from './verdicts'
+import StatusBadge from './StatusBadge.vue'
+import { ENVIRONMENT_LABELS, ENVIRONMENT_TONES, findVerdict } from './verdicts'
 
 const props = defineProps({
   request: { type: Object, required: true },
@@ -109,9 +110,7 @@ onMounted(() => {
           <template v-if="request.status !== 'pending'">
             <dt>상태</dt>
             <dd class="environment">
-              <span class="info-tag">
-                <AppIcon :name="STATUS_ICONS[request.status]" :size="16" />{{ STATUS_LABELS[request.status] }}
-              </span>
+              <StatusBadge :status="request.status" />
               <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}</template>
             </dd>
           </template>

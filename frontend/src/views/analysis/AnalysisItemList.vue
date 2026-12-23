@@ -14,8 +14,7 @@ const props = defineProps({
   unpinned: { type: Array, default: () => [] },
   // 다른 형식에서 바꾼 파일이면 줄 번호가 올린 파일과 달라 보여주지 않는다.
   showLines: { type: Boolean, default: true },
-  // 규칙으로 정하기 어려운 항목에서 AI 추천으로 잇는 링크의 문구. 쓸 수 있는 기능이 없으면 비어 있다.
-  pinHelp: { type: String, default: '' },
+  // 확인하지 못한 항목에서 AI 설명으로 잇는 링크의 문구. 쓸 수 있는 기능이 없으면 비어 있다.
   unknownHelp: { type: String, default: '' },
 })
 
@@ -26,7 +25,7 @@ function describe(item) {
   return {
     ...item, installed, status,
     tag: SECURITY_STATUS[status],
-    help: installed.length ? props.pinHelp : ['unknown', 'not_evaluated'].includes(status) ? props.unknownHelp : '',
+    help: !installed.length && ['unknown', 'not_evaluated'].includes(status) ? props.unknownHelp : '',
     groups: groupFindings(item.findings),
     reason: installed.length ? '' : itemReason(item),
   }
