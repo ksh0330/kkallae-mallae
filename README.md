@@ -13,7 +13,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ## 핵심 기능과 구현 상태
 
-`develop` 기준입니다(2026-12-22).
+`develop` 기준입니다(2026-12-23).
 
 | 기능 | 내용 | 상태 |
 |---|---|---|
@@ -30,6 +30,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | AI 사용 한도 | 계정마다 최근 24시간 20회(서버에서 확인). 남은 횟수와 안내 화면 | 구현 |
 | AI 설명 | 분석 결과와 판정을 쉬운 말로 설명(GMS). 기본은 꺼짐 | 구현 |
 | 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 적은 패키지만 비교 | 구현 |
+| 분석 보고서 | 분석 결과를 Markdown 파일로 내려받는 API. 화면 버튼은 아직 없음 | API만 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
 | 배포 | 설정과 [안내 문서](docs/deployment.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
 
@@ -50,26 +51,29 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 화면별 요소와 API는 [화면 설계](docs/design/screen-design.md)에 있습니다.
 
-<!-- 화면 캡처 자리. 화면 수정이 끝나면 docs/images/README.md의 표대로 파일을 넣고, 이 주석 표시를 지운다.
-
 ### 화면 캡처
+
+2026-12-23에 `develop` 6a758c2를 시연용 계정과 프로젝트로 실행해 찍었습니다. 판정과 분석, AI의 제안은 PyPI, OSV, GMS에서 실제로 받은 결과입니다. 커뮤니티 글은 시연용으로 썼습니다. 나머지 화면은 [화면 설계](docs/design/screen-design.md)에서 볼 수 있습니다.
 
 | 홈 | 새 프로젝트 |
 |---|---|
-| ![비회원 홈의 첫 화면](docs/images/screen-home.jpg) | ![AI 제안과 새 프로젝트 양식](docs/images/screen-project-new.jpg) |
+| ![비회원 홈의 첫 화면. 파란 블록 이미지 위에 서비스 소개와 로그인, 회원가입 버튼이 있다](docs/images/screen-home.jpg) | ![만들고 싶은 서비스를 적고 받은 AI의 제안 3개와 패키지 목록](docs/images/screen-project-new.jpg) |
+| AI가 추천한 패키지를 확인하는 서비스라고 소개합니다. | 만들 서비스를 적으면 AI가 이름, 기능, 패키지를 제안합니다. |
 
 | 프로젝트 상세 | 추가 요청의 판정 |
 |---|---|
-| ![승인을 기다리는 요청과 최근 분석이 보이는 프로젝트 화면](docs/images/screen-project.jpg) | ![판정과 이유, 승인 버튼이 보이는 추가 요청](docs/images/screen-request.jpg) |
+| ![다음에 할 일, 추가 요청의 비율 막대, 승인을 기다리는 요청이 보이는 프로젝트 화면](docs/images/screen-project.jpg) | ![python-jose 요청이 확인 필요로 판정되고 이유로 취약점 기록이 나온 화면](docs/images/screen-request.jpg) |
+| 팀이 다음에 할 일과 기다리는 요청을 모아 보여줍니다. | 판정과 이유, 취약점 기록을 보고 팀원이 결정합니다. |
 
-| 분석 결과 | 패키지 상세 |
+| 두 가지 안 비교 | 이전 분석과 비교 |
 |---|---|
-| ![취약점과 두 가지 안을 비교하는 분석 결과](docs/images/screen-analysis.jpg) | ![취약점과 대체 후보가 보이는 패키지 상세](docs/images/screen-package.jpg) |
+| ![패키지별 현재 버전과 주 버전 유지 안, 취약점 최소화 안의 버전과 남은 취약점 기록을 비교한 표](docs/images/screen-analysis.jpg) | ![이전 분석과 비교해 새로 생김 0개, 해결됨 13개, 그대로 121개가 표시된 화면](docs/images/screen-compare.jpg) |
+| 함께 설치되는 버전 조합 두 가지를 나란히 보여줍니다. | 다시 분석하면 새로 생기거나 해결된 취약점을 알려 줍니다. |
 
-| 커뮤니티 | AI 사용 한도 |
+| 대체 패키지 후보 | 커뮤니티 |
 |---|---|
-| ![커뮤니티 글 목록](docs/images/screen-community.jpg) | ![남은 AI 사용 횟수](docs/images/screen-ai-usage.jpg) |
--->
+| ![python-jose와 용도가 비슷한 pyjwt, joserfc, jwcrypto 후보](docs/images/screen-package.jpg) | ![설치 결과와 환경이 함께 표시된 커뮤니티 글 목록](docs/images/screen-community.jpg) |
+| 용도가 비슷하고 알려진 취약점을 찾지 못한 패키지를 보여줍니다. | 설치하고 취약점에 대응한 경험을 나눕니다. |
 
 ### 추가 요청의 판정
 
