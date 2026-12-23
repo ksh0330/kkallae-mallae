@@ -28,10 +28,10 @@ class UnreadableFile(ValueError):
 
 
 class Converted:
-    """바꾼 결과. lines는 requirements 줄, unread는 읽지 못한 항목."""
+    """바꾼 결과. lines는 requirements 줄, unread는 읽지 못한 항목, python_version은 Dockerfile에 적힌 값."""
 
     def __init__(self, label, content):
-        self.label, self.unread, self._seen = label, [], {}
+        self.label, self.unread, self.python_version, self._seen = label, [], '', {}
         self.source_lines = content.splitlines()
 
     @property

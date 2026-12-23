@@ -8,6 +8,7 @@ import re
 
 from .common import Converted, UnreadableFile
 from .conda import read_conda
+from .dockerfile import read_dockerfile
 from .pdm_lock import read_pdm_lock
 from .pipfile_lock import read_pipfile_lock
 from .poetry_lock import read_poetry_lock
@@ -24,6 +25,7 @@ _FORMATS = [
     (lambda name: re.fullmatch(r'pylock(\.[^.]+)?\.toml', name), 'pylock.toml', read_pylock),
     (lambda name: name == 'pdm.lock', 'pdm.lock', read_pdm_lock),
     (lambda name: name.endswith(('.yml', '.yaml')), 'environment.yml', read_conda),
+    (lambda name: name == 'dockerfile' or name.startswith('dockerfile.') or name.endswith('.dockerfile'), 'Dockerfile', read_dockerfile),
 ]
 # 설정 파일이지만 지원하지 않는 형식. requirements 줄로 읽으면 엉뚱한 오류만 나온다.
 _OTHER_CONFIG = ('.toml', '.lock', '.json', '.yml', '.yaml')

@@ -160,8 +160,9 @@ def evaluate_request(project, dependency_file, requirement): ...
 | `pylock.toml`, `pylock.이름.toml` | 묶음을 고르지 않고 설치할 때의 패키지 버전과 설치 조건 |
 | `pdm.lock` | 기본 묶음(default)의 패키지 버전과 설치 조건 |
 | `environment.yml` 등 `.yml`, `.yaml` | conda 환경의 pip 항목만. conda 패키지는 `unread`에 남김 |
+| `Dockerfile`, `Dockerfile.이름`, `이름.Dockerfile` | `FROM python`의 버전과 `RUN pip install`의 패키지 |
 
-응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다.
+응답의 의존성 파일에 `format`(바꾸기 전 형식, requirements.txt이면 빈 문자열), `python_version`(Dockerfile에 적힌 Python 버전, 없으면 빈 문자열), `unread[]`, `requirements_txt`(저장한 내용)가 있습니다. 분석은 `python_version`이 아니라 프로젝트의 Python 버전으로 합니다.
 
 ```json
 {"line_number": 4, "text": "tool @ https://example.com/tool.whl", "reason": "인터넷 주소나 내 컴퓨터의 폴더에서 설치하는 패키지라 PyPI 기록으로 확인할 수 없습니다.", "is_package": true}

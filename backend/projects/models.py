@@ -71,6 +71,8 @@ class DependencyFile(models.Model):
     )
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.UPLOAD)
     format = models.CharField(max_length=30, blank=True, help_text='바꾸기 전 형식. requirements.txt이면 빈 값')
+    python_version = models.CharField(
+        max_length=20, blank=True, help_text='Dockerfile에 적힌 Python 버전. 분석은 프로젝트의 버전으로 한다')
     unread = models.JSONField(
         default=list, blank=True, help_text='읽지 못한 항목 [{line_number, text, reason, is_package}]')
     created_at = models.DateTimeField(auto_now_add=True)

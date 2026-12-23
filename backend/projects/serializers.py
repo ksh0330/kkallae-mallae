@@ -25,7 +25,7 @@ class DependencyFileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DependencyFile
-        fields = ['id', 'source', 'content_sha256', 'created_at', 'format', 'unread', 'requirements_txt']
+        fields = ['id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt']
         read_only_fields = fields
 
 
@@ -85,7 +85,7 @@ class MemberSearchSerializer(serializers.Serializer):
 
 
 class DependencyFileUploadSerializer(serializers.Serializer):
-    """업로드 파일을 저장할 값 {content, format, unread}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
+    """업로드 파일을 저장할 값 {content, format, unread, python_version}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
 
     file = serializers.FileField()
 
@@ -108,7 +108,8 @@ class DependencyFileUploadSerializer(serializers.Serializer):
                 raise serializers.ValidationError(str(exc), code=exc.code) from exc
             if converted:
                 values = {
-                    'content': converted.requirements_txt, 'format': converted.label, 'unread': converted.unread}
+                    'content': converted.requirements_txt, 'format': converted.label, 'unread': converted.unread,
+                    'python_version': converted.python_version}
         # 줄 수는 바꾼 뒤의 내용으로 센다. 원래 파일의 크기는 위에서 확인했다.
         problem = find_content_problem(values['content'])
         if problem:
