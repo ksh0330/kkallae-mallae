@@ -213,7 +213,8 @@ def _vulnerability(records):
 def _vulnerabilities(run):
     found = [item for item in run['items'] if item['findings']]
     installed = [entry for entry in run['unpinned'] if entry['evidence_ids']]
-    if not found and not installed:
+    transitive = [entry for entry in run['transitive'] if entry['evidence_ids']]
+    if not found and not installed and not transitive:
         return []
     lines = ['## 취약점 상세', '']
     for item in found:
@@ -224,6 +225,10 @@ def _vulnerabilities(run):
     for entry in installed:
         lines += [
             f'### {_text(entry["package"])} {_text(entry["version"])} (버전 미고정, 지금 설치되는 버전)', '',
+            f'- 근거: {", ".join(map(_osv_link, entry["evidence_ids"]))}', '']
+    for entry in transitive:
+        lines += [
+            f'### {_text(entry["package"])} {_text(entry["version"])} (파일에 없지만 같이 설치됨)', '',
             f'- 근거: {", ".join(map(_osv_link, entry["evidence_ids"]))}', '']
     return lines
 

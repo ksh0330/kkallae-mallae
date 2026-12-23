@@ -7,6 +7,7 @@
 from vulnerabilities.grouping import group_ids
 
 from .models import AnalysisItem, AnalysisRun
+from .transitive import transitive_rows
 
 
 def _packages(run):
@@ -42,6 +43,18 @@ def _packages(run):
                     package['findings'].setdefault(osv_id, (entry.get('aliases', {}).get(osv_id, []), ''))
         else:
             package['confirmed'] = False
+
+    direct = set(packages)
+    for entry in transitive_rows(run):
+        if entry['package'] in direct:
+            continue
+        package = state(entry['package'])
+        package['transitive'] = True
+        package['versions'].append(entry['version'])
+        package['confirmed'] &= entry['complete']
+        severities = {finding['osv_id']: finding['severity'] for finding in entry['findings']}
+        for osv_id in entry['evidence_ids']:
+            package['findings'].setdefault(osv_id, (entry['aliases'].get(osv_id, []), severities.get(osv_id, '')))
     return packages, unread
 
 
@@ -65,6 +78,8 @@ def compare(run):
             result.setdefault(groups[osv_id], {})[osv_id] = severity
         return result
 
+    # 조합이 성립하지 않거나 따로 저장하기 전의 분석은 같이 설치되는 패키지를 다 알지 못한다.
+    partly = bool(run.conflicts) or run.transitive is None
     result = {'new': [], 'resolved': [], 'remaining': [], 'unconfirmed': []}
     for name in sorted({*before, *after}):
         old, new = before.get(name), after.get(name)
@@ -76,7 +91,7 @@ def compare(run):
             elif group in new_groups:
                 kind = 'new' if old is None or old['confirmed'] else 'unconfirmed'
             elif new is None:
-                kind = 'unconfirmed' if unread else 'resolved'
+                kind = 'unconfirmed' if unread or (partly and old.get('transitive')) else 'resolved'
             else:
                 kind = 'resolved' if new['confirmed'] else 'unconfirmed'
             result[kind].append({
@@ -86,5 +101,6 @@ def compare(run):
                 'osv_ids': sorted(found),
                 'severity': next((value for value in found.values() if value), ''),
                 'removed': new is None,
+                'transitive': bool((new or old).get('transitive')),
             })
     return {'run_id': previous.pk, 'created_at': previous.created_at, **result}

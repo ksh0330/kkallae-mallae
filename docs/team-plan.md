@@ -85,7 +85,7 @@
 | `ProjectMember` | 김승현 | `project`, `user`, `role`(`owner`/`member`), UNIQUE(`project`, `user`) |
 | `DependencyFile` | 김승현 | `project`, `name`(올린 파일 이름), `removed_at`(함께 쓰는 파일에서 뺀 시각), `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
 | `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`/`cancelled`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
-| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON), `files`(JSON), `conflicts`(JSON) 추가 |
+| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON), `files`(JSON), `conflicts`(JSON), `transitive`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`(여러 개면 쉼표로 이음. API는 목록 `platforms`), `outcome`(`question`/`info`/`conflict`/`security`) 추가. 모두 빈 값 허용. 목록은 `?outcome=`(`none`은 말머리 없음)으로 거름. `GET /api/community/vulnerabilities/?package=&q=`(로그인)는 글에 붙일 취약점 최대 20개 `[{id, summary, aliases}]` |
 
 | `Comment` | 김승현 | `post`, `author`, `parent`(답글이 달린 댓글, 한 단계만), `body`(2000자), `created_at`, `edited_at`, `deleted_at`(답글이 있어 자리만 남긴 댓글) |
@@ -240,6 +240,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `complete`: 빠짐없이 확인했는지. `aliases`: `evidence_ids`의 별칭.
 - 이 필드가 생기기 전의 분석은 빈 목록입니다.
 - 분석 목록과 상세의 `summary.unpinned`는 고정하지 않은 줄의 결과별 개수 `{affected, unknown, no_known_vulnerabilities}`입니다. 이 줄들은 `summary.not_evaluated`에도 들어 있습니다.
+- `AnalysisRun.transitive`는 파일에 없지만 같이 설치되는 패키지의 확인 결과입니다(null이면 저장하기 전의 분석). 상세 응답의 `transitive`는 그중 취약점이 있거나 확인하지 못한 것 `{package, version, security_status, evidence_ids, findings[]}`이고, `summary.transitive.affected`는 그런 취약 패키지 수입니다. `summary`의 다른 개수는 파일에 적은 패키지만 셉니다.
 
 ### 이전 분석과 비교 (분석 상세 응답의 `comparison`)
 

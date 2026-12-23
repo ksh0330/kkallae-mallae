@@ -16,6 +16,7 @@ from .plan_file import plan_files, run_files
 from .requirements_parser import MAX_VERSION
 from .resolver import KEEP_MAJOR, RESOLVE_ALL
 from .recommendation import recommend_plan
+from .transitive import finding_groups, transitive_rows
 
 _NAME = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?')
 
@@ -88,8 +89,20 @@ def _finding_groups(findings):
 
 
 def run_groups(run):
-    """{패키지: {osv_id: 그룹 ID}}. 파일에 적은 패키지에서 찾은 취약점만 안다."""
-    return {item.normalized_name: _finding_groups(item.findings.all()) for item in run.items.all()}
+    """{패키지: {osv_id: 그룹 ID}}. 파일에 적은 패키지와 지금 같이 설치되는 패키지에서 찾은 취약점만 안다."""
+    return {
+        **{entry['package']: finding_groups(entry) for entry in transitive_rows(run)},
+        **{item.normalized_name: _finding_groups(item.findings.all()) for item in run.items.all()},
+    }
+
+
+def transitive_counts(run, names):
+    """파일에 없지만 같이 설치되는 패키지의 결과별 개수. names는 파일에 적은 패키지이다."""
+    found = {}
+    for entry in transitive_rows(run):
+        if entry['package'] not in names:
+            found.setdefault(entry['package'], set()).add(entry['security_status'])
+    return {'affected': sum('affected' in statuses for statuses in found.values())}
 
 
 def item_source(run, line_number):
@@ -180,6 +193,8 @@ class AnalysisListSerializer(serializers.ModelSerializer):
             **{status: counts[status] for status in (
                 'affected', 'unknown', 'not_evaluated', 'no_known_vulnerabilities')},
             'unpinned': unpinned_counts(run, {item.line_number for item in items}),
+            # 위의 개수는 파일에 적은 패키지만 센다.
+            'transitive': transitive_counts(run, {item.normalized_name for item in items}),
         }
 
 
@@ -191,17 +206,34 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     recommendation = serializers.SerializerMethodField()
     plan_files = serializers.SerializerMethodField()
     source_file = serializers.SerializerMethodField()
+    transitive = serializers.SerializerMethodField(
+        help_text='파일에 없지만 같이 설치되는 패키지 중 취약점이 있거나 확인하지 못한 것')
 
     class Meta(AnalysisListSerializer.Meta):
         fields = [
             *AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison',
-            'recommendation', 'plan_files', 'source_file', 'files', 'conflicts']
+            'recommendation', 'plan_files', 'source_file', 'files', 'conflicts', 'transitive']
 
     def get_items(self, run):
         return AnalysisItemSerializer(run.items.all(), many=True, context={'run': run}).data
 
     def get_comparison(self, run):
         return compare(run)
+
+    def get_transitive(self, run):
+        results = []
+        for entry in transitive_rows(run):
+            if entry['security_status'] not in ('affected', 'unknown'):
+                continue
+            groups = finding_groups(entry)
+            results.append({
+                **{key: entry[key] for key in ('package', 'version', 'security_status', 'evidence_ids')},
+                'findings': [
+                    {**finding, 'group_id': groups.get(finding['osv_id'], finding['osv_id']), 'judgement': 'affected'}
+                    for finding in entry['findings']
+                ],
+            })
+        return results
 
     def get_recommendation(self, run):
         return recommend_plan(run.plans, run_groups(run))

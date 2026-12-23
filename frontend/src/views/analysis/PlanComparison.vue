@@ -24,7 +24,9 @@ const recommendation = computed(() => props.run.recommendation ?? null)
 // 추천 이유를 아이콘과 수로 보여준다.
 const facts = computed(() => {
   const { remaining_vulnerabilities: left, major_changes: major, unclear_vulnerabilities: unclear } = recommendation.value
+  const conflicts = props.run.conflicts?.length && recommended.value?.status === 'resolved'
   return [
+    ...(conflicts ? [{ tone: 'pass', icon: 'check', text: '버전 충돌이 풀림' }] : []),
     left ? { tone: 'review', icon: 'alert', text: `남는 취약점 ${left}개` } : { tone: 'pass', icon: 'check', text: '남는 취약점 없음' },
     major ? { tone: 'review', icon: 'refresh', text: `주 버전 바뀜 ${major}개` } : { tone: 'pass', icon: 'check', text: '주 버전 유지' },
     ...(unclear ? [{ tone: 'unknown', icon: 'info', text: `판정 못 함 ${unclear}개` }] : []),
@@ -61,6 +63,12 @@ function versionsOf(plan, changes, from) {
   ]
 }
 
+// 파일에 없는 패키지의 지금 버전에 있는 취약점 수
+function installedAdvisories(name) {
+  const entry = props.run.transitive?.find((found) => found.package === name && found.security_status === 'affected')
+  return entry ? `취약점 ${new Set(entry.findings.map((finding) => finding.group_id)).size}개` : ''
+}
+
 // 어느 안에서든 버전이 바뀌거나 취약점이 남는 패키지만 비교한다.
 const rows = computed(() => {
   // 같은 패키지를 두 파일에 적었으면 바꾸기 전 버전(changes의 from)을 적은 줄을 현재로 본다.
@@ -82,6 +90,7 @@ const rows = computed(() => {
   return [...names]
     .map((name) => {
       const item = current.get(name)
+      const installed = props.run.transitive?.find((entry) => entry.package === name)
       const changes = props.plans.map((plan) => plan.changes.filter((change) => change.package === name))
       const kept = props.plans.map((plan) => plan.remaining.find((entry) => entry.package === name)?.version)
       const from =
@@ -93,14 +102,14 @@ const rows = computed(() => {
         name,
         direct: Boolean(item),
         from,
-        current: currentAdvisories(item),
+        current: item ? currentAdvisories(item) : installedAdvisories(name),
         cells: props.plans.map((plan, index) => ({
           strategy: plan.strategy,
           versions: versionsOf(plan, changes[index], from),
           changed: changes[index].length > 0,
           major: changes[index].some((change) => change.major),
-          count: remainingCount(plan, item, name, 'affected'),
-          unclear: remainingCount(plan, item, name, 'unknown'),
+          count: remainingCount(plan, item ?? installed, name, 'affected'),
+          unclear: remainingCount(plan, item ?? installed, name, 'unknown'),
           confirmed: plan.status === 'resolved',
         })),
       }
@@ -116,7 +125,9 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
   <section id="plans" class="section stack" aria-labelledby="plans-title">
     <h3 id="plans-title" class="h2">{{ hasChanges ? '버전 바꾸기: 두 가지 방법' : '버전 바꾸기' }}</h3>
     <p v-if="!hasChanges">
-      {{ isResolved ? '바꿀 수 있는 버전이 없어요.' : '같이 설치되는 조합을 확인하지 못해 바꿀 버전을 정하지 못했어요.' }}
+      {{ !isResolved
+        ? '같이 설치되는 조합을 확인하지 못해 바꿀 버전을 정하지 못했어요.'
+        : plans.some((plan) => plan.remaining.length) ? '취약점을 줄일 수 있는 버전이 아직 없어요.' : '바꿔야 하는 버전이 없어요.' }}
     </p>
     <template v-else>
     <div v-if="recommended" class="pick">

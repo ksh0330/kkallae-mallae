@@ -8,6 +8,7 @@ from collections import Counter
 
 from analysis.recommendation import recommend_plan
 from analysis.serializers import run_groups
+from analysis.transitive import transitive_rows
 from analysis.services import existing_lines
 from projects.files import current_file_set
 from vulnerabilities.grouping import count_vulnerabilities
@@ -133,7 +134,7 @@ def analysis_evidence(run, *, old=False):
     # 취약점이 있거나 확인하지 못한 줄만 보내고 나머지는 개수로 알린다.
     notable = [item for item in items if item.security_status != 'no_known_vulnerabilities']
     notable.sort(key=lambda item: (item.security_status != 'affected', item.line_number))
-    return {
+    evidence = {
         'type': 'analysis',
         'status': run.status,
         'error_code': run.error_code,
@@ -145,3 +146,17 @@ def analysis_evidence(run, *, old=False):
         'plans': [_plan(plan, style) for plan in run.plans or []],
         'recommendation': style.recommend(run.plans or []),
     }
+    if old:
+        return evidence
+    # 있을 때만 넣는다. 없는 분석은 저장해 둔 설명을 그대로 쓴다.
+    transitive = [
+        {
+            **{key: entry[key] for key in ('package', 'version', 'security_status')},
+            **style.ids(entry['package'], entry['evidence_ids']),
+            'has_fixed_version': any(finding['fixed_versions'] for finding in entry['findings']),
+        }
+        for entry in transitive_rows(run) if entry['security_status'] != 'no_known_vulnerabilities'
+    ]
+    if transitive:
+        evidence['transitive'] = _rows(sorted(transitive, key=lambda entry: entry['security_status'] != 'affected'))
+    return evidence

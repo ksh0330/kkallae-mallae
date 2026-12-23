@@ -86,10 +86,15 @@ export function runErrorMessage(code) {
 
 // 분석 요약을 화면에 보여줄 개수로 바꾼다. 버전을 고정하지 않은 줄은 not_evaluated에도 들어 있어 확인을 마친 만큼 뺀다.
 // summary.unpinned가 없는 응답이면 나눌 수 없으므로 미확인과 버전 미고정을 함께 적는다.
-export function countSummary({ affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear, unpinned }) {
+export function countSummary({
+  affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear, unpinned, transitive,
+}) {
   const checked = unpinned ? unpinned.affected + unpinned.no_known_vulnerabilities : 0
+  const installedOnly = transitive?.affected ?? 0
   return {
-    affected: affected + (unpinned?.affected ?? 0),
+    // 파일에 적은 것과 같이 설치되는 것을 합친 수. 나눠 보여줄 때는 transitive를 뺀다.
+    affected: affected + (unpinned?.affected ?? 0) + installedOnly,
+    transitive: installedOnly,
     unconfirmed: unknown + skipped - checked,
     unpinnedClear: unpinned?.no_known_vulnerabilities ?? 0,
     clear,
@@ -102,18 +107,15 @@ export function countSummary({ affected, unknown, not_evaluated: skipped, no_kno
 
 export function listStatus({ status, summary }) {
   if (status !== 'partial' && status !== 'completed') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
-  const { affected, unconfirmed, checked, label } = countSummary(summary)
-  if (affected) return { text: `취약한 패키지 ${affected}개`, tone: 'block' }
+  const { affected, transitive, unconfirmed, checked, label } = countSummary(summary)
+  if (affected) {
+    const note = transitive ? ` (같이 설치 ${transitive}개 포함)` : ''
+    return { text: `취약한 패키지 ${affected}개${note}`, tone: 'block' }
+  }
   if (status === 'completed') return SECURITY_STATUS.no_known_vulnerabilities
   if (unconfirmed) return { text: `${label} ${unconfirmed}개`, tone: 'unknown' }
   return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
 }
-
-// 한 가지 안을 적용한 조합에 남는, 이 패키지의 취약점 기록 수
-export const planAdvisories = (plan, name) =>
-  plan.remaining
-    .filter((entry) => entry.package === name && entry.judgement === 'affected')
-    .reduce((total, entry) => total + countAdvisories(null, entry.evidence_ids), 0)
 
 // 취약점 ID 목록을 개수로 센다. 같은 취약점이 GHSA와 PYSEC에 따로 올라 있으면 하나로 센다.
 export function countAdvisories(item, ids) {
@@ -130,7 +132,8 @@ export const COMPARISON_KINDS = [
   { key: 'unconfirmed', text: '확인 불가', tone: 'unknown', hint: '한쪽에서 확인하지 못해 해결됐는지 알 수 없습니다.' },
 ]
 
-export function versionChange({ previous_version: before, version: after, removed }) {
+export function versionChange({ previous_version: before, version: after, removed, transitive }) {
+  if (removed && transitive) return `${before} → 설치 안 됨`
   if (removed) return `${before || '버전 미정'} → 파일에서 뺌`
   if (!before || before === after) return after
   return `${before} → ${after || '버전 미정'}`
@@ -178,21 +181,22 @@ export function unpinnedLines({ unpinned = [] }) {
   return Object.values(byLine)
 }
 
-// 패키지별 결과에는 없고 버전 조합을 계산해서 찾은 취약점. 버전을 정하지 않은 패키지와 간접 의존성이 여기에 나온다.
-export function advisoriesInPlans({ items, plans, unpinned = [] }) {
-  const reported = new Set([
-    ...items.filter((item) => item.security_status === 'affected').map((item) => item.normalized_name),
-    ...unpinned.map((entry) => entry.package),
-  ])
-  const names = [...new Set(plans.flatMap((plan) => plan.remaining.map((entry) => entry.package)))]
-  const found = names
-    .filter((name) => !reported.has(name))
-    .map((name) => ({ name, count: Math.max(...plans.map((plan) => planAdvisories(plan, name))) }))
-    .filter(({ count }) => count)
+// 파일에 없지만 같이 설치되는 패키지 중 취약점이 있는 것. 파일에도 적은 패키지는 패키지별 결과에서 센다.
+export function transitiveAffected({ items, transitive = [] }) {
+  const direct = new Set(items.map((item) => item.normalized_name))
+  return transitive.filter((entry) => entry.security_status === 'affected' && !direct.has(entry.package))
+}
+
+export function transitiveSentence(run) {
+  const found = transitiveAffected(run).map((entry) => ({ name: entry.package, groups: groupFindings(entry.findings) }))
   if (!found.length) return ''
-  const total = found.reduce((sum, { count }) => sum + count, 0)
-  const shown = found.slice(0, 3).map(({ name }) => name).join(', ')
-  return `같이 설치될 버전까지 계산하면 패키지 ${found.length}개(${shown}${found.length > 3 ? ' 등' : ''})에 알려진 취약점 ${total}개가 있습니다.`
+  const total = found.reduce((sum, { groups }) => sum + groups.length, 0)
+  const names = found.slice(0, 3).map(({ name }) => name).join(', ') + (found.length > 3 ? ' 등' : '')
+  const unfixed = found.filter(({ groups }) => groups.some((group) => !group.fixedVersions.length))
+  return [
+    `파일에는 없지만 같이 설치되는 ${names}에 취약점 ${total}개가 있어요.`,
+    unfixed.length ? `${unfixed.map(({ name }) => name).join(', ')}에는 아직 고친 버전이 없는 취약점이 있어요.` : '',
+  ].filter(Boolean).join(' ')
 }
 
 // 같은 취약점의 GHSA·PYSEC 레코드를 하나로 묶고 심각한 순서로 정렬한다.

@@ -21,8 +21,11 @@ import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
-import { ANALYSIS_STEPS, PLATFORM, advisoriesInPlans, countAdvisories, formatTime, runErrorMessage, unpinnedLines } from './labels'
-import { installStatus, resultSegments, resultStatus, resultSteps } from './resultSteps'
+import {
+  ANALYSIS_STEPS, PLATFORM, countAdvisories, formatTime, groupFindings, runErrorMessage, transitiveAffected,
+  transitiveSentence, unpinnedLines,
+} from './labels'
+import { installStatus, resultSegments, resultStatus, resultSteps, unpinnedNote } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -64,7 +67,7 @@ const environment = computed(() => {
 
 // 개수는 막대에서 보여주므로 막대로 알 수 없는 것만 적는다.
 const headline = computed(() =>
-  run.value.status === 'failed' ? runErrorMessage(run.value.error_code) : advisoriesInPlans(run.value),
+  run.value.status === 'failed' ? runErrorMessage(run.value.error_code) : transitiveSentence(run.value),
 )
 
 // AI 추천 구역. 바꿀 버전 안이 있으면 취약점을 먼저 해결하고 그다음에 버전을 고정한다.
@@ -77,7 +80,10 @@ const unreadCount = computed(() => unreadPackages(run.value.source_file).length)
 const storedAt = computed(() => run.value.items.map((item) => item.stored_checked_at).filter(Boolean).sort()[0])
 
 // 지금 파일의 취약점 수. 같은 취약점의 중복 등록은 하나로 세고, 같은 패키지를 여러 파일에 적었어도 한 번만 센다.
-// 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다.
+// 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다. 파일에 없지만 같이 설치되는 패키지의 것은 따로 센다.
+const transitiveTotal = computed(() =>
+  transitiveAffected(run.value).reduce((total, entry) => total + groupFindings(entry.findings).length, 0),
+)
 const totalAdvisories = computed(() => {
   const counts = new Map()
   for (const item of run.value.items) {
@@ -90,7 +96,7 @@ const totalAdvisories = computed(() => {
       : countAdvisories(null, [...new Set(installed.flatMap((entry) => entry.evidence_ids))])
     counts.set(item.normalized_name, Math.max(count, counts.get(item.normalized_name) ?? 0))
   }
-  return [...counts.values()].reduce((total, count) => total + count, 0)
+  return [...counts.values()].reduce((total, count) => total + count, transitiveTotal.value)
 })
 
 function describe(failure) {
@@ -169,11 +175,12 @@ watch(() => props.analysisId, load, { immediate: true })
         <StatusTag :tone="installStatus(run).tone">{{ installStatus(run).text }}</StatusTag>
       </p>
     </div>
-    <ul v-if="run.conflicts?.length" class="conflicts" aria-label="버전 충돌">
+    <ul v-if="run.conflicts?.length" id="conflicts" class="conflicts" aria-label="버전 충돌">
       <li v-for="conflict in run.conflicts" :key="conflict.message"><SentenceLines :text="conflict.message" /></li>
     </ul>
     <StatusBar :segments="resultSegments(run)" large />
     <p v-if="headline"><SentenceLines :text="headline" /></p>
+    <p v-if="unpinnedNote(run)" class="small muted">{{ unpinnedNote(run) }}</p>
     <p class="info-tags">
       <span v-if="environment" class="info-tag">{{ environment }}</span>
       <span v-if="run.source_file?.format" class="info-tag">{{ run.source_file.format }}에서 읽음</span>
@@ -217,6 +224,8 @@ watch(() => props.analysisId, load, { immediate: true })
       <AnalysisItemList
         :items="run.items"
         :unpinned="run.unpinned"
+        :transitive="run.transitive"
+        :files="run.files"
         :show-lines="!run.source_file?.format"
         :unknown-help="hasAi ? 'AI 설명으로 확인할 일 보기' : ''"
       />
@@ -231,7 +240,12 @@ watch(() => props.analysisId, load, { immediate: true })
       <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 설명</h2>
       <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
     </section>
-    <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" :total="totalAdvisories" />
+    <AnalysisComparison
+      v-if="run.comparison"
+      :comparison="run.comparison"
+      :total="totalAdvisories"
+      :transitive="transitiveTotal"
+    />
   </div>
 </template>
 

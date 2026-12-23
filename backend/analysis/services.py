@@ -27,6 +27,7 @@ from .requirements_parser import VALID, VERSION_NOT_PINNED, RequirementsFileErro
 from .resolver import (
     CONFLICT, RESOLVED, UNKNOWN, plans_and_current, requirement_text, solve_all, usable_lines,
 )
+from .transitive import check_transitive
 from .unpinned import check_unpinned
 
 PLAN_SECONDS = 45
@@ -136,6 +137,7 @@ def run_analysis(project, dependency_file):
             lines, environments, source, source.deadline, incomplete_input=files.has_unread_packages)
         run.conflicts = find_conflicts(files, lines, environments, current, run.plans)
         run.unpinned = check_unpinned(lines, environments, source, source.deadline)
+        run.transitive = check_transitive(lines, current, source)
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
             AnalysisRun.Status.PARTIAL
@@ -296,7 +298,7 @@ def evaluate_request(project, dependency_file, requirement):
                 'code': 'VULNERABLE', 'package': package, 'message': '요청 전부터 있던 알려진 취약점입니다.',
                 'evidence_ids': sorted(before)})
         if ids - set(malicious) - before:
-            add('VULNERABLE', package, '이 요청으로 알려진 취약점이 조합에 들어옵니다.',
+            add('VULNERABLE', package, '이 버전을 넣으면 알려진 취약점이 있는 패키지가 설치됩니다.',
                 sorted(ids - set(malicious) - before))
     for package, ids in sorted(unclear.items()):
         if ids:

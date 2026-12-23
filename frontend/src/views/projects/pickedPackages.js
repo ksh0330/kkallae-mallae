@@ -36,7 +36,8 @@ export const isRequested = (requirement, requests) =>
 // 같은 패키지가 여러 줄이면 한 줄로 합쳐지므로 null을 돌려준다.
 export function versionRequest(name, version, items) {
   const lines = items.filter((item) => item.normalized_name === normalizeName(name))
-  if (lines.length > 1) return null
+  // 승인하면 적힌 파일을 모두 바꾼다. 줄마다 설치 조건이 다르면 한 줄로 요청할 수 없다.
+  if (new Set(lines.map((item) => item.environment_marker || '')).size > 1) return null
   const marker = lines[0]?.environment_marker
   return `${name}==${version}${marker ? ` ; ${marker}` : ''}`
 }
