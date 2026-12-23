@@ -33,6 +33,8 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 |---|---|
 | [`team-plan.md`](team-plan.md) | 팀 작업 기준, 모델·API 계약 |
 | [`analysis-requests.md`](analysis-requests.md) | 인계 내용, 남은 일, 요청 사항의 처리 상태 |
+| [`demo.md`](demo.md) | 시연 A와 B의 순서, 예시 파일, 실제로 나온 결과 |
+| [`collaboration.md`](collaboration.md) | 병합한 브랜치, GitLab 커밋과 MR 화면, 코딩 에이전트 사용 규칙 |
 | [`presentation-evidence.md`](presentation-evidence.md) | 필수 요구사항 충족 근거, 차별점, 시연 순서, 검증 결과 |
 | [`presentation-qna.md`](presentation-qna.md) | 발표 예상 질문 10개와 답변 |
 | [`ai-pin-prompt.md`](ai-pin-prompt.md) | 고정 버전 AI 추천의 프롬프트 개선 전후와 실제 답 |
