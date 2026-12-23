@@ -16,7 +16,7 @@
 | 인증 | 충족 | 토큰 인증, 기본 권한은 로그인 필요. 공개 API 목록을 테스트로 고정 |
 | API Key 관리 | 충족 | 서버의 `.env`에서만 읽음. 실제 키가 화면 빌드 파일, DB, 서버 로그, Git 이력에 없는 것을 검색해 확인 |
 | 생성형 AI | 충족 | 실제 GMS를 호출해 분석 1건과 추가 요청 2건의 설명을 받음. 프로젝트·패키지 제안도 서비스 4개로 실제 호출했고, 프로젝트 제안에 나온 패키지는 모두 PyPI에 있었음. 프롬프트를 고치기 전과 후의 실제 답은 [쉬운 설명](ai-plan-prompt.md), [고정 버전 추천](ai-pin-prompt.md)에 있음 |
-| Git 협업 기록 | 충족 | 두 사람의 커밋과 MR. 화면 캡처와 원칙 점검은 [README](../README.md#협업-증빙)에 있음 |
+| Git 협업 기록 | 충족 | 두 사람의 커밋과 MR. 화면 캡처는 [협업 기록](collaboration.md), 원칙 점검은 [README](../README.md#협업-증빙)에 있음 |
 | README와 설계 문서 | 일부 | README, ERD, API 계약과 [기획서](design/service-plan.md), [Use Case Diagram](design/use-case.md), [화면 설계](design/screen-design.md), [WBS·Gantt Chart](design/wbs-gantt.md) 초안이 있음. 서비스 화면 캡처도 넣음. README의 각자 배운 점이 비어 있음 |
 
 `main`에는 아직 첫 커밋만 있습니다. **제출하기 전에 `develop`을 `main`에 병합해야 합니다.**
@@ -37,6 +37,8 @@
 - 위 비율을 "AI 추천의 20%가 가짜"처럼 줄여 말하지 않습니다. 모델마다 다르고 실험 조건의 평균입니다.
 
 ## 3. 시연 순서
+
+발표에서 쓰는 순서는 [시연 순서](demo.md)에 있습니다. 아래는 앞서 다른 예시로 확인한 기록입니다.
 
 아래 내용으로 `requirements.txt`를 만들고, 팀원 2명이 속한 프로젝트(Python 3.12.9, Windows와 macOS)를 미리 준비합니다. 의존성 파일은 올리지 않습니다.
 
