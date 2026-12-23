@@ -22,10 +22,11 @@ const isPersonal = ref(false)
 // 근거가 같으면 답도 같으므로 다시 누르지 못하게 한다.
 const answeredKey = ref(null)
 
-const { isPending, message, fields, submit } = useSubmit(async (personal) => {
+// 관심 분야를 고르면 그것으로, 아니면 내 프로젝트로 추천한다.
+const { isPending, message, fields, submit } = useSubmit(async (personal, picked = true) => {
   isPersonal.value = personal
-  const key = interestKey.value
-  const { data } = await (personal ? suggestPersonalProjects(interests.value) : suggestProjects(text.value))
+  const key = picked ? interestKey.value : ''
+  const { data } = await (personal ? suggestPersonalProjects(picked ? interests.value : []) : suggestProjects(text.value))
   ideas.value = data.ideas
   answeredKey.value = personal ? key : null
 })
@@ -50,8 +51,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="stack" aria-label="바로 쓰는 예시">
-    <h3 class="sub">바로 쓰는 예시</h3>
+  <section class="stack" aria-label="바로 시작하기">
+    <h3 class="sub">바로 시작하기</h3>
     <ul class="starters">
       <li v-for="item in STARTER_IDEAS" :key="item.name">
         <button class="starter" type="button" @click="emit('choose', item)">
@@ -81,9 +82,10 @@ onMounted(async () => {
     </form>
     <div v-if="basis" class="stack">
       <template v-if="basis.projects.length">
-        <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
+        <button class="btn" type="button" :disabled="isPending || answeredKey === ''" @click="submit(true, false)">
           <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞는 아이디어 추천받기' }}
         </button>
+        <p v-if="answeredKey === ''" class="small muted">내 프로젝트로는 이미 추천을 받았어요. 아래 관심 분야로도 받을 수 있어요.</p>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
           <p class="lines muted">
@@ -92,7 +94,7 @@ onMounted(async () => {
           </p>
         </details>
       </template>
-      <details v-else>
+      <details>
         <summary>관심 분야로 프로젝트 아이디어 추천받기</summary>
         <div class="stack">
           <p class="small muted">최대 {{ MAX_INTERESTS }}개까지 고를 수 있어요. {{ interests.length }}/{{ MAX_INTERESTS }}</p>

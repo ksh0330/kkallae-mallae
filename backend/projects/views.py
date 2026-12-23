@@ -9,10 +9,10 @@ from rest_framework.views import APIView
 from accounts.permissions import IsProjectOwner, get_project_or_404
 from analysis.environment import analysis_state
 from analysis.file_warnings import MISSING, build_warnings, check_file
-from analysis.requirements_parser import RequirementsFileError
+from analysis.requirements_parser import RequirementsFileError, parse_requirements
 from config.exceptions import AppAPIException
 from projects.files import current_file_set, current_files
-from projects.models import Project
+from projects.models import DependencyFile, Project
 from projects.package_requests import cancel_request, create_request, decide_request, reevaluate_request
 from projects.requirements_text import build_agents, build_constraints, build_requirements
 from projects.serializers import (
@@ -238,6 +238,21 @@ class PackageRequestCancelView(PackageRequestView):
         return self.respond(project, cancel_request(package_request, request.user))
 
 
+def file_edits(project, file):
+    """requirements로 바꿔 읽은 파일에서, 마지막으로 올린 내용과 달라진 패키지 줄. 원본은 사람이 고친다."""
+    uploaded = project.dependency_files.filter(name=file.name, source=DependencyFile.Source.UPLOAD).first()
+    if uploaded is None or uploaded.pk == file.pk:
+        return []
+    try:
+        before, after = ({line.normalized_name: line.raw_line.strip() for line in parse_requirements(content)
+                          if line.normalized_name} for content in (uploaded.raw_content, file.raw_content))
+    except RequirementsFileError:
+        return []
+    return [
+        {'file': file.display_name, 'before': before.get(name, ''), 'after': text}
+        for name, text in after.items() if before.get(name) != text]
+
+
 class BaselineView(APIView):
     """지금 의존성 파일을 requirements.txt, constraints.txt, AGENTS.md 문구로 내보낸다."""
 
@@ -271,8 +286,12 @@ class BaselineView(APIView):
                 {number: result.security_status for number, result in results.items()} if is_analysed else None,
                 still_affected={n for n, result in results.items() if result.security_status == 'affected'},
                 missing={n for n, result in results.items() if result.error_code in MISSING})
+        converted = [file for file in latest.files if file.format]
         return Response({
             'type': export_type,
+            'converted': [file.display_name for file in converted],
+            'file_count': len(latest.files),
+            'edits': [edit for file in converted for edit in file_edits(project, file)],
             'filename': filename,
             'content': content,
             'dependency_file_id': latest.pk,

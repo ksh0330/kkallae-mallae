@@ -117,7 +117,8 @@ watch(file, (next) => {
         <UnreadItems :unread="unread" />
       </template>
     </div>
-    <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt" filename="requirements.txt" />
+    <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt"
+      :filename="latest.format ? `${latest.name}에서 읽은 패키지 목록` : 'requirements.txt'" />
 
     <FileHistory v-if="latest" :project-id="projectId" :latest="latest" @restored="onRestored" />
 

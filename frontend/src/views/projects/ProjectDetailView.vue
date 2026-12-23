@@ -84,6 +84,20 @@ const hashStep = computed(() => {
   return Object.hasOwn(GUIDES, id) ? id : ''
 })
 const step = computed(() => hashStep.value || chosen.value)
+// 내용의 첫 줄이 화면 위로 밀려나 있을 때만 그곳으로 옮긴다. 보이면 움직이지 않는다.
+const main = useTemplateRef('main')
+async function showTop() {
+  await nextTick()
+  const element = main.value
+  if (element && element.getBoundingClientRect().top < parseFloat(getComputedStyle(element).scrollMarginTop)) {
+    element.scrollIntoView()
+  }
+}
+watch(step, showTop)
+function onApproved() {
+  refreshLatestFile()
+  showTop()
+}
 // 단계를 바꿀 때 화면이 움직이지 않게 주소의 #를 지우고 여기서 기억한다.
 function go(id) {
   chosen.value = id
@@ -247,7 +261,7 @@ watch(() => props.projectId, load, { immediate: true })
       <div class="layout">
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
       <ProjectOutline v-if="isReady" class="layout__outline" :items="outline" :selected="step" @go="go" />
-      <div class="layout__main">
+      <div ref="main" class="layout__main">
       <p class="guide">{{ GUIDES[step] }}</p>
 
       <div class="sections">
@@ -292,7 +306,7 @@ watch(() => props.projectId, load, { immediate: true })
           :project-id="projectId"
           :member-count="members.length"
           :project="project"
-          @approved="refreshLatestFile"
+          @approved="onApproved"
           @change="requests = $event"
           @analyse="analyse"
         />
@@ -353,6 +367,7 @@ watch(() => props.projectId, load, { immediate: true })
 </template>
 
 <style scoped>
+.layout__main { scroll-margin-top: calc(var(--topbar) + 8px); }
 .head__icon { margin-right: 10px; vertical-align: -0.14em; color: var(--brand); }
 .layout,
 .layout__main {

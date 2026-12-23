@@ -21,7 +21,7 @@ const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
 
 <template>
   <details class="more small">
-    <summary>{{ counts }} 보기</summary>
+    <summary>{{ counts }} 보기<template v-if="uniqueIds.length > 1"> (기록 {{ uniqueIds.length }}건)</template></summary>
     <ul class="ids">
       <li v-for="id in uniqueIds" :key="id">
         <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>

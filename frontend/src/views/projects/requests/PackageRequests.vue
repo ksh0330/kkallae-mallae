@@ -1,4 +1,5 @@
 <script setup>
+import { packageKey } from '../pickedPackages'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
@@ -161,7 +162,11 @@ async function approveAll(items) {
 
 // AI가 추천한 버전으로 새 요청을 올려 판정한다. 통과 표시는 판정 결과로만 정한다.
 async function useRecommendation(request, requirement) {
-  const { data } = await createPackageRequest(props.projectId, { raw_text: requirement, purpose: request.purpose })
+  const { data } = await createPackageRequest(props.projectId, { raw_text: requirement,
+    // 앞 요청의 이유는 다른 패키지나 버전에 맞지 않을 수 있어 옮기지 않는다.
+    purpose: packageKey(requirement) === packageKey(request.requirement)
+      ? `${request.requirement} 대신 올리는 버전` : `${request.requirement} 대신 쓰는 패키지`,
+  })
   addRequest(data)
   selectedId.value = data.id
   showToast(data.verdict === 'pass' ? '추천 버전이 통과했어요.' : '판정했어요. 결과를 확인하세요.')
