@@ -33,6 +33,7 @@ PIN_SECONDS = 30
 LOOKUP_SECONDS = 20  # 조회가 느려도 후보의 조합을 계산할 시간을 남긴다
 RECHECK_SECONDS = 10
 CANDIDATES = 3
+MAX_ROUNDS = 3
 
 RECOMMENDED = 'recommended'
 DIFFERS = 'differs_by_environment'
@@ -40,9 +41,9 @@ NOT_INSTALLED = 'not_installed'
 SKIPPED = 'skipped'
 
 REASONS = {
-    NO_KNOWN: '팀 환경에서 다른 패키지와 함께 설치되는 조합으로 고른 버전입니다. 알려진 취약점 기록을 찾지 못했습니다.',
-    AFFECTED: '팀 환경에서 다른 패키지와 함께 설치되는 버전이지만 알려진 취약점 기록이 있습니다. 기록이 더 적은 버전은 찾지 못했습니다.',
-    UNKNOWN: '팀 환경에서 다른 패키지와 함께 설치되는 버전입니다. 취약점은 모두 확인하지 못했습니다.',
+    NO_KNOWN: '딸려 오는 패키지까지 함께 설치되는 조합으로 고른 버전입니다. 이 버전에서 알려진 취약점 기록을 찾지 못했습니다.',
+    AFFECTED: '딸려 오는 패키지까지 함께 설치되는 버전이지만 알려진 취약점 기록이 있습니다. 기록이 더 적은 버전은 찾지 못했습니다.',
+    UNKNOWN: '딸려 오는 패키지까지 함께 설치되는 버전입니다. 취약점은 모두 확인하지 못했습니다.',
     DIFFERS: '팀 환경마다 설치되는 버전이 달라 한 버전으로 고정하지 않았습니다.',
     NOT_INSTALLED: '줄에 적힌 환경 조건 때문에 팀 환경에서는 설치되지 않습니다.',
     SKIPPED: '같은 패키지가 여러 줄에 있거나 특별한 조건이 있어 바꾸지 않았습니다. 직접 확인하세요.',
@@ -78,22 +79,21 @@ class _Pinner:
             line for line in self.open_lines
             if counts[line.normalized_name] == 1 and '===' not in line.specifier and '--hash=' not in line.raw_line
         ]
-        self.pins, self.options, self.candidates = {}, {}, {}
+        self.pins, self.options, self.candidates, self.limits = {}, {}, {}, []
         self.solutions = self._solve({}) if self.targets else []
         if self.targets and _resolved(self.solutions):
             self._load_options()
             self._avoid_known_problems()
+            self._avoid_dependency_problems()
             self._pin()
             self._find_candidates()
 
     def _solve(self, pins, limits=()):
-        preferences = {}
-        for solution in getattr(self, 'solutions', []):
-            preferences = {**solution.pins, **preferences}
+        """딸려 오는 패키지까지 모두 푼 조합. 실제 설치와 같도록 앞 결과의 버전을 우선하지 않는다."""
         return solve_all([
             requirement_text(line, f'=={pins[line.line_number]}' if line.line_number in pins else None)
             for line in self.lines
-        ], self.environments, limits, preferences, self.deadline)
+        ], self.environments, limits, deadline=self.deadline)
 
     def _versions(self, name):
         """환경 순서대로 설치되는 서로 다른 버전. 환경 조건 때문에 설치하지 않는 환경은 뺀다."""
@@ -151,16 +151,57 @@ class _Pinner:
             return
         together = self._solve({}, [best for best, _ in wanted.values()])
         if _resolved(together):
-            self.solutions = together
+            self.solutions, self.limits = together, [best for best, _ in wanted.values()]
             return
-        applied = []
         for levels in wanted.values():
             for level in dict.fromkeys(levels):
-                solutions = self._solve({}, [*applied, level])
+                solutions = self._solve({}, [*self.limits, level])
                 if _resolved(solutions):
                     self.solutions = solutions
-                    applied.append(level)
+                    self.limits.append(level)
                     break
+
+    def _avoid_dependency_problems(self):
+        """딸려 오는 패키지에 알려진 취약점이 있으면, 그 버전을 부르지 않는 직접 패키지의 버전을 찾는다.
+
+        파일에는 직접 적은 패키지만 고정하므로, 제약 없이 다시 풀어도 취약점이 줄 때만 받아들인다.
+        """
+        direct, tried = {line.normalized_name for line in self.lines}, set()
+        for _ in range(MAX_ROUNDS):
+            pins = {pin for solution in self.solutions for pin in solution.pins.items() if pin[0] not in direct | tried}
+            advisories = self.source.advisories(sorted({name for name, _ in pins}))
+            names = sorted({name for name, version in pins if advisories[name].judge(version)[0]})
+            if not names:
+                return
+            tried.update(names)
+            projects, limits = fetch_all(lambda name: fetch_project(name, self.deadline), names), []
+            for name in names:
+                if projects[name] is None or isinstance(projects[name], ExternalAPIError):
+                    continue
+                releases = [raw for raw in projects[name].releases if parse_version(raw)]
+                affected = [raw for raw in releases if advisories[name].judge(raw)[0]]
+                if len(affected) < len(releases):
+                    limits.append(name + ','.join(f'!={raw}' for raw in affected))
+            if len(limits) > 1 and self._limit_dependencies(limits):
+                continue
+            for limit in limits:
+                self._limit_dependencies([limit])
+
+    def _limit_dependencies(self, limits):
+        limits = [*self.limits, *limits]
+        limited = self._solve({}, limits)
+        if not _resolved(limited):
+            return False
+        pins = {}
+        for line in self.targets:
+            versions = {s.pins[line.normalized_name] for s in limited if line.normalized_name in s.pins}
+            if len(versions) == 1:
+                pins[line.line_number] = versions.pop()
+        solutions = self._solve(pins)
+        if not _resolved(solutions) or self.affected_count(solutions) >= self.affected_count(self.solutions):
+            return False
+        self.solutions, self.limits = solutions, limits
+        return True
 
     def _pin(self):
         """환경마다 버전이 다르면 모든 환경에 맞는 하나를 찾고, 없으면 고정하지 않는다."""
@@ -231,14 +272,18 @@ class _Pinner:
         self.pins, self.solutions = pins, solutions
         return True
 
-    def describe_candidate(self, name, option):
+    def _security(self, name, version):
+        """(security_status, 영향이 있는 osv_id 목록)"""
         advisories = self.source.advisories([name])[name]
-        affected, unclear = advisories.judge(option.version)
+        affected, unclear = advisories.judge(version)
+        status = AFFECTED if affected else UNKNOWN if unclear or not advisories.complete else NO_KNOWN
+        return status, sorted(affected)
+
+    def describe_candidate(self, name, option):
+        status, ids = self._security(name, option.version)
         return {
             'version': option.version, 'released_at': option.released_at, 'is_new': option.tier[2],
-            'security_status': (
-                AFFECTED if affected else UNKNOWN if unclear or not advisories.complete else NO_KNOWN),
-            'evidence_ids': sorted(affected),
+            'security_status': status, 'evidence_ids': ids,
         }
 
     def environment_versions(self, name):
@@ -269,7 +314,8 @@ class _Pinner:
         }
 
     def describe_combination(self):
-        """추천을 모두 적용한 조합. remaining의 형식은 두 가지 안(plans)과 같다."""
+        """추천을 모두 적용한 조합. packages는 딸려 오는 패키지까지 전부이고, remaining의 형식은 두 가지 안(plans)과 같다."""
+        direct = {line.normalized_name for line in self.lines}
         found = sorted({pin for solution in self.solutions for pin in solution.pins.items()})
         advisories = self.source.advisories(sorted({name for name, _ in found}))
         statuses = [solution.status for solution in self.solutions]
@@ -281,6 +327,12 @@ class _Pinner:
             'environments': [
                 {'python_version': python, 'platform': platform, 'status': solution.status}
                 for (python, platform), solution in zip(self.environments, self.solutions)
+            ],
+            'packages': [
+                {
+                    'package': name, 'version': version, 'direct': name in direct,
+                    'security_status': self._security(name, version)[0],
+                } for name, version in sorted(found, key=lambda pin: (pin[0] not in direct, pin))
             ],
             'remaining': [
                 {'package': name, 'version': version, 'judgement': judgement, 'evidence_ids': ids}

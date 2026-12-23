@@ -260,7 +260,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `recommendations[]`: `{line_number, package, specifier, status, version, source, reason, candidates[], environment_versions[]}`. `source`는 `ai` 또는 `rule`(규칙)입니다.
 - `status`: `recommended`, `differs_by_environment`(환경마다 버전이 달라 고정하지 않음), `not_installed`(환경 조건 때문에 팀 환경에 설치되지 않음), `skipped`(같은 패키지가 여러 줄에 있는 등), `conflict`, `unknown`. `recommended`가 아니면 `version`은 빈 문자열이고 그 줄은 바꾸지 않습니다.
 - `candidates[]`: 최대 3개 `{version, released_at, is_new, security_status, evidence_ids}`. `is_new`는 배포 후 7일 미만입니다.
-- `combination`: 추천을 모두 적용한 조합 `{status, environments[], remaining[]}`. 형식은 두 가지 안과 같습니다.
+- `combination`: 추천을 모두 적용한 조합 `{status, environments[], packages[], remaining[]}`. `packages[]`는 딸려 오는 패키지까지 모두 `{package, version, direct, security_status}`이고 `direct`는 파일에 적은 패키지인지입니다. 나머지 형식은 두 가지 안과 같습니다.
+- 딸려 오는 패키지에 알려진 취약점이 있으면 그 버전을 부르지 않는 직접 패키지의 버전을 찾습니다. 찾지 못하면 `remaining`에 남습니다. 딸려 오는 패키지는 `requirements_txt`에 추가하지 않습니다.
 - `ai`: `{used, code, message}`. AI가 꺼져 있거나 실패해도 200이고 규칙으로 고른 추천이 나옵니다. `code`는 AI 설명의 503 `code`와 `NOT_REQUESTED`, `NO_CANDIDATES`, `AI_PARTIAL`(일부만 AI), `AI_CONFLICT`(AI가 고른 버전들이 함께 맞지 않음)입니다.
 - `requirements_txt`: 추천한 줄만 `==`로 바꾼 파일 내용. 주석과 다른 줄은 그대로입니다.
 - 오류: 파일이 없거나 해석할 수 없으면 400, 팀원이 아니면 404.

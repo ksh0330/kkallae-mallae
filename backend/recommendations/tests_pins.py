@@ -33,6 +33,7 @@ class ParseAdviceTests(SimpleTestCase):
         return parse_advice(json.dumps(picks(*items)), self.evidence)['picks']
 
     def test_keeps_a_candidate_with_a_grounded_reason(self):
+        self.assertIn('web', self.parse(('web', '1.4', '후보 두 개 중 하나입니다.')))
         self.assertEqual(self.parse(('web', '1.4', '2.1보다 먼저 나온 버전입니다.')), {
             'web': {'version': '1.4', 'reason': '2.1보다 먼저 나온 버전입니다.'}})
 
@@ -40,7 +41,7 @@ class ParseAdviceTests(SimpleTestCase):
         for bad in [
             ('web', '9.9', '새 버전입니다.'), ('web', '7.0', '다른 패키지의 후보입니다.'), ('other', '1.4', '이유'),
             ('web', '1.4', '7.0과 잘 맞습니다.'), ('web', '1.4', '안전합니다.'), ('web', '1.4', 'CVE-2024-1111을 고쳤습니다.'),
-            ('web', '1.4', '장기 지원(LTS) 버전입니다.'), ('web', '1.4', ''), ('web', 1.4, '이유'), ('web', '1.4', '가' * 301), (['web'], '1.4', '이유'),
+            ('web', '1.4', '장기 지원(LTS) 버전입니다.'), ('web', '1.4', '후보 세 개 중 가장 높습니다.'), ('web', '1.4', '후보 3개 중 하나입니다.'), ('web', '1.4', ''), ('web', 1.4, '이유'), ('web', '1.4', '가' * 301), (['web'], '1.4', '이유'),
         ]:
             with self.subTest(bad=bad):
                 self.assertEqual(list(self.parse(bad, ('db', '7.0', '하나뿐인 후보입니다.'))), ['db'])
@@ -261,6 +262,36 @@ class PinRecommendationTests(APITestCase):
             [advisory('GHSA-1', 'core', ('introduced', '0'), ('fixed', '2.0'))])
         body, _ = self.ask(world, 'web')
         self.assertEqual([c['version'] for c in body['recommendations'][0]['candidates']], ['2.0'])
+
+    def test_version_that_brings_a_vulnerable_dependency_is_avoided(self):
+        world = World(
+            {'web': {'1.0': ['core<2'], '2.0': ['core>=2']}, 'core': {'1.0': ['deep'], '2.0': ['deep']}, 'deep': {'1.0': []}},
+            [advisory('GHSA-1', 'core', ('introduced', '2.0'))])
+        body, _ = self.ask(world, 'web')
+        self.assertEqual((self.versions(body), body['combination']['remaining']), ({'web': '1.0'}, []))
+        # 딸려 오는 패키지의 의존성까지 모두 확인한 목록
+        self.assertEqual(body['combination']['packages'], [
+            {'package': name, 'version': '1.0', 'direct': name == 'web', 'security_status': 'no_known_vulnerabilities'}
+            for name in ('web', 'core', 'deep')])
+
+    def test_dependency_problem_that_no_choice_avoids_is_reported_as_installed(self):
+        # core 1.0에는 기록이 없지만 파일에 core가 없어, 실제로 설치하면 2.0을 받는다.
+        world = World(
+            {'web': {'1.0': ['core'], '2.0': ['core']}, 'core': {'1.0': [], '2.0': []}},
+            [advisory('GHSA-1', 'core', ('introduced', '2.0'))])
+        body, _ = self.ask(world, 'web')
+        self.assertEqual(self.versions(body), {'web': '2.0'})
+        self.assertEqual(body['combination']['remaining'], [
+            {'package': 'core', 'version': '2.0', 'judgement': 'affected', 'evidence_ids': ['GHSA-1']}])
+
+    def test_one_avoidable_dependency_is_fixed_when_another_is_not(self):
+        world = World(
+            {'web': {'1.0': ['core<2'], '2.0': ['core>=2']}, 'core': {'1.0': [], '2.0': []},
+             'lock': {'1.0': ['old>=2']}, 'old': {'1.0': [], '2.0': []}},
+            [advisory('GHSA-1', 'core', ('introduced', '2.0')), advisory('GHSA-2', 'old', ('introduced', '2.0'))])
+        body, _ = self.ask(world, 'web\nlock==1.0\n')
+        self.assertEqual(self.versions(body), {'web': '1.0'})
+        self.assertEqual([item['package'] for item in body['combination']['remaining']], ['old'])
 
     def test_ai_can_be_turned_off_per_request(self):
         body, sent = self.ask(World(self.WORLD), 'web', picks(('web', '1.0', '이유')), use_ai=False)
