@@ -21,7 +21,7 @@ const { isPending, message, submit } = useSubmit(() => props.remove())
 <template>
   <button
     class="btn"
-    :class="{ 'btn--small': small, 'btn--icon': iconOnly }"
+    :class="{ 'btn--small': small, 'btn--icon': iconOnly, 'btn--danger': !iconOnly, trash: iconOnly }"
     type="button"
     :aria-label="iconOnly ? `${target} 삭제` : undefined"
     :title="iconOnly ? `${target} 삭제` : undefined"
@@ -43,3 +43,9 @@ const { isPending, message, submit } = useSubmit(() => props.remove())
     </div>
   </AppDialog>
 </template>
+
+<style scoped>
+/* 댓글처럼 줄이 많은 곳의 휴지통은 배경 없이 두고, 올리면 빨갛게 */
+.trash { background: none; color: #8c959f; }
+.trash:hover { background: var(--block-bg); color: var(--block); }
+</style>

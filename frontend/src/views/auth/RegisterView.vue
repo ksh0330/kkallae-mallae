@@ -75,7 +75,7 @@ const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가
           :errors="fields.password_confirm"
         />
         <ErrorText v-if="message">{{ message }}</ErrorText>
-        <button class="btn btn--main" type="submit" :disabled="isPending">
+        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending">
           <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '가입하는 중' : '가입하기' }}
         </button>
       </form>

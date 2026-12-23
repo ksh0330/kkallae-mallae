@@ -104,7 +104,6 @@ async function apply() {
           <li v-for="line in file.lines" :key="line.after">
             <code v-if="line.before" class="before"><span class="sr-only">전: </span>{{ line.before }}</code>
             <span v-else class="small muted">새로 추가</span>
-            <span aria-hidden="true">→</span>
             <code class="after"><span class="sr-only">후: </span>{{ line.after }}</code>
           </li>
         </ul>
@@ -131,8 +130,12 @@ async function apply() {
 
 <style scoped>
 .waiting { display: flex; align-items: center; gap: 10px; }
-.lines-list { display: grid; gap: 8px; }
-.lines-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--brand-tint); }
-.before { color: var(--ink-2); text-decoration: line-through; }
-.after { font-weight: 700; }
+.lines-list { display: grid; gap: 8px; font-size: var(--fs-small); }
+.lines-list li { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.lines-list li > .small { padding: 4px 12px; }
+.lines-list code { padding: 4px 12px; overflow-wrap: anywhere; }
+.before { background: #ffebe9; }
+.before::before { content: '− '; }
+.after { background: #dafbe1; font-weight: 700; }
+.after::before { content: '+ '; }
 </style>

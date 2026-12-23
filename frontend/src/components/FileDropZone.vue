@@ -118,8 +118,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .label-text { font-weight: 600; font-size: var(--fs-label); }
 .drop {
-  display: grid; justify-items: center; gap: 12px; padding: 24px 16px; text-align: center;
-  border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--ground);
+  display: grid; justify-items: center; gap: 12px; padding: 20px; text-align: center;
+  border: 2px dashed var(--line); border-radius: 8px; background: var(--ground);
 }
 .drop--filled { border-style: solid; border-color: var(--brand); }
 .drop--page { border-color: var(--brand); }

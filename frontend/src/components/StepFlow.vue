@@ -31,7 +31,7 @@ defineProps({
 }
 .flow__text, .flow__text > span { display: block; }
 .flow--cards { display: flex; flex-wrap: wrap; gap: 16px; }
-.flow--cards li { flex: 1 1 15rem; flex-direction: column; gap: 20px; padding: 28px; border-radius: 16px; background: var(--brand-tint); }
+.flow--cards li { flex: 1 1 15rem; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--radius-card); background: var(--brand-tint); }
 .flow--cards .flow__icon { width: 72px; height: 72px; background: var(--ground); }
 .flow--cards strong { font-size: clamp(20px, calc(20px + (100vw - 768px) * 0.0096), 28px); line-height: 1.35; }
 .flow--cards .flow__text { margin-top: 8px; font-size: var(--fs-body); }

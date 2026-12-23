@@ -54,6 +54,7 @@ async function copy() {
 .codeblock__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codeblock__count { color: var(--ink-2); white-space: nowrap; }
 .codeblock__copy { flex: none; margin-left: auto; }
+.codeblock pre code, .codeblock pre { font-family: ui-monospace, Consolas, "Pretendard Variable", monospace; }
 .codeblock pre { max-height: min(440px, 60svh); margin: 0; padding: 8px 0; overflow: auto; font-size: var(--fs-small); line-height: 1.6; }
 .codeblock code { display: block; width: max-content; min-width: 100%; counter-reset: line; }
 .codeblock__line { display: block; padding-right: 16px; white-space: pre; }

@@ -37,13 +37,14 @@ async function remove(id) {
   <section class="section stack">
     <h2 class="h2 heading"><AppIcon name="comment" />댓글 {{ comments.length }}</h2>
     <p v-if="!comments.length" class="muted">아직 댓글이 없습니다.</p>
-    <ul v-else>
-      <li v-for="comment in comments" :key="comment.id" class="reason">
-        <div class="comment__head">
-          <span class="small muted">{{ comment.author.username }} · {{ formatDateTime(comment.created_at) }}</span>
-          <ConfirmDelete v-if="authStore.user?.id === comment.author.id" small icon-only target="댓글" :remove="() => remove(comment.id)" />
+    <ul v-else class="comments">
+      <li v-for="comment in comments" :key="comment.id" class="comment">
+        <strong class="comment__author" :title="comment.author.username">{{ comment.author.username }}</strong>
+        <div class="comment__text">
+          <p class="body">{{ comment.body }}</p>
+          <span class="small muted">{{ formatDateTime(comment.created_at) }}</span>
         </div>
-        <p class="body">{{ comment.body }}</p>
+        <ConfirmDelete v-if="authStore.user?.id === comment.author.id" small icon-only target="댓글" :remove="() => remove(comment.id)" />
       </li>
     </ul>
 
@@ -79,13 +80,9 @@ async function remove(id) {
   gap: 8px;
 }
 
-.comment__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-}
+.comments { border-top: 1px solid var(--line); }
+.comment { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.comment__author { overflow: hidden; font-size: var(--fs-small); text-overflow: ellipsis; white-space: nowrap; }
 
 .body {
   white-space: pre-wrap;

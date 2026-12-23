@@ -53,7 +53,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </template>
 
 <style scoped>
-.task { display: grid; gap: 10px; padding: 20px; border-radius: 12px; background: var(--brand-tint); }
+.task { display: grid; gap: 10px; padding: 20px; border-radius: var(--radius-card); background: var(--brand-tint); }
 .task__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .task__bar { height: 8px; overflow: hidden; border-radius: 4px; background: #d6dcf3; }
 .task__bar span { display: block; width: 30%; height: 100%; border-radius: 4px; background: var(--brand); animation: slide 1.8s ease-in-out infinite; }

@@ -28,10 +28,10 @@ const first = computed(() => shown.value[0])
         <p class="todo__title">{{ first.title }}</p>
         <p class="muted"><SentenceLines :text="first.text" /></p>
       </div>
-      <button v-if="canAnalyse && first.kind === 'analyse'" class="btn btn--main" type="button" @click="emit('analyse')">
+      <button v-if="canAnalyse && first.kind === 'analyse'" class="btn btn--main btn--cta" type="button" @click="emit('analyse')">
         {{ first.button }}
       </button>
-      <RouterLink v-else class="btn btn--main" :to="first.to">{{ first.button }}</RouterLink>
+      <RouterLink v-else class="btn btn--main btn--cta" :to="first.to">{{ first.button }}</RouterLink>
     </div>
     <ul v-if="shown.length > 1" class="todo__more" aria-label="그다음 할 일">
       <li v-for="step in shown.slice(1)" :key="step.key">
@@ -50,7 +50,7 @@ const first = computed(() => shown.value[0])
 .todo__label { color: var(--brand); font-size: var(--fs-body); font-weight: 700; }
 .todo__main {
   display: grid; gap: 16px; padding: clamp(20px, 2.4vw, 36px);
-  border: 2px solid var(--brand); border-radius: 16px; background: var(--brand-tint);
+  border: 2px solid var(--brand); border-radius: var(--radius-card); background: var(--brand-tint);
 }
 .todo__icon {
   display: grid; place-items: center; width: 64px; height: 64px;

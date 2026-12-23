@@ -55,7 +55,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
           :errors="fields.password"
         />
         <ErrorText v-if="message">{{ message }}</ErrorText>
-        <button class="btn btn--main" type="submit" :disabled="isPending">
+        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending">
           <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '로그인하는 중' : '로그인' }}
         </button>
       </form>
