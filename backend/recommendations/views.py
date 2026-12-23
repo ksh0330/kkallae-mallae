@@ -6,8 +6,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import get_project_or_404
+from analysis.requirements_parser import RequirementsFileError
+from analysis.serializers import AnalysisCreateSerializer
 from packages.models import Package
 
+from .pins import recommend_pins
 from .services import alternatives
 
 
@@ -30,3 +33,25 @@ class AlternativesView(APIView):
             'package': package.normalized_name, 'project': project_id,
             'alternatives': alternatives(package, project),
         })
+
+
+class PinRequestSerializer(AnalysisCreateSerializer):
+    """dependency_file을 생략하면 최신 파일을 쓴다. use_ai가 false이면 AI를 부르지 않는다."""
+
+    use_ai = serializers.BooleanField(default=True)
+
+    def validate(self, attrs):
+        return {**super().validate(attrs), 'use_ai': attrs['use_ai']}
+
+
+class PinRecommendationView(APIView):
+    """버전을 고정하지 않은 패키지의 고정 버전 추천. 파일을 바꾸거나 새로 저장하지 않는다."""
+
+    def post(self, request, project_id):
+        project = get_project_or_404(request.user, project_id)
+        serializer = PinRequestSerializer(data=request.data, project=project)
+        serializer.is_valid(raise_exception=True)
+        try:
+            return Response(recommend_pins(request.user, project, **serializer.validated_data))
+        except RequirementsFileError as exc:
+            raise serializers.ValidationError({'dependency_file': [str(exc)]}) from None
