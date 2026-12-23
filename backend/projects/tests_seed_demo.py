@@ -1,0 +1,104 @@
+"""seed_demo 명령. PyPI와 OSV의 응답만 대신하고 판정과 조합 계산은 실제 코드이다."""
+
+import os
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.management import CommandError, call_command
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from analysis.models import AnalysisRun
+from analysis.tests.helpers import World, advisory, needs_uv
+from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV
+from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
+
+PASSWORD = 'stage-2026'
+
+
+@needs_uv
+@patch.dict(os.environ, {PASSWORD_ENV: ''})
+class SeedDemoTests(TestCase):
+    def setUp(self):
+        self.world = World({
+            'djangorestframework': {'3.16.1': [], '3.18.0': []},
+            'requests': {'2.32.3': ['urllib3>=1.21'], '2.33.0': ['urllib3>=1.26']},
+            'urllib3': {'1.26.5': [], '1.26.19': [], '2.8.0': []},
+            'python-jose': {'3.5.0': []},
+        }, [
+            advisory('GHSA-1', 'urllib3', ('introduced', '0'), ('fixed', '2.0')),
+            advisory('GHSA-2', 'python-jose', ('introduced', '0')),
+        ])
+
+    def seed(self, **options):
+        output = StringIO()
+        with self.world.running():
+            call_command('seed_demo', stdout=output, **options)
+        return output.getvalue()
+
+    def counts(self):
+        return [model.objects.count() for model in (
+            get_user_model(), Project, ProjectMember, DependencyFile, AnalysisRun, PackageRequest)]
+
+    def login(self, email, password=PASSWORD):
+        return APIClient().post('/api/accounts/login/', {'email': email, 'password': password}, format='json')
+
+    def test_creates_everything_once(self):
+        output = self.seed(password=PASSWORD)
+        self.assertNotIn(PASSWORD, output)
+        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+        run, request = AnalysisRun.objects.get(), PackageRequest.objects.get()
+        self.assertEqual(run.status, 'completed')
+        self.assertEqual(
+            list(run.items.filter(security_status='affected').values_list('normalized_name', flat=True)), ['urllib3'])
+        self.assertEqual((request.requester.email, request.status, request.verdict), (MATE[1], 'pending', 'review'))
+        self.seed()  # 계정이 있으면 비밀번호 없이도 다시 실행할 수 있다
+        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+
+    def test_both_accounts_log_in_with_email_and_see_the_project(self):
+        with patch.dict(os.environ, {PASSWORD_ENV: PASSWORD}):
+            self.seed()
+        for _, email in (LEADER, MATE):
+            response = self.login(email)
+            self.assertEqual(response.status_code, 200)
+            client = APIClient()
+            client.credentials(HTTP_AUTHORIZATION=f'Token {response.json()["token"]}')
+            self.assertEqual(len(client.get('/api/projects/').json()), 1)
+        self.seed(password='changed-2026')
+        self.assertEqual(self.login(LEADER[1], 'changed-2026').status_code, 200)
+        self.assertEqual(self.login(LEADER[1]).status_code, 401)
+
+    def test_password_is_required_and_checked(self):
+        for options in ({}, {'password': 'aaaa'}):
+            with self.assertRaises(CommandError):
+                self.seed(**options)
+        self.assertEqual(self.counts(), [0] * 6)
+
+    def test_does_not_take_over_other_accounts(self):
+        for username, email in ((LEADER[0], 'real@example.com'), ('real', MATE[1])):
+            with self.subTest(username=username):
+                user = get_user_model().objects.create_user(username=username, email=email, password='original-1')
+                with self.assertRaises(CommandError):
+                    self.seed(password=PASSWORD)
+                user.refresh_from_db()
+                self.assertTrue(user.check_password('original-1'))
+                self.assertEqual(self.counts(), [1, 0, 0, 0, 0, 0])
+                user.delete()
+
+    def test_failed_lookup_is_not_saved_and_the_next_run_continues(self):
+        for source in ('osv_down', 'pypi_down'):
+            setattr(self.world, source, True)
+            with self.subTest(source=source), self.assertRaises(CommandError):
+                self.seed(password=PASSWORD)
+            setattr(self.world, source, False)
+            self.assertEqual(self.counts(), [2, 1, 2, 1, 0, 0])
+        self.seed()
+        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 1])
+
+    def test_failed_request_lookup_keeps_only_the_analysis(self):
+        with patch('projects.package_requests.evaluate_request', side_effect=RuntimeError), self.assertLogs(
+            'projects.package_requests', 'ERROR',
+        ), self.assertRaises(CommandError):
+            self.seed(password=PASSWORD)
+        self.assertEqual(self.counts(), [2, 1, 2, 1, 1, 0])
