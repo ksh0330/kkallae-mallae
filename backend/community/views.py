@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.crypto import salted_hmac
 from packaging.utils import canonicalize_name
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotAuthenticated, ValidationError
 from rest_framework.generics import DestroyAPIView, ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
@@ -92,7 +92,10 @@ class PostPagination(PageNumberPagination):
 
 
 class PostListView(ListCreateAPIView):
-    """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름, ?sort=는 SORTS의 값이다."""
+    """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름, ?sort=는 SORTS의 값이다.
+
+    ?author=me는 내가 쓴 글만 보여 주며 로그인이 필요하다.
+    """
 
     permission_classes = [IsAuthenticatedOrReadOnly]
     pagination_class = PostPagination
@@ -101,6 +104,13 @@ class PostListView(ListCreateAPIView):
     def get_queryset(self):
         params = self.request.query_params
         posts = list_posts(posts_for(self.request.user), params.get('q', ''), params.get('sort') or 'relevance')
+        author = params.get('author', '')
+        if author:
+            if author != 'me':
+                raise ValidationError({'author': ['me만 쓸 수 있습니다.']})
+            if not self.request.user.is_authenticated:
+                raise NotAuthenticated
+            posts = posts.filter(author=self.request.user)
         name = params.get('package', '').strip()
         return posts.filter(package__normalized_name=canonicalize_name(name)) if name else posts
 
