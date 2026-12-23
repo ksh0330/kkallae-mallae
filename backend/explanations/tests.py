@@ -7,6 +7,7 @@ from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
 from analysis.models import AnalysisItem, AnalysisRun, Finding
+from explanations import gms
 from explanations.evidence import _plan
 from explanations.models import AIExplanation
 from explanations.prompt import InvalidExplanation, parse_answer
@@ -20,7 +21,7 @@ POST = 'explanations.gms.requests.post'
 KEY = 'test-only-key'
 ON = {
     'AI_EXPLANATION_ENABLED': True, 'AI_EXPLANATION_TIMEOUT_SECONDS': 30,
-    'AI_EXPLANATION_USER_DAILY_LIMIT': 20, 'AI_EXPLANATION_DAILY_LIMIT': 200,
+    'GMS_REASONING_EFFORT': '', 'AI_EXPLANATION_USER_DAILY_LIMIT': 20, 'AI_EXPLANATION_DAILY_LIMIT': 200,
     'GMS_API_KEY': KEY, 'GMS_API_BASE_URL': 'https://gms.test/v1/', 'GMS_MODEL': 'secret-model',
 }
 ANSWER = {'summary': '확인이 필요합니다.', 'points': ['ecdsa에 알려진 취약점이 남습니다.'], 'next_steps': ['팀과 상의하세요.']}
@@ -300,3 +301,17 @@ class ExplanationAPITest(ProjectAPITestCase):
         response, _ = self.explain(side_effect=answer_late)
         self.assertEqual((response.status_code, response.data['summary']), (200, ANSWER['summary']))
         self.assertEqual(sorted(AIExplanation.objects.values_list('status', flat=True)), ['failed', 'succeeded'])
+
+
+class ReasoningEffortTests(SimpleTestCase):
+    def sent_body(self, effort):
+        reply_ = mock.Mock(status_code=200, json=lambda: {'choices': [{'message': {'content': 'ok'}}]})
+        with override_settings(
+            GMS_MODEL='m', GMS_API_KEY='k', GMS_API_BASE_URL='https://example.com', GMS_REASONING_EFFORT=effort,
+        ), mock.patch('explanations.gms.requests.post', return_value=reply_) as sent:
+            gms.complete([])
+        return sent.call_args.kwargs['json']
+
+    def test_effort_is_sent_only_when_set(self):
+        self.assertEqual(self.sent_body('low')['reasoning_effort'], 'low')
+        self.assertNotIn('reasoning_effort', self.sent_body(''))
