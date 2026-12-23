@@ -45,6 +45,7 @@ class AnalysisApiTests(APITestCase):
             'items': 1, 'affected': 1, 'unknown': 0, 'not_evaluated': 0, 'no_known_vulnerabilities': 0,
             'unpinned': {'affected': 0, 'unknown': 0, 'no_known_vulnerabilities': 0}})
         self.assertEqual([plan['strategy'] for plan in body['plans']], ['keep_major', 'resolve_all'])
+        self.assertEqual((body['recommendation']['strategy'], body['recommendation']['title']), ('keep_major', '주 버전 유지'))
         findings = body['items'][0]['findings']
         self.assertEqual([f['osv_id'] for f in findings], ['GHSA-1', 'PYSEC-1'])
         # 별칭이 같은 레코드는 화면에서 한 취약점으로 묶는다.

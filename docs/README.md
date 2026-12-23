@@ -36,6 +36,7 @@ Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을
 | [`presentation-evidence.md`](presentation-evidence.md) | 필수 요구사항 충족 근거, 차별점, 시연 순서, 검증 결과 |
 | [`presentation-qna.md`](presentation-qna.md) | 발표 예상 질문 10개와 답변 |
 | [`ai-pin-prompt.md`](ai-pin-prompt.md) | 고정 버전 AI 추천의 프롬프트 개선 전후와 실제 답 |
+| [`ai-plan-prompt.md`](ai-plan-prompt.md) | 쉬운 설명 AI의 프롬프트 개선 전후와 실제 답 |
 | [`deployment.md`](deployment.md) | 배포 구성, 직접 해야 할 일, 무료 플랜의 한계 |
 | [`dev-log-ksh.md`](dev-log-ksh.md) | 김승현의 초기 개발 기록(2026-12-21) |
 | [`design/service-plan.md`](design/service-plan.md) | 기획서: 문제, 대상 사용자, 핵심 기능, 차별점, 범위 밖 항목 |
