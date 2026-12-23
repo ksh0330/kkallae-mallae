@@ -20,7 +20,7 @@ export const DEPENDENCY_NOTE = {
 
 export function historyText(item) {
   if (item.vulnerability_count) return `${item.vulnerability_count}개`
-  return item.osv_status === 'no_known_vulnerabilities' ? '없음' : '미확인'
+  return item.osv_status === 'no_known_vulnerabilities' ? '미발견' : '미확인'
 }
 
 // 이력은 지난 버전까지 합친 수라서 있어도 '차단' 색을 쓰지 않는다.
@@ -36,3 +36,6 @@ export function formatDate(value) {
 export function daysAgoIsOld(value) {
   return Boolean(value) && Date.now() - new Date(value).getTime() > 2 * 365 * 24 * 3600 * 1000
 }
+
+// 패키지 목록의 마지막 검색어와 쪽
+export const LAST_QUERY = 'package-list-query'

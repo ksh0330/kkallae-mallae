@@ -7,7 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { formatDate, historyText, historyTone } from './labels'
+import { LAST_QUERY, formatDate, historyText, historyTone } from './labels'
 import { plainSummary } from './plainNames'
 import StatusTag from './StatusTag.vue'
 
@@ -56,6 +56,8 @@ watch(
   [query, page],
   () => {
     if (route.name !== 'package-list') return
+    // 상세 화면에서 돌아올 때 검색어와 쪽이 남게 한다.
+    sessionStorage.setItem(LAST_QUERY, JSON.stringify(route.query))
     text.value = query.value
     load()
   },
@@ -66,8 +68,6 @@ watch(
 <template>
   <section class="stack">
     <h1 class="h1">패키지 검색</h1>
-    <p class="muted">많이 쓰는 Python 패키지의 용도와 알려진 취약점을 찾아보세요.</p>
-
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
         <label for="package-search">이름이나 용도</label>
@@ -106,7 +106,7 @@ watch(
             <tr>
               <th scope="col" class="c-name">패키지</th>
               <th scope="col" class="c-version">최신 버전</th>
-              <th scope="col" class="c-count">취약점</th>
+              <th scope="col" class="c-count">지금까지 나온 취약점</th>
             </tr>
           </thead>
           <tbody>
@@ -194,12 +194,6 @@ watch(
 
 /* 발표 화면에서 검색창과 결과가 가장 먼저 보이게 한다. */
 @media (min-width: 1012px) {
-  .search .input,
-  .search .btn {
-    min-height: 68px;
-    font-size: var(--fs-lead);
-  }
-
   .summary {
     display: -webkit-box;
     overflow: hidden;

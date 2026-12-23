@@ -7,7 +7,6 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import CommandBlock from '@/components/CommandBlock.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
-import ExternalLink from '@/components/ExternalLink.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
 import { useAuthStore } from '@/stores/auth'
@@ -114,7 +113,6 @@ onMounted(load)
 <template>
   <section class="stack">
     <h1 class="h1">.gitignore 만들기</h1>
-    <p class="muted">쓰는 운영체제, 언어, 도구를 고르면 Git에 올리지 않을 파일 목록을 만들어 드립니다.</p>
 
     <AppSkeleton v-if="!library && !loadError" kind="rows" />
     <div v-else-if="loadError" class="state state--error stack" role="alert">
@@ -172,7 +170,6 @@ onMounted(load)
               </button>
             </div>
           </div>
-          <p class="small muted">자주 쓰는 항목입니다. 검색하면 {{ templates.length }}개 중에서 찾습니다.</p>
         </template>
       </div>
 
@@ -245,9 +242,6 @@ onMounted(load)
             </p>
           </details>
         </div>
-        <p class="small muted">
-          템플릿 출처: <ExternalLink :href="library.source.source">github/gitignore</ExternalLink> ({{ library.source.license }})
-        </p>
       </div>
     </div>
   </section>
@@ -278,6 +272,23 @@ onMounted(load)
 .group__name {
   font-size: var(--fs-label);
   font-weight: 600;
+}
+
+/* 자주 쓰는 항목은 분류 이름과 작은 칩을 한 줄씩 나란히 둔다. */
+.group .chip {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 600px) {
+  .group {
+    grid-template-columns: 8em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
 }
 
 .alias {
