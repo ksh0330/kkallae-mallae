@@ -25,6 +25,7 @@ from .requirements_parser import VALID, VERSION_NOT_PINNED, RequirementsFileErro
 from .resolver import (
     CONFLICT, RESOLVED, UNKNOWN, make_plans, requirement_text, solve_all, usable_lines,
 )
+from .unpinned import check_unpinned
 
 PLAN_SECONDS = 45
 REQUEST_SECONDS = 40
@@ -119,6 +120,7 @@ def run_analysis(project, dependency_file):
         checked = check_lines(lines, source)
         source.deadline = time.monotonic() + PLAN_SECONDS
         run.plans = make_plans(lines, project_environments(project), source, source.deadline)
+        run.unpinned = check_unpinned(lines, project_environments(project), source, source.deadline)
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
             AnalysisRun.Status.PARTIAL if any(item.security_status in unconfirmed for item in checked)

@@ -297,3 +297,38 @@ class EvaluateRequestTests(TestCase):
         verdict = self.judge(World(catalog, [advisory('GHSA-1', 'alpha', ('introduced', '0'))]), 'alpha')
         self.assertEqual([item['package'] for item in verdict['alternatives']], ['beta'])
         self.assertEqual(set(verdict['alternatives'][0]), {'package', 'score'})
+
+
+@needs_uv
+class UnpinnedTests(TestCase):
+    def setUp(self):
+        self.project = make_project()
+
+    def analyse(self, content, world):
+        with world.running():
+            return run_analysis(self.project, DependencyFile.objects.create(
+                project=self.project, raw_content=content, content_sha256='0' * 64, source='upload'))
+
+    def test_unpinned_lines_are_judged_by_the_version_that_would_be_installed(self):
+        world = World(
+            {'demo': {'1.0': [], '2.0': []}, 'other': {'1.0': []}},
+            [advisory('GHSA-demo', 'demo', ('introduced', '2.0'))])
+        run = self.analyse('demo>=1.0\nother\n', world)
+        self.assertEqual(run.unpinned, [
+            {'line_number': 1, 'package': 'demo', 'specifier': '>=1.0', 'version': '2.0',
+             'security_status': 'affected', 'evidence_ids': ['GHSA-demo']},
+            {'line_number': 2, 'package': 'other', 'specifier': '', 'version': '1.0',
+             'security_status': 'no_known_vulnerabilities', 'evidence_ids': []},
+        ])
+        self.assertEqual({item.security_status for item in run.items.all()}, {'not_evaluated'})
+
+    def test_failed_lookup_is_unknown_not_clean(self):
+        world = World({'demo': {'1.0': []}})
+        world.osv_down = True
+        run = self.analyse('demo\n', world)
+        self.assertEqual([entry['security_status'] for entry in run.unpinned], ['unknown'])
+
+    def test_unresolvable_line_is_unknown_without_a_version(self):
+        run = self.analyse('demo>=9\n', World({'demo': {'1.0': []}}))
+        self.assertEqual(
+            [(entry['version'], entry['security_status']) for entry in run.unpinned], [('', 'unknown')])
