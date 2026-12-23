@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { createProject, uploadDependencyFile } from '@/api/projects'
+import { createProject, readPyproject, uploadDependencyFile } from '@/api/projects'
 import FileDropZone from '@/components/FileDropZone.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
@@ -45,6 +45,15 @@ const prefill = ref(null)
 watch(file, async (next) => {
   if (!next || findFileProblem(next)) return
   const info = readProjectInfo(next.name, await next.text())
+  // pyproject.toml의 Python 버전은 서버가 실제로 있는 버전으로 골라 준다.
+  if (next.name.toLowerCase() === 'pyproject.toml') {
+    try {
+      const { data } = await readPyproject(next)
+      for (const key of Object.keys(info)) info[key] = data[key] || info[key]
+    } catch {
+      // 직접 읽은 값을 쓴다.
+    }
+  }
   if (file.value === next) prefill.value = info
 })
 watch(kind, () => {
@@ -85,7 +94,7 @@ async function save(values, packages) {
     : packages.length
       ? new File([`${packages.map((item) => item.requirement).join('\n')}\n`], 'requirements.txt', { type: 'text/plain' })
       : null
-  const { data } = await createProject(values)
+  const { data } = await createProject({ ...values, kind: kind.value })
   let notice = '프로젝트를 만들었어요.'
   if (upload) {
     try {
@@ -169,7 +178,7 @@ watch(isCreating, focusForm, { flush: 'post' })
         <StepFlow :steps="START_STEPS" />
         <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>
       </div>
-      <ProjectSummaryList v-else :projects="projects" :overviews="overviews" />
+      <ProjectSummaryList v-else :projects="projects" :overviews="overviews" @create="router.push({ name: 'project-list', query: { new: '1' } })" />
     </section>
   </section>
 </template>

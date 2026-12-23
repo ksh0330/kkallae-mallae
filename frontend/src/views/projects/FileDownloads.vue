@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { getAnalysis, getAnalysisReport, getBaseline, getProject } from '@/api/projects'
+import { getAnalysis, getAnalysisReport, getBaseline } from '@/api/projects'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { saveFile } from '@/composables/saveFile'
@@ -44,8 +44,8 @@ async function baseline(type, name, hint) {
 // 분석 전이거나 바꿀 버전이 없어도 지금 파일은 받을 수 있다.
 async function currentFile(hint) {
   try {
-    const { data } = await getProject(props.projectId)
-    const content = data.latest_dependency_file?.requirements_txt
+    const { data } = await getBaseline(props.projectId, 'requirements')
+    const content = data.content
     if (content) return file('fixed', 'requirements.txt', hint, content)
   } catch {
     // 아래에서 만들지 못했다고 알린다.
