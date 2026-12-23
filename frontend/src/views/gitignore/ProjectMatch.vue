@@ -1,6 +1,6 @@
 <script setup>
 import AppSkeleton from '@/components/AppSkeleton.vue'
-import { ref } from 'vue'
+import { nextTick, watch } from 'vue'
 import { suggestTemplates } from '@/api/gitignore'
 import ErrorText from '@/components/ErrorText.vue'
 import { useProjects } from '@/composables/useProjects'
@@ -9,9 +9,20 @@ import { useSubmit } from '@/composables/useSubmit'
 // 프로젝트를 고르면 저장된 운영체제와 패키지에 맞는 항목을 알려준다.
 const emit = defineEmits(['suggest'])
 const { projects, isLoading, errorMessage, load } = useProjects()
-const projectId = ref('')
+const projectId = defineModel({ type: [String, Number], required: true })
 const { isPending, message, submit } = useSubmit(async () => {
-  emit('suggest', projectId.value ? (await suggestTemplates(projectId.value)).data : { templates: [], packages: [] })
+  // 고른 값은 부모를 거쳐 다음 갱신 때 들어온다.
+  await nextTick()
+  const asked = projectId.value
+  const suggested = asked ? (await suggestTemplates(asked)).data : { templates: [], packages: [] }
+  // 기다리는 동안 모두 지웠으면 다시 채우지 않는다.
+  if (projectId.value === asked) emit('suggest', suggested)
+})
+// 새로고침한 사이에 지워졌거나 더는 볼 수 없는 프로젝트이면 고른 것에서 뺀다.
+watch(projects, (items) => {
+  if (!projectId.value || items.some(({ id }) => id === projectId.value)) return
+  projectId.value = ''
+  submit()
 })
 </script>
 

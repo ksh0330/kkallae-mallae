@@ -9,14 +9,17 @@ import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import ProjectMatch from './ProjectMatch.vue'
+import { readPicks, savePicks } from './savedPicks'
 import { CATEGORIES, searchTemplates } from './templates'
 
 const authStore = useAuthStore()
 const library = ref(null)
 const loadError = ref('')
 const text = ref('')
+const projectId = ref('')
 // 고른 순서대로 둔 키
 const picked = ref([])
 // 프로젝트를 보고 고른 항목의 이유 { 키: 이유 }
@@ -28,6 +31,10 @@ const isEnvShown = ref(false)
 const isBuilding = ref(false)
 const buildError = ref('')
 let latest = 0
+
+const userId = computed(() => authStore.user?.id ?? null)
+// 로그인은 했지만 누구인지 아직 모르면 저장한 것을 읽거나 쓰지 않는다.
+const isOwnerKnown = computed(() => !authStore.isAuthenticated || userId.value !== null)
 
 const templates = computed(() => library.value?.templates || [])
 const byKey = computed(() => Object.fromEntries(templates.value.map((item) => [item.key, item])))
@@ -45,10 +52,21 @@ const isFull = computed(() => picked.value.length >= (library.value?.max_templat
 async function load() {
   loadError.value = ''
   try {
-    library.value = (await listTemplates()).data
+    const { data } = await listTemplates()
+    library.value = data
+    restore()
   } catch (error) {
     loadError.value = parseApiError(error).message
   }
+}
+
+function restore() {
+  if (!isOwnerKnown.value) return
+  const saved = readPicks(userId.value)
+  projectId.value = saved.projectId
+  reasons.value = saved.reasons
+  packages.value = saved.packages
+  picked.value = saved.picked.filter((key) => byKey.value[key])
 }
 
 function toggle(key) {
@@ -57,11 +75,11 @@ function toggle(key) {
   else picked.value = [...picked.value, key]
 }
 
-// Enter를 누르면 가장 잘 맞는 항목을 고른다. 이미 고른 항목은 빼지 않는다.
-function pickFirst() {
-  const first = found.value[0]?.item.key
-  if (!first) return
-  if (!picked.value.includes(first)) toggle(first)
+// 찾은 항목이 하나일 때만 Enter로 고른다. 이미 고른 항목은 빼지 않는다.
+function pickOnly() {
+  if (found.value.length !== 1) return
+  const { key } = found.value[0].item
+  if (!picked.value.includes(key)) toggle(key)
   text.value = ''
 }
 
@@ -74,6 +92,8 @@ function applySuggestion({ templates: items, packages: names }) {
 }
 
 function clear() {
+  projectId.value = ''
+  reasons.value = {}
   packages.value = []
   picked.value = []
 }
@@ -107,12 +127,25 @@ const { isPending: isSaving, message: saveError, submit: save } = useSubmit(asyn
 })
 
 watch(picked, build)
+watch([projectId, picked, reasons, packages], () => {
+  if (!library.value || !isOwnerKnown.value) return
+  savePicks(userId.value, {
+    projectId: projectId.value, picked: picked.value, reasons: reasons.value, packages: packages.value,
+  })
+})
+// 로그아웃하거나 다른 계정으로 바뀌면 앞사람이 고른 것을 지운다.
+watch(userId, (id, before) => {
+  if (before !== null && id !== before) clear()
+})
 onMounted(load)
 </script>
 
 <template>
   <section class="stack">
-    <h1 class="h1">.gitignore 만들기</h1>
+    <div class="head">
+      <h1 class="h1">.gitignore 만들기</h1>
+      <p class="muted">Git에 올리지 않을 파일 목록을 만들어요</p>
+    </div>
 
     <AppSkeleton v-if="!library && !loadError" kind="rows" />
     <div v-else-if="loadError" class="state state--error stack" role="alert">
@@ -121,8 +154,8 @@ onMounted(load)
     </div>
     <div v-else class="maker">
       <div class="choose stack">
-        <ProjectMatch v-if="authStore.isAuthenticated" @suggest="applySuggestion" />
-        <form class="field" role="search" @submit.prevent="pickFirst">
+        <ProjectMatch v-if="authStore.isAuthenticated" v-model="projectId" @suggest="applySuggestion" />
+        <form class="field" role="search" @submit.prevent="pickOnly">
           <label for="gitignore-search">직접 고르기</label>
           <input
             id="gitignore-search"
@@ -141,11 +174,11 @@ onMounted(load)
           <p class="small muted" role="status">
             {{ found.length ? `찾은 항목 ${found.length}개` : `'${text.trim()}'에 맞는 항목이 없습니다. 영어 이름이나 언어 이름으로 찾아보세요.` }}
           </p>
-          <div class="chips">
+          <div class="toggles">
             <button
               v-for="{ item, alias } in found"
               :key="item.key"
-              class="chip"
+              class="toggle"
               type="button"
               :aria-pressed="picked.includes(item.key)"
               @click="toggle(item.key)"
@@ -157,11 +190,11 @@ onMounted(load)
         <template v-else>
           <div v-for="group in groups" :key="group.label" class="group" role="group" :aria-label="group.label">
             <h2 class="group__name">{{ group.label }}</h2>
-            <div class="chips">
+            <div class="toggles">
               <button
                 v-for="item in group.items"
                 :key="item.key"
-                class="chip"
+                class="toggle"
                 type="button"
                 :aria-pressed="picked.includes(item.key)"
                 @click="toggle(item.key)"
@@ -176,7 +209,7 @@ onMounted(load)
       <div class="result stack">
         <div class="page-head">
           <h2 class="h2">고른 항목 {{ picked.length }}개</h2>
-          <button v-if="picked.length" class="btn btn--small btn--text" type="button" @click="clear">모두 지우기</button>
+          <button v-if="picked.length || projectId" class="btn btn--small btn--text" type="button" @click="clear">모두 지우기</button>
         </div>
         <p v-if="!picked.length" class="state">항목을 고르면 여기에 미리 보여 드립니다.</p>
         <template v-else>
@@ -198,11 +231,10 @@ onMounted(load)
               </button>
             </div>
             <ErrorText v-if="saveError">{{ saveError }}</ErrorText>
-            <div class="chips" role="group" aria-label="미리 볼 파일">
+            <div class="tabs" role="group" aria-label="미리 볼 파일">
               <button
                 v-for="(file, index) in files"
                 :key="file.filename"
-                class="chip"
                 type="button"
                 :aria-pressed="isEnvShown === (index === 1)"
                 @click="isEnvShown = index === 1"
@@ -248,6 +280,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+.head {
+  display: grid;
+  gap: 6px;
+}
+
 .maker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -275,8 +312,8 @@ onMounted(load)
 }
 
 /* 자주 쓰는 항목은 분류 이름과 작은 칩을 한 줄씩 나란히 둔다. */
-.group .chip {
-  min-height: 36px;
+.group .toggle {
+  min-height: 40px;
   padding: 0 12px;
   font-size: var(--fs-small);
 }
