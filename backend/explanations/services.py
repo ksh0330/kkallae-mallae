@@ -24,6 +24,12 @@ def is_available():
     return settings.AI_EXPLANATION_ENABLED and (gms.is_configured() or own_key.current() is not None)
 
 
+def ensure_enabled():
+    """관리자가 AI 기능을 껐으면 본인 키로도 외부에 요청하지 않는다."""
+    if not settings.AI_EXPLANATION_ENABLED:
+        raise _unavailable('AI_DISABLED', '지금은 AI 기능이 꺼져 있습니다.')
+
+
 def _unavailable(code, message):
     return AppAPIException(message, code=code, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
@@ -86,7 +92,8 @@ def usage(user):
         # 한도를 다 썼으면 다시 쓸 수 있게 되는 시각, 아니면 횟수가 하나 돌아오는 시각
         next_at = times[max(0, len(times) - limit)] + LIMIT_WINDOW
     return {
-        'enabled': is_available(), 'limit': limit, 'used': len(times), 'remaining': max(0, limit - len(times)),
+        'enabled': is_available(), 'own_key_enabled': settings.AI_EXPLANATION_ENABLED,
+        'limit': limit, 'used': len(times), 'remaining': max(0, limit - len(times)),
         'next_at': next_at, 'is_service_full': recent.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
     }
 
@@ -120,8 +127,7 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback):
 
     subject는 오류 문구에 쓸 이름, fallback은 AI 없이 할 수 있는 일이다. 모든 AI 기능이 같은 횟수를 나눠 쓴다.
     """
-    if not settings.AI_EXPLANATION_ENABLED:
-        raise _unavailable('AI_DISABLED', '현재 사용하지 않는 기능입니다.')
+    ensure_enabled()
     own = own_key.current()
     if not own and not gms.is_configured():
         raise _unavailable('AI_NOT_CONFIGURED', f'{subject}을 사용할 수 없습니다.')

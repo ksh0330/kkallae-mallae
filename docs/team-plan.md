@@ -282,11 +282,11 @@ def evaluate_request(project, dependency_file, requirement): ...
 | DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
 | POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
-| GET | `/api/ai/status/` | 김승현 | `{enabled}`. `false`이면 화면에서 버튼을 숨김 |
+| GET | `/api/ai/status/` | 김승현 | `{enabled, own_key_enabled}`. `enabled`가 `false`여도 `own_key_enabled`가 `true`이고 본인 키가 있으면 쓸 수 있음. 둘 다 아니면 화면에서 버튼을 숨김 |
 | POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 프로젝트를 만들지 않음. 답은 AI 호출 기록에 저장 |
 | GET, POST | `/api/ai/personal-ideas/` | 김승현 | GET은 추천 근거 `{projects[], interests[]}`(내 최근 프로젝트 이름 5개까지, 고를 수 있는 관심 분야)이며 AI를 부르지 않음. POST는 본문 `interests[]`(프로젝트가 있으면 쓰지 않음). `{ideas: [{name, why, description, features[], packages[]}]}` 최대 5개. 근거가 없으면 400 |
 | POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
-| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
+| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
 
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
 

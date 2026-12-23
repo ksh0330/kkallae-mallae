@@ -200,7 +200,7 @@ class IdeaAPITest(ProjectAPITestCase):
 
     def test_usage_shows_when_a_use_returns(self):
         self.assertEqual(self.client.get(USAGE_URL).data, {
-            'enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False})
+            'enabled': True, 'own_key_enabled': True, 'limit': 20, 'used': 0, 'remaining': 20, 'next_at': None, 'is_service_full': False})
         now = timezone.now()
         for hours in [30, 20, 10, 5]:
             row = AIExplanation.objects.create(

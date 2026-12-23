@@ -288,9 +288,9 @@ class ExplanationAPITest(ProjectAPITestCase):
                 response, sent = self.explain()
                 self.assert_unavailable(response, code)
                 sent.assert_not_called()
-                self.assertEqual(self.client.get(STATUS_URL).data, {'enabled': False})
+                self.assertEqual(self.client.get(STATUS_URL).data['enabled'], False)
         self.assertFalse(AIExplanation.objects.exists())
-        self.assertEqual(self.client.get(STATUS_URL).data, {'enabled': True})
+        self.assertEqual(self.client.get(STATUS_URL).data['enabled'], True)
 
     def test_failures_are_503_without_original_error(self):
         leak = f'Bearer {KEY}'

@@ -69,6 +69,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # 다른 미들웨어가 헤더를 복사해 두기 전에 AI 키를 꺼내야 하므로 맨 앞에 둔다.
+    'explanations.own_key.OwnKeyMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -77,12 +79,14 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'explanations.own_key.OwnKeyMiddleware',
 ]
 
 if not DEBUG:
     # 관리자 화면의 CSS를 별도 웹 서버 없이 보낸다. SecurityMiddleware 바로 다음이어야 한다.
-    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    MIDDLEWARE.insert(MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
+# 개발 모드의 오류 화면에서도 비밀 값을 가린다.
+DEFAULT_EXCEPTION_REPORTER_FILTER = 'config.debug.AlwaysHideSecrets'
 
 ROOT_URLCONF = 'config.urls'
 
