@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { getBaseline } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import { useSubmit } from '@/composables/useSubmit'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { formatDateTime } from '../format'
@@ -18,6 +20,7 @@ const props = defineProps({
   request: { type: Object, required: true },
   project: { type: Object, required: true },
   decide: { type: Function, required: true },
+  reevaluate: { type: Function, required: true },
 })
 const emit = defineEmits(['close', 'request'])
 
@@ -26,16 +29,9 @@ const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
 
-// 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 결정하기 전에 알린다.
-const isOutdated = computed(() => {
-  const { latest_dependency_file: file, python_version: python, platforms } = props.project
-  const judged = (detail.value.environments ?? []).map((item) => `${item.python_version} ${item.platform}`)
-  const current = platforms.map((platform) => `${python} ${platform}`)
-  return (
-    (file && new Date(file.created_at) > new Date(props.request.created_at)) ||
-    judged.sort().join() !== current.sort().join()
-  )
-})
+// 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 다시 판정할 수 있다.
+const existing = computed(() => props.request.already_in_file)
+const { isPending, message, submit } = useSubmit(() => props.reevaluate(props.request.id))
 
 // 이미 쓰는 패키지를 새로 추가하라고 하지 않는다. 파일을 읽지 못했으면 표시하지 않는다.
 const used = ref([])
@@ -60,7 +56,7 @@ onMounted(() => {
   <article class="stack request-detail" aria-labelledby="request-heading">
     <div class="head">
       <h3 id="request-heading" ref="heading" class="h2" tabindex="-1">{{ request.requirement }}</h3>
-      <button class="btn btn--icon" type="button" aria-label="요청 상세 닫기" title="닫기" @click="emit('close')">
+      <button class="btn btn--icon btn--text" type="button" aria-label="요청 상세 닫기" title="닫기" @click="emit('close')">
         <AppIcon name="close" />
       </button>
     </div>
@@ -119,11 +115,16 @@ onMounted(() => {
             <dd class="purpose">{{ request.decision_note }}</dd>
           </template>
         </dl>
-        <div v-if="request.status === 'pending' && isOutdated" class="stack outdated">
+        <p v-if="existing" class="small">
+          <strong>이미 있음</strong> {{ existing.line_number }}번째 줄 <code>{{ existing.requirement }}</code><br />
+          {{ existing.is_same ? '승인해도 파일이 바뀌지 않아요.' : '승인하면 이 줄이 바뀌어요.' }}
+        </p>
+        <div v-if="request.is_outdated" class="stack outdated">
           <p class="small">판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었어요.</p>
-          <button class="btn" type="button" @click="emit('request', request.requirement)">
-            <AppIcon name="refresh" />다시 요청
+          <button class="btn" type="button" :disabled="isPending" @click="submit()">
+            <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '판정하는 중' : '다시 판정' }}
           </button>
+          <ErrorText v-if="message">{{ message }}</ErrorText>
         </div>
         <RequestDecision v-if="request.status === 'pending'" :request="request" :decide="decide" />
       </div>

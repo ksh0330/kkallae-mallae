@@ -6,7 +6,8 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FileDropZone from '@/components/FileDropZone.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { FILE_FORMATS, FILE_HINT, findFileProblem, unreadPackages } from './dependencyFile'
+import { FILE_FORMATS, FILE_HINT, fileSource, findFileProblem, unreadPackages } from './dependencyFile'
+import FileHistory from './FileHistory.vue'
 import { formatDateTime } from './format'
 import UnreadItems from './UnreadItems.vue'
 
@@ -20,7 +21,15 @@ const emit = defineEmits(['uploaded', 'analyse'])
 
 const file = ref(null)
 const isUploaded = ref(false)
-const unreadCount = computed(() => unreadPackages(props.latest).length)
+// 다른 형식에서 넣지 못한 항목과 requirements.txt에서 읽지 못한 줄
+const unread = computed(() => [...(props.latest?.unread ?? []), ...(props.latest?.unread_lines ?? [])])
+const unreadCount = computed(() => unreadPackages({ unread: unread.value }).length)
+
+function onRestored(data) {
+  isUploaded.value = false
+  emit('uploaded', data)
+  emit('analyse')
+}
 // Dockerfile에는 3.12처럼 짧게 적기도 한다.
 const otherPython = computed(() => {
   const written = props.latest?.python_version
@@ -55,8 +64,7 @@ watch(file, (next) => {
       <p class="info-tags">
         <span class="info-tag"><AppIcon name="clock" :size="16" />{{ formatDateTime(latest.created_at) }}</span>
         <span class="info-tag">
-          <AppIcon :name="latest.source === 'request' ? 'check' : 'upload'" :size="16" />
-          {{ latest.source === 'request' ? '추가 요청 승인으로 등록' : '파일 업로드로 등록' }}
+          <AppIcon :name="fileSource(latest.source).icon" :size="16" />{{ fileSource(latest.source).text }}
         </span>
         <span v-if="latest.format" class="info-tag"><AppIcon name="file" :size="16" />{{ latest.format }}에서 읽음</span>
       </p>
@@ -64,12 +72,14 @@ watch(file, (next) => {
         <span>{{ latest.format }}의 Python은 {{ otherPython }}이고 프로젝트 설정은 {{ pythonVersion }}입니다. </span>
         <span>분석은 프로젝트 설정으로 합니다. </span>
       </p>
-      <template v-if="latest.unread?.length">
-        <p v-if="unreadCount"><strong>읽지 못한 패키지 {{ unreadCount }}개는 분석에 들어가지 않습니다.</strong></p>
-        <UnreadItems :unread="latest.unread" />
+      <template v-if="unread.length">
+        <p v-if="unreadCount"><strong>읽지 못한 패키지 {{ unreadCount }}개는 취약점을 확인할 수 없어요.</strong></p>
+        <UnreadItems :unread="unread" />
       </template>
     </div>
     <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt" filename="requirements.txt" />
+
+    <FileHistory v-if="latest" :project-id="projectId" :latest="latest" @restored="onRestored" />
 
     <component :is="latest ? 'details' : 'div'" ref="replace" :class="{ more: latest }">
     <summary v-if="latest">새 파일 올리기</summary>

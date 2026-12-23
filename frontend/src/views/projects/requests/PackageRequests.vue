@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
-import { decidePackageRequest, listPackageRequests } from '@/api/projects'
+import { decidePackageRequest, listPackageRequests, reevaluatePackageRequest } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
@@ -101,9 +101,24 @@ async function decide(id, body) {
     if (data.status === 'approved') {
       isFileChanged.value = true
       emit('approved')
+      // 파일이 바뀌어 다른 대기 요청의 판정이 지난 것이 된다.
+      load()
     }
   } catch (error) {
     // 다른 팀원이 먼저 처리했을 수 있으므로 최신 상태를 다시 불러온다.
+    if (error.response?.status === 409) load()
+    throw error
+  }
+}
+
+async function reevaluate(id) {
+  try {
+    const { data } = await reevaluatePackageRequest(props.projectId, id)
+    latestLoad += 1
+    isLoading.value = false
+    requests.value = requests.value.map((item) => (item.id === id ? data : item))
+    showToast('다시 판정했습니다.')
+  } catch (error) {
     if (error.response?.status === 409) load()
     throw error
   }
@@ -136,6 +151,11 @@ async function close() {
 }
 
 watch(() => props.memberCount, load, { immediate: true })
+// 파일이나 팀 환경이 바뀌면 지난 판정인지가 달라진다.
+watch(
+  () => [props.project.latest_dependency_file?.id, props.project.python_version, props.project.platforms?.join()].join(),
+  load,
+)
 // 다음에 할 일에서 #request-번호로 들어오면 그 요청을 연다.
 watch(
   () => route.hash,
@@ -230,6 +250,7 @@ watch(
       :request="selected"
       :project="project"
       :decide="decide"
+      :reevaluate="reevaluate"
       @close="close"
       @request="requestAlternative"
     />
