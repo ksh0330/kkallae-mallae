@@ -2,11 +2,13 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
-import { cancelPackageRequest, decidePackageRequest, listPackageRequests, reevaluatePackageRequest } from '@/api/projects'
+import { cancelPackageRequest, createPackageRequest, decidePackageRequest, listPackageRequests, reevaluatePackageRequest } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import { showToast } from '@/composables/useToast'
+import { formatDateTime } from '../format'
+import BulkApprove from './BulkApprove.vue'
 import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
@@ -34,11 +36,13 @@ const packageName = computed(() =>
 const REQUEST_HASH = /^#request-(\d+)$/
 const requests = ref([])
 const page = ref(1)
-// 결정을 기다리는 요청을 위로 모은다.
-const sorted = computed(() =>
-  [...requests.value].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')),
-)
-const totalPages = computed(() => Math.ceil(requests.value.length / PAGE_SIZE))
+// 결정을 기다리는 것(열림)과 처리한 것(끝남)을 나눠 보여 준다.
+const view = ref('open')
+const openRequests = computed(() => requests.value.filter(({ status }) => status === 'pending'))
+const closedRequests = computed(() => requests.value.filter(({ status }) => status !== 'pending'))
+const sorted = computed(() => (view.value === 'open' ? openRequests.value : closedRequests.value))
+const approvable = computed(() => openRequests.value.filter((item) => item.can_approve && item.verdict !== 'block'))
+const totalPages = computed(() => Math.ceil(sorted.value.length / PAGE_SIZE))
 const pageRequests = computed(() => sorted.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 const isLoading = ref(true)
 const errorMessage = ref('')
@@ -81,6 +85,7 @@ function addRequest(request) {
   latestLoad += 1
   isLoading.value = false
   requests.value = [request, ...requests.value]
+  view.value = 'open'
   page.value = 1
   if (errorMessage.value) load()
 }
@@ -125,6 +130,47 @@ async function reevaluate(id) {
     if (error.response?.status === 409) load()
     throw error
   }
+}
+
+// 앞의 승인으로 파일이 바뀌므로 두 번째부터는 다시 판정해, 통과이거나 확인한 판정 그대로일 때만 승인한다.
+async function approveAll(items) {
+  let approved = 0
+  const skipped = []
+  for (const item of items) {
+    try {
+      if (approved || item.is_outdated) {
+        const { data } = await reevaluatePackageRequest(props.projectId, item.id)
+        if (data.verdict !== 'pass' && data.verdict !== item.verdict) {
+          skipped.push(item.requirement)
+          continue
+        }
+      }
+      await decidePackageRequest(props.projectId, item.id, { status: 'approved', decision_note: '' })
+      approved += 1
+    } catch {
+      skipped.push(item.requirement)
+    }
+  }
+  if (approved) {
+    isFileChanged.value = true
+    emit('approved')
+  }
+  await load()
+  showToast(skipped.length ? `${approved}개 승인. 남긴 요청: ${skipped.join(', ')}` : `${approved}개를 승인했어요.`)
+}
+
+// 다른 버전으로 새 요청을 올려 실제로 다시 판정한다. 통과 표시는 판정 결과로만 정한다.
+async function retryVersion(request) {
+  const name = request.requirement.match(/^[A-Za-z0-9._-]+(\[[^\]]*\])?/)[0]
+  const resolved = request.verdict_detail?.resolved_version
+  const raw = name === request.requirement.trim() && resolved ? `${name}!=${resolved}` : name
+  const { data } = await createPackageRequest(props.projectId, {
+    raw_text: raw,
+    purpose: request.purpose,
+  })
+  addRequest(data)
+  selectedId.value = data.id
+  showToast(data.verdict === 'pass' ? '다른 버전이 통과했어요.' : '다시 판정했어요. 결과를 확인하세요.')
 }
 
 async function cancel(id) {
@@ -185,6 +231,8 @@ watch(
   { immediate: true },
 )
 watch([selectedId, () => requests.value.length], () => {
+  const selected = requests.value.find((item) => item.id === selectedId.value)
+  if (selected) view.value = selected.status === 'pending' ? 'open' : 'closed'
   const index = sorted.value.findIndex((item) => item.id === selectedId.value)
   if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
 })
@@ -221,6 +269,7 @@ watch(
     />
     <div v-else class="actions">
       <button class="btn" type="button" @click="isCreating = true"><AppIcon name="plus" />패키지 추가 요청</button>
+      <BulkApprove v-if="approvable.length" :requests="approvable" :approve="approveAll" />
     </div>
 
     <AppSkeleton v-if="isLoading" kind="rows" />
@@ -229,7 +278,12 @@ watch(
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
     <p v-else-if="!requests.length && !isCreating" class="muted">아직 추가 요청이 없습니다.</p>
-    <table v-if="requests.length && !isLoading && !errorMessage" class="table reqs">
+    <div v-if="requests.length" class="tabs" role="group" aria-label="요청 보기">
+      <button type="button" :aria-pressed="view === 'open'" @click="view = 'open'; page = 1">열림 {{ openRequests.length }}</button>
+      <button type="button" :aria-pressed="view === 'closed'" @click="view = 'closed'; page = 1">끝남 {{ closedRequests.length }}</button>
+    </div>
+    <p v-if="requests.length && !sorted.length" class="muted">{{ view === 'open' ? '기다리는 요청이 없습니다.' : '처리한 요청이 없습니다.' }}</p>
+    <table v-if="sorted.length && !isLoading && !errorMessage" class="table reqs">
       <thead>
         <tr>
           <th class="c1" scope="col">패키지</th>
@@ -257,6 +311,7 @@ watch(
           </td>
           <td class="c5">
             <StatusBadge :status="request.status" />
+            <span class="small muted when">{{ formatDateTime(request.decided_at ?? request.created_at) }}</span>
           </td>
         </tr>
         <tr v-if="request.id === selectedId" class="opened">
@@ -267,6 +322,7 @@ watch(
               :decide="decide"
               :reevaluate="reevaluate"
               :cancel="cancel"
+              :retry="retryVersion"
               @request="requestAlternative"
             />
           </td>
@@ -297,6 +353,10 @@ watch(
 
 .requester {
   padding-left: 22px;
+}
+
+.when {
+  display: block;
 }
 
 @media (max-width: 767px) {
