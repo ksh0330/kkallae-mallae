@@ -91,7 +91,7 @@ onMounted(async () => {
     <div role="status">
       <p v-if="ideas && !purposeId" class="small muted">
         <SentenceLines
-          :text="ideas.length ? 'AI의 제안이라 틀릴 수 있습니다. 추가 요청에서 판정을 확인하세요.'
+          :text="ideas.length ? 'AI 제안은 틀릴 수 있습니다. 추가 요청에서 판정을 확인하세요.'
             : '수집한 목록에 맞는 패키지가 없습니다. 기능을 다르게 적거나 용도로 찾아보세요.'"
         />
       </p>

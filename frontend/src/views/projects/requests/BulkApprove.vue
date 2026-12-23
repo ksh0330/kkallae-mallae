@@ -48,16 +48,16 @@ async function send() {
       <ul class="items">
         <li v-for="item in others" :key="item.id">
           <span>
-            <strong>{{ item.requirement }}</strong> · {{ findVerdict(item.verdict).label }}
-            <span v-for="(reason, index) in item.verdict_detail?.reasons ?? []" :key="index" class="small muted reason">
+            <strong>{{ item.requirement }}</strong> <span class="tag">{{ findVerdict(item.verdict).label }}</span>
+            <span v-for="(reason, index) in item.verdict_detail?.reasons ?? []" :key="index" class="small muted why">
               {{ reason.package }}: {{ reason.message }}
             </span>
           </span>
-          <button class="toggle" type="button" :aria-pressed="checked.includes(item.id)" @click="toggle(item.id)">확인했어요</button>
+          <button class="toggle" type="button" :aria-pressed="checked.includes(item.id)" @click="toggle(item.id)">확인함</button>
         </li>
       </ul>
     </template>
-    <p class="small muted">앞의 승인으로 파일이 바뀌므로 하나씩 다시 판정한 뒤 승인합니다. 결과가 나빠진 요청은 남겨 둡니다.</p>
+    <p class="small muted">승인할 때마다 파일이 변경되므로 하나씩 다시 판정합니다. 결과가 나빠진 요청은 승인하지 않고 남겨 둡니다.</p>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="dialog.close()">닫기</button>
       <button class="btn btn--main" type="button" :disabled="isPending || !picked.length" @click="send">
@@ -71,5 +71,5 @@ async function send() {
 .items { display: grid; gap: 8px; }
 .items li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .items .toggle { flex: none; }
-.reason { display: block; }
+.why { display: block; }
 </style>

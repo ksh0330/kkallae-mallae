@@ -28,7 +28,7 @@ const isOpen = ref(false)
       <span class="todo__icon"><AppIcon :name="first.icon" :size="34" /></span>
       <div class="todo__body">
         <p v-if="showProject && first.projectName" class="small muted">{{ first.projectName }}</p>
-        <p class="todo__title">{{ first.title }}</p>
+        <p class="todo__title"><span v-if="first.isOptional" class="tag">권장</span> {{ first.title }}</p>
         <p class="muted"><SentenceLines :text="first.text" /></p>
       </div>
       <button v-if="canAnalyse && first.kind === 'analyse'" class="btn btn--main btn--cta" type="button" @click="emit('analyse')">
@@ -42,7 +42,7 @@ const isOpen = ref(false)
         <li v-for="step in groups[0]" :key="step.key">
           <RouterLink class="more-link" :to="step.to">
             <AppIcon :name="step.icon" :size="20" />
-            <span><template v-if="showProject">{{ step.projectName }}: </template>{{ step.title }}</span>
+            <span><span v-if="step.isOptional" class="tag">권장</span> <template v-if="showProject">{{ step.projectName }}: </template>{{ step.title }}</span>
             <AppIcon name="chevron-right" :size="18" />
           </RouterLink>
         </li>
@@ -53,7 +53,7 @@ const isOpen = ref(false)
           <li v-for="step in groups[1]" :key="step.key">
             <RouterLink class="more-link" :to="step.to">
               <AppIcon :name="step.icon" :size="20" />
-              <span><template v-if="showProject">{{ step.projectName }}: </template>{{ step.title }}</span>
+              <span><span v-if="step.isOptional" class="tag">권장</span> <template v-if="showProject">{{ step.projectName }}: </template>{{ step.title }}</span>
               <AppIcon name="chevron-right" :size="18" />
             </RouterLink>
           </li>

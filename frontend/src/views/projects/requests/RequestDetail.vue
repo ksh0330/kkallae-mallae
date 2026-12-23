@@ -89,7 +89,7 @@ onMounted(loadUsed)
       </p>
       <p class="small"><SentenceLines :text="verdict.summary" /></p>
       <p v-if="environments.length" class="install">
-        <strong>같이 설치 가능: 팀 환경 {{ environments.length }}개 중 {{ installable }}개</strong>
+        <strong>팀 환경 {{ environments.length }}개 중 {{ installable }}개에서 충돌 없음</strong>
       </p>
     </div>
 
@@ -99,8 +99,8 @@ onMounted(loadUsed)
       </button>
       <template v-else-if="advice.recommendation">
         <p><strong>{{ advice.recommendation.requirement }}</strong> <span class="tag v-pass">통과</span></p>
-        <p v-if="isOther" class="small"><strong>버전 바꾸기가 아니라 다른 패키지로 바꾸는 추천이에요.</strong></p>
-        <p v-if="isOther && similar.length" class="small">이미 쓰는 {{ similar.join(', ') }}이(가) 같은 용도예요. 새로 넣기 전에 확인하세요.</p>
+        <p v-if="isOther" class="small"><strong>버전 변경이 아닌 다른 패키지로의 교체 추천입니다.</strong></p>
+        <p v-if="isOther && similar.length" class="small">같은 용도로 이미 사용 중인 패키지: {{ similar.join(', ') }}. 추가하기 전에 확인하세요.</p>
         <p class="small">{{ advice.recommendation.reason }}</p>
         <button class="btn btn--main" type="button" :disabled="applying.isPending.value" @click="applying.submit()">
           <span v-if="applying.isPending.value" class="spinner" aria-hidden="true" />{{ isOther ? '이 패키지로 요청 올리기' : '이 버전으로 요청 올리기' }}
@@ -121,15 +121,15 @@ onMounted(loadUsed)
       <template v-if="existing">
         <dt>지금 파일</dt>
         <dd>
-          {{ existing.line_number }}번째 줄 <code>{{ existing.requirement }}</code> ·
-          {{ existing.is_same ? '승인해도 그대로예요' : '승인하면 바뀌어요' }}
+          {{ existing.line_number }}번째 줄 <code>{{ existing.requirement }}</code><br>
+          {{ existing.is_same ? '승인해도 변경되지 않습니다' : '승인하면 변경됩니다' }}
         </dd>
       </template>
       <template v-if="request.status !== 'pending'">
         <dt>상태</dt>
         <dd class="environment">
           <StatusBadge :status="request.status" />
-          <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.decided_at) }}</template>
+          <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}, {{ formatDateTime(request.decided_at) }}</template>
         </dd>
       </template>
       <template v-if="request.decision_note">
@@ -139,7 +139,7 @@ onMounted(loadUsed)
     </dl>
 
     <div v-if="request.is_outdated" class="stack outdated">
-      <p class="small">판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었어요.</p>
+      <p class="small">판정 후 의존성 파일이나 팀 환경이 변경되었습니다.</p>
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
         <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '판정하는 중' : '다시 판정' }}
       </button>
@@ -166,7 +166,7 @@ onMounted(loadUsed)
                 <RouterLink :to="{ name: 'package-detail', params: { name } }">{{ name }}</RouterLink>
                 <span v-if="plainSummary(name)" class="small muted plain">{{ plainSummary(name) }}</span>
               </span>
-              <span v-if="used.includes(name)" class="info-tag"><AppIcon name="check" :size="16" />이미 쓰고 있음</span>
+              <span v-if="used.includes(name)" class="info-tag"><AppIcon name="check" :size="16" />사용 중</span>
               <button v-else class="btn btn--small" type="button" :disabled="request.requirement === name" @click="emit('request', name)">
                 {{ name }} 요청하기
               </button>
@@ -178,7 +178,7 @@ onMounted(loadUsed)
 
     <details v-if="detail.existing_reasons?.length" class="more">
       <summary>요청 전부터 있던 취약점: 패키지 {{ detail.existing_reasons.length }}개</summary>
-      <p class="small muted">이미 쓰는 패키지의 문제라서 이번 판정에서는 뺐습니다.</p>
+      <p class="small muted">사용 중인 패키지의 문제이므로 이번 판정에서 제외했습니다.</p>
       <ul>
         <li v-for="reason in detail.existing_reasons" :key="reason.package" class="reason">
           <strong>{{ reason.package }}</strong>
@@ -191,7 +191,7 @@ onMounted(loadUsed)
       <ul>
         <li v-for="(environment, index) in detail.environments ?? []" :key="index" class="environment">
           <span>
-            {{ platformLabels([environment.platform]) || environment.platform }} · Python
+            {{ platformLabels([environment.platform]) || environment.platform }}, Python
             {{ environment.python_version }}
           </span>
           <StatusTag :tone="ENVIRONMENT_TONES[environment.status] ?? ENVIRONMENT_TONES.unknown">
@@ -212,7 +212,7 @@ onMounted(loadUsed)
       </p>
       <ErrorText v-if="cancelling.message.value">{{ cancelling.message.value }}</ErrorText>
       <AppDialog ref="confirm" title="요청 취소">
-        <p><code>{{ request.requirement }}</code> 요청을 취소할까요? 기록은 남아요.</p>
+        <p><code>{{ request.requirement }}</code> 요청을 취소할까요? 기록은 남습니다.</p>
         <div class="actions actions--end">
           <button class="btn" type="button" @click="confirm.close()">닫기</button>
           <button class="btn btn--danger" type="button" @click="confirm.close(); cancelling.submit()">요청 취소</button>

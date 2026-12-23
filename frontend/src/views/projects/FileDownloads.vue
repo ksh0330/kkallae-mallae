@@ -30,8 +30,8 @@ const ready = computed(() => files.value.filter((file) => file.content !== null)
 const baseName = computed(() => props.projectName.trim().replace(/[\\/:*?"<>|\s]+/g, '-'))
 
 const file = (key, name, hint, content, reason = '') => ({ key, name, hint, content, reason })
-const NO_RUN = '분석한 뒤에 받을 수 있어요.'
-const FAILED = '지금은 만들지 못했어요. 창을 닫고 다시 열어 주세요.'
+const NO_RUN = '분석한 뒤에 받을 수 있습니다.'
+const FAILED = '지금은 만들 수 없습니다. 창을 닫고 다시 열어 주세요.'
 
 async function baseline(type, name, hint) {
   try {
@@ -68,19 +68,19 @@ async function readSource() {
 // 지금 파일을 그대로 내주는지, 여러 파일이나 다른 형식에서 읽어 만든 것인지 밝힌다.
 function currentHint(fallback) {
   const { converted, count } = source.value
-  if (count > 1) return `파일 ${count}개의 패키지를 합친 내용이에요.`
-  return converted.length ? `${converted[0]}에서 읽은 패키지 목록이에요.` : fallback
+  if (count > 1) return `파일 ${count}개의 패키지를 합친 내용입니다.`
+  return converted.length ? `${converted[0]}에서 읽은 패키지 목록입니다.` : fallback
 }
 
 async function analysisFiles() {
   await readSource()
   const reportHint = '분석 결과 보고서'
-  const fixedHint = '추천한 방법으로 버전을 고친 파일'
+  const fixedHint = '추천한 방법으로 버전을 변경한 파일'
   const reportName = (date) => `kkallae-${baseName.value}-${date}.md`
   if (!props.runId) {
     return [
       file('report', '분석 보고서', reportHint, null, NO_RUN),
-      await currentFile(currentHint('지금 쓰는 파일')),
+      await currentFile(currentHint('현재 사용 중인 파일')),
     ]
   }
   const [detail, report] = await Promise.allSettled([getAnalysis(props.runId), getAnalysisReport(props.runId)])
@@ -95,7 +95,7 @@ async function analysisFiles() {
       : file('report', '분석 보고서', reportHint, null, FAILED),
     fixed
       ? file('fixed', 'requirements.txt', fixedHint, fixed)
-      : await currentFile(currentHint(run ? '바꿀 버전이 없어 지금 파일 그대로예요.' : '지금 쓰는 파일')),
+      : await currentFile(currentHint(run ? '변경할 버전이 없어 현재 파일과 같습니다.' : '현재 사용 중인 파일')),
   ]
 }
 
@@ -141,7 +141,7 @@ async function saveAll() {
       </details>
     </template>
     <div v-if="!isLoading && source.converted.length" class="small">
-      <p><strong>{{ source.converted.join(', ') }}</strong> 파일은 직접 고쳐야 해요.</p>
+      <p><strong>{{ source.converted.join(', ') }}</strong> 파일은 직접 수정해야 합니다.</p>
       <ul v-if="source.edits.length" class="edits">
         <li v-for="(edit, index) in source.edits" :key="index">
           {{ edit.file }}: <code v-if="edit.before">{{ edit.before }}</code><span v-else>새로 추가</span> → <code>{{ edit.after }}</code>

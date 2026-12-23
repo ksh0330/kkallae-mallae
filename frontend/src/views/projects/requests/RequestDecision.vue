@@ -33,7 +33,7 @@ watch(note, () => {
     </p>
     <FormField
       v-model="note"
-      label="메모 (거절 시 필수)"
+      label="메모 (거절할 때 필수)"
       name="decision_note"
       rows="1"
       maxlength="1000"

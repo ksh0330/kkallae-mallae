@@ -105,7 +105,7 @@ let isSaving = false
 let isLeaving = false
 const initial = JSON.stringify(snapshot())
 const isDirty = () => JSON.stringify(snapshot()) !== initial
-const confirmLeave = () => window.confirm('작성 중인 내용이 있어요. 나가면 사라져요. 나갈까요?')
+const confirmLeave = () => window.confirm('작성 중인 내용이 있습니다. 나가면 사라집니다. 나갈까요?')
 // 홈 같은 다른 화면으로 옮길 때 한 번 묻는다.
 function guard() {
   if (isSaving || isLeaving || !isDirty()) return true
@@ -145,7 +145,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
     <div v-if="previous" class="filled" role="status">
       <p class="lines">
         <span>'{{ previous.ideaName }}' 제안으로 채웠습니다. </span>
-        <span v-if="previous.kept">직접 적은 칸은 그대로 두었어요. </span>
+        <span v-if="previous.kept">직접 입력한 칸은 유지했습니다. </span>
         <span>Python 버전과 운영체제를 확인하세요. </span>
       </p>
       <button class="btn btn--small btn--text" type="button" @click="undo">되돌리기</button>
@@ -216,7 +216,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
     </fieldset>
     <template v-if="pickable">
       <PackagePicker v-model="packages" />
-      <p v-if="packages.length" class="small muted">고른 {{ packages.length }}개로 requirements.txt를 만들어 드려요.</p>
+      <p v-if="packages.length" class="small muted">고른 {{ packages.length }}개로 requirements.txt를 만듭니다.</p>
     </template>
     <ErrorText v-if="message || blockedError">{{ message || blockedError }}</ErrorText>
     <div class="actions actions--end">
