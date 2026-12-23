@@ -52,7 +52,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       v-model="form.raw_text"
       label="추가할 패키지"
       name="raw_text"
-      placeholder="pip install python-jose"
+      placeholder="pip install requests"
       maxlength="500"
       required
       :errors="fields.raw_text"

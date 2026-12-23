@@ -22,6 +22,8 @@ const isLoading = ref(false)
 // 서버가 지금 파일을 보고 알려 주는 주의할 점
 const warnings = ref([])
 const VISIBLE_WARNINGS = 3
+// Dockerfile처럼 requirements로 바꿔 읽은 파일. 그 파일 자체는 고쳐 드리지 않는다.
+const source = ref({ converted: [], count: 1, edits: [] })
 let latest = 0
 
 const ready = computed(() => files.value.filter((file) => file.content !== null))
@@ -44,8 +46,7 @@ async function baseline(type, name, hint) {
 // 분석 전이거나 바꿀 버전이 없어도 지금 파일은 받을 수 있다.
 async function currentFile(hint) {
   try {
-    const { data } = await getBaseline(props.projectId, 'requirements')
-    const content = data.content
+    const content = source.value.content
     if (content) return file('fixed', 'requirements.txt', hint, content)
   } catch {
     // 아래에서 만들지 못했다고 알린다.
@@ -53,14 +54,33 @@ async function currentFile(hint) {
   return file('fixed', 'requirements.txt', hint, null, FAILED)
 }
 
+async function readSource() {
+  try {
+    const { data } = await getBaseline(props.projectId, 'requirements')
+    source.value = {
+      content: data.content, converted: data.converted ?? [], count: data.file_count ?? 1, edits: data.edits ?? [],
+    }
+  } catch {
+    source.value = { converted: [], count: 1, edits: [] }
+  }
+}
+
+// 지금 파일을 그대로 내주는지, 여러 파일이나 다른 형식에서 읽어 만든 것인지 밝힌다.
+function currentHint(fallback) {
+  const { converted, count } = source.value
+  if (count > 1) return `파일 ${count}개의 패키지를 합친 내용이에요.`
+  return converted.length ? `${converted[0]}에서 읽은 패키지 목록이에요.` : fallback
+}
+
 async function analysisFiles() {
+  await readSource()
   const reportHint = '분석 결과 보고서'
   const fixedHint = '추천한 방법으로 버전을 고친 파일'
   const reportName = (date) => `kkallae-${baseName.value}-${date}.md`
   if (!props.runId) {
     return [
       file('report', '분석 보고서', reportHint, null, NO_RUN),
-      await currentFile('지금 쓰는 파일'),
+      await currentFile(currentHint('지금 쓰는 파일')),
     ]
   }
   const [detail, report] = await Promise.allSettled([getAnalysis(props.runId), getAnalysisReport(props.runId)])
@@ -75,7 +95,7 @@ async function analysisFiles() {
       : file('report', '분석 보고서', reportHint, null, FAILED),
     fixed
       ? file('fixed', 'requirements.txt', fixedHint, fixed)
-      : await currentFile(run ? '바꿀 버전이 없어 지금 파일 그대로예요.' : '지금 쓰는 파일'),
+      : await currentFile(currentHint(run ? '바꿀 버전이 없어 지금 파일 그대로예요.' : '지금 쓰는 파일')),
   ]
 }
 
@@ -120,6 +140,14 @@ async function saveAll() {
         </ul>
       </details>
     </template>
+    <div v-if="!isLoading && source.converted.length" class="small">
+      <p><strong>{{ source.converted.join(', ') }}</strong> 파일은 직접 고쳐야 해요.</p>
+      <ul v-if="source.edits.length" class="edits">
+        <li v-for="(edit, index) in source.edits" :key="index">
+          {{ edit.file }}: <code v-if="edit.before">{{ edit.before }}</code><span v-else>새로 추가</span> → <code>{{ edit.after }}</code>
+        </li>
+      </ul>
+    </div>
     <p v-if="isLoading" class="waiting" role="status"><span class="spinner" aria-hidden="true" />파일을 만드는 중</p>
     <ul v-else class="files">
       <li v-for="item in files" :key="item.key">

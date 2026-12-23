@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { MAX_STEPS, sortSteps } from './nextSteps'
@@ -18,6 +18,7 @@ const sorted = computed(() => sortSteps(props.steps))
 const first = computed(() => sorted.value[0])
 const rest = computed(() => sorted.value.slice(1))
 const groups = computed(() => [rest.value.slice(0, MAX_STEPS - 1), rest.value.slice(MAX_STEPS - 1)])
+const isOpen = ref(false)
 </script>
 
 <template>
@@ -47,7 +48,7 @@ const groups = computed(() => [rest.value.slice(0, MAX_STEPS - 1), rest.value.sl
         </li>
       </ul>
       <details v-if="groups[1].length" class="more">
-        <summary>{{ groups[1].length }}개 더 보기</summary>
+        <summary @click="isOpen = !isOpen">{{ isOpen ? '접기' : `${groups[1].length}개 더 보기` }}</summary>
         <ul class="todo__more">
           <li v-for="step in groups[1]" :key="step.key">
             <RouterLink class="more-link" :to="step.to">
