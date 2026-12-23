@@ -27,6 +27,19 @@ def group_ids(records, aliases):
     return {osv_id: min(ids) for ids in members.values() for osv_id in ids}
 
 
+def count_vulnerabilities(osv_ids, groups=None):
+    """osv_id 목록을 취약점 수로 센다. GHSA와 PYSEC에 따로 올라온 같은 취약점은 1개이다.
+
+    화면(frontend의 labels.js countAdvisories)과 같은 방식이어야 숫자가 서로 맞는다. 그룹을 모두 알면 그룹 수이고,
+    ID만 알면 PYSEC와 나머지가 서로 같은 취약점이라고 보고 많은 쪽을 센다.
+    """
+    ids = set(osv_ids)
+    if groups and all(osv_id in groups for osv_id in ids):
+        return len({groups[osv_id] for osv_id in ids})
+    pysec = sum(osv_id.startswith('PYSEC-') for osv_id in ids)
+    return max(pysec, len(ids) - pysec)
+
+
 def current_groups():
     return group_ids(
         Vulnerability.objects.values_list('osv_id', flat=True),

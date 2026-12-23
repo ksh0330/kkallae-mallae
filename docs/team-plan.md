@@ -243,8 +243,10 @@ def evaluate_request(project, dependency_file, requirement): ...
 두 가지 안 중 하나를 규칙으로 고른 것입니다. AI를 쓰지 않습니다. 조합을 확인한 안이 없거나 바꿀 버전이 없으면 `null`입니다.
 
 ```json
-{"strategy": "resolve_all", "title": "취약점 최소화", "remaining_records": 1, "unclear_records": 0, "major_changes": 1, "changes": 4, "reasons": ["남는 취약점 기록이 1건으로, 주 버전 유지 안의 20건보다 적습니다.", "패키지 1개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."]}
+{"strategy": "resolve_all", "title": "취약점 최소화", "remaining_vulnerabilities": 1, "unclear_vulnerabilities": 0, "major_changes": 1, "changes": 4, "remaining_records": 1, "unclear_records": 0, "reasons": ["남는 취약점이 1개로, 주 버전 유지 안의 12개보다 적습니다.", "패키지 1개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."]}
 ```
+
+`*_vulnerabilities`는 GHSA와 PYSEC에 따로 올라온 같은 취약점을 1개로 센 수이고, 안을 고를 때와 `reasons`에 씁니다. `*_records`는 묶지 않은 OSV 기록 수입니다. 세는 함수는 `backend/vulnerabilities/grouping.py`의 `count_vulnerabilities()`이며 화면의 `countAdvisories`와 같은 방식입니다.
 
 ### API
 

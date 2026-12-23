@@ -51,6 +51,18 @@ class FindingSerializer(serializers.ModelSerializer):
         return self.context['groups'].get(finding.vulnerability_id, finding.vulnerability_id)
 
 
+def _finding_groups(findings):
+    """{osv_id: 그룹 ID}. 같은 취약점이 GHSA와 PYSEC에 따로 등록되므로 별칭으로 묶는다."""
+    return group_ids(
+        [finding.vulnerability_id for finding in findings],
+        [(f.vulnerability_id, alias) for f in findings for alias in f.evidence.get('aliases', [])])
+
+
+def run_groups(run):
+    """{패키지: {osv_id: 그룹 ID}}. 파일에 적은 패키지에서 찾은 취약점만 안다."""
+    return {item.normalized_name: _finding_groups(item.findings.all()) for item in run.items.all()}
+
+
 class AnalysisItemSerializer(serializers.ModelSerializer):
     findings = serializers.SerializerMethodField()
 
@@ -64,12 +76,7 @@ class AnalysisItemSerializer(serializers.ModelSerializer):
 
     def get_findings(self, item):
         findings = sorted(item.findings.all(), key=lambda finding: finding.vulnerability_id)
-        # 같은 취약점이 GHSA와 PYSEC에 따로 등록되므로 별칭으로 묶어 표시한다.
-        groups = group_ids(
-            [finding.vulnerability_id for finding in findings],
-            [(f.vulnerability_id, alias) for f in findings for alias in f.evidence.get('aliases', [])],
-        )
-        return FindingSerializer(findings, many=True, context={'groups': groups}).data
+        return FindingSerializer(findings, many=True, context={'groups': _finding_groups(findings)}).data
 
 
 def unpinned_counts(run):
@@ -127,7 +134,7 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
         return compare(run)
 
     def get_recommendation(self, run):
-        return recommend_plan(run.plans)
+        return recommend_plan(run.plans, run_groups(run))
 
     def get_plan_files(self, run):
         return plan_files(run.snapshot_content, run.plans)

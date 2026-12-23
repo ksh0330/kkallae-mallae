@@ -24,6 +24,7 @@ from packages.models import PackageVersion
 from packages.pypi import fetch_project
 from packages.versions import parse_version
 from projects.requirements_text import apply_requirement
+from vulnerabilities.grouping import count_vulnerabilities
 from vulnerabilities.judgement import AFFECTED
 from vulnerabilities.osv import Source
 
@@ -41,8 +42,8 @@ NOT_INSTALLED = 'not_installed'
 SKIPPED = 'skipped'
 
 REASONS = {
-    NO_KNOWN: '딸려 오는 패키지까지 함께 설치되는 조합으로 고른 버전입니다. 이 버전에서 알려진 취약점 기록을 찾지 못했습니다.',
-    AFFECTED: '딸려 오는 패키지까지 함께 설치되는 버전이지만 알려진 취약점 기록이 있습니다. 기록이 더 적은 버전은 찾지 못했습니다.',
+    NO_KNOWN: '딸려 오는 패키지까지 함께 설치되는 조합으로 고른 버전입니다. 이 버전에서 알려진 취약점을 찾지 못했습니다.',
+    AFFECTED: '딸려 오는 패키지까지 함께 설치되는 버전이지만 알려진 취약점이 있습니다. 취약점이 더 적은 버전은 찾지 못했습니다.',
     UNKNOWN: '딸려 오는 패키지까지 함께 설치되는 버전입니다. 취약점은 모두 확인하지 못했습니다.',
     DIFFERS: '팀 환경마다 설치되는 버전이 달라 한 버전으로 고정하지 않았습니다.',
     NOT_INSTALLED: '줄에 적힌 환경 조건 때문에 팀 환경에서는 설치되지 않습니다.',
@@ -57,7 +58,8 @@ class _Option:
     version: str
     parsed: object
     released_at: datetime | None
-    tier: tuple  # (영향 있는 권고 수, 판정할 수 없는 권고 수, 배포 직후인지). 작을수록 낫다
+    # (취약점 수, 같으면 그 OSV 기록 수, 판정할 수 없는 기록 수, 배포 직후인지). 작을수록 낫다
+    tier: tuple
 
 
 def _resolved(solutions):
@@ -102,7 +104,7 @@ class _Pinner:
     def _tier(self, name, version, released_at=None):
         affected, unclear = self.source.advisories([name])[name].judge(version)
         is_new = bool(released_at and released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS))
-        return len(affected), len(unclear), is_new
+        return count_vulnerabilities(affected), len(affected), len(unclear), is_new
 
     def _load_options(self):
         """PyPI에서 줄의 조건에 맞고 설치 파일이 있는 정식 버전."""
@@ -221,9 +223,11 @@ class _Pinner:
                     break
 
     def affected_count(self, solutions):
+        """(취약점 수, 같으면 비교할 OSV 기록 수)"""
         pins = {pin for solution in solutions for pin in solution.pins.items()}
         advisories = self.source.advisories(sorted({name for name, _ in pins}))
-        return sum(len(advisories[name].judge(version)[0]) for name, version in pins)
+        found = [advisories[name].judge(version)[0] for name, version in pins]
+        return sum(map(count_vulnerabilities, found)), sum(map(len, found))
 
     def is_acceptable(self, solutions):
         """조합이 성립하고, 간접 의존성까지 포함해 알려진 취약점이 규칙으로 고른 조합보다 많지 않은지."""
@@ -282,7 +286,7 @@ class _Pinner:
     def describe_candidate(self, name, option):
         status, ids = self._security(name, option.version)
         return {
-            'version': option.version, 'released_at': option.released_at, 'is_new': option.tier[2],
+            'version': option.version, 'released_at': option.released_at, 'is_new': option.tier[-1],
             'security_status': status, 'evidence_ids': ids,
         }
 
