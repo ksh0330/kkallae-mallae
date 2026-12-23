@@ -50,6 +50,27 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 화면별 요소와 API는 [화면 설계](docs/design/screen-design.md)에 있습니다.
 
+<!-- 화면 캡처 자리. 화면 수정이 끝나면 docs/images/README.md의 표대로 파일을 넣고, 이 주석 표시를 지운다.
+
+### 화면 캡처
+
+| 홈 | 새 프로젝트 |
+|---|---|
+| ![비회원 홈의 첫 화면](docs/images/screen-home.jpg) | ![AI 제안과 새 프로젝트 양식](docs/images/screen-project-new.jpg) |
+
+| 프로젝트 상세 | 추가 요청의 판정 |
+|---|---|
+| ![승인을 기다리는 요청과 최근 분석이 보이는 프로젝트 화면](docs/images/screen-project.jpg) | ![판정과 이유, 승인 버튼이 보이는 추가 요청](docs/images/screen-request.jpg) |
+
+| 분석 결과 | 패키지 상세 |
+|---|---|
+| ![취약점과 두 가지 안을 비교하는 분석 결과](docs/images/screen-analysis.jpg) | ![취약점과 대체 후보가 보이는 패키지 상세](docs/images/screen-package.jpg) |
+
+| 커뮤니티 | AI 사용 한도 |
+|---|---|
+| ![커뮤니티 글 목록](docs/images/screen-community.jpg) | ![남은 AI 사용 횟수](docs/images/screen-ai-usage.jpg) |
+-->
+
 ### 추가 요청의 판정
 
 여러 이유가 있으면 아래 순서로 가장 엄격한 결과를 씁니다. 판정은 코드가 하고 AI는 설명만 합니다.
@@ -265,9 +286,7 @@ chore: set up development environment
 
 ## 협업 증빙
 
-<!-- 남은 것: GitLab 커밋/MR 스크린샷, 초기 원칙 준수 점검 결과 -->
-
-2026-12-22 17시 55분까지 `develop`에 MR 64개(!1~!64)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
+2026-12-23 9시 20분까지 `develop`에 MR 67개(!1~!66, !69)를 병합했습니다. 병합한 브랜치는 원격에서 지우므로 주요 브랜치를 아래에 적습니다.
 
 | 종류 | 주요 브랜치 |
 |---|---|
@@ -280,10 +299,83 @@ chore: set up development environment
 | 버그 수정과 테스트 | `fix/unconfirmed-advisory-count`, `fix/existing-vulnerabilities`, `fix/existing-conflict-reason`, `fix/alternative-spacing`, `fix/approved-version-analysis`, `test/analysis-flow` |
 | 문서와 배포 준비 | `docs/design-deliverables`, `docs/home-screen-design`, `feature/deploy-ready` |
 
-커밋·MR 스크린샷은 추가 예정입니다.
+### 커밋과 MR 화면
+
+아래 세 장은 2026-12-23 9시 20분쯤 GitLab에서 찍었습니다.
+
+**커밋 목록** (`develop` e54e11e 시점). 두 사람의 커밋이 이어지고, 작업마다 브랜치를 병합했습니다.
+
+![GitLab 커밋 목록. 김승현과 하연주의 커밋과 병합 기록이 시간순으로 보인다](docs/images/gitlab-commits.jpg)
+
+**병합한 MR 목록**
+
+![GitLab에서 병합된 MR 67개 가운데 최근 목록. 제목, 번호, 작성자와 Merged 표시가 보인다](docs/images/gitlab-merge-requests.jpg)
+
+**MR 하나의 예: [!31](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/31)**. 하연주가 목적, 변경 내용, 계약 변경, 테스트 결과를 적었고 김승현이 병합했습니다.
+
+![MR !31 상세 화면. 기존 취약점을 추가 요청 판정에서 분리한 이유와 테스트 결과, 김승현이 병합한 기록이 보인다](docs/images/gitlab-merge-request-31.jpg)
+
+### 협업 원칙 점검
+
+위의 Git 협업 규칙을 지켰는지 2026-12-23 9시 20분에 Git 기록으로 확인했습니다.
+
+| 원칙 | 결과 |
+|---|---|
+| `main`에 직접 push하지 않기 | 저장소를 만든 첫 커밋(245c342)만 있음 |
+| `develop`에는 MR로만 반영 | 첫 커밋을 뺀 모든 변경이 MR 병합으로 들어감 |
+| 커밋 메시지 형식 | 병합 커밋을 뺀 모든 커밋이 `feat:`, `fix:`, `docs:` 같은 형식을 지킴 |
+| 커밋 메시지에 AI 서명과 도구 이름을 넣지 않기 | AI를 공동 작성자로 적은 커밋이 없음. 도구 이름은 첫 커밋 본문에서 설정 파일을 설명할 때만 나옴 |
+| 비밀값을 커밋하지 않기 | 로컬 `.env`의 Django 키와 GMS 키를 이력 전체에서 찾았고 나오지 않음(2026-12-22) |
+
+병합하기 전에 상대방이 리뷰했는지는 Git 기록만으로 알 수 없어 점검에 넣지 않았습니다.
 
 ## 학습 기록
 
-<!-- 명세서 1.7: 기획·설계 과정에서 학습한 내용, 어려웠던 부분, 새로 배운 것, 느낀 점 -->
+커밋, MR, 조사 기록에 남아 있는 내용으로 정리했습니다. 개인이 느낀 점은 [아래](#각자-배운-점)에 각자 씁니다.
 
-작성 예정.
+### 부딪힌 문제와 해결
+
+| 문제 | 원인 | 해결 | 기록 |
+|---|---|---|---|
+| 여러 요청이 겹치면 저장에 실패함. 프로젝트 60개를 동시에 만들 때 45개 실패 | SQLite의 기본 트랜잭션은 읽은 뒤에 쓰려는 요청이 겹치면 기다리지 않고 바로 실패함 | 트랜잭션을 `IMMEDIATE`로 시작해 순서대로 처리. 60개 모두 성공 | [!36](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/36), [발표 근거](docs/presentation-evidence.md) 4절 |
+| 취약점 조회에 실패한 패키지가 "0건"으로 보임 | 찾은 취약점의 수만 세고 조회에 실패했는지는 보지 않음 | 조회하지 못한 것은 "미확인"으로 표시 | [!28](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/28), [요청 R1](docs/analysis-requests.md) |
+| 문제없는 패키지를 요청해도 통과하지 못함 | 프로젝트에 원래 있던 취약점까지 새 요청의 판정에 넣음 | 요청 전부터 있던 취약점과 충돌을 따로 표시하고, 새로 생긴 것만 판정 | [!31](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/31), [!49](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/49) |
+| 승인한 패키지가 분석에서 "미확인"으로 나옴 | 버전 없이 요청하면 의존성 파일에도 버전 없이 적힘 | 판정할 때 확인한 버전을 승인하면서 함께 기록 | [!60](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/60) |
+| Windows에서 API를 새로 연결할 때마다 약 0.2초 이상 늦음 | `localhost`로 적으면 IPv6 연결을 먼저 시도함 | 기본 주소를 `127.0.0.1`로 바꿈 | [!36](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/36) |
+| 우리 서비스가 쓰던 DRF 3.16.1에 알려진 취약점이 있음 | 버전 상한을 `<3.17`로 묶어 둠 | 3.18.2 이상으로 올림 | [!36](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/36), [팀 결정 D8](docs/team-plan.md) |
+
+### 데이터를 조사하며 알게 된 것
+
+| 알게 된 것 | 바꾼 설계 |
+|---|---|
+| OSV는 PyPI에 없는 패키지를 물어도 빈 결과를 돌려줌 | PyPI에 있는지 먼저 확인하고, 확인하지 못하면 "취약점 없음"으로 저장하지 않음 |
+| 같은 취약점이 GHSA와 PYSEC에 따로 등록됨 | 별칭을 묶어 하나로 셈 |
+| 어떤 취약점의 수정 버전에 다른 취약점이 남은 경우가 많음. PyPI에 있는 수정 버전 1,875종 중 1,500종 | 수정 버전을 그대로 권하지 않고 모든 취약점으로 다시 판정 |
+| 취약점이 있는 패키지를 따로 올리면 함께 설치되지 않을 수 있음. 측정한 파일 60개 중 26개 | 모든 팀 환경에서 함께 설치되는 버전 조합을 계산 |
+| 패키지를 많이 모을수록 추천이 계속 좋아지지는 않음. 상위 1,500위부터 `requests`의 알려진 대체 패키지가 상위 3개에서 밀려남 | 상위 1,000위까지만 수집(전체 1,213개) |
+
+건수는 조사한 시점의 값입니다. 자세한 내용은 [ERD](docs/design/data-model-erd.md) 2절, [버전 변경 방식 비교](docs/data-research/version-plan-benchmark.md), [수집 대상 확대](docs/data-research/catalog-expansion.md)에 있습니다.
+
+### 선택과 바뀐 결정
+
+| 결정 | 이유 | 기록 |
+|---|---|---|
+| 로그인에 DRF 토큰 인증 사용 | 3일 일정에서 구현이 단순하고 로그아웃하면 토큰을 바로 없앨 수 있음. 대신 만료와 갱신 기능이 없음 | [개발 기록](docs/dev-log-ksh.md) 2절, [!3](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/3) |
+| 모든 API를 기본으로 로그인 필요로 두고 공개 API만 따로 지정 | 새 API에서 권한 설정을 빠뜨리는 사고를 막음 | [개발 기록](docs/dev-log-ksh.md) 2절, [!3](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/3) |
+| 두 사람의 라우터와 URL 파일을 나눔 | 동시에 개발할 때 공통 파일의 충돌을 줄임 | [개발 기록](docs/dev-log-ksh.md) 2절 |
+| 취약점 조회에서 함께 설치되는 버전 조합 계산까지 넓힘 | 조회와 설명만으로는 기존 도구와 거의 같음 | [팀 결정 D1](docs/team-plan.md), [!12](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/12) |
+| 프로젝트 접근을 소유자에서 팀원까지 넓힘 | 다른 팀원이 승인하려면 프로젝트를 볼 수 있어야 함 | [팀 결정 D3](docs/team-plan.md), [!9](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/9) |
+| 프로젝트 예시 목록을 없애고 맞춤 추천을 넣음 | 고정된 예시 대신 내 프로젝트나 관심 분야에 맞춘 추천을 제공 | [!53](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/53), [!62](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/62), [!64](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/64) |
+
+### 각자 배운 점
+
+<!--
+기록으로 알 수 없어 비워 둔 자리다. 각자 두세 문장이면 충분하다.
+1. 가장 어려웠던 일은 무엇이고, 어떻게 풀었나?
+2. 이번에 새로 배운 것은 무엇인가?
+3. 다시 한다면 무엇을 다르게 하고 싶은가?
+-->
+
+**하연주:** 작성 예정
+
+**김승현:** 작성 예정
