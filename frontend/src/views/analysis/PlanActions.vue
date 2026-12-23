@@ -44,6 +44,9 @@ function askTeam() {
   router.push({ name: 'project-detail', params: { projectId: id }, hash: '#requests' })
 }
 
+// 맨 앞 숫자가 바뀌는 패키지는 적용 창에서 한 번 더 알린다.
+const majors = computed(() => [...new Set(props.plan.changes.filter((change) => change.major).map((change) => change.package))])
+
 // 서버가 이 안으로 고친 파일. 딸려 오는 패키지는 더하지 않는다.
 const file = computed(() => props.run.plan_files?.find(({ strategy }) => strategy === props.plan.strategy))
 
@@ -67,7 +70,14 @@ async function copy() {
 
 <template>
   <div class="plan-actions">
-    <ApplyChanges :run="run" label="이 방법 적용" :main="main" :prepare="() => planFile(run, plan.changes)" />
+    <ApplyChanges
+      :run="run"
+      label="이 방법 적용"
+      :title="`${STRATEGY[plan.strategy].title} 적용`"
+      :warning="majors.length ? `맨 앞 숫자가 바뀌어 코드를 고쳐야 할 수 있어요: ${majors.join(', ')}` : ''"
+      :main="main"
+      :prepare="() => planFile(run, plan.changes)"
+    />
     <button v-if="canRequest" class="btn" type="button" @click="askTeam"><AppIcon name="users" />팀에 승인 요청</button>
     <button v-if="file" class="btn btn--icon" type="button" aria-label="고친 파일 받기" title="고친 파일 받기" @click="download">
       <AppIcon name="download" />

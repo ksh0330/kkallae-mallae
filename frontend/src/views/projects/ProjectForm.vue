@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import ChoiceField from '@/components/ChoiceField.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -27,6 +27,7 @@ const form = reactive({
 const packages = ref([])
 // 채우기 전의 입력. 직접 쓰던 글을 되돌릴 수 있게 한다.
 const previous = ref(null)
+let filled = {}
 const DEFAULT_PYTHON = '3.12.10'
 
 const snapshot = () => JSON.parse(JSON.stringify({ form, packages: packages.value }))
@@ -39,8 +40,16 @@ function restore({ form: values, packages: items }) {
 watch(() => props.idea, (idea) => {
   if (!idea) return
   previous.value = { ...snapshot(), ideaName: idea.name }
-  form.name = idea.name
-  form.description = [idea.description, '', '주요 기능', ...idea.features.map((text) => `- ${text}`)].join('\n')
+  // 직접 적은 칸은 덮어쓰지 않는다. 비었거나 앞 제안이 채운 칸만 바꾼다.
+  const next = {
+    name: idea.name,
+    description: [idea.description, '', '주요 기능', ...idea.features.map((text) => `- ${text}`)].join('\n'),
+  }
+  previous.value.kept = false
+  for (const key of ['name', 'description']) {
+    if (!form[key].trim() || form[key] === filled[key]) form[key] = filled[key] = next[key]
+    else previous.value.kept = true
+  }
   form.python_version ||= DEFAULT_PYTHON
   if (!form.platforms.length) form.platforms = [currentPlatform()]
   packages.value = idea.packages.map((item) => ({ requirement: item.name, purpose: item.reason }))
@@ -54,13 +63,42 @@ function undo() {
 const { isPending, message, fields, submit } = useSubmit(() =>
   props.save({ ...form, platforms: [...form.platforms] }, packages.value),
 )
+
+const platformError = ref('')
+watch(() => form.platforms, () => {
+  platformError.value = ''
+  delete fields.value.platforms
+})
+
+let isSaving = false
+
+async function send() {
+  if (!form.platforms.length) {
+    platformError.value = '운영체제를 하나 이상 고르세요.'
+    return
+  }
+  isSaving = true
+  await submit()
+  isSaving = false
+}
+
+// 새 프로젝트를 쓰던 중에 새로고침하거나 창을 닫으면 브라우저가 한 번 묻는다.
+function warn(event) {
+  if (isSaving || !(form.name.trim() || form.description.trim() || packages.value.length)) return
+  event.preventDefault()
+}
+if (!props.project) {
+  window.addEventListener('beforeunload', warn)
+  onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
+}
 </script>
 
 <template>
-  <form class="panel stack" @submit.prevent="submit()">
+  <form class="panel stack" @submit.prevent="send">
     <div v-if="previous" class="filled" role="status">
       <p class="lines">
         <span>'{{ previous.ideaName }}' 제안으로 채웠습니다. </span>
+        <span v-if="previous.kept">직접 적은 칸은 그대로 두었어요. </span>
         <span>Python 버전과 운영체제를 확인하세요. </span>
       </p>
       <button class="btn btn--small" type="button" @click="undo">되돌리기</button>
@@ -100,7 +138,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       name="platforms"
       :options="PLATFORMS"
       multiple
-      :errors="fields.platforms"
+      :errors="platformError ? [platformError] : fields.platforms"
     />
     <PackagePicker v-if="!project" v-model="packages" />
     <p v-if="packages.length" class="small muted">고른 패키지 {{ packages.length }}개는 만든 뒤 판정을 보고 승인하면 추가됩니다.</p>

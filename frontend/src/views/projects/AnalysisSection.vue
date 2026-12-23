@@ -12,7 +12,7 @@ import { useSubmit } from '@/composables/useSubmit'
 import { ANALYSIS_STEPS, listStatus, runErrorMessage } from '@/views/analysis/labels'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { formatDateTime } from './format'
-import { runSegments } from './nextSteps'
+import { isSameEnvironment, runSegments } from './nextSteps'
 import { clearRunning, isFinished, markRunning, RUNNING_WAIT, runningSince } from './running'
 import StatusBar from './StatusBar.vue'
 
@@ -21,6 +21,8 @@ const PAGE_SIZE = 5
 const props = defineProps({
   projectId: { type: String, required: true },
   latestFile: { type: Object, default: null },
+  // 지금의 Python 버전과 운영체제
+  project: { type: Object, required: true },
 })
 const emit = defineEmits(['change', 'running'])
 const latestFileId = computed(() => props.latestFile?.id)
@@ -44,8 +46,11 @@ const page = ref(1)
 const pastRuns = computed(() => runs.value.slice(1))
 const totalPages = computed(() => Math.ceil(pastRuns.value.length / PAGE_SIZE))
 const pageRuns = computed(() => pastRuns.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
-const isOutdated = computed(
+const isFileChanged = computed(
   () => runs.value.length > 0 && latestFileId.value && runs.value[0].dependency_file !== latestFileId.value,
+)
+const isOutdated = computed(
+  () => isFileChanged.value || (runs.value.length > 0 && !isSameEnvironment(props.project, runs.value[0])),
 )
 let latestLoad = 0
 
@@ -145,8 +150,8 @@ defineExpose({ run: () => !isRunning.value && submit() })
     <template v-else-if="runs.length">
       <div class="latest stack">
         <p v-if="runs[0].status === 'failed'">{{ runErrorMessage(runs[0].error_code) }}</p>
-        <StatusBar v-else :segments="runSegments(runs[0].summary, isOutdated ? null : latestFile)" large />
-        <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated"> · 그 뒤에 파일이 바뀜</template></p>
+        <StatusBar v-else :segments="runSegments(runs[0].summary, isFileChanged ? null : latestFile)" large />
+        <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated"> · 그 뒤에 {{ isFileChanged ? '파일' : '팀 환경' }}이 바뀜</template></p>
         <div class="actions">
           <RouterLink
             class="btn"

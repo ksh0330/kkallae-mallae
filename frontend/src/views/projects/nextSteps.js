@@ -26,9 +26,18 @@ export function runSegments(summary, file) {
 export const waitingRequests = (requests) =>
   (requests ?? []).filter(({ status, verdict }) => status === 'pending' && verdict !== 'block')
 
-// 최신 의존성 파일을 분석한 가장 최근 결과. 파일이 바뀌기 전의 결과로는 할 일을 정하지 않는다.
-export const findCurrentRun = (project, runs) =>
-  runs?.find((run) => run.dependency_file === project.latest_dependency_file?.id)
+// 분석한 뒤에 팀의 Python 버전이나 운영체제가 바뀌지 않았는지. 분석에 환경 기록이 없으면 같다고 본다.
+export function isSameEnvironment({ python_version: python, platforms }, run) {
+  const used = run.environment
+  if (!used?.python_version) return true
+  return used.python_version === python && [...used.platforms].sort().join() === [...platforms].sort().join()
+}
+
+// 최신 의존성 파일을 지금 환경으로 분석한 가장 최근 결과. 그 전의 결과로는 할 일을 정하지 않는다.
+export const findCurrentRun = (project, runs) => {
+  const run = runs?.find((item) => item.dependency_file === project.latest_dependency_file?.id)
+  return run && isSameEnvironment(project, run) ? run : undefined
+}
 
 // 예: urllib3 2.5.0 → 2.8.0 후보. 함께 설치되는 조합을 찾은 안에 있는 버전만 후보로 적는다.
 export function describePackages({ items, plans, unpinned, recommendation }) {
@@ -89,7 +98,11 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   if (!file) {
     add('upload', 'upload', '의존성 파일 올리기', '프로젝트가 쓰는 패키지를 읽어 취약점을 찾습니다.', '파일 올리기', page('#files'))
   } else if (runs && !run) {
-    add('analyse', 'search', '최신 의존성 파일 분석하기', '아직 분석하지 않은 파일입니다.', '분석 시작', page('#analysis'))
+    if (runs.some((item) => item.dependency_file === file.id)) {
+      add('analyse', 'search', '바뀐 팀 환경으로 다시 분석하기', 'Python 버전이나 운영체제가 바뀌었어요.', '분석 시작', page('#analysis'))
+    } else {
+      add('analyse', 'search', '최신 의존성 파일 분석하기', '아직 분석하지 않은 파일입니다.', '분석 시작', page('#analysis'))
+    }
   }
 
   if (run) {
