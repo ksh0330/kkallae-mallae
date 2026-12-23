@@ -3,9 +3,10 @@ import { unreadPackages, unreadSegment } from './dependencyFile'
 import { packageKey } from './pickedPackages'
 import { findVerdict } from './requests/verdicts'
 
-export const MAX_STEPS = 3
+// 펼쳐 보여 주는 할 일 수. 나머지는 접는다.
+export const MAX_STEPS = 4
 // 급한 순서. 여러 프로젝트의 할 일을 모을 때도 이 순서로 고른다.
-const ORDER = ['vulnerable', 'upload', 'analyse', 'failed', 'decide', 'unpinned', 'unconfirmed', 'waiting']
+const ORDER = ['conflict', 'vulnerable', 'upload', 'analyse', 'failed', 'review', 'decide', 'unpinned', 'unconfirmed', 'waiting']
 const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
@@ -119,6 +120,10 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     if (run.status === 'failed') {
       add('failed', 'info', '분석하지 못한 이유 보기', runErrorMessage(run.error_code), '이유 보기', result)
     } else {
+      const conflicts = detail?.conflicts ?? []
+      if (conflicts.length) {
+        add('conflict', 'alert', `버전 충돌 ${conflicts.length}건 풀기`, conflicts[0].message, '충돌 보기', result)
+      }
       // 개수는 분석 결과의 막대에서 보여주므로 여기에는 무엇을 왜 할지만 적는다.
       if (affected && !(detail && isHandled(detail, requests))) {
         // 버전을 고정하지 않은 줄에서만 나왔으면 버전을 정하는 것이 대응이다.
@@ -143,15 +148,19 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     }
   }
 
-  // 내가 지금 승인할 수 있는 요청만
+  // 내가 지금 승인할 수 있는 요청만. 판정이 통과가 아닌 것은 먼저 따로 알린다.
   const waiting = waitingRequests(requests).filter((request) => request.can_approve)
-  const oldest = waiting.at(-1)
-  if (oldest) {
-    add(
-      'decide', 'check', '요청 승인하기',
-      `${waiting.length > 1 ? '가장 오래된 요청: ' : ''}${oldest.requirement} · ${findVerdict(oldest.verdict).label}`,
-      '요청 보기', page(`#request-${oldest.id}`),
-    )
+  const ask = (kind, icon, title, list) => {
+    // 목록은 새 것부터이므로 마지막이 가장 오래된 요청이다.
+    const oldest = list.at(-1)
+    if (!oldest) return
+    const rest = list.length > 1 ? ` 외 ${list.length - 1}개` : ''
+    add(kind, icon, title, `${oldest.requirement} · ${findVerdict(oldest.verdict).label}${rest}`, '요청 보기', page(`#request-${oldest.id}`))
+  }
+  ask('review', 'alert', '확인이 필요한 요청 검토하기', waiting.filter(({ verdict }) => verdict !== 'pass'))
+  ask('decide', 'check', '요청 승인하기', waiting.filter(({ verdict }) => verdict === 'pass'))
+  if (waiting.length) {
+    // 승인할 것이 있으면 기다리라고 하지 않는다.
   } else if (waitingRequests(requests).length) {
     add('waiting', 'clock', '팀원의 승인 기다리기', '내가 올린 요청은 다른 팀원이 승인합니다.', '요청 보기', page('#requests'))
   }
@@ -163,7 +172,7 @@ export function findStages({ project, runs, steps }) {
   const run = findCurrentRun(project, runs)
   const hasFile = Boolean(project.latest_dependency_file)
   const isAnalysed = Boolean(run) && run.status !== 'failed'
-  const isLeft = steps.some(({ kind }) => ['vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
+  const isLeft = steps.some(({ kind }) => ['conflict', 'vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
   const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
   const page = (hash) => ({ hash })
   return [
