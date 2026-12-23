@@ -222,6 +222,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 ```
 
 - `security_status`: `affected`, `unknown`, `no_known_vulnerabilities`
+- 분석 상세의 `items[].stored_checked_at`: OSV에 연결하지 못해 저장된 자료로 판정했으면 그 자료를 확인한 시각, 아니면 `null`. 값이 있으면 `query_status`는 `success`가 아니고 `no_known_vulnerabilities`도 되지 않습니다.
 - `version`: 정하지 못했으면 빈 문자열(`unknown`). 팀 환경마다 다르면 버전별로 하나씩 담습니다.
 - `complete`: 빠짐없이 확인했는지. `aliases`: `evidence_ids`의 별칭.
 - 이 필드가 생기기 전의 분석은 빈 목록입니다.

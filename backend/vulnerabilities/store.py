@@ -12,6 +12,8 @@ from .judgement import fixed_versions
 from .models import PackageVulnerability, Vulnerability, VulnerabilityAlias
 from .osv import record_for
 
+MALICIOUS = 'MAL-'
+
 
 def _source_url(osv_id):
     return f'https://api.osv.dev/v1/vulns/{osv_id}'
@@ -21,17 +23,19 @@ def _moment(value):
     return parse_datetime(value) if value else None
 
 
-def _save(finding, packages):
-    raw, extra = finding.raw, finding.raw.get('database_specific') or {}
-    record, _ = Vulnerability.objects.update_or_create(osv_id=finding.osv_id, defaults={
-        'record_type': finding.record_type, 'summary': finding.summary, 'details': raw.get('details') or '',
-        'severity': finding.severity if finding.severity in Vulnerability.Severity.values else '',
+def _save(osv_id, raw, modified_at, packages):
+    extra, kinds = raw.get('database_specific') or {}, Vulnerability.RecordType
+    severity = extra.get('severity') or ''
+    record, _ = Vulnerability.objects.update_or_create(osv_id=osv_id, defaults={
+        'record_type': kinds.MALICIOUS_PACKAGE if osv_id.startswith(MALICIOUS) else kinds.VULNERABILITY,
+        'summary': raw.get('summary') or '', 'details': raw.get('details') or '',
+        'severity': severity if severity in Vulnerability.Severity.values else '',
         'cvss': raw.get('severity') or [], 'cwe_ids': extra.get('cwe_ids') or [],
         'references': raw.get('references') or [], 'published_at': _moment(raw.get('published')),
-        'modified_at': finding.modified_at, 'withdrawn_at': _moment(raw.get('withdrawn')),
-        'source_url': _source_url(finding.osv_id), 'collected_at': timezone.now(),
+        'modified_at': modified_at, 'withdrawn_at': _moment(raw.get('withdrawn')),
+        'source_url': _source_url(osv_id), 'collected_at': timezone.now(),
     })
-    aliases = set(finding.aliases)
+    aliases = set(raw.get('aliases') or [])
     record.aliases.exclude(alias__in=aliases).delete()
     VulnerabilityAlias.objects.bulk_create(
         [VulnerabilityAlias(vulnerability=record, alias=alias) for alias in sorted(aliases)],
@@ -61,7 +65,7 @@ def store_findings(findings):
         if finding.raw is not None:
             # 이미 저장된 값보다 오래된 응답은 무시한다.
             if osv_id not in stored or stored[osv_id] <= finding.modified_at:
-                _save(finding, packages)
+                _save(osv_id, finding.raw, finding.modified_at, packages)
                 changed = True
         elif osv_id not in stored:
             Vulnerability.objects.create(
@@ -70,3 +74,31 @@ def store_findings(findings):
             )
     if changed:
         regroup()
+
+
+@transaction.atomic
+def store_checked(source):
+    """이번에 빠짐없이 확인한 카탈로그 패키지의 레코드와 확인 시각을 저장한다. 저장한 레코드 ID를 돌려준다.
+
+    조회하지 못한 패키지는 이전 자료와 이전 확인 시각을 그대로 둔다. 카탈로그 밖 패키지는 추가하지 않는다.
+    """
+    checked = source.checked_packages()
+    packages = {
+        package.normalized_name: package for package in Package.objects.filter(normalized_name__in=checked)}
+    raws = source.raw_records()
+    stored = dict(Vulnerability.objects.filter(pk__in=raws).values_list('osv_id', 'modified_at'))
+    wanted = {osv_id for name in packages for osv_id in checked[name].records} | stored.keys()
+    names, saved = dict(Package.objects.values_list('normalized_name', 'pk')), set()
+    for osv_id in sorted(wanted & raws.keys()):
+        modified_at = _moment(raws[osv_id].get('modified'))
+        if modified_at and (osv_id not in stored or stored[osv_id] <= modified_at):
+            _save(osv_id, raws[osv_id], modified_at, names)
+            saved.add(osv_id)
+    if saved:
+        regroup()
+    now, status = timezone.now(), Package.OsvStatus
+    for name, package in packages.items():
+        known = any(not record.withdrawn for record in checked[name].records.values())
+        package.osv_status, package.osv_checked_at = status.FOUND if known else status.NONE_KNOWN, now
+    Package.objects.bulk_update(packages.values(), ['osv_status', 'osv_checked_at'], batch_size=500)
+    return saved

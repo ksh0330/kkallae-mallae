@@ -16,7 +16,7 @@ from .grouping import count_vulnerabilities, group_ids
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, fixed_versions, judge
 from .models import PackageVulnerability, Vulnerability, VulnerabilityAlias
 from .osv import Source, lookup
-from .store import store_findings
+from .store import store_checked, store_findings
 
 
 def ecosystem(*events, versions=()):
@@ -425,6 +425,20 @@ class OsvLookupTests(TestCase):
         finding, = self.look(FakeOsv(['GHSA-1'], ['GHSA-1'], [osv_record('GHSA-1', OLD)])).findings
         self.assertEqual(finding.summary, 'demo issue')
 
+    def test_stored_data_is_used_with_its_time_when_osv_is_down(self):
+        self.store(MODIFIED)
+        checked = parse_datetime('2026-12-01T00:00:00Z')
+        Package.objects.update(osv_status='vulnerabilities_found', osv_checked_at=checked)
+        api = FakeOsv()
+        api.broken = lambda url, query: True
+        result = self.look(api)
+        self.assertEqual((result.status, result.error_code, result.stored_checked_at), ('partial', 'osv_failed', checked))
+        self.assertEqual([(f.osv_id, f.judgement) for f in result.findings], [('GHSA-1', AFFECTED)])
+        # 저장된 자료에서 해당하는 것이 없어도 조회에 성공한 것으로 보지 않는다.
+        result = self.look(api, '3.0')
+        self.assertEqual((result.status, result.findings, result.stored_checked_at), ('partial', [], checked))
+        self.assertIsNone(self.look(FakeOsv()).stored_checked_at)
+
     def test_nothing_to_look_up(self):
         with fake_api(FakeOsv()) as calls:
             self.assertEqual(lookup([]), {})
@@ -499,3 +513,33 @@ class StoreFindingsTests(TestCase):
         self.assertEqual((saved.record_type, saved.summary), ('malicious_package', ''))
         self.save(osv_record('MAL-1', OLD))
         self.assertEqual(self.save(osv_record('MAL-1', OLD), broken=True).summary, 'demo issue')
+
+
+class StoreCheckedTests(TestCase):
+    def setUp(self):
+        self.package = Package.objects.create(
+            name='demo', normalized_name='demo', source_url='https://pypi.org/', collected_at=timezone.now())
+
+    def run_source(self, api):
+        with fake_api(api):
+            source = Source()
+            source.advisories(['demo', 'outside'])
+        store_checked(source)
+        self.package.refresh_from_db()
+
+    def test_records_status_and_time_are_updated(self):
+        self.run_source(FakeOsv(['GHSA-1'], [], [osv_record('GHSA-1', OLD)]))
+        self.assertEqual(self.package.osv_status, 'vulnerabilities_found')
+        self.assertIsNotNone(self.package.osv_checked_at)
+        self.assertEqual(self.package.vulnerability_links.get().fixed_versions, ['2.0'])
+        self.assertEqual(Package.objects.count(), 1)
+
+    def test_failure_keeps_the_previous_status_and_time(self):
+        checked = parse_datetime('2026-12-01T00:00:00Z')
+        Package.objects.update(osv_status='no_known_vulnerabilities', osv_checked_at=checked)
+        api = FakeOsv(['GHSA-1'], [], [])
+        for broken in (lambda url, query: True, lambda url, query: query is None):
+            api.broken = broken
+            self.run_source(api)
+            self.assertEqual(
+                (self.package.osv_status, self.package.osv_checked_at), ('no_known_vulnerabilities', checked))
