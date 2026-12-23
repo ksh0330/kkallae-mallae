@@ -1,7 +1,7 @@
 # 김승현 담당 — 커뮤니티 게시글/댓글/좋아요
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -20,7 +20,7 @@ from accounts.permissions import IsOwner, IsOwnerOrReadOnly
 from community.models import Comment, Post, PostLike, PostView
 from community.serializers import CommentCreateSerializer, CommentSerializer, PostDetailSerializer, PostListSerializer
 from config.search import filter_by_words, split_words
-from vulnerabilities.models import VulnerabilityAlias
+from vulnerabilities.models import Vulnerability, VulnerabilityAlias
 
 
 def posts_for(user):
@@ -48,6 +48,13 @@ def _labels(choices, word):
     return [value for value, label in choices if word in label.lower()]
 
 
+def _any_platform(values):
+    condition = Q(pk__in=[])
+    for value in values:
+        condition |= Q(platform__contains=value)
+    return condition
+
+
 def _conditions(word):
     name = canonicalize_name(word).strip('-') or word  # 기호뿐이면 적은 그대로 찾는다
     aliases = VulnerabilityAlias.objects.filter(vulnerability=OuterRef('vulnerability_id'), alias__icontains=word)
@@ -56,7 +63,7 @@ def _conditions(word):
         (Q(package__name__icontains=word) | Q(package__normalized_name__contains=name)
          | Q(vulnerability__osv_id__icontains=word) | Exists(aliases), 2),
         (Q(body__icontains=word) | Q(outcome__in=_labels(Post.Outcome.choices, word))
-         | Q(platform__in=_labels(Post.Platform.choices, word)), 1),
+         | _any_platform(_labels(Post.Platform.choices, word)), 1),
     ]
 
 
@@ -97,6 +104,7 @@ class PostPagination(PageNumberPagination):
 class PostListView(ListCreateAPIView):
     """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름, ?sort=는 SORTS의 값이다.
 
+    ?outcome=은 말머리(none은 일반),
     ?author=me는 내가 쓴 글만 보여 주며 로그인이 필요하다.
     """
 
@@ -114,6 +122,12 @@ class PostListView(ListCreateAPIView):
             if not self.request.user.is_authenticated:
                 raise NotAuthenticated
             posts = posts.filter(author=self.request.user)
+        outcome = params.get('outcome', '')
+        if outcome:
+            # none은 말머리를 고르지 않은 글(일반)이다.
+            if outcome != 'none' and outcome not in Post.Outcome.values:
+                raise ValidationError({'outcome': [f'none, {", ".join(Post.Outcome.values)} 중에서 고르세요.']})
+            posts = posts.filter(outcome='' if outcome == 'none' else outcome)
         name = params.get('package', '').strip()
         return posts.filter(package__normalized_name=canonicalize_name(name)) if name else posts
 
@@ -140,6 +154,34 @@ class PostDetailView(RetrieveUpdateDestroyAPIView):
             _, is_new = PostView.objects.get_or_create(post=post, viewer_key=viewer_key(request))
             post.view_count += is_new
         return Response(self.get_serializer(post).data)
+
+
+class VulnerabilitySearchView(APIView):
+    """글에 붙일 취약점을 ID를 몰라도 찾는다. ?package=의 취약점이나 ?q=가 ID, 별칭, 요약에 있는 것."""
+
+    permission_classes = [IsAuthenticated]
+    LIMIT = 20
+
+    def get(self, request):
+        name = request.query_params.get('package', '').strip()
+        words = split_words(request.query_params.get('q', '')[:100])
+        if not name and not words:
+            raise ValidationError({'q': ['패키지 이름이나 찾을 단어를 입력하세요.']})
+        found = Vulnerability.objects.filter(withdrawn_at=None)
+        if name:
+            found = found.filter(packages__normalized_name=canonicalize_name(name))
+        for word in words:
+            aliases = VulnerabilityAlias.objects.filter(vulnerability=OuterRef('pk'), alias__icontains=word)
+            found = found.filter(Q(osv_id__icontains=word) | Q(summary__icontains=word) | Exists(aliases))
+        found = found.order_by(F('published_at').desc(nulls_last=True), 'osv_id').prefetch_related('aliases')
+        # 같은 취약점이 GHSA와 PYSEC에 따로 있으면 요약이 있는 GHSA 하나만 보여 준다.
+        unique = {}
+        for item in found:
+            aliases = sorted(alias.alias for alias in item.aliases.all())
+            key = next((alias for alias in aliases if alias.startswith('CVE-')), item.pk)
+            if key not in unique or item.pk.startswith('GHSA-'):
+                unique[key] = {'id': item.pk, 'summary': item.summary, 'aliases': aliases}
+        return Response(list(unique.values())[:self.LIMIT])
 
 
 class CommentCreateView(APIView):

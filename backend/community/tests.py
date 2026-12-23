@@ -60,13 +60,13 @@ class PostAPITest(CommunityTestCase):
         body = {
             'title': '제목', 'body': '<script>alert(1)</script>', 'package': 'pyYAML',
             'vulnerability': 'GHSA-aaaa-bbbb-cccc', 'package_version': '6.0.2', 'python_version': '3.11.9',
-            'platform': 'windows', 'outcome': 'workaround', 'author': self.author.pk,
+            'platforms': ['linux', 'windows'], 'outcome': 'workaround', 'author': self.author.pk,
         }
         response = self.client.post(LIST, body, format='json')
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data['author']['username'], 'other')
         self.assertEqual(response.data['body'], body['body'])
-        for field in ['vulnerability', 'package_version', 'python_version', 'platform', 'outcome']:
+        for field in ['vulnerability', 'package_version', 'python_version', 'outcome']:
             self.assertEqual(response.data[field], body[field])
 
     def test_vulnerability_accepts_cve_number(self):
@@ -95,7 +95,7 @@ class PostAPITest(CommunityTestCase):
             ('title', ' '), ('title', 'a' * 201), ('body', ''), ('body', 'a' * 10001),
             ('package', 'no-such-package'), ('package', 3), ('package', ['pyyaml']),
             ('vulnerability', 'GHSA-none'), ('vulnerability', {}), ('package_version', 'latest'),
-            ('python_version', '2.7'), ('platform', 'bsd'), ('outcome', 'safe'),
+            ('python_version', '2.7'), ('platforms', ['bsd']), ('outcome', 'safe'),
         ]:
             with self.subTest(field=field, value=value):
                 body = {'title': 't', 'body': 'b', 'package': 'pyyaml', field: value}

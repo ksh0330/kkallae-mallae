@@ -7,9 +7,11 @@ from community.views import (
     PostDetailView,
     PostLikeView,
     PostListView,
+    VulnerabilitySearchView,
 )
 
 urlpatterns = [
+    path('vulnerabilities/', VulnerabilitySearchView.as_view(), name='post-vulnerabilities'),
     path('posts/', PostListView.as_view(), name='post-list'),
     path('posts/<int:post_id>/', PostDetailView.as_view(), name='post-detail'),
     path('posts/<int:post_id>/comments/', CommentCreateView.as_view(), name='post-comments'),

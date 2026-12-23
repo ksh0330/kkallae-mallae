@@ -16,6 +16,7 @@ import { formatDateTime } from '@/views/projects/format'
 import { platformLabels } from '@/views/projects/platforms'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
 import { outcomeLabel } from './outcomes'
+import PostBody from './PostBody.vue'
 import PostComments from './PostComments.vue'
 
 const props = defineProps({
@@ -94,7 +95,7 @@ watch(() => props.postId, load, { immediate: true })
           </li>
           <li v-if="post.view_count != null"><AppIcon name="eye" :size="16" label="조회" />{{ post.view_count }}</li>
         </ul>
-        <ul v-if="post.outcome || post.package || post.vulnerability || post.platform || post.python_version" class="info-tags" aria-label="말머리와 환경">
+        <ul v-if="post.outcome || post.package || post.vulnerability || post.platforms.length || post.python_version" class="info-tags" aria-label="말머리와 환경">
           <li v-if="post.outcome" class="info-tag">{{ outcomeLabel(post.outcome) }}</li>
           <li v-if="post.package" class="info-tag">
             <RouterLink :to="{ name: 'package-detail', params: { name: post.package.normalized_name } }">{{ post.package.name }}</RouterLink>
@@ -103,12 +104,12 @@ watch(() => props.postId, load, { immediate: true })
           <li v-if="post.vulnerability" class="info-tag">
             <ExternalLink :href="`https://osv.dev/vulnerability/${encodeURIComponent(post.vulnerability)}`">{{ post.vulnerability }}</ExternalLink>
           </li>
-          <li v-if="post.platform" class="info-tag">{{ platformLabels([post.platform]) }}</li>
+          <li v-if="post.platforms.length" class="info-tag">{{ platformLabels(post.platforms) }}</li>
           <li v-if="post.python_version" class="info-tag">Python {{ post.python_version }}</li>
         </ul>
       </header>
 
-      <p class="body">{{ post.body }}</p>
+      <PostBody class="body" :body="post.body" />
 
       <div class="tools">
         <button
@@ -144,7 +145,7 @@ article { width: 100%; max-width: 880px; margin-inline: auto; }
 .meta li { display: inline-flex; align-items: center; gap: 4px; }
 .meta li + li::before { content: ''; width: 1px; height: 0.9em; margin: 0 10px 0 6px; background: var(--line-strong); }
 .meta strong { color: var(--ink); }
-.body { min-height: 6em; padding-block: 8px; white-space: pre-wrap; }
+.body { align-content: start; min-height: 6em; padding-block: 8px; }
 .tools { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; padding-block: 8px; }
 .tools__mine { display: flex; justify-content: flex-end; gap: 4px; }
 .tool { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; grid-column: 2; padding: 0 12px; border: 0; background: none; color: var(--ink-2); font: 600 var(--fs-body) / 1 var(--font-sans); cursor: pointer; }
