@@ -63,12 +63,12 @@ def _named_lines(content):
     return [line for line in parse_requirements(content) if line.normalized_name]
 
 
-def has_packages(content):
-    """패키지로 읽을 수 있는 줄이 하나라도 있는지. 주석, 옵션, URL만 있으면 False."""
+def count_packages(content):
+    """패키지로 읽을 수 있는 줄 수. 주석, 옵션, URL만 있으면 0."""
     try:
-        return bool(_named_lines(content))
+        return len(_named_lines(content))
     except RequirementsFileError:
-        return False
+        return 0
 
 
 def unread_lines(content):

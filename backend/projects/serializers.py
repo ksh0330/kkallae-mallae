@@ -4,7 +4,7 @@ from rest_framework import serializers
 from projects.importers import UnreadableFile, convert, max_bytes
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve
-from projects.requirements_text import InvalidRequestText, has_packages, parse_request_text, unread_lines
+from projects.requirements_text import InvalidRequestText, count_packages, parse_request_text, unread_lines
 from projects.services import mask_url_credentials
 from projects.validators import MAX_FILE_BYTES, find_content_problem
 
@@ -34,6 +34,31 @@ class DependencyFileSerializer(serializers.ModelSerializer):
 
     def get_unread_lines(self, dependency_file):
         return unread_lines(dependency_file.raw_content)
+
+
+class DependencyFileHistorySerializer(serializers.ModelSerializer):
+    """지난 파일 목록의 한 줄. 원문은 상세에서만 보낸다."""
+
+    is_latest = serializers.SerializerMethodField()
+    package_count = serializers.SerializerMethodField(help_text='패키지로 읽을 수 있는 줄 수')
+    latest_analysis = serializers.SerializerMethodField(help_text='이 파일을 마지막으로 분석한 결과. 없으면 null')
+
+    class Meta:
+        model = DependencyFile
+        fields = [
+            'id', 'source', 'format', 'content_sha256', 'created_at', 'is_latest', 'package_count', 'latest_analysis',
+        ]
+        read_only_fields = fields
+
+    def get_is_latest(self, dependency_file):
+        return dependency_file.pk == self.context['latest_id']
+
+    def get_package_count(self, dependency_file):
+        return count_packages(dependency_file.raw_content)
+
+    def get_latest_analysis(self, dependency_file):
+        run = next(iter(dependency_file.analysis_runs.all()), None)
+        return {'id': run.pk, 'status': run.status} if run else None
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -123,7 +148,7 @@ class DependencyFileUploadSerializer(serializers.Serializer):
         problem = find_content_problem(values['content'])
         if problem:
             raise serializers.ValidationError(*problem)
-        if not has_packages(values['content']):
+        if not count_packages(values['content']):
             shown = [f'{row["line_number"]}번째 줄: {row["reason"]}' for row in unread_lines(values['content'])[:3]]
             raise serializers.ValidationError(
                 ' '.join(['파일에서 읽을 수 있는 패키지가 없어 저장하지 않았습니다.', *shown]), code='no_requirements')
