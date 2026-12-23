@@ -163,7 +163,7 @@ watch(() => props.analysisId, load, { immediate: true })
         :run-id="run.id"
         :warning="changed ? '지난 분석으로 만든 파일이에요.' : ''"
       />
-      <RouterLink v-if="run.previous_run" class="btn" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
+      <RouterLink v-if="run.previous_run" class="btn btn--text" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         지난 분석 보기
       </RouterLink>
     </div>

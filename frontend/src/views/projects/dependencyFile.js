@@ -30,6 +30,15 @@ export function findFileProblem({ name, size }) {
   return size > limit ? `${format.name}은 ${formatSize(limit)}까지 올릴 수 있습니다. 고른 파일은 ${formatSize(size)}입니다.` : ''
 }
 
+// 의존성 파일이 생긴 방법
+const SOURCES = {
+  upload: { icon: 'upload', text: '파일 업로드' },
+  request: { icon: 'check', text: '추가 요청 승인' },
+  version: { icon: 'refresh', text: '버전 변경' },
+  restore: { icon: 'clock', text: '지난 파일로 되돌림' },
+}
+export const fileSource = (source) => SOURCES[source] ?? SOURCES.upload
+
 // 분석에서 빠진 패키지도 막대에 넣어, 읽은 것만으로 문제가 없어 보이지 않게 한다.
 export const unreadSegment = (file) => ({ tone: 'unknown', label: '파일에서 읽지 못함', count: unreadPackages(file).length })
 

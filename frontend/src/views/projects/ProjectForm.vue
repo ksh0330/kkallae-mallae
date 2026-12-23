@@ -101,7 +101,7 @@ if (!props.project) {
         <span v-if="previous.kept">직접 적은 칸은 그대로 두었어요. </span>
         <span>Python 버전과 운영체제를 확인하세요. </span>
       </p>
-      <button class="btn btn--small" type="button" @click="undo">되돌리기</button>
+      <button class="btn btn--small btn--text" type="button" @click="undo">되돌리기</button>
     </div>
     <FormField
       v-model="form.name"

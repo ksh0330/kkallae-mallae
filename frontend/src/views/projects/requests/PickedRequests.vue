@@ -103,7 +103,7 @@ onBeforeUnmount(() => (isGone = true))
           <button class="btn btn--small" type="button" :aria-label="`${item.requirement} 다시 시도`" @click="retry(item)">
             다시 시도
           </button>
-          <button class="btn btn--icon" type="button" :aria-label="`${item.requirement} 빼기`" title="빼기" @click="remove(item)">
+          <button class="btn btn--icon btn--text" type="button" :aria-label="`${item.requirement} 빼기`" title="빼기" @click="remove(item)">
             <AppIcon name="close" />
           </button>
         </span>
