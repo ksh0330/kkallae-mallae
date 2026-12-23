@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { aiUsage, refreshAiUsage } from '@/api/ai'
 import AppToast from '@/components/AppToast.vue'
@@ -7,6 +7,7 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import { useAuthStore } from '@/stores/auth'
+import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -29,9 +30,15 @@ watch(
   { immediate: true },
 )
 
+// 좁은 화면의 오른쪽 메뉴. dialog가 Esc로 닫기와 포커스 가두기를 맡는다.
+const drawer = useTemplateRef('drawer')
+const closeDrawer = () => drawer.value?.close()
+watch(() => route.fullPath, closeDrawer)
+
 function guide(event, item) {
   if (!item.needsLogin || authStore.isAuthenticated) return
   event.preventDefault()
+  closeDrawer()
   loginDialog.value.open()
 }
 
@@ -82,8 +89,40 @@ async function logout() {
             <RouterLink to="/register" class="account__item account__join">회원가입</RouterLink>
           </template>
         </div>
+        <button type="button" class="burger" aria-label="메뉴 열기" aria-haspopup="dialog" @click="drawer.showModal()">
+          <AppIcon name="menu" :size="26" />
+        </button>
       </div>
     </header>
+
+    <dialog ref="drawer" class="drawer" aria-label="메뉴" @click.self="closeDrawer">
+      <div class="drawer__in">
+        <button type="button" class="burger drawer__close" aria-label="메뉴 닫기" @click="closeDrawer"><AppIcon name="close" :size="26" /></button>
+        <p v-if="authStore.isAuthenticated" class="drawer__user">{{ authStore.user?.username }}</p>
+        <nav class="drawer__nav" aria-label="주요 메뉴">
+          <RouterLink
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            :aria-current="isCurrent(item.to) ? 'page' : undefined"
+            @click.capture="guide($event, item)"
+            @click="closeDrawer"
+          >
+            {{ item.label }}
+          </RouterLink>
+          <RouterLink v-if="authStore.isAuthenticated && aiUsage?.enabled" :to="{ name: 'ai-usage' }" @click="closeDrawer">
+            AI 남은 횟수 <strong>{{ aiUsage.remaining }}번</strong>
+          </RouterLink>
+        </nav>
+        <div class="drawer__account">
+          <button v-if="authStore.isAuthenticated" type="button" class="btn" :disabled="isLoggingOut" @click="logout">로그아웃</button>
+          <template v-else>
+            <RouterLink to="/login" class="btn" @click="closeDrawer">로그인</RouterLink>
+            <RouterLink to="/register" class="btn btn--main" @click="closeDrawer">회원가입</RouterLink>
+          </template>
+        </div>
+      </div>
+    </dialog>
 
     <main class="page" tabindex="-1">
       <slot />

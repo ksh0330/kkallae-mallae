@@ -22,7 +22,7 @@ function measure() {
     return
   }
   const passed = Math.max(0, -top) / Math.max(1, height - view)
-  stage.value = passed < 0.3 ? 1 : passed < 0.65 ? 2 : 3
+  stage.value = passed < 0.25 ? 1 : passed < 0.5 ? 2 : passed < 0.75 ? 3 : 4
 }
 onMounted(() => {
   window.addEventListener('scroll', measure, { passive: true })
@@ -40,8 +40,7 @@ onBeforeUnmount(() => {
     <div class="story__stage">
       <div class="story__in">
         <ol class="story__list">
-          <li v-for="(step, index) in steps" :key="step.title" :class="{ done: stage > index, current: stage === index + 1 }">
-            <span class="story__no" aria-hidden="true">{{ index + 1 }}</span>
+          <li v-for="(step, index) in steps" :key="step.title" :class="{ done: stage > index + 1, current: Math.min(stage, 3) === index + 1 }">
             <div>
               <h2>{{ step.title }}</h2>
               <p class="lines">
@@ -50,7 +49,8 @@ onBeforeUnmount(() => {
             </div>
           </li>
         </ol>
-        <BlockScene class="story__scene" :stage="stage" />
+        <!-- 마지막에는 해결된 모습(2)으로 돌아와 urllib3가 제자리와 원래 색이 된다. -->
+        <BlockScene class="story__scene" :stage="stage === 4 ? 2 : stage" />
       </div>
     </div>
   </section>
@@ -65,13 +65,12 @@ onBeforeUnmount(() => {
   background: radial-gradient(60% 55% at 68% 52%, rgb(108 124 214 / 0.45), transparent 70%);
 }
 .story__in { display: grid; align-content: center; gap: 8px; width: 100%; max-width: var(--frame); padding: 16px var(--gutter); }
-.story__scene { grid-row: 1; justify-self: center; width: min(100%, 38svh); }
+.story__scene { grid-row: 1; justify-self: center; width: min(112%, 46svh); margin-inline: -6%; }
 /* 좁은 화면도 넓은 화면처럼 세 글을 모두 두고 지금 단계만 밝게 한다. */
 .story__list { display: grid; gap: 14px; }
-.story__list li { display: flex; gap: 14px; opacity: 0.18; transition: opacity 0.4s; }
-.story__list li.done { opacity: 0.55; }
+.story__list li { opacity: 0.55; transition: opacity 0.4s; }
+.story__list li.done { opacity: 0.75; }
 .story__list li.current { opacity: 1; }
-.story__no { display: none; }
 .story h2 { margin-bottom: 4px; font-size: clamp(19px, 2.4vw, 36px); line-height: 1.3; font-weight: 800; letter-spacing: -0.035em; }
 .story p { color: #c9d0f0; font-size: var(--fs-small); }
 
@@ -80,9 +79,7 @@ onBeforeUnmount(() => {
   .story__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 32px; }
   .story__list { gap: clamp(20px, 4svh, 40px); }
   .story p { font-size: var(--fs-lead); }
-  .story__no { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 50%; font-weight: 800; }
-  .current .story__no { border-color: #fff; background: #fff; color: var(--brand); }
-  .story__scene { grid-row: auto; width: min(112%, 100svh); margin-inline: -6%; }
+  .story__scene { grid-row: auto; width: min(106%, 100svh); margin-inline: 0 -6%; }
 }
 /* 화면이 아주 낮으면 붙이지 않고 모두 보여 준다. */
 @media (max-height: 520px) {
