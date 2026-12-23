@@ -35,7 +35,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 적은 패키지만 비교 | 구현 |
 | 분석 보고서 | 분석 결과를 Markdown 파일로 내려받기 | 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
-| 배포 | 설정과 [안내 문서](docs/deployment.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
+| 배포 | 설정과 [안내 문서](docs/deploy.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
 
 남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
 
@@ -206,7 +206,7 @@ cp frontend/.env.example frontend/.env  # Frontend
 | `.env` | `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT` | AI 대기 시간과 사용 한도. 비우면 기본값 |
 | `frontend/.env` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | API 주소와 대기 시간 |
 
-배포 서버에만 쓰는 변수는 [배포 안내](docs/deployment.md#환경-변수)에 있습니다.
+배포 서버에만 쓰는 변수는 [배포 안내](docs/deploy.md#환경-변수)에 있습니다.
 
 ### Backend 실행 (Django 5.2 + DRF)
 

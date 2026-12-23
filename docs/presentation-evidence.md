@@ -72,7 +72,7 @@ urllib3==1.26.5
 | 격리성 | SQLite 트랜잭션을 `IMMEDIATE`로 시작해 순서대로 처리. 승인은 `대기`일 때만 바뀌는 조건부 UPDATE | 같은 요청을 8번 동시에 승인하면 1번만 성공. 서로 다른 요청 8개를 동시에 승인해도 8개 모두 파일에 남음 |
 | 지속성 | SQLite 기본 저널 방식 | 별도로 시험하지 않음 |
 
-`IMMEDIATE`로 바꾸기 전에는 프로젝트 60개를 동시에 만들 때 45개가 `database is locked`로 실패했고, 바꾼 뒤에는 60개 모두 성공했습니다. SQLite는 쓰기를 한 번에 하나만 처리하므로 실제 서비스로 키우려면 PostgreSQL로 옮겨야 합니다. 배포용 PostgreSQL 설정은 [준비되어 있습니다](deployment.md).
+`IMMEDIATE`로 바꾸기 전에는 프로젝트 60개를 동시에 만들 때 45개가 `database is locked`로 실패했고, 바꾼 뒤에는 60개 모두 성공했습니다. SQLite는 쓰기를 한 번에 하나만 처리하므로 실제 서비스로 키우려면 PostgreSQL로 옮겨야 합니다. 배포용 PostgreSQL 설정은 [준비되어 있습니다](deploy.md).
 
 ## 5. 검증 결과
 
