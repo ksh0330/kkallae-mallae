@@ -34,7 +34,7 @@ export function resultSteps(run) {
     const rest = changes.length - names.length
     add('vulnerable', 'refresh', '바꿀 버전 후보 비교하기', names.join(', ') + (rest ? ` 외 ${rest}개` : ''), { hash: '#plans' })
   } else if (affected) {
-    add('vulnerable', 'alert', `취약점이 있는 패키지 ${affected}개 확인하기`, '취약점 내용과 고친 버전을 확인하세요.', { hash: '#items' })
+    add('vulnerable', 'alert', `취약점이 있는 패키지 ${affected}개 확인하기`, '패키지별 취약점 기록을 확인하세요.', { hash: '#items' })
   }
   if (unconfirmed) {
     add('unconfirmed', 'info', `확인하지 못한 패키지 ${unconfirmed}개 보기`, '이유와 해결 방법을 확인하세요.', { hash: '#items' })
