@@ -263,7 +263,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/projects/{id}/dependency-files/{fid}/restore/` | 하연주 | 201. 그 내용을 새 파일(`source`는 `restore`)로 저장. 지난 기록은 그대로. 지금 파일과 내용이 같으면 409 `SAME_AS_LATEST`, 읽을 수 있는 패키지가 없으면 409 `DEPENDENCY_FILE_INVALID` |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
-| GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음 |
+| GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsProjectOwner, get_project_or_404
-from analysis.services import security_by_line
+from analysis.file_warnings import MISSING, build_warnings, check_file
 from config.exceptions import AppAPIException
 from projects.models import Project, ProjectMember
 from projects.package_requests import create_request, decide_request
@@ -217,15 +217,21 @@ class BaselineView(APIView):
                 code='NO_DEPENDENCY_FILE',
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        is_analysed, results = check_file(latest)
         if export_type == 'constraints':
             filename, content = 'constraints.txt', build_constraints(latest.raw_content)
         else:
             filename = 'AGENTS.md'
             content = build_agents(
-                latest.raw_content, project.python_version, project.platforms, security_by_line(latest))
+                latest.raw_content, project.python_version, project.platforms,
+                {number: result.security_status for number, result in results.items()} if is_analysed else None,
+                still_affected={n for n, result in results.items() if result.security_status == 'affected'},
+                missing={n for n, result in results.items() if result.error_code in MISSING})
         return Response({
             'type': export_type,
             'filename': filename,
             'content': content,
             'dependency_file_id': latest.pk,
+            'is_analysed': is_analysed,
+            'warnings': build_warnings(latest, is_analysed, results),
         })
