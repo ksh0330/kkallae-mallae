@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
-import { decidePackageRequest, listPackageRequests, reevaluatePackageRequest } from '@/api/projects'
+import { cancelPackageRequest, decidePackageRequest, listPackageRequests, reevaluatePackageRequest } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
@@ -121,6 +121,20 @@ async function reevaluate(id) {
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
     showToast('다시 판정했어요.')
+  } catch (error) {
+    if (error.response?.status === 409) load()
+    throw error
+  }
+}
+
+async function cancel(id) {
+  try {
+    const { data } = await cancelPackageRequest(props.projectId, id)
+    latestLoad += 1
+    isLoading.value = false
+    requests.value = requests.value.map((item) => (item.id === id ? data : item))
+    showToast('요청을 취소했어요.')
+    if (selectedId.value === id) close()
   } catch (error) {
     if (error.response?.status === 409) load()
     throw error
@@ -252,6 +266,7 @@ watch(
               :project="project"
               :decide="decide"
               :reevaluate="reevaluate"
+              :cancel="cancel"
               @request="requestAlternative"
             />
           </td>

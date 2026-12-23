@@ -28,6 +28,7 @@ const compact = (requirement) => requirement.toLowerCase().replace(/\s+/g, '')
 // 이미 올린 요청인지. 버전까지 정해 올리는 것은 버전이 같고 아직 결정하지 않은 요청만 같은 것으로 본다.
 export const isRequested = (requirement, requests) =>
   requests.some((request) =>
+    request.status !== 'cancelled' &&
     packageKey(request.requirement) === packageKey(requirement) &&
     (!/[<>=~]/.test(requirement) || (request.status === 'pending' && compact(request.requirement) === compact(requirement))))
 

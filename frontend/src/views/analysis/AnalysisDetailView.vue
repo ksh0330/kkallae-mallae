@@ -73,6 +73,9 @@ isExplanationEnabled().then((value) => (hasAi.value = value))
 const isAnalysed = computed(() => run.value.status !== 'failed')
 const hasUnpinned = computed(() => isAnalysed.value && unpinnedLines(run.value).length > 0)
 const unreadCount = computed(() => unreadPackages(run.value.source_file).length)
+// OSV에 연결하지 못해 저장해 둔 자료로 본 패키지가 있으면 가장 오래된 확인 시각
+const storedAt = computed(() => run.value.items.map((item) => item.stored_checked_at).filter(Boolean).sort()[0])
+
 // 지금 파일의 취약점 수. 같은 취약점의 중복 등록은 하나로 센다. 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다.
 const totalAdvisories = computed(() =>
   run.value.items.reduce((total, item) => {
@@ -184,6 +187,10 @@ watch(() => props.analysisId, load, { immediate: true })
       :error="rerunError"
       @retry="analyseAgain"
     />
+    <p v-if="storedAt" class="panel stored" role="status">
+      <strong>일부는 최신 확인을 못 했어요.</strong>
+      OSV에 연결하지 못해 {{ formatTime(storedAt) }}에 확인해 둔 자료로 봤어요. 그 뒤에 나온 취약점은 빠졌을 수 있어요.
+    </p>
     <NextSteps v-if="!changed" :steps="resultSteps(run)" />
     <div v-if="hasUnpinned && !changed" id="pins">
       <PinAdvice :key="run.id" :run="run" />

@@ -53,6 +53,9 @@ export const createPackageRequest = (id, body) =>
 export const decidePackageRequest = (id, requestId, body) =>
   apiClient.patch(`${projectUrl(id)}package-requests/${requestId}/`, body, { timeout: EVALUATION_TIMEOUT })
 
+export const cancelPackageRequest = (id, requestId) =>
+  apiClient.post(`${projectUrl(id)}package-requests/${requestId}/cancel/`)
+
 export const reevaluatePackageRequest = (id, requestId) =>
   apiClient.post(`${projectUrl(id)}package-requests/${requestId}/reevaluate/`, {}, { timeout: EVALUATION_TIMEOUT })
 

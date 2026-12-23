@@ -6,7 +6,7 @@ import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import {
-  SECURITY_STATUS, SEVERITY, groupFindings, installedCheck, itemReason, itemStatus, countAdvisories } from './labels'
+  SECURITY_STATUS, SEVERITY, groupFindings, installedCheck, itemReason, itemStatus, countAdvisories, formatTime } from './labels'
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -64,6 +64,9 @@ const parts = computed(() => {
           </div>
           <p v-if="plainSummary(item.normalized_name)" class="small">{{ plainSummary(item.normalized_name) }}</p>
           <p v-if="item.reason" class="small muted"><SentenceLines :text="item.reason" /></p>
+          <p v-if="item.stored_checked_at" class="small">
+            <strong>{{ formatTime(item.stored_checked_at) }}에 저장해 둔 자료예요.</strong> 최신 확인은 못 했어요.
+          </p>
           <template v-if="item.installed.length">
             <template v-for="entry in item.installed" :key="entry.version">
               <p class="small"><strong>{{ installedCheck(entry) }}</strong></p>

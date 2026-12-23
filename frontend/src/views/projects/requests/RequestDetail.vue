@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { getBaseline } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
+import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
@@ -21,8 +22,14 @@ const props = defineProps({
   project: { type: Object, required: true },
   decide: { type: Function, required: true },
   reevaluate: { type: Function, required: true },
+  cancel: { type: Function, required: true },
 })
 const emit = defineEmits(['request'])
+
+const confirm = ref(null)
+const cancelling = useSubmit(async () => {
+  await props.cancel(props.request.id)
+})
 
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
@@ -163,6 +170,20 @@ onMounted(loadUsed)
     </details>
 
     <RequestDecision v-if="request.status === 'pending'" class="decision" :request="request" :decide="decide" />
+
+    <template v-if="request.can_cancel">
+      <p>
+        <button class="btn btn--text" type="button" :disabled="cancelling.isPending.value" @click="confirm.open()">요청 취소</button>
+      </p>
+      <ErrorText v-if="cancelling.message.value">{{ cancelling.message.value }}</ErrorText>
+      <AppDialog ref="confirm" title="요청 취소">
+        <p><code>{{ request.requirement }}</code> 요청을 취소할까요? 기록은 남아요.</p>
+        <div class="actions actions--end">
+          <button class="btn" type="button" @click="confirm.close()">닫기</button>
+          <button class="btn btn--danger" type="button" @click="confirm.close(); cancelling.submit()">요청 취소</button>
+        </div>
+      </AppDialog>
+    </template>
   </article>
 </template>
 
