@@ -40,7 +40,9 @@ async function search(q) {
     if (current !== latest) return
     options.value = data.results.slice(0, MAX_OPTIONS)
     active.value = -1
-    isOpen.value = true
+    // 적은 이름과 같은 패키지가 있으면 더 고를 것이 없다. 목록이 아래 입력란을 가리지 않게 연다.
+    const typed = q.toLowerCase().replace(/[-_.]+/g, '-')
+    isOpen.value = !options.value.some((option) => option.normalized_name === typed)
   } catch {
     // 자동완성은 도움일 뿐이므로 실패하면 직접 입력하게 둔다.
     if (current === latest) close()
