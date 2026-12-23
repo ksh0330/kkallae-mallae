@@ -62,7 +62,7 @@ export function resultSteps(run) {
   } else if (affected && checked.length) {
     add('vulnerable', 'spark', 'AI에게 버전 추천받기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#pins' })
   } else if (affected) {
-    add('vulnerable', 'alert', '취약점이 발견된 패키지 확인하기', '취약점을 줄일 버전 조합을 찾지 못했습니다. 패키지별 기록을 확인하세요.', '기록 보기', { hash: '#items' })
+    add('vulnerable', 'alert', '취약점이 발견된 패키지 확인하기', '취약점을 줄일 버전 조합을 찾지 못했습니다. 패키지별 취약점을 확인하세요.', '취약점 보기', { hash: '#items' })
   }
   if (unconfirmed) {
     add('unconfirmed', 'info', '확인하지 못한 항목 살펴보기', '이유와 해결 방법을 확인하세요.', '이유 보기', { hash: '#items' })

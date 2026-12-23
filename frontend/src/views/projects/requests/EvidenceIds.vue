@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import ExternalLink from '@/components/ExternalLink.vue'
+import { countAdvisories } from '@/views/analysis/labels'
 
 const props = defineProps({
   ids: { type: Array, required: true },
@@ -10,8 +11,9 @@ const uniqueIds = computed(() => [...new Set(props.ids)])
 // MAL-은 취약점이 아니라 악성 패키지로 신고된 기록이다.
 const counts = computed(() => {
   const malicious = uniqueIds.value.filter((id) => id.startsWith('MAL-')).length
-  const others = uniqueIds.value.length - malicious
-  return [malicious && `악성 권고 ${malicious}건`, others && `취약점 기록 ${others}건`].filter(Boolean).join(', ')
+  // GHSA와 PYSEC에 따로 올라 있는 같은 취약점은 하나로 센다.
+  const others = countAdvisories(null, uniqueIds.value.filter((id) => !id.startsWith('MAL-')))
+  return [malicious && `악성 권고 ${malicious}건`, others && `취약점 ${others}개`].filter(Boolean).join(', ')
 })
 
 const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`

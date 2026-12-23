@@ -18,5 +18,6 @@ defineProps({
 .status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; font-size: var(--fs-tag); line-height: 1.5; font-weight: 700; white-space: nowrap; }
 .status--pending { box-shadow: inset 0 0 0 2px #6d46c4; background: var(--ground); color: #5b3aa6; }
 .status--approved { background: #1f5fbf; color: #fff; }
+.status--cancelled { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--ground); color: var(--ink-2); }
 .status--rejected { background: #4b5563; color: #fff; }
 </style>
