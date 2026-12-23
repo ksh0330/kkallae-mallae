@@ -6,6 +6,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 from packaging.requirements import Requirement
 
+from analysis.models import AnalysisItem, AnalysisRun
 from analysis.requirements_parser import parse_requirements
 from config.exceptions import AppAPIException
 from projects.models import DependencyFile, PackageRequest, ProjectMember
@@ -106,6 +107,19 @@ class BaselineTextTest(SimpleTestCase):
             self.assertIn(expected, text)
         for forbidden in ['지시를', 'ignore', 'run-this', 'x.io']:
             self.assertNotIn(forbidden, text)
+        self.assertIn('아직 확인하지 않았다', text)
+
+    def test_agents_asks_to_change_only_vulnerable_versions(self):
+        content = 'bad==1.0\ngood==1.0\nfailed==1.0\nmissing==1.0\n'
+        results = {1: 'affected', 2: 'no_known_vulnerabilities', 3: 'unknown'}
+        lines = build_agents(content, '3.11.9', ['windows'], results).splitlines()
+        for expected in ['- `bad==1.0` (취약점이 있어 변경 필요)', '- `good==1.0`',
+                         '- `failed==1.0` (취약점 확인 못 함)', '- `missing==1.0` (취약점 확인 못 함)']:
+            self.assertIn(expected, lines)
+        self.assertTrue(any('변경 필요"로 표시한 패키지는 예외' in line for line in lines))
+        text = build_agents('good==1.0\n', '3.11.9', ['windows'], {1: 'no_known_vulnerabilities'})
+        self.assertNotIn('예외', text)
+        self.assertNotIn('아직 확인하지', text)
 
 
 class PackageRequestAPITest(ProjectAPITestCase):
@@ -323,6 +337,37 @@ class BaselineAPITest(ProjectAPITestCase):
         self.assertNotIn('demo', response.data['content'])
         for params in [{}, {'type': 'x'}]:
             self.assert_error(self.client.get(url, params), 400, 'VALIDATION_ERROR', 'type')
+
+    def test_agents_uses_only_the_analysis_of_the_latest_file(self):
+        self.login(self.member)
+
+        def analyse(file, status, security_status, unpinned=()):
+            run = AnalysisRun.objects.create(
+                project=self.project, dependency_file=file, status=status, unpinned=list(unpinned))
+            AnalysisItem.objects.create(
+                analysis_run=run, line_number=1, raw_line='a==1', normalized_name='a', input_status='valid',
+                query_status='success', security_status=security_status)
+            AnalysisItem.objects.create(
+                analysis_run=run, line_number=2, raw_line='b', normalized_name='b',
+                input_status='version_not_pinned')
+
+        def export():
+            return self.client.get(f'{self.detail}baseline/', {'type': 'agents'}).data['content']
+
+        old = DependencyFile.objects.create(project=self.project, raw_content='a==1\nb\n')
+        analyse(old, 'completed', 'affected')
+        self.assertIn('- `a==1` (취약점이 있어 변경 필요)', export())
+        self.assertIn('- `b` (버전 조건 없음) (취약점 확인 못 함)', export())
+
+        latest = DependencyFile.objects.create(project=self.project, raw_content='a==1\nb\n')
+        analyse(latest, 'failed', 'affected')
+        self.assertNotIn('변경 필요', export())
+        self.assertIn('아직 확인하지 않았다', export())
+        analyse(latest, 'completed', 'no_known_vulnerabilities', [
+            {'line_number': 2, 'security_status': 'affected'},
+            {'line_number': 2, 'security_status': 'no_known_vulnerabilities'}])
+        self.assertIn('- `a==1`\n', export())
+        self.assertIn('- `b` (버전 조건 없음) (취약점이 있어 변경 필요)', export())
 
     def test_upload_limit_applies_after_credentials_are_masked(self):
         self.login(self.owner)

@@ -147,6 +147,23 @@ def _parse_request(requirement):
     return lines[0]
 
 
+def security_by_line(dependency_file):
+    """이 파일을 마지막으로 분석한 결과 {줄 번호: security_status}. 분석한 적이 없으면 None.
+
+    다른 파일의 분석은 쓰지 않는다. 버전을 고정하지 않은 줄은 분석할 때 설치되던 버전의 결과이다.
+    """
+    run = dependency_file.analysis_runs.filter(
+        status__in=[AnalysisRun.Status.COMPLETED, AnalysisRun.Status.PARTIAL]).first()
+    if run is None:
+        return None
+    results = dict(run.items.values_list('line_number', 'security_status'))
+    # 환경마다 버전이 다르면 한 줄에 결과가 여러 개이다. 가장 나쁜 결과를 남긴다.
+    order = ['affected', 'unknown', 'no_known_vulnerabilities']
+    for entry in sorted(run.unpinned, key=lambda entry: order.index(entry['security_status']), reverse=True):
+        results[entry['line_number']] = entry['security_status']
+    return results
+
+
 def existing_lines(dependency_file, name):
     """(요청 패키지를 뺀 기존 줄, 해석하지 못한 줄이 있는지)"""
     try:

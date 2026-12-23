@@ -135,26 +135,35 @@ def build_constraints(content):
     return '\n'.join([*header, *dict.fromkeys(constraints)]) + '\n'
 
 
-def build_agents(content, python_version, platforms):
-    """AGENTS.md에 붙일 문구.
+def build_agents(content, python_version, platforms, security=None):
+    """AGENTS.md에 붙일 문구. security는 이 내용을 분석한 결과 {줄 번호: security_status}이고, 분석한 적이 없으면 None이다.
 
     에이전트가 지시로 읽을 수 있으므로 사용자가 자유롭게 쓴 글(이름, 설명, 목적, 주석, marker의
     문자열)은 넣지 않고, 형식이 정해진 패키지 이름과 버전 조건만 넣는다.
     """
-    packages = []
+    packages, has_affected = [], False
     for line in _named_lines(content):
         # ===은 임의의 문자열을 허용한다.
         specifier = '' if '===' in line.specifier else line.specifier
         note = ' (일부 환경에만 적용)' if line.environment_marker else ''
         if not specifier:
             note += ' (버전 조건은 requirements.txt 확인)' if line.specifier else ' (버전 조건 없음)'
+        result = None if security is None else security.get(line.line_number, 'not_evaluated')
+        if result == 'affected':
+            has_affected = True
+            note += ' (취약점이 있어 변경 필요)'
+        elif result in ('unknown', 'not_evaluated'):
+            note += ' (취약점 확인 못 함)'
         packages.append(f'- `{_format(line.normalized_name, line.extras, specifier, "")}`{note}')
     return '\n'.join([
         '## 의존성 기준',
         '',
         f'- Python {python_version}, 운영체제: {", ".join(platforms)}',
         '- 목록에 없는 패키지는 설치하기 전에 팀에 추가 요청을 올리고 승인을 받는다.',
-        '- 아래 버전 조건을 임의로 바꾸지 않는다.',
+        '- 아래 버전 조건을 임의로 바꾸지 않는다.' + (
+            ' "취약점이 있어 변경 필요"로 표시한 패키지는 예외이며, 바꿀 버전을 팀에 추가 요청으로 올려 승인을 받는다.'
+            if has_affected else ''),
+        *(['- 이 목록의 취약점은 아직 확인하지 않았다.'] if security is None else []),
         '- 이 목록은 안전이나 호환성을 보장하지 않는다.',
         '',
         '### 패키지',
