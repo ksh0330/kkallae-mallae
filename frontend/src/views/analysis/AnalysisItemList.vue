@@ -25,7 +25,7 @@ function describe(item) {
   }
 }
 
-const ORDER = ['affected', 'unknown', 'not_evaluated', 'no_known_vulnerabilities']
+const ORDER = ['affected', 'unknown', 'not_evaluated', 'unpinned', 'no_known_vulnerabilities']
 
 const rows = computed(() =>
   props.items

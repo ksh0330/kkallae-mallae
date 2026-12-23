@@ -13,8 +13,8 @@ import StatusBar from '@/views/projects/StatusBar.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PlanComparison from './PlanComparison.vue'
-import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage, runHeadline } from './labels'
-import { resultSegments, resultSteps } from './resultSteps'
+import { PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
+import { resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -99,7 +99,7 @@ watch(() => props.analysisId, load, { immediate: true })
   <div v-else-if="run" class="stack">
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
-    <p><StatusTag :tone="RUN_STATUS[run.status].tone">{{ RUN_STATUS[run.status].text }}</StatusTag></p>
+    <p><StatusTag :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag></p>
     <p class="headline"><SentenceLines :text="headline" /></p>
     <StatusBar :segments="resultSegments(run)" />
     <p v-if="run.status !== 'failed'" class="lines small muted">

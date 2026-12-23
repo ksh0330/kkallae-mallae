@@ -10,6 +10,8 @@ export const SECURITY_STATUS = {
   affected: { text: '취약점 발견', tone: 'block' },
   unknown: { text: '미확인', tone: 'unknown' },
   not_evaluated: { text: '조회하지 않음', tone: 'unknown' },
+  // 지금 설치되는 버전에서는 찾지 못했지만 버전이 바뀔 수 있어 통과로 보여주지 않는다.
+  unpinned: { text: '버전 미고정', tone: 'review' },
   no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'pass' },
 }
 
@@ -72,15 +74,24 @@ export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }
 
+// 분석 목록 API는 버전을 고정하지 않은 줄을 따로 세지 않는다. 확인하지 못했다고 단정하지 않도록 함께 적는다.
+export const unconfirmedLabel = ({ not_evaluated: skipped }) => (skipped ? '미확인 또는 버전 미고정' : '미확인')
+
+export function listStatus({ status, summary }) {
+  if (status === 'partial') return { ...RUN_STATUS.partial, text: `${unconfirmedLabel(summary)} 있음` }
+  return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
+}
+
 // 분석 한 번의 결과를 한 줄로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
 export function runSummary({ status, error_code: errorCode, summary }) {
   if (status === 'failed') return runErrorMessage(errorCode)
   const unconfirmed = summary.unknown + summary.not_evaluated
-  if (unconfirmed && unconfirmed === summary.items) return `패키지 ${summary.items}개 · 모두 미확인`
+  if (unconfirmed && unconfirmed === summary.items) return `패키지 ${summary.items}개 · 모두 ${unconfirmedLabel(summary)}`
   return [
     `패키지 ${summary.items}개`,
-    `취약점 발견 ${summary.affected}개`,
-    ...(unconfirmed ? [`미확인 ${unconfirmed}개`] : []),
+    // 버전 미고정 줄의 취약점은 이 수에 없으므로, 그런 줄이 있을 수 있으면 0개라고 쓰지 않는다.
+    ...(summary.affected || !summary.not_evaluated ? [`취약점 발견 ${summary.affected}개`] : []),
+    ...(unconfirmed ? [`${unconfirmedLabel(summary)} ${unconfirmed}개`] : []),
   ].join(' · ')
 }
 
@@ -122,10 +133,12 @@ export function installedStatus(entries) {
 // 화면에 보여줄 한 줄의 판정. 버전을 고정하지 않은 줄은 지금 설치되는 버전으로 확인한 결과를 쓴다.
 export function itemStatus(item, unpinned = []) {
   const installed = unpinned.filter((entry) => entry.line_number === item.line_number)
-  return installed.length ? installedStatus(installed) : item.security_status
+  if (!installed.length) return item.security_status
+  const status = installedStatus(installed)
+  return status === 'no_known_vulnerabilities' ? 'unpinned' : status
 }
 
-function unpinnedLines({ unpinned = [] }) {
+export function unpinnedLines({ unpinned = [] }) {
   const byLine = {}
   for (const entry of unpinned) (byLine[entry.line_number] ||= []).push(entry)
   return Object.values(byLine)
@@ -140,7 +153,7 @@ function installedHeadline(lines) {
     [count('unknown'), '개는 확인하지 못했고'],
   ].filter(([number]) => number).map(([number, text]) => `${number}${text}`)
   const sentence = parts.join(', ').replace(/있고$/, '있습니다').replace(/했고$/, '했습니다')
-  return `버전을 정하지 않은 패키지는 지금 설치되는 버전으로 확인했습니다. 그중 ${sentence}.`
+  return `버전을 정하지 않은 패키지 ${lines.length}개는 지금 설치되는 버전으로 살펴봤습니다. 그중 ${sentence}.`
 }
 
 // 패키지별 결과에는 없고 버전 조합을 계산해서 찾은 취약점. 버전을 정하지 않은 패키지와 간접 의존성이 여기에 나온다.

@@ -7,7 +7,7 @@ import AppPagination from '@/components/AppPagination.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { RUN_STATUS, runErrorMessage } from '@/views/analysis/labels'
+import { listStatus, runErrorMessage } from '@/views/analysis/labels'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { formatDateTime } from './format'
 import { runSegments } from './nextSteps'
@@ -113,9 +113,7 @@ load()
             <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
               {{ formatDateTime(run.created_at) }} 결과 보기
             </RouterLink>
-            <StatusTag :tone="RUN_STATUS[run.status]?.tone ?? 'unknown'">
-              {{ RUN_STATUS[run.status]?.text ?? run.status }}
-            </StatusTag>
+            <StatusTag :tone="listStatus(run).tone">{{ listStatus(run).text }}</StatusTag>
           </p>
           <p v-if="run.status === 'failed'" class="small">{{ runErrorMessage(run.error_code) }}</p>
           <template v-else>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { RUN_STATUS, runSummary } from '@/views/analysis/labels'
+import { listStatus, runSummary } from '@/views/analysis/labels'
 import { formatDateTime } from './format'
 import { platformLabels } from './platforms'
 import VerdictLabel from './requests/VerdictLabel.vue'
@@ -64,7 +64,7 @@ const latestFileId = computed(() => props.project.latest_dependency_file?.id)
         {{ latestFileId ? '아직 분석하지 않았습니다.' : '의존성 파일을 올리면 분석할 수 있습니다.' }}
       </p>
       <template v-else>
-        <p>{{ RUN_STATUS[latestRun.status]?.text ?? latestRun.status }} · {{ runSummary(latestRun) }}</p>
+        <p>{{ listStatus(latestRun).text }} · {{ runSummary(latestRun) }}</p>
         <p v-if="latestFileId && latestRun.dependency_file !== latestFileId" class="lines small">
           <span>그 뒤에 의존성 파일이 바뀌었습니다. </span>
           <span>다시 분석해 보세요. </span>

@@ -1,18 +1,19 @@
-import { groupFindings, runErrorMessage } from '@/views/analysis/labels'
+import { groupFindings, runErrorMessage, unconfirmedLabel } from '@/views/analysis/labels'
 import { findVerdict } from './requests/verdicts'
 
 export const MAX_STEPS = 3
 // 급한 순서. 여러 프로젝트의 할 일을 모을 때도 이 순서로 고른다.
-const ORDER = ['upload', 'vulnerable', 'decide', 'analyse', 'failed', 'unconfirmed']
+const ORDER = ['upload', 'vulnerable', 'decide', 'analyse', 'failed', 'unconfirmed', 'unpinned']
 const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
 
-// 분석 결과를 막대그래프 항목으로 바꾼다. 조회하지 않은 패키지도 미확인으로 센다.
-export function runSegments({ affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear }) {
+// 분석 결과를 막대그래프 항목으로 바꾼다. 조회하지 않은 패키지도 미확인과 함께 센다.
+export function runSegments(summary) {
+  const { affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear } = summary
   return [
     { tone: 'block', label: '취약점 발견', count: affected },
-    { tone: 'unknown', label: '미확인', count: unknown + skipped },
+    { tone: 'unknown', label: unconfirmedLabel(summary), count: unknown + skipped },
     { tone: 'pass', label: '알려진 취약점 미발견', count: clear },
   ]
 }
@@ -66,7 +67,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
       const text = analysis?.id === run.id ? describePackages(analysis) : `패키지 ${items}개 중 ${affected}개에서 찾았습니다.`
       add('vulnerable', 'alert', `취약점이 있는 패키지 ${affected}개 확인하기`, text, result)
     } else if (unknown + skipped) {
-      add('unconfirmed', 'info', `확인하지 못한 패키지 ${unknown + skipped}개 보기`, '이유와 해결 방법을 확인하세요.', result)
+      add('unconfirmed', 'info', `${unconfirmedLabel(run.summary)} 패키지 ${unknown + skipped}개 보기`, '이유와 해결 방법을 확인하세요.', result)
     }
   }
 
