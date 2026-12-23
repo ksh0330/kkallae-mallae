@@ -157,6 +157,7 @@ class AccessTests(APITestCase):
         self.assert_blocked(self.client.patch(url, {'title': '바꿈'}, format='json'), 403)
         self.assert_blocked(self.client.delete(url), 403)
         self.assert_blocked(self.client.delete(f'{url}comments/{self.comment.pk}/'), 403)
+        self.assert_blocked(self.client.patch(f'{url}comments/{self.comment.pk}/', {'body': '바꿈'}, format='json'), 403)
         self.assertEqual(self.saved(), before)
 
     def test_account_changes_apply_only_to_the_logged_in_user(self):

@@ -88,7 +88,7 @@
 | `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
-| `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
+| `Comment` | 김승현 | `post`, `author`, `parent`(답글이 달린 댓글, 한 단계만), `body`(2000자), `created_at`, `edited_at`, `deleted_at`(답글이 있어 자리만 남긴 댓글) |
 | `PostLike` | 김승현 | `post`, `user`, UNIQUE(`post`, `user`) |
 | `PostView` | 하연주 | `post`, `viewer_key`(해시), `created_at`, UNIQUE(`post`, `viewer_key`) |
 | `AIExplanation` | 김승현 | `explanations` 앱. `user`, `evidence_key`, `prompt_version`, `status`(`pending`/`succeeded`/`failed`), `error_code`, `content`(JSON), `created_at`. 분석 결과와 추가 요청을 모두 설명하므로 ERD와 달리 `finding` FK가 없음 |
@@ -279,8 +279,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/gitignore/projects/{id}/` | 하연주 | 프로젝트의 운영체제와 최신 의존성 파일에 맞는 항목 `{project, templates: [{key, name, reason}], packages[]}`. `packages[]`는 환경 변수 이름을 아는 패키지. AI를 쓰지 않음. 팀원이 아니면 404 |
 | GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`, `views`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}`. 글마다 `comment_count`, `like_count`, `view_count` 포함 |
 | GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만. GET은 조회수를 사람마다 한 번만 올림 |
-| POST | `/api/community/posts/{id}/comments/` | 김승현 | |
-| DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
+| POST | `/api/community/posts/{id}/comments/` | 김승현 | `{body, parent}`. `parent`는 답글을 달 댓글 id(생략하거나 null이면 댓글). 답글이나 삭제된 댓글, 다른 글의 댓글에 달면 400. 댓글은 `{id, author, body, created_at, parent, is_edited, is_deleted}`이고 글 상세의 `comments`는 단계 없이 작성순 |
+| PATCH, DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만. PATCH는 `{body}`이고 내용이 바뀌면 `is_edited`가 true. DELETE는 204. 답글이 있으면 내용만 지우고 `is_deleted: true`, `body: "삭제된 댓글입니다"`, `author: {id: null, username: ""}`로 남으며 `comment_count`에서 빠진다. 마지막 답글까지 지우면 함께 없어진다 |
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
 | POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
 | GET | `/api/ai/status/` | 김승현 | `{enabled}`. `false`이면 화면에서 버튼을 숨김 |
