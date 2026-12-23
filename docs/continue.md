@@ -33,8 +33,7 @@ npm ci
 
 값은 저장소에 없습니다. 원래 PC의 `.env`를 직접 옮기거나 새로 넣고, 커밋하지 않습니다. 항목 설명은 [`.env.example`](../.env.example)에 있습니다.
 
-- 그대로 실행해도 되는 것: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `PYPI_BASE_URL`, `OSV_API_BASE_URL`
-- AI를 켤 때 필요한 것: `AI_EXPLANATION_ENABLED`, `GMS_API_KEY`, `GMS_API_BASE_URL`, `GMS_MODEL`
+`.env.example`을 복사하면 모델(`gpt-6-sol`), base URL, AI 켜짐까지 채워져 있습니다. **`GMS_API_KEY`만 넣으면 됩니다.** 키를 비워 두면 AI 버튼만 나오지 않고 나머지는 모두 동작합니다.
 
 ## 켜기
 
