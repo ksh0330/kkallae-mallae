@@ -22,7 +22,7 @@ const props = defineProps({
 })
 
 const STEPS = [
-  '같이 설치되는 버전 후보 찾기',
+  '함께 설치되는 버전 후보 찾기',
   '후보마다 알려진 취약점(OSV) 확인하기',
   'AI가 후보 중에서 고르고 이유 쓰기',
 ]
@@ -110,7 +110,7 @@ function toggle(number) {
   off.value = next
 }
 const applyLabel = computed(() =>
-  chosen.value.length && chosen.value.every(hasNoFix) ? '현재 버전으로 고정' : `고른 ${chosen.value.length}개 적용`,
+  chosen.value.length && chosen.value.every(hasNoFix) ? '현재 버전으로 지정' : `고른 ${chosen.value.length}개 적용`,
 )
 const showPlans = () => document.getElementById('plans')?.scrollIntoView()
 const written = (item) =>
@@ -123,9 +123,9 @@ const pinnedFile = () =>
 async function download() {
   try {
     saveFile((await pinnedFile()).content, 'requirements.txt')
-    showToast('requirements.txt를 내려받았어요.')
+    showToast('requirements.txt를 내려받았습니다.')
   } catch (error) {
-    showToast(error.message || '파일을 만들지 못했어요.', { failed: true })
+    showToast(error.message || '파일을 만들지 못했습니다.', { failed: true })
   }
 }
 </script>
@@ -135,18 +135,17 @@ async function download() {
     <h2 id="pin-title" ref="title" class="h2" tabindex="-1">AI로 버전 정하기</h2>
     <template v-if="!result">
       <p class="lines">
-        <span>버전이 없거나 범위로 적힌 패키지가 {{ count }}개 있어요. </span>
-        <span>AI가 버전을 정하면 골라서 적용할 수 있어요. </span>
+        <span>버전이 없거나 범위로 적힌 패키지가 {{ count }}개 있습니다. </span>
       </p>
       <p>
         <button class="btn" type="button" :disabled="pending" @click="ask">
-          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 정해 달라고 하기' }}
+          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : '버전 추천받기' }}
         </button>
       </p>
       <AiQuota :refresh-key="pending" />
       <TaskProgress
         :pending="pending"
-        title="고정할 버전을 찾는 중"
+        title="지정할 버전을 찾는 중"
         :steps="STEPS"
         :error="failure?.text"
         :retryable="failure?.retry"
@@ -175,7 +174,7 @@ async function download() {
             </td>
             <td data-label="취약점"><span><StatusTag v-if="check(item)" :tone="check(item).tone">{{ check(item).text }}</StatusTag></span></td>
             <td data-label="이유">
-              <span><strong v-if="hasNoFix(item)" class="nofix block">{{ item.specifier ? '범위 안에 고친 버전 없음' : '고친 버전 없음' }}</strong>{{ item.reason }}</span>
+              <span><strong v-if="hasNoFix(item)" class="nofix block">{{ item.specifier ? '범위 안에 수정된 버전 없음' : '수정된 버전 없음' }}</strong>{{ item.reason }}</span>
             </td>
             <td data-label="사용">
               <button
@@ -206,14 +205,14 @@ async function download() {
           <StatusTag :tone="(PLAN_STATUS[result.combination.status] ?? PLAN_STATUS.unknown).tone">
             {{ (PLAN_STATUS[result.combination.status] ?? PLAN_STATUS.unknown).text }}
           </StatusTag>
-          <span v-if="checked.all" class="small">딸려 오는 것까지 {{ checked.all }}개 확인</span>
-          <span v-if="checked.unknown" class="small">· {{ checked.unknown }}개는 미확인</span>
-          <span v-if="remaining" class="small">· 프로젝트 전체에 남는 취약점 {{ remaining }}개</span>
+          <span v-if="checked.all" class="small">함께 설치되는 것까지 {{ checked.all }}개 확인</span>
+          <span v-if="checked.unknown" class="small">{{ checked.unknown }}개는 미확인</span>
+          <span v-if="remaining" class="small">프로젝트 전체에 남는 취약점 {{ remaining }}개</span>
           <button v-if="remaining && run.plans.length" class="btn btn--text" type="button" @click="showPlans">
             두 가지 방법 비교<AppIcon name="chevron-right" :size="16" />
           </button>
         </p>
-        <p v-if="chosen.length < picked.length" class="small muted">일부만 고르면 조합이 달라질 수 있어요. 적용한 뒤 다시 분석해 확인해요.</p>
+        <p v-if="chosen.length < picked.length" class="small muted">일부만 고르면 조합이 달라질 수 있습니다. 적용한 뒤 다시 분석해 확인하세요.</p>
         <div class="actions">
           <ApplyChanges v-if="chosen.length" :run="run" :label="applyLabel" :prepare="pinnedFile" main />
           <button class="btn btn--text" type="button" :disabled="!chosen.length" @click="download"><AppIcon name="download" />파일로 받기</button>

@@ -60,13 +60,13 @@ class ParseAnswerTest(SimpleTestCase):
         'recommendation': {'strategy': 'resolve_all', 'title': '취약점 최소화', 'reasons': ['남는 취약점이 0개로, 주 버전 유지 안의 7개보다 적습니다.']},
     }
     packages = [
-        {'name': 'django', 'from': '4.2.1', 'to': '5.2.20', 'reason': '지금 버전에 알려진 취약점이 56개 있습니다.'},
-        {'name': 'urllib3', 'from': '1.26.20', 'to': '2.8.0', 'reason': '지금 버전에 알려진 취약점이 7개 있습니다.'},
-        {'name': 'numpy', 'from': '1.24.0', 'to': '2.5.5', 'reason': '함께 바뀌는 패키지입니다.'},
+        {'name': 'django', 'from': '4.2.1', 'to': '5.2.20', 'reason': '현재 버전에 알려진 취약점이 56개 있습니다.'},
+        {'name': 'urllib3', 'from': '1.26.20', 'to': '2.8.0', 'reason': '현재 버전에 알려진 취약점이 7개 있습니다.'},
+        {'name': 'numpy', 'from': '1.24.0', 'to': '2.5.5', 'reason': '함께 변경되는 패키지입니다.'},
     ]
     answer = {
         'conclusion': "남는 취약점이 더 적은 '취약점 최소화' 방법을 추천합니다.", 'packages': packages,
-        'cautions': ['django는 맨 앞 숫자가 바뀝니다.', 'CVE-2099-1을 보세요.'], 'next_steps': ['주요 기능을 테스트하세요.'],
+        'cautions': ['django는 맨 앞 숫자가 변경됩니다.', 'CVE-2099-1을 보세요.'], 'next_steps': ['주요 기능을 테스트하세요.'],
     }
 
     def parse(self, evidence=evidence, **changed):
@@ -81,7 +81,7 @@ class ParseAnswerTest(SimpleTestCase):
         parsed = self.parse()
         self.assertEqual(parsed['packages'], self.packages)
         self.assertEqual(parsed['package_count'], 25)
-        self.assertEqual(parsed['cautions'], ['django는 맨 앞 숫자가 바뀝니다.'])
+        self.assertEqual(parsed['cautions'], ['django는 맨 앞 숫자가 변경됩니다.'])
         self.assertEqual((parsed['summary'], parsed['points']), (parsed['conclusion'], parsed['cautions']))
 
     def test_the_table_must_be_the_plan_the_server_chose(self):
@@ -358,7 +358,7 @@ class ExplanationAPITest(ProjectAPITestCase):
                 input_status='version_not_pinned', query_status='not_queried', security_status='not_evaluated')
         answer = {
             **ANSWER, 'conclusion': 'pillow 13.0.0에 알려진 취약점이 있습니다. 주 버전 유지 방법을 추천합니다.',
-            'packages': [{'name': 'django', 'from': '4.2.1', 'to': '4.2.30', 'reason': '함께 바뀌는 패키지입니다.'}],
+            'packages': [{'name': 'django', 'from': '4.2.1', 'to': '4.2.30', 'reason': '함께 변경되는 패키지입니다.'}],
         }
         response, sent = self.explain('analysis', run.pk, return_value=reply(answer))
         self.assertEqual((response.status_code, response.data['summary']), (200, answer['conclusion']))

@@ -10,10 +10,10 @@ export function resultSegments({ items, unpinned, transitive, source_file: file 
   const count = (...statuses) => packages.filter((status) => statuses.includes(status)).length
   return [
     { tone: 'block', label: '취약한 패키지', count: count('affected') },
-    { tone: 'block', label: '같이 설치되는 취약 패키지', count: transitiveAffected({ items, transitive }).length },
+    { tone: 'block', label: '함께 설치되는 취약 패키지', count: transitiveAffected({ items, transitive }).length },
     { tone: 'unknown', label: '미확인', count: count('unknown', 'not_evaluated') },
-    { tone: 'review', label: '버전 미고정 중 미발견', count: count('unpinned') },
-    { tone: 'pass', label: '알려진 취약점 미발견', count: count('no_known_vulnerabilities') },
+    { tone: 'review', label: '버전 미지정, 취약점 없음', count: count('unpinned') },
+    { tone: 'pass', label: '알려진 취약점 없음', count: count('no_known_vulnerabilities') },
     unreadSegment(file),
   ]
 }
@@ -39,7 +39,7 @@ export function installStatus({ plans = [], source_file: file, conflicts = [] })
   }
   const scope = unreadPackages(file).length ? ' (읽은 패키지 기준)' : ''
   const changed = solved.every((plan) => plan.changes.length)
-  return { text: `${changed ? '바꾼 버전은 같이 설치 가능' : '같이 설치 가능'}${scope}`, tone: 'pass' }
+  return { text: `${changed ? '변경하면 충돌 없음' : '충돌 없음'}${scope}`, tone: 'pass' }
 }
 
 // 결과 화면에서 가장 크게 보여줄 말. 분석이 끝났다는 상태가 아니라 무엇을 찾았는지 쓴다. 개수는 아래 막대에서 보여준다.
@@ -49,15 +49,15 @@ export function resultStatus(run) {
   if (run.status !== 'partial' && run.status !== 'completed') return RUN_STATUS[run.status]
   const [affected, installedOnly, unconfirmed] = resultSegments(run).map(({ count }) => count)
   if (affected || installedOnly) return { text: '취약점 발견', tone: 'block' }
-  if (run.status === 'completed') return { text: '알려진 취약점을 찾지 못함', tone: '' }
+  if (run.status === 'completed') return { text: '알려진 취약점 없음', tone: '' }
   if (unconfirmed || unreadPackages(run.source_file).length) return { text: '확인하지 못한 항목 있음', tone: 'unknown' }
-  return checkedLines(run).length ? { text: '알려진 취약점을 찾지 못함', tone: '' } : RUN_STATUS.partial
+  return checkedLines(run).length ? { text: '알려진 취약점 없음', tone: '' } : RUN_STATUS.partial
 }
 
 // 버전을 고정하지 않았다는 것은 결과와 따로 알린다.
 export function unpinnedNote(run) {
   const count = run.status === 'failed' ? 0 : checkedLines(run).length
-  return count ? `버전을 고정하지 않은 ${count}개는 지금 설치되는 버전으로 확인했어요.` : ''
+  return count ? `버전을 지정하지 않은 ${count}개는 현재 설치되는 버전으로 확인했습니다.` : ''
 }
 
 // 분석 결과에서 이어서 할 일. 저장된 결과에 근거가 있을 때만 돌려준다.
@@ -84,29 +84,29 @@ export function resultSteps(run) {
       && plan.strategy === run.recommendation?.strategy)
       ?? run.plans.find((plan) => plan.status === 'resolved' && plan.changes.length)
     if (fix) {
-      add('conflict', 'alert', '버전 충돌 풀기', `'${STRATEGY[fix.strategy].title}' 방법으로 바꾸면 충돌이 풀려요.`,
-        '바꿀 버전 보기', { hash: '#plans' })
+      add('conflict', 'alert', '버전 충돌 풀기', `'${STRATEGY[fix.strategy].title}' 방법으로 변경하면 충돌이 해결됩니다.`,
+        '변경 가능한 버전 보기', { hash: '#plans' })
     } else {
-      add('conflict', 'alert', '버전 충돌 확인하기', '같이 설치되는 조합이 없어요. 충돌하는 패키지의 버전을 확인하세요.',
+      add('conflict', 'alert', '버전 충돌 확인하기', '함께 설치할 수 있는 조합이 없습니다. 충돌하는 패키지의 버전을 확인하세요.',
         '충돌 보기', { hash: '#conflicts' })
     }
   }
   if (changes) {
-    add('vulnerable', 'refresh', '취약점이 있는 패키지의 버전 바꾸기', describePackages(run), '두 가지 방법 비교하기', { hash: '#plans' })
+    add('vulnerable', 'refresh', '취약한 패키지의 버전 변경', describePackages(run), '두 가지 방법 비교하기', { hash: '#plans' })
   } else if (affected && isUnfixable(run)) {
-    add('vulnerable', 'alert', '고친 버전이 아직 없어요', '지금 버전을 두고 새 버전을 기다리거나 대체 패키지를 검토하세요.', '취약점 보기', { hash: '#items' })
+    add('vulnerable', 'alert', '수정된 버전이 아직 없습니다', '현재 버전을 두고 새 버전을 기다리거나 대체 패키지를 검토하세요.', '취약점 보기', { hash: '#items' })
   } else if (affected && checked.length) {
-    add('vulnerable', 'spark', 'AI로 버전 정하기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '정하러 가기', { hash: '#pins' })
+    add('vulnerable', 'spark', 'AI로 버전 정하기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 지정하지 않은 패키지부터 정해 보세요.', '정하러 가기', { hash: '#pins' })
   } else if (affected) {
     add('vulnerable', 'alert', '취약점이 발견된 패키지 확인하기', '취약점을 줄일 버전 조합을 찾지 못했습니다. 패키지별 취약점을 확인하세요.', '취약점 보기', { hash: '#items' })
   } else if (installedOnly) {
     const found = transitiveAffected(run)
     const names = found.slice(0, VISIBLE_PACKAGES).map((entry) => entry.package).join(', ')
     const unfixable = found.every((entry) => entry.findings.every((finding) => !finding.fixed_versions.length))
-    add('vulnerable', 'alert', unfixable ? '고친 버전이 아직 없어요' : '같이 설치되는 패키지 확인하기',
+    add('vulnerable', 'alert', unfixable ? '수정된 버전이 아직 없습니다' : '함께 설치되는 패키지 확인하기',
       unfixable
-        ? `파일에 없지만 같이 설치되는 ${names}의 취약점이에요. 새 버전을 기다리거나 대체 패키지를 검토하세요.`
-        : `파일에 없지만 같이 설치되는 ${names}에 취약점이 있어요.`,
+        ? `파일에 없지만 함께 설치되는 ${names}의 취약점입니다. 새 버전을 기다리거나 대체 패키지를 검토하세요.`
+        : `파일에 없지만 함께 설치되는 ${names}에 취약점이 있습니다.`,
       '취약점 보기', { hash: '#items' })
   }
   if (unconfirmed) {
@@ -118,8 +118,8 @@ export function resultSteps(run) {
     const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>
       `${entries[0].package} ${entries.map(({ version }) => version).join(' 또는 ')}`)
     const rest = checked.length - names.length
-    add('unpinned', 'spark', 'AI로 버전 정하기',
-      `버전을 정하지 않아 지금 설치하면 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}가 됩니다.`, '정하러 가기', { hash: '#pins' })
+    add('unpinned', 'spark', 'AI로 버전 정하기 (권장)',
+      `버전을 지정하지 않아 현재 설치되는 버전은 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}입니다.`, '정하러 가기', { hash: '#pins' })
   }
   return steps
 }

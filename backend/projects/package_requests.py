@@ -100,7 +100,7 @@ def is_current(package_request, project, latest):
 def _version_to_record(package_request, latest):
     """버전 없이 요청한 새 패키지를 파일에 적을 때 쓸 버전. 확인한 버전이 없으면 빈 문자열.
 
-    그사이 파일이나 환경이 바뀌었으면 지금 기준으로 다시 확인한다. 승인자가 보지 못한 이유가 새로
+    그사이 파일이나 환경이 변경되었으면 지금 기준으로 다시 확인한다. 승인자가 보지 못한 이유가 새로
     나오면 그 버전을 쓰지 않는다.
     """
     project, detail = package_request.project, package_request.verdict_detail

@@ -44,7 +44,7 @@ function byPackage(entries) {
     <div class="stack body">
     <p class="change">
       이번 분석의 취약점 <strong>{{ total }}개</strong>
-      <span v-if="transitive" class="small muted">(직접 넣은 패키지 {{ total - transitive }}개, 같이 설치되는 패키지 {{ transitive }}개)</span>
+      <span v-if="transitive" class="small muted">(직접 넣은 패키지 {{ total - transitive }}개, 함께 설치되는 패키지 {{ transitive }}개)</span>
     </p>
     <p v-if="before || after">
       지난 분석 {{ before }}개 → 이번 {{ after }}개<template v-if="comparison.unconfirmed.length">, 비교하지 못한 것은 {{ comparison.unconfirmed.length }}개</template>
@@ -55,7 +55,6 @@ function byPackage(entries) {
     </p>
     <p v-if="!found.length" class="lines muted">
       <span>두 분석에서 비교할 취약점이 없습니다. </span>
-      <span>확인하지 못한 패키지는 패키지별 결과에서 볼 수 있습니다. </span>
     </p>
     <details class="more" v-for="group in found" :key="group.key" :open="group.key === 'new'">
       <summary><StatusTag :tone="group.tone">{{ group.text }}</StatusTag> {{ group.entries.length }}개</summary>

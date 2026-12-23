@@ -186,7 +186,7 @@ watch(() => props.postId, load, { immediate: true })
       </div>
     </form>
 
-    <AppDialog ref="leaveDialog" kind="warning" title="쓰던 글이 있어요" @close="stay">
+    <AppDialog ref="leaveDialog" kind="warning" title="작성 중인 글이 있습니다" @close="stay">
       <p>나가면 저장하지 않은 내용이 사라집니다.</p>
       <div class="actions">
         <button class="btn" type="button" @click="leave">나가기</button>

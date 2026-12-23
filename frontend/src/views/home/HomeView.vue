@@ -8,18 +8,18 @@ import HomeSection from './HomeSection.vue'
 
 // 기능마다 한 줄씩만 적는다.
 const FEATURES = [
-  { icon: 'search', title: '패키지 검색', text: '이름이나 용도로 찾고 취약점을 봅니다.' },
+  { icon: 'search', title: '패키지 검색', text: '이름이나 용도로 검색하고 취약점을 확인합니다.' },
   { icon: 'upload', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
   { icon: 'refresh', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
-  { icon: 'spark', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
-  { icon: 'users', title: '요청 승인', text: '새 패키지는 요청하고 승인합니다.' },
+  { icon: 'spark', title: 'AI 추천과 설명', text: '패키지를 추천하고 분석 결과를 설명합니다.' },
+  { icon: 'users', title: '요청 승인', text: '새 패키지는 팀의 승인을 거칩니다.' },
   { icon: 'file', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
-  { icon: 'check', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
-  { icon: 'comment', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
+  { icon: 'check', title: '.gitignore 만들기', text: 'Git에서 제외할 파일 목록을 만듭니다.' },
+  { icon: 'comment', title: '커뮤니티', text: '설치와 취약점 대응 경험을 공유합니다.' },
 ]
 const WAYS = [
-  { image: 'solo', title: '혼자 쓸 때', steps: ['프로젝트를 만들고 파일을 올립니다.', '취약한 패키지를 확인합니다.', '바꿀 버전을 골라 적용합니다.'] },
-  { image: 'team', title: '팀과 함께 쓸 때', steps: ['사용자명이나 이메일로 팀원을 초대합니다.', '새 패키지는 요청하고 승인합니다.', '정한 버전을 파일로 나눠 씁니다.'] },
+  { image: 'solo', title: '혼자 쓸 때', steps: ['프로젝트를 만들고 파일을 올립니다.', '취약한 패키지를 확인합니다.', '변경할 버전을 골라 적용합니다.'] },
+  { image: 'team', title: '팀과 함께 쓸 때', steps: ['사용자명이나 이메일로 팀원을 초대합니다.', '새 패키지는 팀의 승인을 거칩니다.', '정한 버전을 파일로 나눠 씁니다.'] },
 ]
 </script>
 
@@ -40,12 +40,12 @@ const WAYS = [
     <DependencyStory />
 
     <div id="how" class="anchor">
-      <HomeSection eyebrow="HOW" title="세 단계면 돼요">
+      <HomeSection eyebrow="HOW" title="세 단계로 끝납니다">
         <HomeFlow v-reveal="120" />
       </HomeSection>
     </div>
 
-    <HomeSection class="dark" eyebrow="FEATURES" title="깔래말래는 이런 일을 해요" lead="의존성 분석부터 취약점 대응까지">
+    <HomeSection class="dark" eyebrow="FEATURES" title="깔래말래의 주요 기능" lead="의존성 분석부터 취약점 대응까지">
       <ul class="features">
         <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
           <div class="features__card">

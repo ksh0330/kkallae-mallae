@@ -27,9 +27,9 @@ class AnalysisRun(models.Model):
     environment = models.JSONField(default=dict, blank=True, help_text='분석 당시 Python 버전과 플랫폼')
     plans = models.JSONField(default=list, blank=True, help_text='두 가지 안. docs/team-plan.md 5절')
     unpinned = models.JSONField(
-        default=list, blank=True, help_text='버전을 고정하지 않은 줄을 계산한 설치 버전으로 확인한 결과')
+        default=list, blank=True, help_text='버전을 지정하지 않은 줄을 계산한 설치 버전으로 확인한 결과')
     transitive = models.JSONField(
-        null=True, blank=True, help_text='파일에 없지만 같이 설치되는 패키지의 확인 결과. null이면 저장하기 전의 분석')
+        null=True, blank=True, help_text='파일에 없지만 함께 설치되는 패키지의 확인 결과. null이면 저장하기 전의 분석')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     judgement_version = models.CharField(max_length=20, blank=True)
     error_code = models.CharField(max_length=50, blank=True)
@@ -53,7 +53,7 @@ class AnalysisItem(models.Model):
 
     class InputStatus(models.TextChoices):
         VALID = 'valid', '버전 고정'
-        VERSION_NOT_PINNED = 'version_not_pinned', '버전 미고정'
+        VERSION_NOT_PINNED = 'version_not_pinned', '버전 미지정'
         UNSUPPORTED = 'unsupported', '지원하지 않는 형식'
         PARSE_ERROR = 'parse_error', '해석 실패'
 
@@ -67,7 +67,7 @@ class AnalysisItem(models.Model):
         NOT_EVALUATED = 'not_evaluated', '미평가'
         AFFECTED = 'affected', '취약점 발견'
         UNKNOWN = 'unknown', '미확인'
-        NO_KNOWN = 'no_known_vulnerabilities', '알려진 취약점 미발견'
+        NO_KNOWN = 'no_known_vulnerabilities', '알려진 취약점 없음'
 
     analysis_run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name='items')
     line_number = models.PositiveIntegerField(help_text='snapshot_content의 줄 번호')

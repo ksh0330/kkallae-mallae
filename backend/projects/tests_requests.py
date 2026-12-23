@@ -218,7 +218,7 @@ class PackageRequestAPITest(ProjectAPITestCase):
         self.assertEqual(self.project.dependency_files.get().raw_content, 'requests==2.32.0\n')
 
     def approve_unversioned(self, content=None, raw_text='requests[socks]', fresh=None, **detail):
-        """요청 뒤에 파일이 바뀐 상황은 fresh(다시 판정한 결과)로 만든다. 승인 뒤의 파일 내용을 돌려준다."""
+        """요청 뒤에 파일이 변경된 상황은 fresh(다시 판정한 결과)로 만든다. 승인 뒤의 파일 내용을 돌려준다."""
         DependencyFile.objects.filter(project=self.project).delete()
         if content and fresh is None:
             file = DependencyFile.objects.create(project=self.project, raw_content=content)

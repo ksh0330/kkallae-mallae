@@ -247,10 +247,10 @@ def build_agents(lines, python_version, platforms, security=None, *, still_affec
         f'- Python {python_version}, 운영체제: {", ".join(platforms)}',
         '- 목록에 없는 패키지는 설치하기 전에 팀에 추가 요청을 올리고 승인을 받는다.',
         '- 아래 버전 조건을 임의로 바꾸지 않는다.' + (
-            ' "취약점이 있어 변경 필요"로 표시한 패키지는 예외이며, 바꿀 버전을 팀에 추가 요청으로 올려 승인을 받는다.'
+            ' "취약점이 있어 변경 필요"로 표시한 패키지는 예외이며, 변경할 버전을 팀에 추가 요청으로 올려 승인을 받는다.'
             if has_affected else ''),
         *([
-            '- 이 목록은 바뀐 뒤에 아직 분석하지 않았다. 취약점 표시는 지난 분석의 결과이다.' if has_affected
+            '- 이 목록은 변경된 뒤에 아직 분석하지 않았다. 취약점 표시는 지난 분석의 결과이다.' if has_affected
             else '- 이 목록의 취약점은 아직 확인하지 않았다.'] if security is None else []),
         '',
         '### 패키지',

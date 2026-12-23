@@ -1,4 +1,4 @@
-"""여러 의존성 파일을 함께 분석하고, 충돌을 찾고, 고친 버전을 파일마다 적용하는 흐름."""
+"""여러 의존성 파일을 함께 분석하고, 충돌을 찾고, 수정된 버전을 파일마다 적용하는 흐름."""
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase

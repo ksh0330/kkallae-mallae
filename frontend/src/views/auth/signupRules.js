@@ -10,7 +10,7 @@ const lengthOf = (text) => [...text].length
 
 export const USERNAME_MAX = username.max_length
 export const PASSWORD_MAX = password.max_length
-export const PASSWORD_HINT = `${password.min_length}자 이상, 영문·숫자·특수문자 중 ${password.min_kinds}가지 이상`
+export const PASSWORD_HINT = `${password.min_length}자 이상, 영문, 숫자, 특수문자 중 ${password.min_kinds}가지 이상`
 
 // 틀린 이유를 돌려준다. 문제가 없으면 빈 문자열이다. 빈 값과 최대 길이는 FormField가 확인한다.
 export function checkUsername(name) {

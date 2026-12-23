@@ -70,7 +70,7 @@ def _check(line, project, result):
 
 
 def check_lines(lines, source=None):
-    """입력 순서를 유지한 CheckedLine 목록. 버전이 고정되지 않은 줄은 조회하지 않는다.
+    """입력 순서를 유지한 CheckedLine 목록. 버전이 지정되지 않은 줄은 조회하지 않는다.
 
     source를 주면 그 OSV 조회 결과와 제한 시간을 함께 쓴다.
     """

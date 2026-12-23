@@ -162,7 +162,7 @@ watch(() => props.analysisId, load, { immediate: true })
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
     <p v-if="changed" class="stale" role="status">
-      <AppIcon name="clock" />지난 분석이에요. 그 뒤에 {{ changed }}이 바뀌었어요.
+      <AppIcon name="clock" />분석 후 {{ changed }}이 변경되었습니다.
     </p>
     <div class="result">
       <p>
@@ -183,7 +183,8 @@ watch(() => props.analysisId, load, { immediate: true })
     <p v-if="unpinnedNote(run)" class="small muted">{{ unpinnedNote(run) }}</p>
     <p class="info-tags">
       <span v-if="environment" class="info-tag">{{ environment }}</span>
-      <span v-if="run.source_file?.format" class="info-tag">{{ run.source_file.format }}에서 읽음</span>
+      <span v-if="run.files?.length > 1" class="info-tag">{{ run.files.map((file) => file.name).join(', ') }}</span>
+      <span v-else-if="run.source_file?.format" class="info-tag">{{ run.source_file.format }}에서 읽음</span>
       <span class="info-tag">{{ formatTime(run.completed_at || run.created_at) }}</span>
     </p>
     <div class="links">
@@ -196,7 +197,7 @@ watch(() => props.analysisId, load, { immediate: true })
         :project-id="run.project.id"
         :project-name="run.project.name"
         :run-id="run.id"
-        :warning="changed ? '지난 분석으로 만든 파일이에요.' : ''"
+        :warning="changed ? '지난 분석으로 만든 파일입니다.' : ''"
       />
       <RouterLink v-if="run.previous_run" class="btn btn--text" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         지난 분석 보기
@@ -210,8 +211,8 @@ watch(() => props.analysisId, load, { immediate: true })
       @retry="analyseAgain"
     />
     <p v-if="storedAt" class="panel stored" role="status">
-      <strong>일부는 최신 확인을 못 했어요.</strong>
-      OSV에 연결하지 못해 {{ formatTime(storedAt) }}에 확인해 둔 자료로 봤어요. 그 뒤에 나온 취약점은 빠졌을 수 있어요.
+      <strong>일부는 최신 정보를 확인하지 못했습니다.</strong>
+      OSV에 연결하지 못해 {{ formatTime(storedAt) }}에 확인해 둔 자료를 사용했습니다. 그 뒤에 나온 취약점은 빠졌을 수 있습니다.
     </p>
     <NextSteps v-if="!changed" :steps="resultSteps(run)" />
     <div v-if="hasUnpinned && !changed" id="pins">

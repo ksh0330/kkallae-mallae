@@ -10,7 +10,7 @@ export const RUN_STATUS = {
 export const ANALYSIS_STEPS = [
   '의존성 파일에서 패키지와 버전 읽기',
   '공개 취약점 목록(OSV)에서 찾아보기',
-  '팀 환경에 같이 설치되는 버전 조합 계산하기',
+  '팀 환경에 함께 설치되는 버전 조합 계산하기',
 ]
 
 export const SECURITY_STATUS = {
@@ -18,19 +18,19 @@ export const SECURITY_STATUS = {
   unknown: { text: '미확인', tone: 'unknown' },
   not_evaluated: { text: '조회하지 않음', tone: 'unknown' },
   // 지금 설치되는 버전에서는 찾지 못했지만 버전이 바뀔 수 있어 통과로 보여주지 않는다.
-  unpinned: { text: '버전 미고정', tone: 'review' },
-  no_known_vulnerabilities: { text: '알려진 취약점 미발견', tone: 'pass' },
+  unpinned: { text: '버전 미지정', tone: 'review' },
+  no_known_vulnerabilities: { text: '알려진 취약점 없음', tone: 'pass' },
 }
 
 export const PLAN_STATUS = {
-  resolved: { text: '같이 설치 가능', tone: 'pass' },
+  resolved: { text: '충돌 없음', tone: 'pass' },
   conflict: { text: '맞는 조합 없음', tone: 'block' },
   unknown: { text: '확인하지 못함', tone: 'unknown' },
 }
 
 export const STRATEGY = {
-  keep_major: { title: '주 버전 유지', hint: '파일에 적은 패키지는 버전 맨 앞 숫자를 그대로 유지합니다. 코드를 적게 고치고 싶을 때 알맞습니다.' },
-  resolve_all: { title: '취약점 최소화', hint: '버전 맨 앞 숫자가 바뀌는 것도 허용합니다. 사용법이 달라질 수 있습니다.' },
+  keep_major: { title: '주 버전 유지', hint: '파일에 적은 패키지는 버전 맨 앞 숫자를 그대로 유지합니다.' },
+  resolve_all: { title: '취약점 최소화', hint: '버전 맨 앞 숫자가 변경되는 것도 허용합니다. 사용법이 달라질 수 있습니다.' },
 }
 
 export const PLATFORM = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
@@ -99,7 +99,7 @@ export function countSummary({
     unpinnedClear: unpinned?.no_known_vulnerabilities ?? 0,
     clear,
     checked,
-    label: skipped && !unpinned ? '미확인 또는 버전 미고정' : '미확인',
+    label: skipped && !unpinned ? '미확인 또는 버전 미지정' : '미확인',
     // 나눌 수 없으면 버전 미고정 줄에 취약점이 있을 수 있다.
     mayHideAffected: skipped > 0 && !unpinned,
   }
@@ -109,12 +109,12 @@ export function listStatus({ status, summary }) {
   if (status !== 'partial' && status !== 'completed') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
   const { affected, transitive, unconfirmed, checked, label } = countSummary(summary)
   if (affected) {
-    const note = transitive ? ` (같이 설치 ${transitive}개 포함)` : ''
+    const note = transitive ? `, 함께 설치되는 ${transitive}개 포함` : ''
     return { text: `취약한 패키지 ${affected}개${note}`, tone: 'block' }
   }
   if (status === 'completed') return SECURITY_STATUS.no_known_vulnerabilities
   if (unconfirmed) return { text: `${label} ${unconfirmed}개`, tone: 'unknown' }
-  return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
+  return checked ? { text: `버전 미지정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
 }
 
 // 취약점 ID 목록을 개수로 센다. 같은 취약점이 GHSA와 PYSEC에 따로 올라 있으면 하나로 센다.
@@ -145,8 +145,8 @@ export function installedCheck({ version, security_status: status, evidence_ids:
   const result =
     status === 'affected'
       ? `취약점 ${countAdvisories(null, ids)}개`
-      : status === 'unknown' ? '확인하지 못함' : '알려진 취약점 미발견'
-  return `지금 설치하면 ${version} · ${result}`
+      : status === 'unknown' ? '확인하지 못함' : '알려진 취약점 없음'
+  return `현재 설치되는 버전 ${version}\n${result}`
 }
 
 // 한 패키지의 결과가 여럿이면(환경마다 버전이 다름) 가장 주의할 상태를 쓴다.
@@ -194,8 +194,8 @@ export function transitiveSentence(run) {
   const names = found.slice(0, 3).map(({ name }) => name).join(', ') + (found.length > 3 ? ' 등' : '')
   const unfixed = found.filter(({ groups }) => groups.some((group) => !group.fixedVersions.length))
   return [
-    `파일에는 없지만 같이 설치되는 ${names}에 취약점 ${total}개가 있어요.`,
-    unfixed.length ? `${unfixed.map(({ name }) => name).join(', ')}에는 아직 고친 버전이 없는 취약점이 있어요.` : '',
+    `파일에는 없지만 함께 설치되는 ${names}에 취약점 ${total}개가 있습니다.`,
+    unfixed.length ? `${unfixed.map(({ name }) => name).join(', ')}에는 수정된 버전이 아직 없는 취약점이 있습니다.` : '',
   ].filter(Boolean).join(' ')
 }
 

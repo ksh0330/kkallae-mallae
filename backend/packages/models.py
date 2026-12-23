@@ -12,7 +12,7 @@ class Package(models.Model):
 
     class OsvStatus(models.TextChoices):
         FOUND = 'vulnerabilities_found', '취약점 발견'
-        NONE_KNOWN = 'no_known_vulnerabilities', '알려진 취약점 미발견'
+        NONE_KNOWN = 'no_known_vulnerabilities', '알려진 취약점 없음'
         FAILED = 'query_failed', '조회 실패'
         NOT_QUERIED = 'not_queried', '미조회'
 

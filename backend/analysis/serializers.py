@@ -89,7 +89,7 @@ def _finding_groups(findings):
 
 
 def run_groups(run):
-    """{패키지: {osv_id: 그룹 ID}}. 파일에 적은 패키지와 지금 같이 설치되는 패키지에서 찾은 취약점만 안다."""
+    """{패키지: {osv_id: 그룹 ID}}. 파일에 적은 패키지와 지금 함께 설치되는 패키지에서 찾은 취약점만 안다."""
     return {
         **{entry['package']: finding_groups(entry) for entry in transitive_rows(run)},
         **{item.normalized_name: _finding_groups(item.findings.all()) for item in run.items.all()},
@@ -97,7 +97,7 @@ def run_groups(run):
 
 
 def transitive_counts(run, names):
-    """파일에 없지만 같이 설치되는 패키지의 결과별 개수. names는 파일에 적은 패키지이다."""
+    """파일에 없지만 함께 설치되는 패키지의 결과별 개수. names는 파일에 적은 패키지이다."""
     found = {}
     for entry in transitive_rows(run):
         if entry['package'] not in names:
@@ -157,7 +157,7 @@ def package_items(run):
 
 
 def unpinned_counts(run, numbers=None):
-    """버전을 고정하지 않은 줄의 결과별 개수. 환경마다 버전이 달라 결과가 여럿이면 가장 주의할 것 하나로 센다.
+    """버전을 지정하지 않은 줄의 결과별 개수. 환경마다 버전이 달라 결과가 여럿이면 가장 주의할 것 하나로 센다.
 
     이 줄들은 summary의 not_evaluated에도 들어 있다.
     """
@@ -173,7 +173,7 @@ def unpinned_counts(run, numbers=None):
 class AnalysisListSerializer(serializers.ModelSerializer):
     summary = serializers.SerializerMethodField()
     is_environment_changed = serializers.SerializerMethodField(
-        help_text='이 분석 뒤에 프로젝트의 Python 버전이나 운영체제가 바뀌었는지')
+        help_text='이 분석 뒤에 프로젝트의 Python 버전이나 운영체제가 변경되었는지')
 
     class Meta:
         model = AnalysisRun
@@ -207,7 +207,7 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     plan_files = serializers.SerializerMethodField()
     source_file = serializers.SerializerMethodField()
     transitive = serializers.SerializerMethodField(
-        help_text='파일에 없지만 같이 설치되는 패키지 중 취약점이 있거나 확인하지 못한 것')
+        help_text='파일에 없지만 함께 설치되는 패키지 중 취약점이 있거나 확인하지 못한 것')
 
     class Meta(AnalysisListSerializer.Meta):
         fields = [

@@ -36,7 +36,7 @@ def _key(row):
 
 
 def _line_results(run):
-    """[(AnalysisItem, LineResult)]. 버전을 고정하지 않은 줄은 분석할 때 설치되던 버전의 결과이다."""
+    """[(AnalysisItem, LineResult)]. 버전을 지정하지 않은 줄은 분석할 때 설치되던 버전의 결과이다."""
     installed = {}
     # 환경마다 버전이 다르면 한 줄에 결과가 여러 개이다. 가장 나쁜 결과를 남긴다.
     for entry in sorted(run.unpinned, key=lambda entry: _ORDER.index(entry['security_status']), reverse=True):
@@ -112,7 +112,7 @@ def build_warnings(files, is_analysed, results, *, is_environment_changed=False)
     if not is_analysed:
         add('NOT_ANALYSED', '지금 의존성 파일은 아직 분석하지 않았습니다. 분석해야 취약점이 있는지 알 수 있습니다.')
     elif is_environment_changed:
-        add('ENVIRONMENT_CHANGED', '분석한 뒤에 Python 버전이나 운영체제가 바뀌었습니다. 다시 분석해야 지금 환경의 결과를 알 수 있습니다.')
+        add('ENVIRONMENT_CHANGED', '분석한 뒤에 Python 버전이나 운영체제가 변경되었습니다. 다시 분석해야 지금 환경의 결과를 알 수 있습니다.')
     try:
         lines = [line for line in files.parse() if line.normalized_name]
     except RequirementsFileError:

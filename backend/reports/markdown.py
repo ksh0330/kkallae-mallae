@@ -15,11 +15,11 @@ from vulnerabilities.grouping import count_vulnerabilities
 RUN_STATUS = {'completed': '분석 완료', 'partial': '일부 미확인', 'failed': '분석 실패', 'pending': '대기 중'}
 SECURITY_STATUS = {
     'affected': '취약점 발견', 'unknown': '미확인', 'not_evaluated': '조회하지 않음',
-    'no_known_vulnerabilities': '알려진 취약점 미발견',
+    'no_known_vulnerabilities': '알려진 취약점 없음',
     # 지금 설치되는 버전에서는 찾지 못했지만 버전이 바뀔 수 있어 통과로 쓰지 않는다.
-    'unpinned': '버전 미고정',
+    'unpinned': '버전 미지정',
 }
-PLAN_STATUS = {'resolved': '같이 설치 가능', 'conflict': '맞는 조합 없음', 'unknown': '확인하지 못함'}
+PLAN_STATUS = {'resolved': '충돌 없음', 'conflict': '맞는 조합 없음', 'unknown': '확인하지 못함'}
 STRATEGY = {'keep_major': '주 버전 유지', 'resolve_all': '취약점 최소화'}
 PLATFORM = {'windows': 'Windows', 'macos': 'macOS', 'linux': 'Linux'}
 SEVERITY = {'CRITICAL': '심각', 'HIGH': '높음', 'MODERATE': '보통', 'LOW': '낮음'}  # 심각한 순서
@@ -42,7 +42,7 @@ RUN_ERROR = {
     'file_too_large': '100KB 이하의 파일만 분석할 수 있습니다.',
 }
 NOTICE = (
-    '공개된 취약점 목록(OSV)과 비교한 결과입니다. 버전을 바꾼 뒤에는 주요 기능을 테스트해 주세요.'
+    '공개된 취약점 목록(OSV)과 비교한 결과입니다. 버전을 변경한 뒤에는 주요 기능을 테스트해 주세요.'
 )
 
 
@@ -86,7 +86,7 @@ def _is_affected(records):
 
 
 def _installed(item, run):
-    """버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과(run.unpinned)"""
+    """버전을 지정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과(run.unpinned)"""
     return [entry for entry in run['unpinned'] if entry['line_number'] == item['line_number']]
 
 
@@ -106,7 +106,7 @@ def _installed_count(entries):
     counts = {
         'affected': lambda entry: f'취약점 {count_vulnerabilities(entry["evidence_ids"])}개',
         'unknown': lambda entry: '확인하지 못함',
-        'no_known_vulnerabilities': lambda entry: '찾지 못함',
+        'no_known_vulnerabilities': lambda entry: '없음',
     }
     return ', '.join(f'{_text(e["version"])}: {counts[e["security_status"]](e)}' for e in found)
 
@@ -120,7 +120,7 @@ def _count(item):
         parts.append(f'해당 여부 미확인 {unclear}개')
     elif item['query_status'] != 'success':
         parts.append('일부 미확인' if affected else '확인하지 못함')
-    return ', '.join(parts) or '찾지 못함'
+    return ', '.join(parts) or '없음'
 
 
 def _headline(run):
@@ -162,9 +162,9 @@ def _overview(run, analysed_at):
 def _reason(item, run):
     versions = [_text(entry['version']) for entry in _installed(item, run) if entry['version']]
     if versions:
-        return f'버전이 고정되지 않아 지금 설치하면 받는 {", ".join(versions)} 버전으로 확인했습니다. 나중에는 달라질 수 있습니다.'
+        return f'버전이 지정되지 않아 현재 설치되는 {", ".join(versions)} 버전으로 확인했습니다. 나중에는 달라질 수 있습니다.'
     if _installed(item, run):
-        return '버전이 고정되지 않았고, 설치될 버전도 정하지 못해 확인하지 못했습니다.'
+        return '버전이 지정되지 않았고, 설치될 버전도 정하지 못해 확인하지 못했습니다.'
     return INPUT_REASON.get(item['input_status']) or ERROR_REASON.get(item['error_code'])
 
 
@@ -193,7 +193,7 @@ def _conflicts(run):
         fixed = [STRATEGY[strategy] for strategy in conflict['fixed_by']]
         lines += [
             f'- {_text(conflict["message"])}', f'  - 환경: {" / ".join(where)}',
-            f'  - 같이 설치되는 버전을 찾은 방법: {", ".join(fixed) or "없음"}']
+            f'  - 함께 설치되는 버전을 찾은 방법: {", ".join(fixed) or "없음"}']
     return [*lines, '']
 
 
@@ -205,7 +205,7 @@ def _vulnerability(records):
     return [
         f'- **{severity or "심각도 정보 없음"}** {summary}',
         *([] if _is_affected(records) else ['  - 이 버전이 해당하는지 확인하지 못했습니다.']),
-        f'  - 고친 버전 후보: {", ".join(fixed)}' if fixed else '  - 등록된 고친 버전이 없습니다.',
+        f'  - 수정된 버전 후보: {", ".join(fixed)}' if fixed else '  - 수정된 버전이 아직 없습니다.',
         f'  - 근거: {", ".join([*(_osv_link(r["osv_id"]) for r in records), *cves])}',
     ]
 
@@ -224,19 +224,19 @@ def _vulnerabilities(run):
         lines.append('')
     for entry in installed:
         lines += [
-            f'### {_text(entry["package"])} {_text(entry["version"])} (버전 미고정, 지금 설치되는 버전)', '',
+            f'### {_text(entry["package"])} {_text(entry["version"])} (버전 미지정, 지금 설치되는 버전)', '',
             f'- 근거: {", ".join(map(_osv_link, entry["evidence_ids"]))}', '']
     for entry in transitive:
         lines += [
-            f'### {_text(entry["package"])} {_text(entry["version"])} (파일에 없지만 같이 설치됨)', '',
+            f'### {_text(entry["package"])} {_text(entry["version"])} (파일에 없지만 함께 설치됨)', '',
             f'- 근거: {", ".join(map(_osv_link, entry["evidence_ids"]))}', '']
     return lines
 
 
 def _change_note(change):
     notes = [
-        *(['주 버전이 바뀜'] if change['major'] else []),
-        *([] if change['direct'] else ['파일에 없지만 같이 설치됨']),
+        *(['주 버전이 변경'] if change['major'] else []),
+        *([] if change['direct'] else ['파일에 없지만 함께 설치됨']),
     ]
     return ', '.join(notes) or '-'
 
@@ -268,7 +268,7 @@ def _plan(plan, groups):
             [_text(c['package']), _text(c['from']), _text(c['to']), _change_note(c)] for c in plan['changes']
         ]), '']
     elif resolved:
-        lines += ['바꿀 버전이 없습니다.', '']
+        lines += ['변경할 버전이 없습니다.', '']
     if plan['remaining']:
         lines += [_remaining_title(plan, groups), '', *map(_remaining, plan['remaining']), '']
     if not resolved:
@@ -283,7 +283,7 @@ def _plans(plans, groups):
         return []
     return [
         '## 버전 변경 두 가지 안', '',
-        '팀이 쓰는 환경에서 같이 설치되는지 계산한 후보이며 실제로 설치해 보지는 않았습니다.', '',
+        '팀이 쓰는 환경에서 함께 설치되는지 계산한 후보이며 실제로 설치해 보지는 않았습니다.', '',
         *(line for plan in plans for line in _plan(plan, groups)),
     ]
 

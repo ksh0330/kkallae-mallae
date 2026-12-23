@@ -48,7 +48,7 @@ class PinRequestSerializer(AnalysisCreateSerializer):
 
 
 class PinRecommendationView(APIView):
-    """버전을 고정하지 않은 패키지의 고정 버전 추천. 파일을 바꾸거나 새로 저장하지 않는다."""
+    """버전을 지정하지 않은 패키지의 고정 버전 추천. 파일을 바꾸거나 새로 저장하지 않는다."""
 
     def post(self, request, project_id):
         project = get_project_or_404(request.user, project_id)

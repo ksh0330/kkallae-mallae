@@ -1,7 +1,7 @@
-"""파일에 적지 않았지만 같이 설치되는 패키지(간접 의존성)의 취약점.
+"""파일에 적지 않았지만 함께 설치되는 패키지(간접 의존성)의 취약점.
 
 개수를 세는 기준은 '지금 설치하면 깔리는 모든 패키지'이다. 파일에 적은 패키지는 AnalysisItem과 unpinned에,
-같이 설치되는 패키지는 여기에 담는다. 같은 패키지는 한 번, 같은 취약점의 GHSA·PYSEC 레코드는 하나로 센다.
+함께 설치되는 패키지는 여기에 담는다. 같은 패키지는 한 번, 같은 취약점의 GHSA·PYSEC 레코드는 하나로 센다.
 """
 
 from vulnerabilities.grouping import group_ids
@@ -30,7 +30,7 @@ def check_transitive(lines, current, source):
 
     적힌 그대로 계산한 조합(current)에서 파일에 없는 패키지를 지금 설치되는 버전으로 확인한다.
     취약점이 없는 패키지도 담는다. 지난 분석과 비교할 때 어느 버전이었는지 알아야 한다.
-    조합이 성립하지 않는 환경에서는 무엇이 같이 설치되는지 알 수 없어 담지 않는다.
+    조합이 성립하지 않는 환경에서는 무엇이 함께 설치되는지 알 수 없어 담지 않는다.
     """
     direct = {line.normalized_name for line in lines}
     pins = sorted({
@@ -57,7 +57,7 @@ def check_transitive(lines, current, source):
 
 
 def _from_plans(run):
-    """같이 설치되는 패키지를 따로 저장하기 전의 분석. 어느 안에서 버전을 바꾸지 않고 남긴 것이 지금 버전이다."""
+    """함께 설치되는 패키지를 따로 저장하기 전의 분석. 어느 안에서 버전을 바꾸지 않고 남긴 것이 현재 버전이다."""
     direct = {item.normalized_name for item in run.items.all()}
     found = {}
     for plan in run.plans or []:

@@ -61,7 +61,7 @@ SERVICES = {
         'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET', 'KAKAO_JAVASCRIPT_KEY',
         note='JavaScript 키는 브라우저에 공개됩니다. REST API 키와 Client Secret은 서버에만 둡니다.'),
     'service:naver': _group(
-        '네이버 로그인·검색', 'https://developers.naver.com/docs/common/openapiguide/',
+        '네이버 로그인과 검색', 'https://developers.naver.com/docs/common/openapiguide/',
         'NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET', note='Client Secret은 서버에만 둡니다.'),
     'service:naver-map': _group(
         '네이버 지도(NAVER Cloud)', 'https://api.ncloud-docs.com/docs/en/common-naverapi-naverapi',
