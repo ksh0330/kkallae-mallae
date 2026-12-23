@@ -122,11 +122,6 @@ watch([query, packageName, sort, page], load, { immediate: true })
       <button v-else class="btn btn--main write" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
     </div>
     <LoginDialog ref="loginDialog" text="글은 로그인하면 쓸 수 있습니다." :to="router.resolve(writeLink).fullPath" />
-    <p class="lines muted">
-      <span>패키지를 설치하고 취약점에 대응한 경험을 나눕니다. </span>
-      <span>작성자의 경험이며 검증된 판정은 아닙니다. </span>
-    </p>
-
     <div class="toolbar">
       <div class="sorts" role="group" aria-label="정렬">
         <button
@@ -195,7 +190,7 @@ watch([query, packageName, sort, page], load, { immediate: true })
             <span class="row__author">{{ post.author.username }}</span>
             <time class="row__date" :datetime="post.created_at" :title="formatDateTime(post.created_at)">{{ shortDate(post.created_at) }}</time>
             <span v-if="hasViews" class="row__num"><AppIcon name="eye" :size="16" label="조회" />{{ post.view_count }}</span>
-            <span class="row__num" :class="{ 'row__num--liked': post.like_count }">
+            <span class="row__num">
               <AppIcon name="heart" :size="16" label="좋아요" />{{ post.like_count }}
             </span>
           </li>
@@ -234,9 +229,8 @@ watch([query, packageName, sort, page], load, { immediate: true })
 .page .board .row__title:hover { color: var(--brand); text-decoration: underline; }
 .page .board .row__title:visited { color: var(--ink-2); }
 .row__comments, .row__num { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.row__comments { color: var(--brand); font-weight: 700; }
+.row__comments { color: var(--ink-2); }
 .row__main .row__tags { margin: 6px 0 0; }
-.row__num--liked { color: var(--block); font-weight: 700; }
 
 /* 넓은 화면은 열을 맞춘 게시판. 아이콘은 머리글이 대신한다(화면 낭독기 이름은 남는다). */
 @media (min-width: 768px) {

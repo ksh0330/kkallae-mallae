@@ -92,7 +92,7 @@ watch(() => props.postId, load, { immediate: true })
     </div>
     <form v-else class="split" @submit.prevent="submit()">
       <div class="stack">
-        <FormField v-model="form.title" label="제목" name="title" maxlength="200" required :errors="fields.title" />
+        <FormField v-model="form.title" label="제목" name="title" maxlength="200" counter required :errors="fields.title" />
         <FormField
           v-model="form.body"
           label="내용"
@@ -100,6 +100,7 @@ watch(() => props.postId, load, { immediate: true })
           hint="누구나 볼 수 있습니다. 비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
           rows="14"
           maxlength="10000"
+          counter
           multiline
           required
           :errors="fields.body"

@@ -11,6 +11,13 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
 
+// 댓글 옆에는 "12.23 14:30"처럼 짧게 적는다.
+const formatShort = (value) => {
+  const date = new Date(value)
+  const two = (number) => String(number).padStart(2, '0')
+  return `${two(date.getMonth() + 1)}.${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`
+}
+
 const props = defineProps({
   post: { type: Object, required: true },
 })
@@ -35,16 +42,16 @@ async function remove(id) {
 
 <template>
   <section class="section stack">
-    <h2 class="h2 heading"><AppIcon name="comment" />댓글 {{ comments.length }}</h2>
-    <p v-if="!comments.length" class="muted">아직 댓글이 없습니다.</p>
+    <h2 class="h2 heading"><AppIcon name="comment" :size="18" label="댓글" />{{ comments.length }}</h2>
+    <p v-if="!comments.length" class="small muted">아직 댓글이 없습니다.</p>
     <ul v-else class="comments">
       <li v-for="comment in comments" :key="comment.id" class="comment">
-        <strong class="comment__author" :title="comment.author.username">{{ comment.author.username }}</strong>
-        <div class="comment__text">
-          <p class="body">{{ comment.body }}</p>
-          <span class="small muted">{{ formatDateTime(comment.created_at) }}</span>
-        </div>
-        <ConfirmDelete v-if="authStore.user?.id === comment.author.id" small icon-only target="댓글" :remove="() => remove(comment.id)" />
+        <strong class="comment__author">{{ comment.author.username }}</strong>
+        <p class="comment__body">{{ comment.body }}</p>
+        <time class="comment__date muted" :datetime="comment.created_at" :title="formatDateTime(comment.created_at)">{{ formatShort(comment.created_at) }}</time>
+        <span class="comment__delete">
+          <ConfirmDelete v-if="authStore.user?.id === comment.author.id" small icon-only target="댓글" :remove="() => remove(comment.id)" />
+        </span>
       </li>
     </ul>
 
@@ -52,6 +59,7 @@ async function remove(id) {
       <FormField
         v-model="body"
         label="댓글 쓰기"
+        counter
         name="body"
         rows="3"
         maxlength="2000"
@@ -74,17 +82,15 @@ async function remove(id) {
 </template>
 
 <style scoped>
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.comments { border-top: 1px solid var(--line); }
-.comment { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
-.comment__author { overflow: hidden; font-size: var(--fs-small); text-overflow: ellipsis; white-space: nowrap; }
-
-.body {
-  white-space: pre-wrap;
+.heading { display: flex; align-items: center; gap: 6px; font-size: var(--fs-body); }
+.comments { border-top: 2px solid var(--brand); font-size: var(--fs-small); }
+/* 좁으면 이름과 날짜가 윗줄, 내용이 아랫줄. 넓으면 이름, 내용, 날짜를 한 줄에 둔다. */
+.comment { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; grid-template-areas: 'author date delete' 'body body body'; align-items: center; column-gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.comment__author { grid-area: author; overflow-wrap: anywhere; }
+.comment__body { grid-area: body; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment__date { grid-area: date; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.comment__delete { grid-area: delete; min-height: 32px; }
+@media (min-width: 768px) {
+  .comment { grid-template-columns: 11em minmax(0, 1fr) auto 32px; grid-template-areas: 'author body date delete'; }
 }
 </style>
