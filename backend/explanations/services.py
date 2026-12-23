@@ -15,7 +15,7 @@ from config.exceptions import AppAPIException
 
 from . import gms, own_key, providers
 from .models import AIExplanation, OwnKeyUsage
-from .prompt import OLD_PROMPT_VERSION, PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer, parse_text
+from .prompt import OLD_PROMPT_VERSION, PREVIOUS_PROMPT_VERSION, PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer, parse_text
 
 logger = logging.getLogger(__name__)
 Status = AIExplanation.Status
@@ -226,10 +226,10 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback, res
     return row
 
 
-def explain(user, evidence):
+def explain(user, evidence, notes=None):
     return generate(
-        user, evidence, version=PROMPT_VERSION, messages=build_messages(evidence),
-        parse=lambda answer: parse_answer(answer, evidence),
+        user, evidence, version=PROMPT_VERSION, messages=build_messages(evidence, notes),
+        parse=lambda answer: parse_answer(answer, evidence, notes),
         rescue=lambda answer: parse_text(answer, evidence), subject='AI 설명', fallback='판정 결과는 그대로 볼 수 있습니다.',
     )
 
@@ -242,6 +242,8 @@ def find_explanation(evidence, old_evidence):
     models = [_model(), *(f'{name}/{model}' for name, provider in providers.PROVIDERS.items() for model in provider.models)]
     keys = [
         _evidence_key(version, data, model)
-        for version, data in ((PROMPT_VERSION, evidence), (OLD_PROMPT_VERSION, old_evidence)) for model in models]
+        for version, data in (
+            (PROMPT_VERSION, evidence), (PREVIOUS_PROMPT_VERSION, evidence), (OLD_PROMPT_VERSION, old_evidence))
+        for model in models]
     saved = AIExplanation.objects.filter(evidence_key__in=keys, status=Status.SUCCEEDED)
     return min(saved, key=lambda row: keys.index(row.evidence_key), default=None)
