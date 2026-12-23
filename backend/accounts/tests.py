@@ -2,6 +2,7 @@ import time
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import MD5PasswordHasher
 from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import override_settings
@@ -210,6 +211,85 @@ class LoginTest(AccountAPITestCase):
         response = self.client.post(LOGIN, {'username': 'tester', 'password': PASSWORD})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.post(REGISTER, self.register_data()).status_code, 201)
+
+
+class EmailLoginTest(AccountAPITestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.user = self.create_user()
+
+    def login(self, email, password=PASSWORD, **extra):
+        return self.client.post(LOGIN, {'email': email, 'password': password}, **extra)
+
+    def test_login_with_email_returns_token_and_user(self):
+        response = self.login('tester@example.com')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.json(), {
+            'token': Token.objects.get(user=self.user).key,
+            'user': {'id': self.user.pk, 'username': 'tester', 'email': 'tester@example.com'},
+        })
+
+    def test_registered_email_logs_in_whatever_its_case_or_outer_spaces(self):
+        self.client.post(REGISTER, self.register_data(email='Newbie@Example.com'))
+        for email in ['newbie@example.com', 'NEWBIE@example.COM', ' Newbie@Example.com ']:
+            with self.subTest(email=email):
+                response = self.login(email)
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(response.data['user']['username'], 'newbie')
+
+    def test_account_saved_with_uppercase_email_can_log_in(self):
+        # createsuperuser와 관리자 화면은 @ 앞부분을 소문자로 바꾸지 않는다.
+        User.objects.create_user(username='admin', email='Admin@example.com', password=PASSWORD)
+        self.assertEqual(self.login('admin@example.com').data['user']['username'], 'admin')
+
+    def test_exact_spelling_wins_when_emails_differ_only_by_case(self):
+        User.objects.create_user(username='upper', email='TESTER@example.com', password=PASSWORD)
+        self.assertEqual(self.login('tester@example.com').data['user']['username'], 'tester')
+        self.assertEqual(self.login('TESTER@example.com').data['user']['username'], 'upper')
+
+    def test_failures_do_not_reveal_whether_the_email_is_registered(self):
+        self.create_user('inactive', is_active=False)
+        bodies = []
+        for email, password in [
+            ('tester@example.com', 'wrong'), ('nobody@example.com', PASSWORD), ('inactive@example.com', PASSWORD),
+        ]:
+            with self.subTest(email=email):
+                # 없는 계정도 비밀번호를 한 번 계산해야 응답 시간으로 구별할 수 없다.
+                with mock.patch(
+                    'django.contrib.auth.hashers.MD5PasswordHasher.encode', autospec=True,
+                    side_effect=MD5PasswordHasher.encode,
+                ) as encode:
+                    response = self.login(email, password)
+                self.assert_error(response, 401, 'INVALID_CREDENTIALS')
+                self.assertEqual(encode.call_count, 1)
+                bodies.append(response.json())
+        self.assertEqual(bodies, [bodies[0]] * 3)
+        self.assertEqual(bodies[0]['error']['message'], '이메일 또는 비밀번호가 올바르지 않습니다.')
+        self.assertFalse(Token.objects.exists())
+
+    def test_username_that_looks_like_an_email_is_not_matched_as_email(self):
+        User.objects.create_user(username='nobody@example.com', email='owner@example.com', password=PASSWORD)
+        self.assert_error(self.login('nobody@example.com'), 401, 'INVALID_CREDENTIALS')
+
+    def test_repeated_failures_are_blocked_regardless_of_case(self):
+        for index in range(10):
+            email = 'tester@example.com' if index % 2 else 'Tester@Example.com'
+            self.assert_error(self.login(email, 'wrong'), 401, 'INVALID_CREDENTIALS')
+        self.assert_error(self.login('tester@example.com'), 429, 'RATE_LIMITED')
+        self.assertEqual(self.login('tester@example.com', REMOTE_ADDR='10.0.0.9').status_code, 200)
+
+    def test_malformed_or_blank_email_returns_400(self):
+        for email in ['', 'tester', 'a' * 250 + '@example.com']:
+            with self.subTest(email=email):
+                response = self.login(email)
+                self.assert_error(response, 400, 'VALIDATION_ERROR')
+                self.assertEqual(set(response.data['error']['details']), {'email'})
+
+    def test_missing_email_and_username_is_reported_on_email(self):
+        response = self.client.post(LOGIN, {'password': PASSWORD})
+        self.assert_error(response, 400, 'VALIDATION_ERROR')
+        self.assertEqual(set(response.data['error']['details']), {'email'})
 
 
 class LogoutAndMeTest(AccountAPITestCase):
