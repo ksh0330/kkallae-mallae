@@ -1,3 +1,4 @@
+import { unreadPackages } from '@/views/projects/dependencyFile'
 import { RUN_ERROR, RUN_STATUS, installedStatus, itemStatus, unpinnedLines } from './labels'
 
 const VISIBLE_PACKAGES = 2
@@ -27,7 +28,7 @@ export function resultStatus(run) {
   const [affected, unconfirmed] = resultSegments(run).map(({ count }) => count)
   if (affected) return { text: '취약점 발견', tone: 'block' }
   if (run.status === 'completed') return { text: '알려진 취약점을 찾지 못함', tone: '' }
-  if (unconfirmed) return { text: '확인하지 못한 항목 있음', tone: 'unknown' }
+  if (unconfirmed || unreadPackages(run.source_file).length) return { text: '확인하지 못한 항목 있음', tone: 'unknown' }
   return checkedLines(run).length ? { text: '버전을 고정하지 않은 패키지 있음', tone: 'review' } : RUN_STATUS.partial
 }
 
@@ -60,6 +61,8 @@ export function resultSteps(run) {
   }
   if (unconfirmed) {
     add('unconfirmed', 'info', '확인하지 못한 항목 살펴보기', '이유와 해결 방법을 확인하세요.', '이유 보기', { hash: '#items' })
+  } else if (unreadPackages(run.source_file).length) {
+    add('unconfirmed', 'info', '파일에서 읽지 못한 패키지 살펴보기', '분석에 들어가지 않아 취약점이 있는지 알 수 없습니다.', '이유 보기', { hash: '#unread' })
   }
   if (checked.length && !changes && !affected) {
     const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>

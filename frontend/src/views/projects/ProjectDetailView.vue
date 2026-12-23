@@ -186,6 +186,7 @@ watch(() => props.projectId, load, { immediate: true })
           :key="`file-${projectId}`"
           :project-id="projectId"
           :latest="project.latest_dependency_file"
+          :python-version="project.python_version"
           @uploaded="project.latest_dependency_file = $event"
           @analyse="analyse"
         />

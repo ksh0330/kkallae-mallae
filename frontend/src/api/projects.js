@@ -57,6 +57,5 @@ export const getAnalysisReport = (analysisId) =>
 export const runAnalysis = (id) =>
   apiClient.post(`${projectUrl(id)}analyses/`, {}, { timeout: EVALUATION_TIMEOUT })
 // 고정하지 않은 패키지의 고정 버전 추천. AI가 실패해도 200이며 아무것도 저장하지 않는다.
-// useAi가 false이면 AI 사용 횟수를 쓰지 않고 규칙으로만 고른다.
-export const recommendPins = (id, dependencyFile, { useAi = true } = {}) =>
-  apiClient.post(`${projectUrl(id)}recommendations/pins/`, { dependency_file: dependencyFile, use_ai: useAi }, { timeout: EVALUATION_TIMEOUT })
+export const recommendPins = (id, dependencyFile) =>
+  apiClient.post(`${projectUrl(id)}recommendations/pins/`, { dependency_file: dependencyFile }, { timeout: EVALUATION_TIMEOUT })

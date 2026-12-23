@@ -1,4 +1,5 @@
 import { countSummary, groupFindings, itemStatus, runErrorMessage } from '@/views/analysis/labels'
+import { unreadPackages } from './dependencyFile'
 import { packageKey } from './pickedPackages'
 import { findVerdict } from './requests/verdicts'
 
@@ -100,6 +101,8 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
       }
       if (unconfirmed) {
         add('unconfirmed', 'info', `${label} 항목 살펴보기`, '취약점이 있는지 확인하지 못한 항목이 있습니다.', '이유 보기', { ...result, hash: '#items' })
+      } else if (unreadPackages(file).length) {
+        add('unconfirmed', 'info', '파일에서 읽지 못한 패키지 살펴보기', '분석에 들어가지 않아 취약점이 있는지 알 수 없습니다.', '이유 보기', { ...result, hash: '#unread' })
       }
     }
   }

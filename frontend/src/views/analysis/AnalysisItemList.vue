@@ -12,6 +12,8 @@ import {
 const props = defineProps({
   items: { type: Array, required: true },
   unpinned: { type: Array, default: () => [] },
+  // 다른 형식에서 바꾼 파일이면 줄 번호가 올린 파일과 달라 보여주지 않는다.
+  showLines: { type: Boolean, default: true },
   // 규칙으로 정하기 어려운 항목에서 AI 추천으로 잇는 링크의 문구. 쓸 수 있는 기능이 없으면 비어 있다.
   pinHelp: { type: String, default: '' },
   unknownHelp: { type: String, default: '' },
@@ -60,7 +62,7 @@ const parts = computed(() => {
             <strong class="name">{{ item.package_name || item.raw_line }}</strong>
             <span v-if="item.package_name" class="pkg">{{ item.pinned_version || item.specifier }}</span>
             <StatusTag :tone="item.tag.tone">{{ item.tag.text }}</StatusTag>
-            <span class="small muted">파일 {{ item.line_number }}번째 줄</span>
+            <span v-if="showLines" class="small muted">파일 {{ item.line_number }}번째 줄</span>
           </div>
           <p v-if="plainSummary(item.normalized_name)" class="small">{{ plainSummary(item.normalized_name) }}</p>
           <p v-if="item.reason" class="small muted"><SentenceLines :text="item.reason" /></p>

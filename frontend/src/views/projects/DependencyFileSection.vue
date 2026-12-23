@@ -1,21 +1,30 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { uploadDependencyFile } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FileDropZone from '@/components/FileDropZone.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { DEPENDENCY_FILE } from './dependencyFile'
+import { FILE_FORMATS, FILE_HINT, findFileProblem, unreadPackages } from './dependencyFile'
 import { formatDateTime } from './format'
+import UnreadItems from './UnreadItems.vue'
 
 const props = defineProps({
   projectId: { type: String, required: true },
   latest: { type: Object, default: null },
+  // 분석에 쓰는 프로젝트의 Python 버전
+  pythonVersion: { type: String, required: true },
 })
 const emit = defineEmits(['uploaded', 'analyse'])
 
 const file = ref(null)
 const isUploaded = ref(false)
+const unreadCount = computed(() => unreadPackages(props.latest).length)
+// Dockerfile에는 3.12처럼 짧게 적기도 한다.
+const otherPython = computed(() => {
+  const written = props.latest?.python_version
+  return written && !`${props.pythonVersion}.`.startsWith(`${written}.`) ? written : ''
+})
 const replace = ref(null)
 const { isPending, message, fields, submit } = useSubmit(async () => {
   isUploaded.value = false
@@ -38,7 +47,7 @@ watch(file, (next) => {
 <template>
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
-    <p v-if="!latest" class="small muted">프로젝트가 쓰는 패키지와 버전을 적은 목록입니다. 지금은 Python의 {{ DEPENDENCY_FILE.name }}를 지원합니다.</p>
+    <p v-if="!latest" class="small muted">프로젝트가 쓰는 패키지와 버전을 적은 목록입니다.</p>
     <p v-if="isUploaded" class="done" role="status">
       <AppIcon name="check" />파일을 저장했습니다.
     </p>
@@ -49,7 +58,16 @@ watch(file, (next) => {
           <AppIcon :name="latest.source === 'request' ? 'check' : 'upload'" :size="16" />
           {{ latest.source === 'request' ? '추가 요청 승인으로 등록' : '파일 업로드로 등록' }}
         </span>
+        <span v-if="latest.format" class="info-tag"><AppIcon name="file" :size="16" />{{ latest.format }}에서 읽음</span>
       </p>
+      <p v-if="otherPython" class="lines">
+        <span>{{ latest.format }}의 Python은 {{ otherPython }}이고 프로젝트 설정은 {{ pythonVersion }}입니다. </span>
+        <span>분석은 프로젝트 설정으로 합니다. </span>
+      </p>
+      <template v-if="latest.unread?.length">
+        <p v-if="unreadCount"><strong>읽지 못한 패키지 {{ unreadCount }}개는 분석에 들어가지 않습니다.</strong></p>
+        <UnreadItems :unread="latest.unread" />
+      </template>
     </div>
 
     <component :is="latest ? 'details' : 'div'" ref="replace" :class="{ more: latest }">
@@ -57,13 +75,25 @@ watch(file, (next) => {
     <form class="stack" @submit.prevent="submit()">
       <FileDropZone
         v-model="file"
-        :label="`${DEPENDENCY_FILE.name} 파일`"
-        :hint="DEPENDENCY_FILE.hint"
-        :extensions="DEPENDENCY_FILE.extensions"
-        :max-bytes="DEPENDENCY_FILE.maxBytes"
+        label="requirements.txt, pyproject.toml, uv.lock 등"
+        :hint="FILE_HINT"
+        :check="findFileProblem"
         :errors="fields.file"
         :disabled="isPending"
       />
+      <details class="more small">
+        <summary>올릴 수 있는 파일 {{ FILE_FORMATS.length }}가지</summary>
+        <dl class="facts">
+          <template v-for="format in FILE_FORMATS" :key="format.name">
+            <dt>{{ format.name }}</dt>
+            <dd>{{ format.reads }}</dd>
+          </template>
+        </dl>
+        <p class="lines muted">
+          <span>파일은 읽기만 하고 실행하지 않습니다. </span>
+          <span>읽은 패키지는 requirements.txt로 바꿔 저장합니다. </span>
+        </p>
+      </details>
       <ErrorText v-if="message && !fields.file">{{ message }}</ErrorText>
       <div class="actions">
         <button class="btn btn--main" type="submit" :disabled="isPending || !file">

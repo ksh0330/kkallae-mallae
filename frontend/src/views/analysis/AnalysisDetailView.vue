@@ -15,8 +15,10 @@ import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import { unreadPackages } from '@/views/projects/dependencyFile'
 import NextSteps from '@/views/projects/NextSteps.vue'
 import StatusBar from '@/views/projects/StatusBar.vue'
+import UnreadItems from '@/views/projects/UnreadItems.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PinAdvice from './PinAdvice.vue'
@@ -57,6 +59,7 @@ const hasAi = ref(false)
 isExplanationEnabled().then((value) => (hasAi.value = value))
 const isAnalysed = computed(() => run.value.status !== 'failed')
 const hasUnpinned = computed(() => isAnalysed.value && unpinnedLines(run.value).length > 0)
+const unreadCount = computed(() => unreadPackages(run.value.source_file).length)
 const canPin = computed(() => hasUnpinned.value && !planChanges(run.value))
 
 function describe(failure) {
@@ -132,6 +135,7 @@ watch(() => props.analysisId, load, { immediate: true })
     <p v-if="headline"><SentenceLines :text="headline" /></p>
     <p class="info-tags">
       <span v-if="environment" class="info-tag">{{ environment }}</span>
+      <span v-if="run.source_file?.format" class="info-tag">{{ run.source_file.format }}에서 읽음</span>
       <span class="info-tag">{{ formatTime(run.completed_at || run.created_at) }}</span>
     </p>
     <div class="links">
@@ -166,9 +170,15 @@ watch(() => props.analysisId, load, { immediate: true })
       <AnalysisItemList
         :items="run.items"
         :unpinned="run.unpinned"
+        :show-lines="!run.source_file?.format"
         :pin-help="canPin ? '고정할 버전 추천받기' : ''"
         :unknown-help="hasAi ? 'AI 설명으로 확인할 일 보기' : ''"
       />
+      <section v-if="run.source_file?.unread.length" id="unread" class="section stack" aria-labelledby="unread-title">
+        <h3 id="unread-title" class="h2">파일에서 읽지 못한 항목</h3>
+        <p v-if="unreadCount">패키지 {{ unreadCount }}개는 분석에 들어가지 않아 위 결과에 없습니다.</p>
+        <UnreadItems :unread="run.source_file.unread" />
+      </section>
     </section>
 
     <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">

@@ -9,7 +9,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import { showToast } from '@/composables/useToast'
-import { DEPENDENCY_FILE } from '@/views/projects/dependencyFile'
+import { DEPENDENCY_FILE, unreadPackages } from '@/views/projects/dependencyFile'
 import { CannotApply, checkLatest } from './applyChanges'
 import { ANALYSIS_STEPS } from './labels'
 
@@ -110,6 +110,7 @@ async function apply() {
         </ul>
         <p class="lines small muted">
           <span>이전 파일은 그대로 남습니다. </span>
+          <span v-if="unreadPackages(run.source_file).length">{{ run.source_file.format }}에서 읽지 못한 패키지 {{ unreadPackages(run.source_file).length }}개는 새 파일에도 없습니다. 따로 확인하세요. </span>
           <span>코드가 새 버전에서 동작하는지는 테스트로 확인하세요. </span>
         </p>
       </div>
