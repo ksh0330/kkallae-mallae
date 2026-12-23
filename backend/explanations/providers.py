@@ -10,7 +10,7 @@ import requests
 from django.conf import settings
 from django.views.decorators.debug import sensitive_variables
 
-from .gms import GMSError
+from .gms import GMSError, keeps_secrets
 
 ANTHROPIC_VERSION = '2026-10-21'
 MAX_TOKENS = 8000  # Anthropic은 필수 값이고 생각하는 토큰까지 포함한다.
@@ -76,6 +76,7 @@ def _send(method, own, path, *, timeout, **kwargs):
     return response
 
 
+@keeps_secrets
 @sensitive_variables()
 def complete(own, messages):
     """gms.complete와 같이 답 글을 돌려주고, 실패하면 GMSError를 낸다."""
@@ -107,6 +108,7 @@ def complete(own, messages):
     return answer
 
 
+@keeps_secrets
 @sensitive_variables()
 def check(own):
     """키로 고른 모델을 볼 수 있는지 확인한다. 답을 만들지 않아 비용이 들지 않고, 남은 잔액은 알 수 없다."""

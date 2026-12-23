@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { getAiUsage } from '@/api/ai'
+import { canUseAi, getAiUsage } from '@/api/ai'
 import { aiKey } from '@/api/aiKey'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
@@ -63,11 +63,11 @@ onMounted(load)
       <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>
       <div class="bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
       <p>{{ usage.limit }}번 중 {{ usage.used }}번 사용</p>
-      <p class="lines" v-if="!usage.enabled">
+      <p class="lines" v-if="!canUseAi(usage)">
         <span>지금은 AI 기능이 꺼져 있습니다. </span>
-        <span>다른 기능은 모두 쓸 수 있습니다. </span>
+        <span>{{ usage.own_key_enabled ? '내 정보에서 내 AI 키를 등록하면 쓸 수 있습니다.' : '다른 기능은 모두 쓸 수 있습니다.' }} </span>
       </p>
-      <p class="lines" v-else-if="usage.is_service_full">
+      <p class="lines" v-else-if="usage.is_service_full && !aiKey">
         <span>지금은 전체 사용량이 많아 AI를 잠시 쓸 수 없습니다. </span>
         <span>다른 기능은 모두 쓸 수 있습니다. </span>
       </p>

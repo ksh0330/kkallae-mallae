@@ -1,15 +1,16 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { checkAiKey } from '@/api/ai'
+import { checkAiKey, refreshAiUsage, registerAiKey } from '@/api/ai'
 import { AI_PROVIDERS, aiKey, removeAiKey, saveAiKey } from '@/api/aiKey'
-import { AUTH_TOKEN_STORAGE_KEY } from '@/api/client'
 import { parseApiError } from '@/api/errors'
 import ChoiceField from '@/components/ChoiceField.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { showToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 
 // 본인의 AI 키 등록, 바꾸기, 지우기. 저장한 키는 끝 4자리만 보여준다.
+const authStore = useAuthStore()
 const form = reactive({ provider: 'openai', model: AI_PROVIDERS[0].models[0].value, key: '' })
 const isEditing = ref(!aiKey.value)
 const isChecking = ref(false)
@@ -23,6 +24,7 @@ const saved = computed(() => {
     provider: found?.label ?? aiKey.value.provider,
     model: found?.models.find((item) => item.value === aiKey.value.model)?.label ?? aiKey.value.model,
     tail: aiKey.value.key.slice(-4),
+    isChecked: aiKey.value.checked === true,
   }
 })
 
@@ -32,11 +34,13 @@ watch(
     if (!provider.value.models.some((item) => item.value === form.model)) form.model = provider.value.models[0].value
     // 다른 회사의 키가 그대로 저장되지 않게 한다.
     form.key = ''
+    result.value = null
   },
 )
-watch(form, () => (result.value = null))
+// 저장한 뒤 입력란을 비울 때는 결과를 남긴다.
+watch(form, () => form.key && (result.value = null))
 
-const checkKey = (value) => (/^[!-~]{8,400}$/.test(value) ? '' : '키를 다시 복사해 붙여 넣어 주세요.')
+const checkKey = (value) => (/^[!-~]{8,400}$/.test(value.trim()) ? '' : '키를 다시 복사해 붙여 넣어 주세요.')
 
 function edit() {
   if (aiKey.value) Object.assign(form, { provider: aiKey.value.provider, model: aiKey.value.model })
@@ -44,12 +48,22 @@ function edit() {
   isEditing.value = true
 }
 
-function save() {
-  saveAiKey({ ...form, key: form.key.trim(), owner: localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) })
+// 틀린 키는 저장하지 않는다. 통신 문제로 확인하지 못했으면 저장하고 그렇다고 표시한다.
+async function save() {
+  if (isChecking.value) return
+  isChecking.value = true
+  result.value = null
+  const { saved: isSaved, checked, message } = await registerAiKey({ ...form, owner: authStore.user?.id })
+  isChecking.value = false
+  if (!isSaved) {
+    result.value = { ok: false, text: message }
+    return
+  }
   form.key = ''
   isEditing.value = false
-  result.value = null
-  showToast('AI 키를 저장했습니다.')
+  if (checked) showToast('연결을 확인하고 AI 키를 저장했습니다.')
+  else result.value = { ok: false, text: `키를 저장했지만 확인하지 못했습니다. ${message}` }
+  refreshAiUsage()
 }
 
 function remove() {
@@ -58,22 +72,23 @@ function remove() {
   isEditing.value = true
   result.value = null
   showToast('AI 키를 지웠습니다.')
+  refreshAiUsage()
 }
 
-async function test(value) {
-  if (!checkKey(value.key)) {
-    isChecking.value = true
-    result.value = null
-    try {
-      await checkAiKey(value)
-      result.value = { ok: true, text: '연결됐습니다. 잔액과 사용 한도는 여기서 알 수 없습니다.' }
-    } catch (error) {
-      result.value = { ok: false, text: parseApiError(error).message }
-    } finally {
-      isChecking.value = false
-    }
-  } else {
-    result.value = { ok: false, text: '키를 먼저 넣어 주세요.' }
+async function test() {
+  const value = aiKey.value
+  isChecking.value = true
+  result.value = null
+  try {
+    await checkAiKey(value)
+    if (aiKey.value === value) saveAiKey({ ...value, checked: true })
+    result.value = { ok: true, text: '연결됐습니다. 잔액과 사용 한도는 여기서 알 수 없습니다.' }
+  } catch (error) {
+    const { code, message } = parseApiError(error)
+    if (code === 'AI_KEY_INVALID' && aiKey.value === value) saveAiKey({ ...value, checked: false })
+    result.value = { ok: false, text: message }
+  } finally {
+    isChecking.value = false
   }
 }
 </script>
@@ -90,9 +105,10 @@ async function test(value) {
       <p class="panel saved">
         <strong>{{ saved.provider }}</strong> {{ saved.model }}
         <span class="muted">키 ••••{{ saved.tail }}</span>
+        <span v-if="!saved.isChecked" class="unchecked">아직 확인하지 않은 키</span>
       </p>
       <div class="actions">
-        <button class="btn" type="button" :disabled="isChecking" @click="test(aiKey)">
+        <button class="btn" type="button" :disabled="isChecking" @click="test">
           <span v-if="isChecking" class="spinner" aria-hidden="true" />{{ isChecking ? '확인하는 중' : '연결 확인' }}
         </button>
         <button class="btn btn--text" type="button" @click="edit">바꾸기</button>
@@ -108,11 +124,10 @@ async function test(value) {
         :check="checkKey" required
       />
       <div class="actions actions--end">
-        <button v-if="saved" class="btn btn--text" type="button" @click="isEditing = false">취소</button>
-        <button class="btn" type="button" :disabled="isChecking" @click="test({ ...form, key: form.key.trim() })">
-          <span v-if="isChecking" class="spinner" aria-hidden="true" />{{ isChecking ? '확인하는 중' : '연결 확인' }}
+        <button v-if="saved" class="btn btn--text" type="button" :disabled="isChecking" @click="isEditing = false">취소</button>
+        <button class="btn btn--main" type="submit" :disabled="isChecking">
+          <span v-if="isChecking" class="spinner" aria-hidden="true" />{{ isChecking ? '확인하는 중' : '확인하고 저장' }}
         </button>
-        <button class="btn btn--main" type="submit">저장</button>
       </div>
     </form>
 
@@ -123,5 +138,6 @@ async function test(value) {
 
 <style scoped>
 .line { display: block; }
+.unchecked { color: var(--review); font-weight: 700; }
 .saved { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
 </style>

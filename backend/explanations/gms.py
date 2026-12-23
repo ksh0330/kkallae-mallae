@@ -1,7 +1,13 @@
 """GMS(OpenAI 호환 chat/completions) 호출. 키와 원본 오류는 예외에도 로그에도 남기지 않는다."""
 
+import logging
+from functools import wraps
+
 import requests
 from django.conf import settings
+from django.views.decorators.debug import sensitive_variables
+
+logger = logging.getLogger(__name__)
 
 
 class GMSError(Exception):
@@ -12,6 +18,24 @@ class GMSError(Exception):
         super().__init__(code)
 
 
+def keeps_secrets(call):
+    """예상하지 못한 오류도 종류만 남기고 GMSError로 바꾼다.
+
+    원본 오류의 traceback에는 키가 든 헤더를 지역 변수로 가진 requests의 코드가 남아, 오류 화면에 보일 수 있다.
+    """
+    @wraps(call)
+    @sensitive_variables()
+    def wrapper(*args, **kwargs):
+        try:
+            return call(*args, **kwargs)
+        except GMSError:
+            raise
+        except Exception as exc:
+            logger.error('AI를 부르다 예상하지 못한 오류: %s', type(exc).__name__)
+            raise GMSError('internal') from None
+    return wrapper
+
+
 def is_configured():
     return bool(
         settings.GMS_API_KEY.strip() and settings.GMS_MODEL.strip()
@@ -19,6 +43,8 @@ def is_configured():
     )
 
 
+@keeps_secrets
+@sensitive_variables()
 def complete(messages):
     body = {'model': settings.GMS_MODEL.strip(), 'messages': messages}
     if settings.GMS_REASONING_EFFORT.strip():

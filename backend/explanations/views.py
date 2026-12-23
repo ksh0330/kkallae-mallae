@@ -1,4 +1,7 @@
+from django.conf import settings
 from django.http import Http404
+from django.utils.decorators import method_decorator
+from django.views.decorators.debug import sensitive_post_parameters
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
@@ -12,7 +15,7 @@ from projects.models import PackageRequest
 from . import gms, own_key, providers
 from .evidence import analysis_evidence, package_request_evidence
 from .ideas import INTERESTS, recent_projects, suggest_packages, suggest_personal, suggest_projects
-from .services import explain, is_available, own_key_failure, usage
+from .services import ensure_enabled, explain, is_available, own_key_failure, usage
 
 TARGETS = {
     'analysis': (AnalysisRun, analysis_evidence),
@@ -44,10 +47,13 @@ class ExplanationView(APIView):
 
 
 class ExplanationStatusView(APIView):
-    """화면에서 버튼을 보일지 정한다. 꺼진 이유나 모델 정보는 알리지 않는다."""
+    """화면에서 버튼을 보일지 정한다. 꺼진 이유나 모델 정보는 알리지 않는다.
+
+    own_key_enabled는 본인 키가 있으면 쓸 수 있는지이다. 키는 이 요청에 오지 않으므로 화면이 키가 있는지 보고 정한다.
+    """
 
     def get(self, request):
-        return Response({'enabled': is_available()})
+        return Response({'enabled': is_available(), 'own_key_enabled': settings.AI_EXPLANATION_ENABLED})
 
 
 class UsageView(APIView):
@@ -62,12 +68,14 @@ class KeyCheckThrottle(UserRateThrottle):
     rate = '10/min'
 
 
+@method_decorator(sensitive_post_parameters(), name='dispatch')
 class KeyCheckView(APIView):
     """헤더로 온 본인 키가 고른 모델에 닿는지 확인한다. 아무것도 저장하지 않는다."""
 
     throttle_classes = [KeyCheckThrottle]
 
     def post(self, request):
+        ensure_enabled()
         own = own_key.current()
         if own is None:
             raise serializers.ValidationError({'key': ['확인할 키가 없습니다.']})
