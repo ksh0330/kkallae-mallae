@@ -9,8 +9,8 @@ import BackLink from '@/components/BackLink.vue'
 import { showToast } from '@/composables/useToast'
 import { countSummary } from '@/views/analysis/labels'
 import AnalysisSection from './AnalysisSection.vue'
-import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
+import FileDownloads from './FileDownloads.vue'
 import { formatDateTime } from './format'
 import { findCurrentRun, findNextSteps, findStages, isUnfixable } from './nextSteps'
 import NextSteps from './NextSteps.vue'
@@ -47,6 +47,17 @@ const analysis = ref(null)
 const affectedRunId = computed(() => {
   const run = project.value && findCurrentRun(project.value, runs.value)
   return run && countSummary(run.summary).affected ? run.id : null
+})
+const reportRunId = computed(() => {
+  const run = project.value && findCurrentRun(project.value, runs.value)
+  return run && run.status !== 'failed' ? run.id : null
+})
+const downloadWarning = computed(() => {
+  if (!reportRunId.value) return '지금 파일은 아직 분석하지 않았어요.'
+  if (!affectedRunId.value) return ''
+  return analysis.value && isUnfixable(analysis.value)
+    ? '고친 버전이 아직 없는 취약점이 남아 있어요.'
+    : '취약한 패키지가 남아 있어요.'
 })
 // 요청과 분석을 모두 확인한 뒤에 보여준다. 하나씩 나타나 순서가 바뀌지 않게 한다.
 const isReady = computed(() => requests.value !== undefined && runs.value !== undefined)
@@ -209,13 +220,15 @@ watch(() => props.projectId, load, { immediate: true })
           @change="requests = $event"
           @analyse="analyse"
         />
-        <BaselineExport
-          v-if="project.latest_dependency_file"
-          :key="`export-${projectId}-${project.latest_dependency_file?.id}`"
-          :project-id="projectId"
-          :is-vulnerable="Boolean(affectedRunId)"
-          :is-unfixable="Boolean(analysis && isUnfixable(analysis))"
-        />
+        <section v-if="project.latest_dependency_file" class="section">
+          <FileDownloads
+            :key="`export-${projectId}-${project.latest_dependency_file.id}`"
+            :project-id="projectId"
+            :project-name="project.name"
+            :run-id="reportRunId"
+            :warning="downloadWarning"
+          />
+        </section>
 
         <details ref="settings" class="section">
           <summary>

@@ -61,7 +61,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
     <div v-if="previous" class="filled" role="status">
       <p class="lines">
         <span>'{{ previous.ideaName }}' 제안으로 채웠습니다. </span>
-        <span>Python 버전과 운영체제가 우리 팀과 같은지 확인하세요. </span>
+        <span>Python 버전과 운영체제를 확인하세요. </span>
       </p>
       <button class="btn btn--small" type="button" @click="undo">되돌리기</button>
     </div>
@@ -96,7 +96,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
     />
     <ChoiceField
       v-model="form.platforms"
-      label="팀원이 쓰는 운영체제 (모두 선택)"
+      label="쓰는 운영체제 (모두 선택)"
       name="platforms"
       :options="PLATFORMS"
       multiple
