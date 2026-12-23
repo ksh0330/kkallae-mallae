@@ -98,7 +98,7 @@ class DependencyFile(models.Model):
 
 
 class PackageRequest(models.Model):
-    """패키지 추가 요청과 판정, 팀의 결정. 상태는 package_requests.decide_request()로만 바꾼다."""
+    """패키지 추가 요청과 판정, 팀의 결정. 상태는 package_requests의 decide_request()와 cancel_request()로만 바꾼다."""
 
     class Verdict(models.TextChoices):
         BLOCK = 'block', '차단'
@@ -110,6 +110,7 @@ class PackageRequest(models.Model):
         PENDING = 'pending', '대기'
         APPROVED = 'approved', '승인'
         REJECTED = 'rejected', '거절'
+        CANCELLED = 'cancelled', '취소'
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='package_requests')
     # 계정이 지워져도 팀의 결정 기록은 남긴다.

@@ -12,7 +12,7 @@ from analysis.environment import analysis_state
 from analysis.file_warnings import MISSING, build_warnings, check_file
 from config.exceptions import AppAPIException
 from projects.models import Project, ProjectMember
-from projects.package_requests import create_request, decide_request, reevaluate_request
+from projects.package_requests import cancel_request, create_request, decide_request, reevaluate_request
 from projects.requirements_text import build_agents, build_constraints
 from projects.serializers import (
     DependencyFileHistorySerializer,
@@ -214,6 +214,15 @@ class PackageRequestReevaluateView(PackageRequestView):
         project = get_project_or_404(request.user, project_id)
         package_request = get_object_or_404(project.package_requests, pk=request_id)
         return self.respond(project, reevaluate_request(package_request))
+
+
+class PackageRequestCancelView(PackageRequestView):
+    """대기 중인 요청을 요청한 사람이나 프로젝트 소유자가 취소한다."""
+
+    def post(self, request, project_id, request_id):
+        project = get_project_or_404(request.user, project_id)
+        package_request = get_object_or_404(project.package_requests, pk=request_id)
+        return self.respond(project, cancel_request(package_request, request.user))
 
 
 class BaselineView(APIView):

@@ -4,7 +4,7 @@ from rest_framework import serializers
 from analysis.environment import analysis_state
 from projects.importers import UnreadableFile, convert, max_bytes
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
-from projects.package_requests import can_approve, is_current
+from projects.package_requests import can_approve, can_cancel, is_current
 from projects.requirements_text import InvalidRequestText, count_packages, find_existing, parse_request_text, unread_lines
 from projects.services import mask_url_credentials
 from projects.validators import MAX_FILE_BYTES, find_content_problem
@@ -167,6 +167,7 @@ class PackageRequestSerializer(serializers.ModelSerializer):
     requester = MemberUserSerializer(read_only=True)
     decided_by = MemberUserSerializer(read_only=True)
     can_approve = serializers.SerializerMethodField(help_text='요청한 사용자가 지금 승인할 수 있는지')
+    can_cancel = serializers.SerializerMethodField(help_text='요청한 사용자가 지금 취소할 수 있는지')
     already_in_file = serializers.SerializerMethodField(help_text='지금 파일에 이미 있는 같은 패키지. 없으면 null')
     is_outdated = serializers.SerializerMethodField(help_text='판정한 뒤에 파일이나 팀 환경이 바뀌었는지')
 
@@ -175,7 +176,7 @@ class PackageRequestSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'requester', 'raw_text', 'requirement', 'purpose', 'verdict', 'verdict_detail',
             'status', 'can_approve', 'decided_by', 'decision_note', 'created_at', 'decided_at',
-            'already_in_file', 'is_outdated',
+            'already_in_file', 'is_outdated', 'can_cancel',
         ]
         read_only_fields = fields
 
@@ -194,6 +195,10 @@ class PackageRequestSerializer(serializers.ModelSerializer):
         return package_request.status == PackageRequest.Status.PENDING and can_approve(
             package_request, self.context['request'].user, self.context['member_count'],
         )
+
+    def get_can_cancel(self, package_request):
+        return package_request.status == PackageRequest.Status.PENDING and can_cancel(
+            package_request, self.context['request'].user, self.context['project'])
 
 
 class PackageRequestCreateSerializer(serializers.ModelSerializer):
