@@ -26,4 +26,4 @@ git switch develop; git pull
 - [ ] `develop`에서 `main`으로 MR, 병합
 - [ ] 제출
 
-배포는 하지 않았습니다. 하려면 [배포 안내](deploy.md)를 따릅니다.
+2026-12-24에 배포했습니다. 주소는 https://kkallae-mallae.netlify.app 입니다. 구성은 [배포 안내](deploy.md)에 있습니다.
