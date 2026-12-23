@@ -12,7 +12,7 @@ import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import { formatDateTime } from './format'
-import { findCurrentRun, findNextSteps, findStages } from './nextSteps'
+import { findCurrentRun, findNextSteps, findStages, isUnfixable } from './nextSteps'
 import NextSteps from './NextSteps.vue'
 import { platformLabels } from './platforms'
 import ProjectDelete from './ProjectDelete.vue'
@@ -38,6 +38,7 @@ const isEditing = ref(false)
 const requests = ref()
 const runs = ref()
 const analysisSection = useTemplateRef('analysisSection')
+const isAnalysing = ref(false)
 const settings = useTemplateRef('settings')
 const isOwner = computed(() => project.value?.role === 'owner')
 
@@ -52,10 +53,12 @@ const isReady = computed(() => requests.value !== undefined && runs.value !== un
 const nextSteps = computed(() =>
   project.value && isReady.value
     ? findNextSteps({ project: project.value, requests: requests.value, runs: runs.value, analysis: analysis.value })
+      // 분석하는 동안에는 분석하라고 하지 않는다.
+      .filter(({ kind }) => !(isAnalysing.value && kind === 'analyse'))
     : [],
 )
 const stages = computed(() =>
-  findStages({ project: project.value, requests: requests.value, runs: runs.value, steps: nextSteps.value }),
+  findStages({ project: project.value, runs: runs.value, steps: nextSteps.value }),
 )
 
 // 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 곳으로 옮긴다.
@@ -120,11 +123,11 @@ async function load() {
 async function save(values) {
   const current = latestLoad
   const { data } = await updateProject(props.projectId, values)
+  showToast('저장했습니다.')
   // 응답 전에 다른 프로젝트로 이동했으면 그 화면을 덮어쓰지 않는다.
   if (current !== latestLoad) return
   project.value = data
   isEditing.value = false
-  showToast('저장했습니다.')
 }
 
 // 승인으로 생긴 새 의존성 파일을 보여준다. 실패해도 승인 결과는 이미 화면에 있다.
@@ -174,7 +177,7 @@ watch(() => props.projectId, load, { immediate: true })
       <template v-if="isReady">
         <ProjectProgress :stages="stages" />
         <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
-        <p v-else-if="requests && runs" class="panel">지금 할 일이 없습니다.</p>
+        <p v-else-if="requests && runs && !isAnalysing" class="panel">지금 할 일이 없습니다.</p>
       </template>
 
       <div class="sections">
@@ -194,6 +197,7 @@ watch(() => props.projectId, load, { immediate: true })
           :project-id="projectId"
           :latest-file="project.latest_dependency_file"
           @change="runs = $event"
+          @running="isAnalysing = $event"
         />
         <PackageRequests
           id="requests"
@@ -210,6 +214,7 @@ watch(() => props.projectId, load, { immediate: true })
           :key="`export-${projectId}-${project.latest_dependency_file?.id}`"
           :project-id="projectId"
           :is-vulnerable="Boolean(affectedRunId)"
+          :is-unfixable="Boolean(analysis && isUnfixable(analysis))"
         />
 
         <details ref="settings" class="section">

@@ -5,7 +5,7 @@ import { findVerdict } from './requests/verdicts'
 
 export const MAX_STEPS = 3
 // 급한 순서. 여러 프로젝트의 할 일을 모을 때도 이 순서로 고른다.
-const ORDER = ['vulnerable', 'analyse', 'failed', 'decide', 'upload', 'unpinned', 'unconfirmed', 'waiting']
+const ORDER = ['vulnerable', 'upload', 'analyse', 'failed', 'decide', 'unpinned', 'unconfirmed', 'waiting']
 const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
@@ -31,13 +31,15 @@ export const findCurrentRun = (project, runs) =>
   runs?.find((run) => run.dependency_file === project.latest_dependency_file?.id)
 
 // 예: urllib3 2.5.0 → 2.8.0 후보. 함께 설치되는 조합을 찾은 안에 있는 버전만 후보로 적는다.
-function describePackages({ items, plans, unpinned }) {
+export function describePackages({ items, plans, unpinned, recommendation }) {
   const severity = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW']
   const rank = (item) => {
     const index = severity.indexOf(groupFindings(item.findings)[0]?.severity)
     return index < 0 ? severity.length : index
   }
-  const changes = plans.filter(({ status }) => status === 'resolved').flatMap((plan) => plan.changes)
+  const resolved = plans.filter(({ status }) => status === 'resolved')
+  const picked = resolved.find(({ strategy }) => strategy === recommendation?.strategy)
+  const changes = (picked ? [picked] : resolved).flatMap((plan) => plan.changes)
   const affected = items
     .filter((item) => itemStatus(item, unpinned) === 'affected')
     .sort((a, b) => rank(a) - rank(b))
@@ -50,6 +52,15 @@ function describePackages({ items, plans, unpinned }) {
 }
 
 // 취약점이 있는 패키지의 버전을 바꾸자는 요청이 모두 올라가 있으면 남은 일은 팀의 결정이다.
+// 취약한 패키지의 기록에 고친 버전이 하나도 등록되지 않았으면 바꿀 버전이 없다.
+export function isUnfixable({ items, unpinned }) {
+  const affected = items.filter((item) => itemStatus(item, unpinned) === 'affected')
+  return affected.length > 0 && affected.every((item) => {
+    const groups = groupFindings(item.findings)
+    return groups.length > 0 && groups.every((group) => !group.fixedVersions.length)
+  })
+}
+
 function isHandled({ items, unpinned }, requests) {
   const proposed = new Map(
     waitingRequests(requests)
@@ -92,11 +103,15 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
       if (affected && !(detail && isHandled(detail, requests))) {
         // 버전을 고정하지 않은 줄에서만 나왔으면 버전을 정하는 것이 대응이다.
         const isOpenOnly = !run.summary.affected
-        add(
-          'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
-          detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 바꿀 버전을 확인하세요.', '대응 방법 보기',
-          isOpenOnly ? { ...result, hash: '#ai' } : result,
-        )
+        if (detail && isUnfixable(detail)) {
+          add('vulnerable', 'alert', '고친 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
+        } else {
+          add(
+            'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
+            detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 바꿀 버전을 확인하세요.', '대응 방법 보기',
+            isOpenOnly ? { ...result, hash: '#ai' } : result,
+          )
+        }
       } else if (!affected && unpinnedClear) {
         add('unpinned', 'spark', '버전을 고정할 패키지 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#ai' })
       }
@@ -123,35 +138,26 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   return sortSteps(steps)
 }
 
-const STAGE_OF = { upload: 0, analyse: 1, failed: 1, vulnerable: 2, unpinned: 2, unconfirmed: 2, decide: 2, waiting: 2 }
-
-// 프로젝트의 진행 단계. 지금 단계는 가장 먼저 할 일이 속한 단계이고, 나머지는 저장된 데이터로 끝났는지 정한다.
-export function findStages({ project, requests, runs, steps }) {
+// 프로젝트의 진행 단계. 파일과 분석 상태, 남은 대응으로 정한다. 추가 요청의 승인은 단계에 넣지 않고 할 일로만 알린다.
+export function findStages({ project, runs, steps }) {
   const run = findCurrentRun(project, runs)
+  const hasFile = Boolean(project.latest_dependency_file)
   const isAnalysed = Boolean(run) && run.status !== 'failed'
-  const isLeft = (...kinds) => steps.some(({ kind }) => kinds.includes(kind))
-  const current = steps.length ? STAGE_OF[steps[0].kind] : -1
-  const waiting = waitingRequests(requests).length
-  const respond = countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '찾은 취약점 없음'
+  const isLeft = steps.some(({ kind }) => ['vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
+  const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
   const page = (hash) => ({ hash })
-  // 승인은 대응의 한 부분이다. 기다리는 요청이 있으면 그 목록으로, 없으면 분석 결과로 간다.
-  const respondTo = waiting
-    ? page('#requests')
-    : isAnalysed ? { name: 'analysis-detail', params: { analysisId: run.id } } : null
   return [
-    { icon: 'upload', title: '파일 올리기', done: Boolean(project.latest_dependency_file), to: page('#files') },
+    { icon: 'upload', title: '파일 올리기', done: hasFile, to: page('#files') },
     { icon: 'search', title: '분석', done: isAnalysed, to: page('#analysis') },
     {
       icon: 'alert', title: '취약점 대응',
-      done: isAnalysed && !isLeft('vulnerable', 'unpinned', 'unconfirmed', 'decide', 'waiting'),
-      text: respond,
-      now: waiting ? `승인 대기 ${waiting}개` : '',
-      to: respondTo,
+      done: isAnalysed && !isLeft,
+      text: countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '찾은 취약점 없음',
+      to: isAnalysed ? { name: 'analysis-detail', params: { analysisId: run.id } } : null,
     },
   ].map((stage, index) => {
     const isCurrent = index === current
     const isDone = stage.done && !isCurrent
-    const now = stage.now || '지금 할 차례'
-    return { ...stage, isCurrent, isDone, text: isCurrent ? now : isDone ? (stage.text ?? '완료') : '아직' }
+    return { ...stage, isCurrent, isDone, text: isCurrent ? '지금 할 차례' : isDone ? (stage.text ?? '완료') : '아직' }
   })
 }

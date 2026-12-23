@@ -10,8 +10,9 @@ import { showToast } from '@/composables/useToast'
 import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
+import StatusBadge from './StatusBadge.vue'
 import VerdictLabel from './VerdictLabel.vue'
-import { findVerdict, STATUS_ICONS, STATUS_LABELS } from './verdicts'
+import { findVerdict } from './verdicts'
 
 const PAGE_SIZE = 10
 
@@ -216,10 +217,7 @@ watch(
             </span>
           </td>
           <td class="c5">
-            <span class="status">
-              <AppIcon class="status__icon" :name="STATUS_ICONS[request.status]" :size="16" />
-              {{ STATUS_LABELS[request.status] }}
-            </span>
+            <StatusBadge :status="request.status" />
           </td>
         </tr>
       </tbody>
@@ -252,15 +250,13 @@ watch(
   font-weight: 700;
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* 좁은 화면에서는 글자만 보여 칸을 넘지 않게 한다. */
+/* 좁은 화면에서는 배지가 칸을 넘지 않게 아이콘을 뺀다. */
 @media (max-width: 767px) {
-  .status__icon {
+  .c5 :deep(.status) {
+    padding: 2px 6px;
+  }
+
+  .c5 :deep(.app-icon) {
     display: none;
   }
 }

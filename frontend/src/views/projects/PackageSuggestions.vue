@@ -99,7 +99,7 @@ onMounted(async () => {
       <li v-for="item in packages" :key="item.normalized_name" class="row">
         <span>
           <strong>{{ item.name }}</strong>
-          <span class="small muted reason-text">{{ item.reason || item.summary }}</span>
+          <span class="small muted reason-text"><SentenceLines :text="item.reason || item.summary || ''" /></span>
         </span>
         <button
           class="btn btn--small"
@@ -137,6 +137,12 @@ onMounted(async () => {
 
 .reason-text {
   display: block;
+  max-width: 40em;
+}
+
+.row .btn:disabled {
+  background: #def3f5;
+  color: #0b626b;
 }
 
 @media (min-width: 768px) {

@@ -168,7 +168,6 @@ watch(() => props.analysisId, load, { immediate: true })
         :items="run.items"
         :unpinned="run.unpinned"
         :show-lines="!run.source_file?.format"
-        :pin-help="canPin ? 'AI에게 버전 추천받기' : ''"
         :unknown-help="hasAi ? 'AI 설명으로 확인할 일 보기' : ''"
       />
       <section v-if="run.source_file?.unread.length" id="unread" class="section stack" aria-labelledby="unread-title">

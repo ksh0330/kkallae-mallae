@@ -1,4 +1,5 @@
 import { unreadPackages, unreadSegment } from '@/views/projects/dependencyFile'
+import { describePackages, isUnfixable } from '@/views/projects/nextSteps'
 import { RUN_ERROR, RUN_STATUS, installedStatus, itemStatus, unpinnedLines } from './labels'
 
 const VISIBLE_PACKAGES = 2
@@ -19,7 +20,10 @@ export function resultSegments({ items, unpinned, source_file: file }) {
 const checkedLines = (run) => unpinnedLines(run).filter((entries) => installedStatus(entries) !== 'unknown')
 
 // 바꿀 버전을 찾은 안이 있는지. 있으면 취약점을 먼저 해결하고, 고정할 버전 추천은 그다음에 보여준다.
-export const planChanges = (run) => run.plans.find((plan) => plan.changes.length)?.changes ?? null
+export const planChanges = (run) => {
+  const changed = run.plans.filter((plan) => plan.changes.length)
+  return (changed.find(({ strategy }) => strategy === run.recommendation?.strategy) ?? changed[0])?.changes ?? null
+}
 
 // 결과 화면에서 가장 크게 보여줄 말. 분석이 끝났다는 상태가 아니라 무엇을 찾았는지 쓴다. 개수는 아래 막대에서 보여준다.
 // 찾지 못했을 때는 tone을 비워 안전하다는 뜻의 초록색으로 보이지 않게 한다.
@@ -52,9 +56,9 @@ export function resultSteps(run) {
   const changes = planChanges(run)
   const checked = checkedLines(run)
   if (changes) {
-    const names = changes.slice(0, VISIBLE_PACKAGES).map((change) => `${change.package} ${change.from} → ${change.to} 후보`)
-    const rest = changes.length - names.length
-    add('vulnerable', 'refresh', '취약점이 있는 패키지의 버전 바꾸기', names.join(', ') + (rest ? ` 외 ${rest}개` : ''), '두 가지 방법 비교하기', { hash: '#plans' })
+    add('vulnerable', 'refresh', '취약점이 있는 패키지의 버전 바꾸기', describePackages(run), '두 가지 방법 비교하기', { hash: '#plans' })
+  } else if (affected && isUnfixable(run)) {
+    add('vulnerable', 'alert', '고친 버전이 아직 없어요', '지금 버전을 두고 새 버전을 기다리거나 대체 패키지를 검토하세요.', '취약점 보기', { hash: '#items' })
   } else if (affected && checked.length) {
     add('vulnerable', 'spark', 'AI에게 버전 추천받기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#ai' })
   } else if (affected) {

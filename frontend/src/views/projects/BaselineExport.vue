@@ -12,6 +12,8 @@ const props = defineProps({
   projectId: { type: String, required: true },
   // 최신 분석에 취약점이 남아 있으면 내보내기 전에 알린다. 막지는 않는다.
   isVulnerable: { type: Boolean, default: false },
+  // 고친 버전이 없어 버전을 바꿀 수 없는 경우
+  isUnfixable: { type: Boolean, default: false },
 })
 
 const baseline = ref(null)
@@ -24,7 +26,7 @@ const { isPending, message, submit } = useSubmit(async (type) => {
 <template>
   <section class="section stack">
     <h2 class="h2">팀 버전 파일 받기</h2>
-    <p v-if="isVulnerable" class="warn"><AppIcon name="alert" />최신 분석에서 취약한 패키지가 나왔습니다. 버전을 바꾼 뒤 내보내는 것을 권합니다.</p>
+    <p v-if="isVulnerable" class="warn"><AppIcon name="alert" /><span>{{ isUnfixable ? '고친 버전이 아직 없는 취약점이 남아 있습니다.' : '취약한 패키지가 남아 있습니다. 버전을 바꾼 뒤 받는 것을 권합니다.' }}</span></p>
     <div class="actions files">
       <button class="btn" type="button" :disabled="isPending" @click="submit('constraints')">
         <AppIcon name="file" />constraints.txt
