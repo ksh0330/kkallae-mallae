@@ -28,7 +28,7 @@ class PackageField(serializers.Field):
 
 
 class VulnerabilityField(serializers.Field):
-    """OSV ID로 받고 돌려준다. 빈 문자열은 null과 같다."""
+    """OSV ID나 CVE 번호로 받고 OSV ID로 돌려준다. 빈 문자열은 null과 같다."""
 
     def get_attribute(self, post):
         return post.vulnerability_id  # 글마다 취약점을 조회하지 않는다
@@ -42,10 +42,20 @@ class VulnerabilityField(serializers.Field):
     def to_internal_value(self, data):
         vulnerability = None
         if isinstance(data, str):
-            vulnerability = Vulnerability.objects.filter(pk=data.strip()).first()
+            vulnerability = Vulnerability.objects.filter(pk=data.strip()).first() or self.find_by_cve(data.strip().upper())
         if vulnerability is None:
-            raise serializers.ValidationError('등록되지 않은 취약점 ID입니다. 예: GHSA-로 시작하는 OSV ID')
+            raise serializers.ValidationError('등록되지 않은 취약점 ID입니다. GHSA나 CVE로 시작하는 번호를 확인하세요.')
         return vulnerability
+
+    def find_by_cve(self, cve):
+        """CVE 하나에 여러 레코드가 있으면 철회되지 않은 것, GHSA, ID 순으로 하나를 고른다."""
+        if not cve.startswith('CVE-'):
+            return None
+        matches = Vulnerability.objects.filter(aliases__alias=cve)
+        return min(
+            matches, default=None,
+            key=lambda found: (found.withdrawn_at is not None, not found.pk.startswith('GHSA-'), found.pk),
+        )
 
 
 class CommentSerializer(serializers.ModelSerializer):

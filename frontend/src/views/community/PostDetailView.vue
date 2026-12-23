@@ -94,7 +94,7 @@ watch(() => props.postId, load, { immediate: true })
           </li>
           <li v-if="post.view_count != null"><AppIcon name="eye" :size="16" label="조회" />{{ post.view_count }}</li>
         </ul>
-        <ul v-if="post.outcome || post.package || post.vulnerability || post.platform || post.python_version" class="info-tags" aria-label="환경과 결과">
+        <ul v-if="post.outcome || post.package || post.vulnerability || post.platform || post.python_version" class="info-tags" aria-label="말머리와 환경">
           <li v-if="post.outcome" class="info-tag">{{ outcomeLabel(post.outcome) }}</li>
           <li v-if="post.package" class="info-tag">
             <RouterLink :to="{ name: 'package-detail', params: { name: post.package.normalized_name } }">{{ post.package.name }}</RouterLink>
