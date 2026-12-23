@@ -5,7 +5,6 @@ import AuthImage from '@/components/AuthImage.vue'
 import AuthLead from '@/components/AuthLead.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
-import { useFocusInvalid } from '@/composables/useFocusInvalid'
 import { useSubmit } from '@/composables/useSubmit'
 import { resolveRedirect } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
@@ -19,7 +18,6 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.login({ ...form })
   await router.replace(resolveRedirect(router, route.query.redirect))
 })
-const { formRef, send } = useFocusInvalid(submit)
 </script>
 
 <template>
@@ -34,7 +32,7 @@ const { formRef, send } = useFocusInvalid(submit)
         </p>
       </div>
 
-      <form ref="formRef" class="auth__form" @submit.prevent="send">
+      <form class="auth__form" @submit.prevent="submit()">
         <FormField
           v-model="form.username"
           label="사용자명"
@@ -56,7 +54,7 @@ const { formRef, send } = useFocusInvalid(submit)
         />
         <ErrorText v-if="message">{{ message }}</ErrorText>
         <button class="btn btn--main" type="submit" :disabled="isPending">
-          {{ isPending ? '로그인 중…' : '로그인' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '로그인하는 중' : '로그인' }}
         </button>
       </form>
 

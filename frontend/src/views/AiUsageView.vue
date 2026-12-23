@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { getAiUsage } from '@/api/ai'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { formatDateTime } from './projects/format'
 
@@ -55,7 +56,7 @@ onMounted(load)
       <span>한도는 모든 계정이 같습니다. </span>
     </p>
 
-    <p v-if="isLoading" class="state" role="status">사용량을 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="rows" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>

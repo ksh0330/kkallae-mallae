@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -12,9 +12,13 @@ const props = defineProps({
 })
 
 const note = ref('')
-const { isPending, message, fields, submit } = useSubmit((status) =>
-  props.decide(props.request.id, { status, decision_note: note.value }),
-)
+// 누른 버튼에만 기다리는 표시를 한다.
+const pressed = ref('')
+const sending = computed(() => (isPending.value ? pressed.value : ''))
+const { isPending, message, fields, submit } = useSubmit((status) => {
+  pressed.value = status
+  return props.decide(props.request.id, { status, decision_note: note.value })
+})
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const { isPending, message, fields, submit } = useSubmit((status) =>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">
       <button class="btn btn--danger" type="submit" value="rejected" :disabled="isPending">
-        <AppIcon name="close" />거절
+        <span v-if="sending === 'rejected'" class="spinner" aria-hidden="true" /><AppIcon v-else name="close" />거절
       </button>
       <button
         v-if="request.can_approve"
@@ -47,7 +51,7 @@ const { isPending, message, fields, submit } = useSubmit((status) =>
         value="approved"
         :disabled="isPending"
       >
-        <AppIcon name="check" />{{ request.verdict === 'unknown' ? '미확인 상태로 승인' : '승인' }}
+        <span v-if="sending === 'approved'" class="spinner" aria-hidden="true" /><AppIcon v-else name="check" />{{ request.verdict === 'unknown' ? '미확인 상태로 승인' : '승인' }}
       </button>
     </div>
   </form>

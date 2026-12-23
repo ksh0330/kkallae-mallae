@@ -5,6 +5,7 @@ import { listPosts } from '@/api/community'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import FormField from '@/components/FormField.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
@@ -130,14 +131,15 @@ watch([query, packageName, sort, page], load, { immediate: true })
       <RouterLink :to="pageLink(1, { name: '' })">모든 패키지의 글 보기</RouterLink>
     </p>
 
-    <p v-if="isLoading && !posts.length" class="state" role="status">글을 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading && !posts.length" kind="posts" :rows="5" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
-    <p v-else-if="!posts.length" class="state">
-      <SentenceLines :text="emptyMessage" />
-    </p>
+    <div v-else-if="!posts.length" class="state stack">
+      <p><SentenceLines :text="emptyMessage" /></p>
+      <RouterLink v-if="query || packageName" class="btn" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
+    </div>
     <template v-else>
       <div class="page-head">
         <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>
@@ -149,7 +151,7 @@ watch([query, packageName, sort, page], load, { immediate: true })
         </label>
       </div>
       <ul :aria-busy="isLoading">
-        <li v-for="post in posts" :key="post.id" class="reason">
+        <li v-for="post in posts" :key="post.id" class="reason post">
           <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
             {{ post.title }}
           </RouterLink>
@@ -192,6 +194,29 @@ watch([query, packageName, sort, page], load, { immediate: true })
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+/* 넓은 화면에서는 쓴 사람과 날짜를 오른쪽 끝에 두어 줄 전체를 쓴다. */
+@media (min-width: 1012px) {
+  .post {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 48px;
+  }
+
+  .post > :not(.meta) {
+    grid-column: 1;
+  }
+
+  .post > .title {
+    justify-self: start;
+  }
+
+  .post > .meta {
+    grid-area: 1 / 2 / span 2;
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: center;
+  }
 }
 
 .count {

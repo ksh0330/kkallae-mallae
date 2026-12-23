@@ -70,7 +70,7 @@ watch(file, (next) => {
       <p v-if="isUploaded" class="done" role="status"><AppIcon name="check" />파일을 등록했습니다.</p>
       <div class="actions">
         <button class="btn btn--main" type="submit" :disabled="isPending || !file">
-          <AppIcon name="upload" />{{ isPending ? '올리는 중…' : '파일 올리기' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="upload" />{{ isPending ? '올리는 중' : '파일 올리기' }}
         </button>
       </div>
       <p class="small muted">인터넷 주소에 든 아이디와 비밀번호는 가리고 저장합니다.</p>

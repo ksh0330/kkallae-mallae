@@ -5,6 +5,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -20,9 +21,10 @@ const { isPending, message, submit } = useSubmit(async (type) => {
 })
 
 async function copy() {
+  copyMessage.value = ''
   try {
     await navigator.clipboard.writeText(baseline.value.content)
-    copyMessage.value = '복사했습니다.'
+    showToast('복사했습니다.')
   } catch {
     copyMessage.value = '복사하지 못했습니다. 내용을 직접 선택해서 복사하세요.'
   }
@@ -44,7 +46,7 @@ async function copy() {
           <AppIcon name="file" />AGENTS.md 문구
         </button>
       </div>
-      <p v-if="isPending" role="status">만드는 중…</p>
+      <p v-if="isPending" class="making" role="status"><span class="spinner" aria-hidden="true" />만드는 중</p>
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div v-if="baseline" class="panel stack">
         <p class="lines" v-if="baseline.type === 'agents'">
@@ -75,6 +77,12 @@ async function copy() {
   .files {
     grid-template-columns: 1fr;
   }
+}
+
+.making {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .content {

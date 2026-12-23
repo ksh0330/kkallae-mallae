@@ -6,6 +6,13 @@ export const RUN_STATUS = {
   pending: { text: '대기 중', tone: 'unknown' },
 }
 
+// 분석하는 동안 보여줄, 서버가 하는 일
+export const ANALYSIS_STEPS = [
+  '의존성 파일에서 패키지와 버전 읽기',
+  '공개 취약점 목록(OSV)에서 찾아보기',
+  '팀 환경에 같이 설치되는 버전 조합 계산하기',
+]
+
 export const SECURITY_STATUS = {
   affected: { text: '취약점 발견', tone: 'block' },
   unknown: { text: '미확인', tone: 'unknown' },

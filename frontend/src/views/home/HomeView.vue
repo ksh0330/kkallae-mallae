@@ -91,7 +91,7 @@ const HOW_STEPS = [
 .hero .btn { border-color: var(--on-brand); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
-.say { max-width: 1400px; margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
+.say { max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
 .say { font-size: var(--fs-lead); }
 .say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
 .say h2 span { display: block; }

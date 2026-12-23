@@ -3,8 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { getPersonalBasis, isExplanationEnabled, suggestPersonalProjects, suggestProjects } from '@/api/ai'
 import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
 // AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
@@ -70,13 +70,13 @@ onMounted(async () => {
         :errors="fields.text"
       />
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        <AppIcon name="spark" />{{ isPending && !isPersonal ? '제안을 만드는 중…' : '제안받기' }}
+        <span v-if="isPending && !isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && !isPersonal ? '제안을 만드는 중' : '제안받기' }}
       </button>
     </form>
     <div v-if="basis" class="stack">
       <template v-if="basis.projects.length">
         <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
-          <AppIcon name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중…' : '내 프로젝트에 맞춰 5개 추천받기' }}
+          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞춰 5개 추천받기' }}
         </button>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
@@ -107,17 +107,21 @@ onMounted(async () => {
             :disabled="isPending || !interests.length || answeredKey === interestKey"
             @click="submit(true)"
           >
-            <AppIcon name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중…' : '추천받기' }}
+            <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '추천받기' }}
           </button>
         </div>
       </details>
     </div>
     <AiQuota :refresh-key="isPending" />
-    <p v-if="isPending" class="lines small muted" role="status">
-      <span>{{ isPersonal ? '15초' : '10초' }} 정도 걸립니다. </span>
-      <span>기다리면서 아래에 직접 입력할 수 있습니다. </span>
-    </p>
-    <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
+    <TaskProgress
+      :pending="isPending"
+      :title="isPersonal ? 'AI가 맞춤 추천을 만드는 중' : 'AI가 제안을 만드는 중'"
+      :steps="[isPersonal ? '내 프로젝트나 관심 분야 읽기' : '적은 서비스 설명 읽기', '이름, 주요 기능, 패키지 제안하기']"
+      :error="fields.text ? '' : message"
+      @retry="submit(isPersonal)"
+    >
+      <p class="small muted">기다리면서 아래에 직접 입력할 수 있습니다.</p>
+    </TaskProgress>
 
     <section v-if="ideas.length" class="stack" aria-label="AI의 제안">
       <h3 class="sub">AI의 제안 {{ ideas.length }}개</h3>

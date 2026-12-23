@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { listAlternatives } from '@/api/packages'
 import { listProjects } from '@/api/projects'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useAuthStore } from '@/stores/auth'
 import { platformLabels } from '@/views/projects/platforms'
 import { INSTALL, SECURITY, daysAgoIsOld, formatDate } from './labels'
@@ -23,10 +25,6 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const projectError = ref('')
 let latest = 0
-
-const loadingText = computed(() =>
-  projectId.value ? '프로젝트에서 같이 설치되는지 계산하는 중…' : '비슷한 패키지를 찾는 중…',
-)
 
 async function loadProjects() {
   projectError.value = ''
@@ -86,7 +84,13 @@ watch(
         프로젝트 목록을 불러오지 못했습니다. {{ projectError }}
       </p>
 
-      <p v-if="isLoading" class="state" role="status">{{ loadingText }}</p>
+      <TaskProgress
+        v-if="isLoading && projectId"
+        pending
+        title="내 프로젝트에 같이 설치되는지 확인하는 중"
+        :steps="['비슷한 패키지 찾기', '팀 환경마다 같이 설치되는지 계산하기']"
+      />
+      <AppSkeleton v-else-if="isLoading" kind="rows" />
       <div v-else-if="errorMessage" class="state state--error stack" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>

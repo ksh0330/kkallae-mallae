@@ -2,8 +2,8 @@
 import { reactive, ref } from 'vue'
 import { isTimeout } from '@/api/errors'
 import { createPackageRequest } from '@/api/projects'
-import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import PackageCombobox from '@/views/packages/PackageCombobox.vue'
 import PackageSuggestions from '../PackageSuggestions.vue'
@@ -70,11 +70,15 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       required
       :errors="fields.purpose"
     />
-    <ErrorText v-if="message">{{ message }}</ErrorText>
-    <p v-if="isPending" class="lines small muted" role="status">
-      <span>PyPI와 취약점 목록을 확인하고 있습니다. </span>
-      <span>30초 정도 걸릴 수 있습니다. </span>
-    </p>
+    <TaskProgress
+      class="task"
+      :pending="isPending"
+      title="추가해도 되는지 판정하는 중"
+      :steps="['PyPI에서 패키지와 버전 확인하기', '공개 취약점 목록(OSV)에서 찾아보기', '팀 환경에 같이 설치되는지 계산하기']"
+      :error="message"
+      :retryable="!Object.keys(fields).length"
+      @retry="submit()"
+    />
     <p class="lines" v-if="isTimedOut" role="alert">
       <span>응답이 늦어지고 있습니다. </span>
       <span>요청이 이미 등록됐을 수 있습니다. </span>
@@ -83,13 +87,18 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        {{ isPending ? '판정 중…' : '추가 요청' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '판정하는 중' : '추가 요청' }}
       </button>
     </div>
   </form>
 </template>
 
 <style scoped>
+/* 폼의 바탕과 같은 색이라 구분되게 흰색을 쓴다. */
+.task:not([role='alert']) {
+  background: var(--ground);
+}
+
 summary {
   padding-block: 10px;
   font-weight: 600;

@@ -5,7 +5,9 @@ import { parseApiError } from '@/api/errors'
 import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import StepFlow from '@/components/StepFlow.vue'
+import { showToast } from '@/composables/useToast'
 import StatusBar from '../StatusBar.vue'
 import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
@@ -93,6 +95,7 @@ function addRequest(request) {
 }
 
 function onCreated(request) {
+  showToast('추가 요청을 올렸습니다.')
   addRequest(request)
   closeForm()
   selectedId.value = request.id
@@ -105,6 +108,7 @@ async function decide(id, body) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
+    showToast(data.status === 'approved' ? '요청을 승인했습니다.' : '요청을 거절했습니다.')
     if (data.status === 'approved') emit('approved')
   } catch (error) {
     // 다른 팀원이 먼저 처리했을 수 있으므로 최신 상태를 다시 불러온다.
@@ -171,7 +175,7 @@ defineExpose({
       <button class="btn btn--main" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
     </div>
 
-    <p v-if="isLoading" class="state" role="status">추가 요청을 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="rows" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>

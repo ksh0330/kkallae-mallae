@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { getAnalysis, getProject, listMembers, updateProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import BackLink from '@/components/BackLink.vue'
+import { showToast } from '@/composables/useToast'
 import { countSummary } from '@/views/analysis/labels'
 import AnalysisSection from './AnalysisSection.vue'
 import BaselineExport from './BaselineExport.vue'
@@ -109,6 +111,7 @@ async function save(values) {
   if (current !== latestLoad) return
   project.value = data
   isEditing.value = false
+  showToast('저장했습니다.')
 }
 
 // 승인으로 생긴 새 의존성 파일을 보여준다. 실패해도 승인 결과는 이미 화면에 있다.
@@ -138,7 +141,7 @@ watch(() => props.projectId, load, { immediate: true })
   <section class="stack">
     <BackLink :to="{ name: 'project-list' }">프로젝트 목록</BackLink>
 
-    <p v-if="isLoading" class="state" role="status">프로젝트를 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="project" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button v-if="!isMissing" class="btn" type="button" @click="load">다시 시도</button>
@@ -244,7 +247,7 @@ watch(() => props.projectId, load, { immediate: true })
 
 summary {
   min-height: 44px;
-  cursor: pointer;
+  font-size: var(--fs-h2);
 }
 
 summary .small {

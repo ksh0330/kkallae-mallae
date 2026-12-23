@@ -3,9 +3,11 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createProject } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import StepFlow from '@/components/StepFlow.vue'
 import { useProjectOverviews } from '@/composables/useProjectOverviews'
 import { useProjects } from '@/composables/useProjects'
+import { showToast } from '@/composables/useToast'
 import NextSteps from './NextSteps.vue'
 import { savePicked } from './pickedPackages'
 import ProjectForm from './ProjectForm.vue'
@@ -48,6 +50,7 @@ async function cancel() {
 async function save(values, packages) {
   const { data } = await createProject(values)
   savePicked(data.id, packages)
+  showToast('프로젝트를 만들었습니다.')
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.name === 'project-list') {
     await router.replace({ name: 'project-detail', params: { projectId: data.id } })
@@ -81,7 +84,7 @@ watch(isCreating, focusForm, { flush: 'post' })
     <NextSteps v-if="!isCreating" :steps="steps" show-project />
 
     <section class="section" aria-label="프로젝트 목록">
-      <p v-if="isLoading" class="state" role="status">프로젝트를 불러오는 중…</p>
+      <AppSkeleton v-if="isLoading" kind="cards" :rows="4" />
       <div v-else-if="errorMessage" class="state state--error stack" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
@@ -92,6 +95,9 @@ watch(isCreating, focusForm, { flush: 'post' })
           <span>새로 만들거나, 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요. </span>
         </p>
         <StepFlow :steps="START_STEPS" />
+        <p v-if="!isCreating">
+          <RouterLink class="btn btn--main" :to="{ name: 'project-list', query: { new: '1' } }"><AppIcon name="plus" />첫 프로젝트 만들기</RouterLink>
+        </p>
       </div>
       <ProjectSummaryList v-else :projects="projects" :overviews="overviews" />
     </section>

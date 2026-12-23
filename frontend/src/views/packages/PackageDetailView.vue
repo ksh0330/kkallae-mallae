@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { getPackage } from '@/api/packages'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import BackLink from '@/components/BackLink.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
@@ -79,7 +80,7 @@ watch(() => props.name, load, { immediate: true })
   <section class="stack">
     <BackLink :to="{ name: 'package-list' }">패키지 목록</BackLink>
 
-    <p v-if="isLoading" class="state" role="status">패키지를 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="article" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p><SentenceLines :text="errorMessage" /></p>
       <button v-if="!isMissing" class="btn" type="button" @click="load">다시 시도</button>
