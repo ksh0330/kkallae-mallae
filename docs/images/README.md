@@ -10,20 +10,25 @@
 | `gitlab-merge-requests.jpg` | 병합한 MR 목록 |
 | `gitlab-merge-request-31.jpg` | MR !31의 상세 화면 |
 
-## 서비스 화면 (아직 없음)
+## 서비스 화면
 
-화면 수정이 끝나면 아래 이름으로 이 폴더에 넣고, `README.md`에서 "화면 캡처 자리" 주석을 풉니다.
+2026-12-23에 `develop` 6a758c2를 너비 1440px, 높이 900px로 찍었습니다. 시연용 계정과 데이터만 썼습니다.
 
-- 크기: 브라우저 너비 1440px, 높이 900px. 파일 하나에 500KB 이하 JPG
-- 시연용 계정과 프로젝트로 찍습니다. 실제 이메일, 토큰, 주소창의 개인정보가 보이지 않게 합니다.
-
-| 파일 | 찍을 화면 | 주소 |
-|---|---|---|
-| `screen-home.jpg` | 로그인하지 않은 홈의 첫 화면 | `/` |
-| `screen-project-new.jpg` | AI의 제안이 나온 새 프로젝트 양식 | `/projects?new=1` |
-| `screen-project.jpg` | 승인을 기다리는 요청이 있는 프로젝트 | `/projects/:projectId` |
-| `screen-request.jpg` | "확인 필요" 판정과 이유, 승인·거절 버튼 | `/projects/:projectId`에서 요청 선택 |
-| `screen-analysis.jpg` | 취약점과 두 가지 안 비교 | `/analyses/:analysisId` |
-| `screen-package.jpg` | 취약점과 대체 후보가 있는 패키지 | `/packages/python-jose` |
-| `screen-community.jpg` | 글이 여러 개 있는 목록 | `/community` |
-| `screen-ai-usage.jpg` | 남은 횟수가 보이는 화면 | `/ai-usage` |
+| 파일 | 화면 | 주소 | 로그인 |
+|---|---|---|---|
+| `screen-home.jpg` | 홈의 첫 화면 | `/` | 비회원 |
+| `screen-home-member.jpg` | 회원 홈 | `/` | 회원 |
+| `screen-login.jpg` | 로그인 | `/login` | 비회원 |
+| `screen-projects.jpg` | 프로젝트 목록 | `/projects` | 회원 |
+| `screen-project-new.jpg` | 새 프로젝트에서 받은 AI의 제안 | `/projects?new=1` | 회원 |
+| `screen-project.jpg` | 프로젝트 상세의 위쪽 | `/projects/:projectId` | 팀원 |
+| `screen-request.jpg` | 추가 요청의 판정과 이유 | `/projects/:projectId`에서 요청 선택 | 팀원 |
+| `screen-upload.jpg` | 의존성 파일 올리기 | `/projects/:projectId` | 팀원 |
+| `screen-analysis-summary.jpg` | 분석 요약 | `/analyses/:analysisId` | 팀원 |
+| `screen-compare.jpg` | 이전 분석과 비교 | `/analyses/:analysisId` | 팀원 |
+| `screen-analysis.jpg` | 버전 변경 두 가지 안 | `/analyses/:analysisId` | 팀원 |
+| `screen-packages.jpg` | 용도로 검색한 결과 | `/packages?q=로그인 토큰` | 비회원 |
+| `screen-package.jpg` | 대체 후보 | `/packages/python-jose` | 회원 |
+| `screen-community.jpg` | 커뮤니티 목록 | `/community` | 회원 |
+| `screen-post.jpg` | 글 상세 | `/community/:postId` | 회원 |
+| `screen-ai-usage.jpg` | AI 사용 한도 | `/ai-usage` | 회원 |
