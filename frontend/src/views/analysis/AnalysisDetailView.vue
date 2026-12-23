@@ -9,7 +9,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PlanComparison from './PlanComparison.vue'
-import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage } from './labels'
+import { PLATFORM, RUN_STATUS, formatTime, runErrorMessage, runHeadline } from './labels'
 
 const props = defineProps({
   analysisId: {
@@ -34,16 +34,7 @@ const environment = computed(() => {
   return python ? `Python ${python}, ${platforms.map((name) => PLATFORM[name] || name).join(', ')}` : ''
 })
 
-const headline = computed(() => {
-  const { items, affected, unknown, not_evaluated: skipped } = run.value.summary
-  const unconfirmed = unknown + skipped
-  const first = affected
-    ? `패키지 ${items}개 중 ${affected}개에서 알려진 취약점을 찾았습니다.`
-    : unconfirmed
-      ? `확인한 패키지에서는 알려진 취약점을 찾지 못했습니다.`
-      : `패키지 ${items}개에서 알려진 취약점을 찾지 못했습니다.`
-  return unconfirmed ? `${first} ${unconfirmed}개는 확인하지 못했습니다.` : first
-})
+const headline = computed(() => runHeadline(run.value))
 
 function describe(failure) {
   const status = failure.response?.status

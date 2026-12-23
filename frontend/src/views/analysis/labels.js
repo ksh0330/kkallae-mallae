@@ -1,7 +1,7 @@
 // 분석 API의 상태 값을 화면 문구로 바꾼다. 조회 실패와 '취약점 없음'을 같은 문구로 쓰지 않는다.
 export const RUN_STATUS = {
   completed: { text: '분석 완료', tone: 'pass' },
-  partial: { text: '일부 미확인', tone: 'unknown' },
+  partial: { text: '미확인 있음', tone: 'unknown' },
   failed: { text: '분석 실패', tone: 'block' },
   pending: { text: '대기 중', tone: 'unknown' },
 }
@@ -72,15 +72,60 @@ export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }
 
-// 분석 한 번의 결과를 한 줄로 줄인다.
+// 분석 한 번의 결과를 한 줄로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
 export function runSummary({ status, error_code: errorCode, summary }) {
   if (status === 'failed') return runErrorMessage(errorCode)
   const unconfirmed = summary.unknown + summary.not_evaluated
+  if (unconfirmed && unconfirmed === summary.items) return `패키지 ${summary.items}개 · 모두 미확인`
   return [
     `패키지 ${summary.items}개`,
     `취약점 발견 ${summary.affected}개`,
     ...(unconfirmed ? [`미확인 ${unconfirmed}개`] : []),
   ].join(' · ')
+}
+
+// 한 가지 안을 적용한 조합에 남는, 이 패키지의 취약점 기록 수
+export const planAdvisories = (plan, name) =>
+  plan.remaining
+    .filter((entry) => entry.package === name && entry.judgement === 'affected')
+    .reduce((total, entry) => total + entry.evidence_ids.length, 0)
+
+// 패키지별 결과에는 없고 버전 조합을 계산해서 찾은 취약점. 버전을 정하지 않은 패키지와 간접 의존성이 여기에 나온다.
+function advisoriesInPlans({ items, plans }) {
+  const reported = new Set(
+    items.filter((item) => item.security_status === 'affected').map((item) => item.normalized_name),
+  )
+  const names = [...new Set(plans.flatMap((plan) => plan.remaining.map((entry) => entry.package)))]
+  const found = names
+    .filter((name) => !reported.has(name))
+    .map((name) => ({ name, count: Math.max(...plans.map((plan) => planAdvisories(plan, name))) }))
+    .filter(({ count }) => count)
+  if (!found.length) return ''
+  const total = found.reduce((sum, { count }) => sum + count, 0)
+  const shown = found.slice(0, 3).map(({ name }) => name).join(', ')
+  return `같이 설치될 버전까지 계산하면 패키지 ${found.length}개(${shown}${found.length > 3 ? ' 등' : ''})에 알려진 취약점 기록 ${total}건이 있습니다.`
+}
+
+// 분석 결과 화면의 요약. 확인하지 못한 패키지를 '취약점 없음'으로 읽히게 쓰지 않는다.
+export function runHeadline(run) {
+  const { items, affected, unknown, not_evaluated: skipped } = run.summary
+  const unconfirmed = unknown + skipped
+  const confirmed = items - unconfirmed
+  const every = `패키지 ${items}개${items > 1 ? ' 모두' : '는'}`
+  let first
+  if (affected) {
+    first = `패키지 ${items}개 중 ${affected}개에서 알려진 취약점을 찾았습니다.`
+    if (unconfirmed) first += ` ${unconfirmed}개는 확인하지 못했습니다.`
+  } else if (!unconfirmed) {
+    first = `패키지 ${items}개에서 알려진 취약점을 찾지 못했습니다.`
+  } else if (confirmed) {
+    first = `확인한 ${confirmed}개에서는 알려진 취약점을 찾지 못했고, ${unconfirmed}개는 확인하지 못했습니다.`
+  } else if (run.items.every((item) => item.input_status === 'version_not_pinned')) {
+    first = `${every} 버전이 하나로 정해지지 않아 취약점이 있는지 확인하지 못했습니다.`
+  } else {
+    first = `${every} 취약점이 있는지 확인하지 못했습니다.`
+  }
+  return [first, advisoriesInPlans(run)].filter(Boolean).join(' ')
 }
 
 // 같은 취약점의 GHSA·PYSEC 레코드를 하나로 묶고 심각한 순서로 정렬한다.

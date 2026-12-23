@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
-import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories } from './labels'
+import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
 
 const props = defineProps({
   plans: { type: Array, required: true },
@@ -12,10 +12,6 @@ const props = defineProps({
 
 const copyState = ref({})
 
-const advisoryCount = (plan, name) =>
-  plan.remaining
-    .filter((entry) => entry.package === name && entry.judgement === 'affected')
-    .reduce((total, entry) => total + entry.evidence_ids.length, 0)
 const unclearCount = (plan, name) =>
   plan.remaining
     .filter((entry) => entry.package === name && entry.judgement === 'unknown')
@@ -47,7 +43,7 @@ const rows = computed(() => {
           version: changes[index]?.to || from,
           changed: Boolean(changes[index]),
           major: Boolean(changes[index]?.major),
-          count: advisoryCount(plan, name),
+          count: planAdvisories(plan, name),
           unclear: unclearCount(plan, name),
           confirmed: plan.status === 'resolved',
         })),
