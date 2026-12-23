@@ -18,15 +18,10 @@ export const DEPENDENCY_NOTE = {
   query_failed: '같이 설치되는 패키지 정보를 가져오지 못했습니다.',
 }
 
-export function historyText(item) {
-  if (item.vulnerability_count) return `${item.vulnerability_count}개`
-  return item.osv_status === 'no_known_vulnerabilities' ? '미발견' : '미확인'
-}
-
-// 이력은 지난 버전까지 합친 수라서 있어도 '차단' 색을 쓰지 않는다.
-export function historyTone(item) {
-  if (item.vulnerability_count) return 'review'
-  return item.osv_status === 'no_known_vulnerabilities' ? 'pass' : 'unknown'
+// 목록에서 최신 버전에 해당하는 취약점. null은 확인하지 못한 것이라 0과 다르게 보여준다.
+export function latestVulnerabilities({ latest_vulnerability_count: count }) {
+  if (count == null) return { text: '미확인', tone: 'unknown' }
+  return count ? { text: `${count}개`, tone: 'block' } : { text: '미발견', tone: 'pass' }
 }
 
 export function formatDate(value) {

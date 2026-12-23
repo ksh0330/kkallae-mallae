@@ -165,6 +165,23 @@ python manage.py seed_demo
 
 - (아직 없음)
 
+### Q8. 요청 취소, 대댓글과 댓글 수정, 글쓰기
+
+- 상태: 완료(!162, !167, !170)
+- 요청 취소(!162): `POST /api/projects/{id}/package-requests/{rid}/cancel/`. 요청마다 `can_cancel`이 있고 취소하면 `status`가 `cancelled`입니다. 화면은 F3에 적었습니다.
+- 대댓글과 댓글 수정(!167): 서버와 화면을 모두 바꿨습니다. 댓글 쓰기에 `parent`를 보내면 답글이고, `PATCH .../comments/{comment_id}/`로 고칩니다. 댓글마다 `parent`, `is_edited`, `is_deleted`가 늘었습니다.
+
+```json
+{"id": 6, "author": {"id": 1, "username": "yeonju"}, "body": "고친 답글", "created_at": "2026-12-23T16:30:00+09:00", "parent": 1, "is_edited": true, "is_deleted": false}
+```
+
+- 글쓰기(!170): 취약점 ID에 CVE 번호도 받고, 쓰다가 나가면 확인 창을 띄우고, "결과"를 "말머리"로 바꿨습니다. 확인 창은 `useLeaveConfirm`이라 다른 입력 화면에서도 쓸 수 있습니다.
+- `python manage.py migrate`가 필요합니다(projects 0007, community 0005). 기존 데이터는 바뀌지 않습니다.
+
+**대화**
+
+- (아직 없음)
+
 ---
 
 ## 김승현 쪽에 온 요청 (화면)
@@ -207,6 +224,17 @@ python manage.py seed_demo
 - 화면이나 파일: 커뮤니티 목록 또는 내 정보
 - 할 일: `GET /api/community/posts/?author=me`를 연결합니다. 로그인한 사용자에게만 보여 줍니다.
 - 관련 MR과 응답 예시: !155. 응답은 지금 목록과 같습니다(`count`, `next`, `previous`, `results[]`). `q`, `package`, `sort`, `page`와 함께 쓸 수 있습니다. 로그인하지 않으면 401입니다.
+
+**대화**
+
+- (아직 없음)
+
+### F3. 패키지 요청 취소 버튼
+
+- 상태: 대기
+- 화면이나 파일: 프로젝트 상세의 요청 목록(`requests/verdicts.js`, `StatusBadge.vue`, `pickedPackages.js`)
+- 할 일: `can_cancel`이 true인 요청에 취소 버튼을 둡니다. 상태 `cancelled`를 "취소됨"으로 표시하고, `isRequested`에서 `cancelled`를 빼야 다시 요청할 수 있습니다.
+- 관련 MR: !162
 
 **대화**
 
