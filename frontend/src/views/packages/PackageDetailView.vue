@@ -82,7 +82,7 @@ async function load() {
     const parsed = parseApiError(error)
     isMissing.value = parsed.status === 404
     errorMessage.value = isMissing.value
-      ? '수집한 목록에 없는 패키지입니다. PyPI에 없다는 뜻은 아닙니다.'
+      ? '수집한 목록에 없는 패키지입니다.'
       : parsed.message
   } finally {
     if (request === latest) isLoading.value = false
@@ -110,6 +110,7 @@ watch(() => props.name, load, { immediate: true })
         <StatusTag :tone="SECURITY[item.security_status].tone">{{ SECURITY[item.security_status].text }}</StatusTag>
         <p>{{ headline }}</p>
       </div>
+      <p v-if="item.clean_version"><strong>취약점 미발견 버전 {{ item.clean_version }}</strong></p>
       <RequestLink v-if="authStore.isAuthenticated" :name="item.normalized_name" />
       <p v-else>
         <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 팀 프로젝트에 추가
@@ -150,7 +151,7 @@ watch(() => props.name, load, { immediate: true })
           <p v-if="!groups.length" class="state">
             <SentenceLines
               :text="item.osv_status === 'no_known_vulnerabilities'
-                ? '공개 취약점 목록(OSV)에서 찾지 못했습니다. 안전을 보장하는 결과는 아닙니다.'
+                ? '알려진 취약점을 찾지 못했습니다.'
                 : '취약점 정보를 조회하지 못했습니다.'"
             />
           </p>

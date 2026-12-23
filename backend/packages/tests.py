@@ -240,7 +240,7 @@ class PackageApiTests(APITestCase):
         self.assertEqual([item['normalized_name'] for item in body['results']], ['alpha', 'beta', 'unranked'])
         self.assertEqual(set(body['results'][0]), {
             'name', 'normalized_name', 'summary', 'latest_version', 'latest_released_at', 'download_rank',
-            'osv_status', 'vulnerability_count', 'latest_vulnerability_count'})
+            'osv_status', 'vulnerability_count', 'latest_vulnerability_count', 'clean_version'})
 
     def test_search_puts_name_matches_first(self):
         self.add('requests', download_rank=9)
@@ -281,6 +281,18 @@ class PackageApiTests(APITestCase):
         counts = {item['name']: item['latest_vulnerability_count'] for item in self.client.get('/api/packages/').json()['results']}
         self.assertEqual(counts, {'web': 1, 'fixed': 0, 'clean': 0})
 
+    def test_clean_version_is_the_highest_release_without_known_vulnerabilities(self):
+        package = self.add('web', osv_status='vulnerabilities_found')  # 최신 버전은 2.0
+        for version, values in (('1.4', {}), ('1.6', {}), ('1.7', {'yanked_status': 'all'}), ('1.8rc1', {}), ('2.0', {})):
+            self.add_version(package, version, 1, **values)
+        self.add_vulnerability(package, 'GHSA-1', 'g1', '1.5')
+        self.add_vulnerability(package, 'GHSA-2', 'g2', '3.0')
+        self.assertEqual(self.client.get('/api/packages/web/').json()['clean_version'], '')  # 모든 버전이 해당
+        PackageVulnerability.objects.filter(vulnerability_id='GHSA-2').update(
+            affected=[{'ranges': [{'type': 'ECOSYSTEM', 'events': [{'introduced': '1.9'}, {'fixed': '3.0'}]}]}])
+        self.assertEqual(self.client.get('/api/packages/web/').json()['clean_version'], '1.6')
+        self.assertEqual(self.client.get('/api/packages/').json()['results'][0]['clean_version'], '1.6')
+
     def test_latest_count_is_null_when_unconfirmed(self):
         self.add('failed', osv_status='query_failed')
         self.add('waiting', osv_status='not_queried')
@@ -294,7 +306,7 @@ class PackageApiTests(APITestCase):
     def test_latest_count_does_not_query_for_each_package(self):
         for index in range(3):
             self.add_vulnerability(self.add(f'p{index}'), f'GHSA-{index}', f'g{index}', '3.0')
-        with self.assertNumQueries(3):  # 전체 개수, 목록, 취약점 연결
+        with self.assertNumQueries(4):  # 전체 개수, 목록, 취약점 연결, 취약한 패키지의 버전
             self.client.get('/api/packages/')
 
     def test_detail(self):
