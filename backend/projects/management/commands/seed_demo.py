@@ -15,15 +15,15 @@ from projects.package_requests import create_request, decide_request
 from projects.services import add_dependency_file, add_member, create_project
 
 PASSWORD_ENV = 'SEED_DEMO_PASSWORD'
-LEADER = ('김승현', 'demo-leader@example.com')
-MATE = ('하연주', 'demo-mate@example.com')
+LEADER = ('하연주', 'demo-leader@example.com')
+MATE = ('김승현', 'demo-mate@example.com')
 TEAM = (
     LEADER, MATE,
     ('박지훈', 'demo-jihoon@example.com'), ('이서윤', 'demo-seoyun@example.com'),
     ('최민재', 'demo-minjae@example.com'), ('정하은', 'demo-haeun@example.com'),
 )
-# 팀이 2명이던 때의 사용자명. 그때 만든 계정이면 지금 이름으로 바꾼다.
-OLD_USERNAMES = {LEADER[1]: '시연팀장', MATE[1]: '시연팀원'}
+# 예전에 쓰던 사용자명. 그때 만든 계정이면 지금 이름으로 바꾼다. 팀장과 팀원의 이름은 서로 바뀐 적이 있다.
+OLD_USERNAMES = {LEADER[1]: ('시연팀장', '김승현'), MATE[1]: ('시연팀원', '하연주')}
 PROJECT = {
     'name': '[시연] 여행 일정 공유', 'description': '시연용 프로젝트입니다. 팀원과 여행 일정을 함께 짜는 서비스입니다.',
     'python_version': '3.12.9', 'platforms': ['windows', 'macos'],
@@ -114,11 +114,17 @@ class Command(BaseCommand):
     @transaction.atomic
     def _accounts(self, password):
         users = []
+        accounts = get_user_model().objects
         for username, email in TEAM:
-            user = get_user_model().objects.filter(email=email).first()
-            if user is not None and user.username not in (username, OLD_USERNAMES.get(email)):
+            user = accounts.filter(email=email).first()
+            if user is not None and user.username not in (username, *OLD_USERNAMES.get(email, ())):
                 raise CommandError(f'{email}은 시연용으로 만든 계정이 아니어서 바꾸지 않습니다.')
-            if get_user_model().objects.filter(username=username).exclude(email=email).exists():
+        # 사용자명은 겹칠 수 없으므로, 두 이름을 맞바꿀 때는 잠시 이메일을 사용자명으로 둔다.
+        for username, email in (LEADER, MATE):
+            accounts.filter(email=email).exclude(username=username).update(username=email)
+        for username, email in TEAM:
+            user = accounts.filter(email=email).first()
+            if accounts.filter(username=username).exclude(email=email).exists():
                 raise CommandError(f'사용자명 {username}을 다른 계정이 쓰고 있어 시연 계정을 만들 수 없습니다.')
             if user is None and not password:
                 raise CommandError(f'시연 계정의 비밀번호를 환경변수 {PASSWORD_ENV}나 --password로 정해 주세요.')

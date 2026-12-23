@@ -89,6 +89,26 @@ class SeedDemoTests(TestCase):
         self.assertEqual(
             list(get_user_model().objects.order_by('id').values_list('username', 'email')), list(TEAM))
 
+    def test_swaps_the_names_of_the_leader_and_the_mate_made_before(self):
+        self.seed(password=PASSWORD)
+        user = get_user_model().objects
+        leader, mate = user.get(email=LEADER[1]), user.get(email=MATE[1])
+        # 역할을 바꾸기 전의 이름으로 되돌린다.
+        user.filter(pk=mate.pk).update(username='임시')
+        user.filter(pk=leader.pk).update(username=MATE[0])
+        user.filter(pk=mate.pk).update(username=LEADER[0])
+        mine = Project.objects.create(owner=leader, name='직접 만든 프로젝트', python_version='3.12.0', platforms=['macos'])
+        self.seed()  # 비밀번호 없이도 이름만 맞춘다
+        self.assertEqual(list(user.order_by('id').values_list('username', 'email')), list(TEAM))
+        self.assertEqual(self.login(LEADER[1]).status_code, 200)
+        self.assertEqual(Project.objects.get(name=PROJECT['name']).owner, leader)
+        mine.refresh_from_db()
+        self.assertEqual((mine.owner, mine.name), (leader, '직접 만든 프로젝트'))
+        mine.delete()
+        self.assertEqual(self.counts(), DONE)
+        for request in PackageRequest.objects.exclude(status='pending'):
+            self.assertNotEqual(request.requester, request.decided_by)
+
     def test_password_is_required_and_checked(self):
         for options in ({}, {'password': 'aaaa'}):
             with self.assertRaises(CommandError):
