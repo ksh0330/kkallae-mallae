@@ -161,7 +161,7 @@ watch(() => props.postId, load, { immediate: true })
             취소
           </RouterLink>
           <button class="btn btn--main" type="submit" :disabled="isPending">
-            <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : isNew ? '등록' : '저장' }}
+            <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : isNew ? '글 올리기' : '저장' }}
           </button>
         </div>
       </div>

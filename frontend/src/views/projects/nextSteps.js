@@ -78,7 +78,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
   if (!file) {
     add('upload', 'upload', '의존성 파일 올리기', '프로젝트가 쓰는 패키지를 읽어 취약점을 찾습니다.', '파일 올리기', page('#files'))
   } else if (runs && !run) {
-    add('analyse', 'search', '최신 의존성 파일 분석하기', '아직 분석하지 않은 파일입니다.', '분석 실행', page('#analysis'))
+    add('analyse', 'search', '최신 의존성 파일 분석하기', '아직 분석하지 않은 파일입니다.', '분석 시작', page('#analysis'))
   }
 
   if (run) {

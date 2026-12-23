@@ -23,7 +23,7 @@ const { isPending, message, submit } = useSubmit(async (type) => {
 
 <template>
   <section class="section stack">
-    <h2 class="h2">팀 기준 내보내기</h2>
+    <h2 class="h2">팀 버전 파일 받기</h2>
     <p class="muted">최신 의존성 파일로 팀원과 AI 도구가 함께 쓸 버전 기준을 만듭니다.</p>
     <p v-if="isVulnerable" class="warn"><AppIcon name="alert" />최신 분석에서 취약한 패키지가 나왔습니다. 버전을 바꾼 뒤 내보내는 것을 권합니다.</p>
     <div class="actions files">
@@ -49,7 +49,7 @@ const { isPending, message, submit } = useSubmit(async (type) => {
       <CodeBlock :code="baseline.content" :filename="baseline.filename" />
       <div v-if="baseline.type === 'constraints'" class="actions">
         <button class="btn" type="button" @click="saveFile(baseline.content, baseline.filename)">
-          <AppIcon name="download" />파일로 저장
+          <AppIcon name="download" />파일 저장
         </button>
       </div>
     </div>

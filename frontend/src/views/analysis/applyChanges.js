@@ -7,7 +7,7 @@ export class CannotApply extends Error {}
 const NEWLINE = /(\r\n|\r|\n)/
 // 이름[extras] | 버전 조건 | ; 환경 조건이나 # 주석
 const REQUIREMENT = /^(\s*[A-Za-z0-9][\w.-]*\s*(?:\[[^\]]*\])?)\s*((?:\(?\s*[<>=!~][^;#]*?)?)(\s*;.*|\s+#.*|\s*)$/
-const OUTDATED = '이 분석을 한 뒤에 의존성 파일이 바뀌었습니다. 최신 파일로 다시 분석하세요.'
+const OUTDATED = '이 분석을 한 뒤에 의존성 파일이 바뀌었습니다. 새 파일로 다시 분석하세요.'
 
 // 바꿀 버전을 적용한 { content, lines }. lines는 확인 창에 보여줄 [{ before, after }]이고, 새로 넣는 줄은 before가 비어 있다.
 export function applyVersions(content, changes, items) {

@@ -18,7 +18,7 @@ const COUNTED = [
   ['프로젝트 제안받기', '만들고 싶은 서비스를 적으면 이름, 기능, 패키지를 세 가지로 제안'],
   ['내게 맞는 프로젝트 추천받기', '내 프로젝트나 관심 분야에 맞는 새 프로젝트를 다섯 가지까지 추천'],
   ['기능에 맞는 패키지 추천받기', '추가할 기능을 적으면 어울리는 패키지를 추천'],
-  ['쉬운 설명 보기', '분석 결과와 추가 요청의 판정을 쉬운 말로 설명'],
+  ['AI 쉬운 설명', '분석 결과와 추가 요청의 판정을 쉬운 말로 설명'],
 ]
 const FREE = [
   ['패키지 판정과 취약점 분석', '판정은 AI가 아니라 PyPI와 OSV의 데이터로 계산'],
@@ -81,7 +81,7 @@ onMounted(load)
 
     <div class="columns">
       <section class="section stack">
-        <h2 class="h2">횟수를 쓰는 기능</h2>
+        <h2 class="h2">횟수가 줄어드는 기능</h2>
         <p class="small muted">한 번 누를 때마다 1번을 씁니다.</p>
         <ul>
           <li v-for="[name, text] in COUNTED" :key="name" class="item">
@@ -105,7 +105,7 @@ onMounted(load)
     <section class="section stack">
       <h2 class="h2">자주 묻는 질문</h2>
       <div>
-        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more">
+        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more faq">
           <summary>{{ question }}</summary>
           <p class="answer muted"><SentenceLines :text="answer" /></p>
         </details>
@@ -163,6 +163,15 @@ onMounted(load)
 
 .what {
   display: block;
+}
+
+.faq {
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-lead);
+}
+
+.faq > summary {
+  padding-block: 14px;
 }
 
 .answer {

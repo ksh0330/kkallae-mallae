@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { refreshAiUsage } from '@/api/ai'
 import { recommendPins } from '@/api/projects'
 import { isTimeout, parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
@@ -7,6 +8,7 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import { saveFile } from '@/composables/saveFile'
+import { useKept } from '@/composables/useKept'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import ApplyChanges from './ApplyChanges.vue'
@@ -27,7 +29,7 @@ const STEPS = [
 const count = computed(() => unpinnedLines(props.run).length)
 const pending = ref(false)
 const failure = ref(null)
-const result = ref(null)
+const result = useKept(`pins:${props.run.id}`, null)
 const title = ref(null)
 
 const picked = computed(() => result.value.recommendations.filter((item) => item.version))
@@ -71,6 +73,7 @@ async function ask() {
     failure.value = describe(error)
   } finally {
     pending.value = false
+    refreshAiUsage()
   }
   if (!result.value) return
   // 긴 결과가 한 화면에 들어오도록 제목을 맨 위로 올린다.
@@ -121,7 +124,7 @@ function download() {
       </p>
       <p>
         <button class="btn" type="button" :disabled="pending" @click="ask">
-          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : '고정할 버전 추천받기' }}
+          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 추천받기' }}
         </button>
       </p>
       <TaskProgress
@@ -188,7 +191,7 @@ function download() {
             <p v-if="skipped.length" class="small">{{ skipped.length }}개는 고정하지 못해 원래 내용 그대로입니다.</p>
             <CodeBlock :code="result.requirements_txt" filename="requirements.txt" />
             <div class="actions">
-              <ApplyChanges :run="run" label="이 버전으로 적용" :prepare="pinnedFile" />
+              <ApplyChanges :run="run" label="이 버전 적용" :prepare="pinnedFile" />
               <button class="btn" type="button" @click="download"><AppIcon name="download" />내려받기</button>
             </div>
           </template>

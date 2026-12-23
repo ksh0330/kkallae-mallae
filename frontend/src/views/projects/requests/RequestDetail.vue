@@ -89,8 +89,8 @@ onMounted(() => {
                 <span v-if="plainSummary(name)" class="small muted plain">{{ plainSummary(name) }}</span>
               </span>
               <span v-if="used.includes(name)" class="info-tag"><AppIcon name="check" :size="16" />이미 쓰고 있음</span>
-              <button v-else class="btn btn--small" type="button" :aria-label="`${name} 추가 요청하기`" @click="emit('request', name)">
-                추가 요청하기
+              <button v-else class="btn btn--small" type="button" :aria-label="`${name} 패키지 추가 요청`" @click="emit('request', name)">
+                패키지 추가 요청
               </button>
             </li>
           </ul>

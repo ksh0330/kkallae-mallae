@@ -1,6 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { vReveal } from '@/composables/reveal'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import BlockScene from './BlockScene.vue'
 
 // 예시의 패키지 관계와 취약점은 PyPI와 OSV에서 확인한 값이다 (2026-12-22, requests 2.34.2, urllib3 2.5.0은 2.8.0에서 모두 수정).
@@ -10,63 +9,86 @@ const steps = [
   { title: 'urllib3에서 취약점이 발견됐습니다', text: ['2.5.0 버전에 알려진 보안 결함이 있어,', '2.8.0으로 변경해 해결했습니다.'] },
 ]
 
-// 글은 평소처럼 스크롤되고 그림만 옆에 붙어 있다. 스크롤 양에 묶지 않고, 글이 화면 가운데를 지날 때 단계만 바꾼다.
-const items = ref([])
-const stage = ref(1)
-const passed = new Set()
-let observer
+// 화면은 붙어 있고 글 자리도 그대로다. 스크롤은 평소처럼 흘러가며, 지나온 만큼 블록이 쌓인다.
+// 위로 올리면 온 순서를 거꾸로 되돌아간다.
+const section = useTemplateRef('section')
+const stage = ref(0)
 
+function measure() {
+  const { top, height } = section.value.getBoundingClientRect()
+  const view = window.innerHeight
+  if (top > view * 0.6) {
+    stage.value = 0
+    return
+  }
+  const passed = Math.max(0, -top) / Math.max(1, height - view)
+  stage.value = passed < 0.3 ? 1 : passed < 0.65 ? 2 : 3
+}
 onMounted(() => {
-  // 위쪽을 넉넉히 넓혀, 지나간 글은 계속 지난 것으로 센다. 빠르게 지나가도 마지막 단계가 맞는다.
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) passed[isIntersecting ? 'add' : 'delete'](target)
-      stage.value = Math.max(1, passed.size)
-    },
-    { rootMargin: '100000px 0px -50% 0px' },
-  )
-  items.value.forEach((item) => observer.observe(item))
+  window.addEventListener('scroll', measure, { passive: true })
+  window.addEventListener('resize', measure)
+  measure()
 })
-onBeforeUnmount(() => observer.disconnect())
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', measure)
+  window.removeEventListener('resize', measure)
+})
 </script>
 
 <template>
-  <section class="story" aria-label="패키지 하나를 추가할 때 생기는 일">
-    <div class="story__in">
-      <ol>
-        <li v-for="(step, index) in steps" :key="step.title" ref="items" :class="{ current: stage === index + 1 }">
-          <div class="story__text">
-            <h2>{{ step.title }}</h2>
-            <p class="lines">
-              <span v-for="line in step.text" :key="line">{{ line + ' ' }}</span>
-            </p>
-          </div>
-          <BlockScene v-reveal class="story__each" :stage="index + 1" />
-        </li>
-      </ol>
-      <div class="story__side"><BlockScene class="story__scene" :stage="stage" /></div>
+  <section ref="section" class="story" aria-label="패키지 하나를 추가할 때 생기는 일">
+    <div class="story__stage">
+      <div class="story__in">
+        <ol class="story__list">
+          <li v-for="(step, index) in steps" :key="step.title" :class="{ done: stage > index, current: stage === index + 1 }">
+            <span class="story__no" aria-hidden="true">{{ index + 1 }}</span>
+            <div>
+              <h2>{{ step.title }}</h2>
+              <p class="lines">
+                <span v-for="line in step.text" :key="line">{{ line + ' ' }}</span>
+              </p>
+            </div>
+          </li>
+        </ol>
+        <BlockScene class="story__scene" :stage="stage" />
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.story { background: linear-gradient(#d6dcf3, #eef1ff); overflow: clip; }
-.story__in { max-width: var(--frame); margin-inline: auto; padding: 56px var(--gutter); }
-.story ol { display: grid; gap: 40px; }
-.story h2 { margin-bottom: 8px; font-size: clamp(24px, 2.2vw, 38px); line-height: 1.3; font-weight: 800; letter-spacing: -0.035em; }
-.story p { color: var(--ink-2); font-size: var(--fs-lead); }
-.story__side { display: none; }
-
-@media (min-width: 1012px) {
-  .story__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; padding-block: 0; }
-  .story ol { gap: 0; }
-  .story li { display: flex; align-items: center; min-height: 60svh; }
-  .story__text { opacity: 0.5; transition: opacity 0.35s; }
-  .current .story__text { opacity: 1; }
-  .story__each { display: none; }
-  .story__side { position: sticky; top: var(--topbar); display: grid; place-items: center; height: calc(100svh - var(--topbar)); }
-  /* 그림 둘레의 빈 여백만큼 넓혀서 블록을 크게 보여준다. */
-  .story__scene { width: min(118%, 125svh - 95px); margin-inline: -9%; }
+/* 높이가 클수록 천천히 쌓인다. */
+.story { height: 260svh; background: #141a3c; color: #fff; }
+.story__stage {
+  position: sticky; top: var(--home-head); display: grid; place-items: center; overflow: hidden;
+  height: calc(100svh - var(--home-head));
+  background: radial-gradient(60% 55% at 68% 52%, rgb(108 124 214 / 0.45), transparent 70%);
 }
-@media (prefers-reduced-motion: reduce) { .story__text { transition: none; } }
+.story__in { display: grid; align-content: center; gap: 8px; width: 100%; max-width: var(--frame); padding: 16px var(--gutter); }
+.story__scene { grid-row: 1; justify-self: center; width: min(100%, 38svh); }
+/* 좁은 화면도 넓은 화면처럼 세 글을 모두 두고 지금 단계만 밝게 한다. */
+.story__list { display: grid; gap: 14px; }
+.story__list li { display: flex; gap: 14px; opacity: 0.18; transition: opacity 0.4s; }
+.story__list li.done { opacity: 0.55; }
+.story__list li.current { opacity: 1; }
+.story__no { display: none; }
+.story h2 { margin-bottom: 4px; font-size: clamp(19px, 2.4vw, 36px); line-height: 1.3; font-weight: 800; letter-spacing: -0.035em; }
+.story p { color: #c9d0f0; font-size: var(--fs-small); }
+
+/* 넓은 화면: 글은 왼쪽 같은 자리에 모두 두고, 지금 단계만 밝게 한다. */
+@media (min-width: 900px) {
+  .story__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 32px; }
+  .story__list { gap: clamp(20px, 4svh, 40px); }
+  .story p { font-size: var(--fs-lead); }
+  .story__no { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 50%; font-weight: 800; }
+  .current .story__no { border-color: #fff; background: #fff; color: var(--brand); }
+  .story__scene { grid-row: auto; width: min(112%, 100svh); margin-inline: -6%; }
+}
+/* 화면이 아주 낮으면 붙이지 않고 모두 보여 준다. */
+@media (max-height: 520px) {
+  .story { height: auto; }
+  .story__stage { position: static; height: auto; padding-block: 24px; }
+  .story__list li, .story__list li.done { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .story__list li { transition: none; } }
 </style>

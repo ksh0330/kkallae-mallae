@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { BRAND_NAME } from '@/brand'
+import { aiUsage, refreshAiUsage } from '@/api/ai'
 import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
@@ -21,6 +21,13 @@ const navItems = [
   { label: '.gitignore', to: '/gitignore' },
 ]
 const loginDialog = ref(null)
+
+// 화면을 옮길 때마다 AI 남은 횟수를 다시 본다.
+watch(
+  () => [route.path, authStore.token],
+  () => (authStore.isAuthenticated ? refreshAiUsage() : (aiUsage.value = null)),
+  { immediate: true },
+)
 
 function guide(event, item) {
   if (!item.needsLogin || authStore.isAuthenticated) return
@@ -64,6 +71,9 @@ async function logout() {
         </nav>
         <div class="account">
           <template v-if="authStore.isAuthenticated">
+            <RouterLink v-if="aiUsage?.enabled" :to="{ name: 'ai-usage' }" class="account__ai" :title="`AI를 ${aiUsage.remaining}번 더 쓸 수 있습니다`">
+              AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span>
+            </RouterLink>
             <span class="account__name" :title="authStore.user?.username">{{ authStore.user?.username }}</span>
             <button type="button" class="account__item" :disabled="isLoggingOut" @click="logout">로그아웃</button>
           </template>
@@ -81,33 +91,17 @@ async function logout() {
 
     <footer class="footer">
       <div class="footer__in">
-        <div class="footer__about">
-          <p class="footer__brand">{{ BRAND_NAME }}</p>
-          <p>Python 패키지를 설치하기 전에 팀이 함께 확인하고 정하는 곳입니다.</p>
-        </div>
-        <nav aria-label="하단 메뉴">
-          <h2>메뉴</h2>
-          <ul>
-            <li v-for="item in navItems" :key="item.to">
-              <RouterLink :to="item.to" @click.capture="guide($event, item)">{{ item.label }}</RouterLink>
-            </li>
-            <li><RouterLink to="/#how">사용 방법</RouterLink></li>
-            <li v-if="authStore.isAuthenticated"><RouterLink to="/ai-usage">AI 사용 한도</RouterLink></li>
-          </ul>
+        <p class="footer__brand">KKALLAE MALLAE</p>
+        <p>Python 프로젝트의 의존성을 분석하고 취약점에 대응합니다.</p>
+        <nav class="footer__links" aria-label="하단 메뉴">
+          <RouterLink to="/#how">사용 방법</RouterLink>
+          <RouterLink v-if="authStore.isAuthenticated" to="/ai-usage">AI 사용 한도</RouterLink>
+          <ExternalLink href="https://pypi.org">PyPI</ExternalLink>
+          <ExternalLink href="https://osv.dev">OSV</ExternalLink>
+          <ExternalLink href="https://github.com/github/gitignore">gitignore 템플릿</ExternalLink>
+          <ExternalLink href="https://lab.ssafy.com/yeondyu0219/final-pjt">저장소</ExternalLink>
         </nav>
-        <div>
-          <h2>데이터 출처</h2>
-          <ul>
-            <li><ExternalLink href="https://pypi.org">PyPI 패키지 정보</ExternalLink></li>
-            <li><ExternalLink href="https://osv.dev">OSV 알려진 취약점</ExternalLink></li>
-            <li><ExternalLink href="https://github.com/github/gitignore">.gitignore 템플릿</ExternalLink></li>
-          </ul>
-        </div>
-        <p class="footer__note lines">
-          <span>알려진 취약점이 없어도 안전을 보장하지는 않습니다. </span>
-          <span>수정 버전은 후보이며, 지금 코드와 맞는지는 직접 확인해야 합니다. </span>
-        </p>
-        <p class="footer__copy"><span>만든 사람 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
+        <p class="footer__copy">© 2026 KKALLAE MALLAE · 하연주 김승현</p>
       </div>
     </footer>
     <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />

@@ -54,9 +54,9 @@ export function resultSteps(run) {
   if (changes) {
     const names = changes.slice(0, VISIBLE_PACKAGES).map((change) => `${change.package} ${change.from} → ${change.to} 후보`)
     const rest = changes.length - names.length
-    add('vulnerable', 'refresh', '취약점이 있는 패키지의 버전 바꾸기', names.join(', ') + (rest ? ` 외 ${rest}개` : ''), '두 가지 안 비교하기', { hash: '#plans' })
+    add('vulnerable', 'refresh', '취약점이 있는 패키지의 버전 바꾸기', names.join(', ') + (rest ? ` 외 ${rest}개` : ''), '두 가지 방법 비교하기', { hash: '#plans' })
   } else if (affected && checked.length) {
-    add('vulnerable', 'spark', '고정할 버전 추천받기', '두 가지 안에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#ai' })
+    add('vulnerable', 'spark', 'AI에게 버전 추천받기', '두 가지 방법에서는 취약점을 줄일 버전을 찾지 못했습니다. 버전을 고정하지 않은 패키지부터 정해 보세요.', '추천 보러 가기', { hash: '#ai' })
   } else if (affected) {
     add('vulnerable', 'alert', '취약점이 발견된 패키지 확인하기', '취약점을 줄일 버전 조합을 찾지 못했습니다. 패키지별 기록을 확인하세요.', '기록 보기', { hash: '#items' })
   }
@@ -69,7 +69,7 @@ export function resultSteps(run) {
     const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>
       `${entries[0].package} ${entries.map(({ version }) => version).join(' 또는 ')}`)
     const rest = checked.length - names.length
-    add('unpinned', 'spark', '고정할 버전 추천받기',
+    add('unpinned', 'spark', 'AI에게 버전 추천받기',
       `버전을 정하지 않아 지금 설치하면 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}가 됩니다.`, '추천 보러 가기', { hash: '#ai' })
   }
   return steps

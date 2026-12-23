@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { createExplanation, isExplanationEnabled } from '@/api/ai'
+import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 import AppIcon from './AppIcon.vue'
 import TaskProgress from './TaskProgress.vue'
@@ -14,7 +15,7 @@ const props = defineProps({
 })
 
 const isEnabled = ref(false)
-const explanation = ref(null)
+const explanation = useKept(`explain:${props.target}:${props.targetId}`, null)
 const { isPending, message, submit } = useSubmit(async () => {
   const { data } = await createExplanation(props.target, props.targetId)
   explanation.value = data
@@ -29,7 +30,7 @@ onMounted(async () => {
   <section v-if="isEnabled" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 설명 보기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}
       </button>
     </p>
     <TaskProgress

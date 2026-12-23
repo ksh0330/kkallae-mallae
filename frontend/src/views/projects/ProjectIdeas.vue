@@ -5,21 +5,22 @@ import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
+import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 
 // AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
 const emit = defineEmits(['choose'])
 
 const isEnabled = ref(false)
-const text = ref('')
-const ideas = ref([])
+const text = useKept('ideas:text', '')
+const ideas = useKept('ideas:ideas', [])
 // 맞춤 추천의 근거. 받지 못하면 직접 적는 제안만 보여준다.
 const basis = ref(null)
-const interests = ref([])
+const interests = useKept('ideas:interests', [])
 const interestKey = computed(() => [...interests.value].sort().join())
-const isPersonal = ref(false)
+const isPersonal = useKept('ideas:isPersonal', false)
 // 근거가 같으면 답도 같으므로 다시 누르지 못하게 한다.
-const answeredKey = ref(null)
+const answeredKey = useKept('ideas:answeredKey', null)
 
 const { isPending, message, fields, submit } = useSubmit(async (personal) => {
   isPersonal.value = personal
@@ -60,7 +61,7 @@ onMounted(async () => {
     <form class="ask" @submit.prevent="submit(false)">
       <FormField
         v-model="text"
-        label="만들고 싶은 서비스"
+        label="어떤 서비스를 만드나요?"
         name="idea"
         placeholder="예: 동네 빵집 재고를 관리하고 내일 만들 양을 알려 주는 서비스"
         maxlength="500"
@@ -137,7 +138,7 @@ onMounted(async () => {
             <li v-for="item in idea.packages" :key="item.name" class="info-tag">{{ item.name }}</li>
           </ul>
           <button class="btn" type="button" :aria-label="`${idea.name} 제안으로 채우기`" @click="emit('choose', idea)">
-            이 제안으로 채우기
+            이 제안 사용하기
           </button>
         </li>
       </ul>

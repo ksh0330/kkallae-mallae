@@ -86,7 +86,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
 
 <template>
   <section id="plans" class="section stack" aria-labelledby="plans-title">
-    <h3 id="plans-title" class="h2">버전 변경 두 가지 안</h3>
+    <h3 id="plans-title" class="h2">버전 바꾸기: 두 가지 방법</h3>
     <p class="lines small muted">
       <span>취약점을 줄이도록 계산한 후보입니다. 실제로 설치해 본 결과는 아닙니다. </span>
     </p>
@@ -101,10 +101,10 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
       <PlanActions v-if="usable(recommended)" :run="run" :plan="recommended" main />
     </div>
     <p v-else-if="unreadPackages(run.source_file).length" class="lines">
-      <span>파일에서 읽지 못한 패키지가 있어 어느 안이 나은지 추천하지 않습니다. </span>
+      <span>파일에서 읽지 못한 패키지가 있어 어느 방법이 나은지 추천하지 않습니다. </span>
       <span>아래 표는 읽은 패키지만 계산한 결과입니다. </span>
     </p>
-    <p class="swipe small muted">표를 옆으로 밀면 두 가지 안을 모두 볼 수 있습니다.</p>
+    <p class="swipe small muted">표를 옆으로 밀면 두 가지 방법을 모두 볼 수 있습니다.</p>
 
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">
       <table>

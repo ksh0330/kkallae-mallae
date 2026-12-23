@@ -95,7 +95,7 @@ defineExpose({ run: () => !isPending.value && submit() })
     <template v-else>
       <div v-if="!isLoading && (!runs.length || isOutdated)" class="actions">
         <button class="btn btn--main" type="button" :disabled="isPending" @click="submit()">
-          <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="search" />{{ isPending ? '분석하는 중' : '분석 실행' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="search" />{{ isPending ? '분석하는 중' : '분석 시작' }}
         </button>
       </div>
       <TaskProgress
@@ -124,7 +124,7 @@ defineExpose({ run: () => !isPending.value && submit() })
             class="btn"
             :to="{ name: 'analysis-detail', params: { analysisId: runs[0].id } }"
           >
-            {{ runs[0].status === 'failed' ? '이유 보기' : '결과와 대응 방법 보기' }}
+            {{ runs[0].status === 'failed' ? '이유 보기' : '결과 보기' }}
           </RouterLink>
           <button v-if="!isOutdated" class="btn" type="button" :disabled="isPending" @click="submit()">
             <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '분석하는 중' : '다시 분석' }}
@@ -132,7 +132,7 @@ defineExpose({ run: () => !isPending.value && submit() })
         </div>
       </div>
       <details v-if="pastRuns.length" class="more">
-        <summary>지난 분석 {{ pastRuns.length }}개 보기</summary>
+        <summary>지난 분석 기록 {{ pastRuns.length }}개</summary>
         <ul>
           <li v-for="run in pageRuns" :key="run.id" class="reason">
             <p class="run">

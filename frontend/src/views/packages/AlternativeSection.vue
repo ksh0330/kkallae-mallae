@@ -63,7 +63,7 @@ watch(
 
 <template>
   <section class="section stack" aria-labelledby="alternatives-title">
-    <h2 id="alternatives-title" class="h2">비슷한 용도의 패키지</h2>
+    <h2 id="alternatives-title" class="h2">비슷한 패키지</h2>
     <p v-if="!authStore.isAuthenticated" class="state">
       <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>하면 대체 후보와 내
       프로젝트에서 같이 설치되는지 볼 수 있습니다.

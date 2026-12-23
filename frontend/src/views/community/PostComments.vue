@@ -62,7 +62,7 @@ async function remove(id) {
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div class="actions actions--end">
         <button class="btn btn--main" type="submit" :disabled="isPending">
-          <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '등록하는 중' : '댓글 등록' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '등록하는 중' : '등록' }}
         </button>
       </div>
     </form>

@@ -84,7 +84,7 @@ const describe = (item) => item.purpose || plainSummary(packageKey(item.requirem
       </li>
     </ul>
     <details>
-      <summary>용도로 패키지 선택</summary>
+      <summary>용도별로 패키지 고르기</summary>
       <PackageSuggestions :picked="pickedNames" @pick="pick" />
     </details>
   </div>

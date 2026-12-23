@@ -1,16 +1,25 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
-import StepFlow from '@/components/StepFlow.vue'
 import { vReveal } from '@/composables/reveal'
 import DependencyStory from './DependencyStory.vue'
-import ResultPreview from './ResultPreview.vue'
+import HomeFaq from './HomeFaq.vue'
+import HomeFlow from './HomeFlow.vue'
+import HomeSection from './HomeSection.vue'
 
-const HOW_STEPS = [
-  { icon: 'search', title: '고르기', text: ['쓸 패키지를 찾고', '정보와 취약점을 봅니다.'] },
-  { icon: 'plus', title: '추가하기', text: ['팀 환경에 맞는지', '판정을 보고 승인합니다.'] },
-  { icon: 'eye', title: '점검하기', text: ['의존성 파일을 올려', '알려진 취약점을 찾습니다.'] },
-  { icon: 'refresh', title: '고치기', text: ['바꿀 버전 후보를 비교해', '파일에 적용합니다.'] },
-  { icon: 'users', title: '공유하기', text: ['정한 버전을 파일로', '팀과 AI 도구에 전합니다.'] },
+// 기능마다 한 줄씩만 적는다.
+const FEATURES = [
+  { icon: 'search', label: 'SEARCH', title: '패키지 검색', text: '이름이나 용도로 찾고 취약점 기록을 봅니다.' },
+  { icon: 'upload', label: 'ANALYZE', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
+  { icon: 'refresh', label: 'UPGRADE', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
+  { icon: 'spark', label: 'AI GUIDE', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
+  { icon: 'users', label: 'APPROVE', title: '팀 승인', text: '새 패키지는 판정을 보고 함께 정합니다.' },
+  { icon: 'file', label: 'EXPORT', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
+  { icon: 'check', label: 'GITIGNORE', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
+  { icon: 'comment', label: 'COMMUNITY', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
+]
+const WAYS = [
+  { image: 'solo', title: '혼자 쓸 때', steps: ['프로젝트를 만들고 파일을 올립니다.', '취약한 패키지를 확인합니다.', '바꿀 버전을 골라 적용합니다.'] },
+  { image: 'team', title: '팀과 함께 쓸 때', steps: ['사용자명이나 이메일로 팀원을 초대합니다.', '새 패키지는 요청하고 승인합니다.', '정한 버전을 파일로 나눠 씁니다.'] },
 ]
 </script>
 
@@ -23,52 +32,67 @@ const HOW_STEPS = [
       </picture>
       <div class="hero__text">
         <h1>깔까 말까<br />고민될 때</h1>
-        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
-        <p class="lines">
-          <span>Python 프로젝트를 함께 만드는 팀이 </span>
-          <span>패키지를 고르고, 점검하고, 고치는 곳입니다. </span>
-        </p>
-        <!-- 로그인과 회원가입은 상단에만 둔다. -->
-        <div class="home-go">
-          <!-- 로그인하지 않았으면 로그인한 뒤 이어서 간다. -->
-          <RouterLink class="btn" :to="{ name: 'project-list' }"><AppIcon name="search" />내 프로젝트 분석하기</RouterLink>
-        </div>
+        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및<br class="wide" /> 보안 취약점 대응 플랫폼</p>
+        <p class="hero__lead">Python 패키지를 넣기 전에 확인하고,<br />넣은 뒤에는 취약점을 찾아 고칩니다.</p>
       </div>
     </section>
 
     <DependencyStory />
 
-    <section id="how" class="say how">
-      <h2 v-reveal>고르기부터 공유까지</h2>
-      <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
-    </section>
+    <div id="how" class="anchor">
+      <HomeSection title="세 단계면 됩니다" lead="단계를 누르면 그때 보이는 화면이 나옵니다.">
+        <HomeFlow v-reveal="120" />
+      </HomeSection>
+    </div>
 
-    <ResultPreview />
-
-    <section class="say">
-      <h2 v-reveal><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
-      <ul class="exports">
-        <li v-reveal="100">
-          <AppIcon name="users" :size="28" />
-          <span><strong>팀원에게는 constraints.txt</strong> 승인한 버전대로 설치하는 기준 파일입니다.</span>
-        </li>
-        <li v-reveal="250">
-          <AppIcon name="spark" :size="28" />
-          <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
+    <HomeSection class="dark" title="할 수 있는 일" lead="판정은 AI가 아니라 PyPI와 OSV의 데이터로 합니다.">
+      <ul class="features">
+        <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
+          <div class="features__card">
+            <span class="features__icon"><AppIcon :name="feature.icon" :size="40" /></span>
+            <p class="features__label">{{ feature.label }}</p>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.text }}</p>
+          </div>
         </li>
       </ul>
-    </section>
+    </HomeSection>
+
+    <HomeSection title="혼자서도, 팀과 함께도" lead="팀원을 초대하지 않아도 모든 분석을 쓸 수 있습니다.">
+      <div class="ways">
+        <article v-for="(way, index) in WAYS" :key="way.title" v-reveal="index * 150">
+          <img :src="`/images/home-${way.image}.webp`" width="960" height="720" alt="" loading="lazy" />
+          <h3>{{ way.title }}</h3>
+          <ol>
+            <li v-for="step in way.steps" :key="step">{{ step }}</li>
+          </ol>
+        </article>
+      </div>
+    </HomeSection>
+
+    <HomeSection title="자주 묻는 질문" tint>
+      <HomeFaq v-reveal />
+    </HomeSection>
   </div>
 </template>
 
 <style scoped>
+.home { --home-head: 0px; }
+@media (min-width: 768px) { .home { --home-head: var(--topbar); } }
+.anchor { scroll-margin-top: var(--home-head); }
+
 .hero {
-  position: relative; display: grid; align-items: end; overflow: hidden; margin: 12px;
-  min-height: calc(100svh - 88px); border-radius: clamp(20px, 2.6vw, 40px); background: #2f3a78; color: var(--on-brand);
+  position: relative; display: grid; align-items: center; justify-items: center; overflow: hidden;
+  min-height: calc(100svh - var(--topbar)); background: #141a3c; color: var(--on-brand); text-align: center;
 }
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-/* 밝은 블록 위에서도 흰 글자가 읽히게 아래쪽을 어둡게 한다 */
-.hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
+/* 가운데 글이 읽히게 어둡게 덮고, 아래는 다음 구역의 남색으로 이어진다. */
+.hero picture::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(65% 60% at 50% 50%, rgb(20 26 60 / 0.86), rgb(20 26 60 / 0.45) 70%), linear-gradient(transparent 70%, #141a3c);
+}
+.hero__text { position: relative; display: grid; justify-items: center; gap: 22px; padding: 48px var(--gutter); font-size: var(--fs-lead); }
+.hero h1 { font-size: clamp(56px, 9vw, 132px); line-height: 1.06; font-weight: 800; letter-spacing: -0.055em; text-shadow: 0 4px 40px rgb(10 14 40 / 0.6); }
 /* 첫 화면은 열릴 때 글이 차례로 올라오고 그림이 천천히 제자리를 잡는다. */
 @media (prefers-reduced-motion: no-preference) {
   .hero__text > * { animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
@@ -79,28 +103,43 @@ const HOW_STEPS = [
 }
 @keyframes hero-up { from { opacity: 0; transform: translateY(32px); } }
 @keyframes hero-zoom { from { transform: scale(1.08); } }
-.hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
-.hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 /* 공식 주제명 */
-.hero__topic { max-width: 18em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
-.hero .btn { border-color: var(--on-brand); }
+.hero__topic { max-width: 20em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
-.say { max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
-.say { font-size: var(--fs-lead); }
-.say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
-.say h2 span { display: block; }
-.say p, .exports { color: var(--ink-2); }
-.exports { display: grid; gap: 20px; }
-.exports li { display: flex; gap: 14px; }
-.exports .app-icon, .exports strong { color: var(--brand); }
-.exports strong { display: block; }
+.hero__lead { margin: 0; color: #dfe3fb; }
+.hero__text p { margin: 0; }
+@media (max-width: 599px) { .hero__topic .wide { display: none; } }
 
-.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--topbar); }
-
-@media (min-aspect-ratio: 1/1) {
-  .hero__img { object-position: 72% 50%; }
-  .hero picture::after { background: linear-gradient(80deg, rgb(36 45 102 / 0.6) 20%, transparent 60%); }
+.features, .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.features li { display: grid; }
+.features__card {
+  display: grid; justify-items: start; align-content: start; gap: 8px; padding: 28px 24px; border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 16px; background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s;
 }
-@media (max-width: 767px) { .hero { min-height: calc(100svh - 128px); } }
+.features__card:hover { transform: translateY(-8px); border-color: var(--brand-soft); }
+.features__card:hover .features__icon { transform: scale(1.12) rotate(-6deg); }
+.features__icon { display: block; margin-bottom: 8px; color: #aab6f5; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.features h3, .ways h3 { margin: 0; font-size: var(--fs-lead); }
+.features p { margin: 0; color: #c9d0f0; }
+.features .features__label { color: #aab6f5; font-size: var(--fs-tag); font-weight: 800; letter-spacing: 0.06em; }
+.dark { background: #141a3c; color: #fff; }
+.dark :deep(.home-section__head p) { color: #c9d0f0; }
+
+/* 그림의 흰 바탕이 그대로 이어지게 테두리 없이 놓는다. */
+.ways { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 32px; width: min(100%, 960px); margin-inline: auto; }
+.ways article { display: grid; justify-items: center; align-content: start; gap: 12px; text-align: center; }
+.ways img { width: min(100%, 420px); height: auto; }
+.ways ol { display: grid; gap: 8px; margin: 0; padding: 0; color: var(--ink-2); list-style: none; }
+/* 그림은 천천히 떠 있는 듯 움직인다. */
+@media (prefers-reduced-motion: no-preference) {
+  .ways img { animation: float 6s ease-in-out infinite; }
+  .ways article:nth-child(2) img { animation-delay: -3s; }
+}
+@keyframes float { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .features__card, .features__icon { transition: none; }
+  .features__card:hover, .features__card:hover .features__icon { transform: none; }
+}
 </style>

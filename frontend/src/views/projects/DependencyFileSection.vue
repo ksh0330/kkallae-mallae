@@ -73,7 +73,7 @@ watch(file, (next) => {
     <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt" filename="requirements.txt" />
 
     <component :is="latest ? 'details' : 'div'" ref="replace" :class="{ more: latest }">
-    <summary v-if="latest">새 파일로 바꾸기</summary>
+    <summary v-if="latest">새 파일 올리기</summary>
     <form class="stack" @submit.prevent="submit()">
       <FileDropZone
         v-model="file"

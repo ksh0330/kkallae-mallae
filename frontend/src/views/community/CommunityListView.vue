@@ -6,7 +6,6 @@ import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
-import FormField from '@/components/FormField.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -14,10 +13,11 @@ import { formatDateTime } from '@/views/projects/format'
 import { outcomeLabel, postTags } from './outcomes'
 
 const SORTS = [
-  { value: 'relevance', label: '관련도 높은 순' },
+  { value: 'relevance', label: '관련도순' },
   { value: 'latest', label: '최신순' },
-  { value: 'likes', label: '좋아요 많은 순' },
-  { value: 'comments', label: '댓글 많은 순' },
+  { value: 'likes', label: '좋아요순' },
+  { value: 'comments', label: '댓글순' },
+  { value: 'views', label: '조회순' },
 ]
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20
@@ -127,20 +127,35 @@ watch([query, packageName, sort, page], load, { immediate: true })
       <span>작성자의 경험이며 검증된 판정은 아닙니다. </span>
     </p>
 
-    <form class="form-row" role="search" @submit.prevent="router.push(pageLink(1, { q: text.trim() }))">
-      <FormField
-        v-model="text"
-        label="검색어"
-        name="q"
-        type="search"
-        maxlength="100"
-        placeholder="예: requests 설치 오류"
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-      />
-      <button class="btn" type="submit"><AppIcon name="search" />검색</button>
-    </form>
+    <div class="toolbar">
+      <div class="sorts" role="group" aria-label="정렬">
+        <button
+          v-for="option in sorts"
+          :key="option.value"
+          class="sorts__item"
+          type="button"
+          :aria-pressed="sort === option.value"
+          @click="router.push(pageLink(1, { by: option.value }))"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+      <form class="search" role="search" @submit.prevent="router.push(pageLink(1, { q: text.trim() }))">
+        <input
+          v-model="text"
+          class="input"
+          type="search"
+          name="q"
+          maxlength="100"
+          aria-label="검색어"
+          placeholder="예: requests 설치 오류"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <button class="btn btn--main" type="submit"><AppIcon name="search" />검색</button>
+      </form>
+    </div>
     <p v-if="packageName">
       <strong>{{ packageName }}</strong> 글만 보고 있습니다.
       <RouterLink :to="pageLink(1, { name: '' })">모든 패키지의 글 보기</RouterLink>
@@ -156,15 +171,7 @@ watch([query, packageName, sort, page], load, { immediate: true })
       <RouterLink v-if="query || packageName" class="btn" :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
     </div>
     <template v-else>
-      <div class="page-head">
-        <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>
-        <label class="sort small">
-          정렬
-          <select class="input" :value="sort" @change="router.push(pageLink(1, { by: $event.target.value }))">
-            <option v-for="option in sorts" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
-        </label>
-      </div>
+      <p class="small muted" role="status">{{ query ? `검색 결과 ${count}개` : `글 ${count}개` }}</p>
       <div class="board" :class="{ 'board--views': hasViews }" :aria-busy="isLoading">
         <div class="board__head" aria-hidden="true">
           <span>말머리</span><span>제목</span><span>작성자</span><span>작성일</span><span v-if="hasViews">조회</span><span>좋아요</span>
@@ -200,12 +207,19 @@ watch([query, packageName, sort, page], load, { immediate: true })
 </template>
 
 <style scoped>
-.sort {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+.toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.sorts { display: flex; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-btn); }
+.sorts__item { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; background: var(--ground); color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.sorts__item + .sorts__item { border-left: 1px solid var(--line); }
+.sorts__item:hover { background: var(--brand-tint); }
+.sorts__item[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
+.sorts__item:focus-visible { outline-offset: -3px; }
+.search { display: flex; flex: 0 1 420px; gap: 8px; }
+.search .input { flex: 1; min-width: 0; }
+.search .btn { flex: none; min-height: var(--control); }
+@media (max-width: 767px) {
+  .toolbar > * { flex: 1 1 100%; }
+  .sorts__item { padding: 0 10px; }
 }
 
 .board { border-top: 2px solid var(--brand); font-size: var(--fs-small); color: var(--ink-2); }
