@@ -11,6 +11,7 @@ from projects.views import (
     PackageRequestListView,
     PackageRequestReevaluateView,
     ProjectDetailView,
+    ProjectInfoView,
     ProjectListView,
     ProjectMemberView,
     ProjectStarterView,
@@ -20,6 +21,7 @@ from recommendations.views import ReplacementView
 urlpatterns = [
     path('', ProjectListView.as_view(), name='project-list'),
     path('starters/', ProjectStarterView.as_view(), name='project-starters'),
+    path('pyproject-info/', ProjectInfoView.as_view(), name='project-pyproject-info'),
     path('<int:project_id>/', ProjectDetailView.as_view(), name='project-detail'),
     path('<int:project_id>/members/', ProjectMemberView.as_view(), name='project-members'),
     path(

@@ -14,7 +14,7 @@ from config.exceptions import AppAPIException
 from projects.files import current_file_set, current_files
 from projects.models import Project
 from projects.package_requests import cancel_request, create_request, decide_request, reevaluate_request
-from projects.requirements_text import build_agents, build_constraints
+from projects.requirements_text import build_agents, build_constraints, build_requirements
 from projects.serializers import (
     DependencyFileHistorySerializer,
     DependencyFileSerializer,
@@ -25,6 +25,7 @@ from projects.serializers import (
     PackageRequestDecisionSerializer,
     PackageRequestSerializer,
     ProjectDetailSerializer,
+    ProjectInfoSerializer,
     ProjectMemberCreateSerializer,
     ProjectMemberSerializer,
     ProjectSerializer,
@@ -49,6 +50,17 @@ class ProjectListView(APIView):
             ProjectDetailSerializer(project, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class ProjectInfoView(APIView):
+    """pyproject.toml의 이름, 설명, Python 버전. 프로젝트를 만들기 전에 입력란을 채우는 데 쓴다."""
+
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        serializer = ProjectInfoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data['file'])
 
 
 class ProjectStarterView(APIView):
@@ -225,17 +237,18 @@ class PackageRequestCancelView(PackageRequestView):
 
 
 class BaselineView(APIView):
-    """최신 의존성 파일을 constraints.txt나 AGENTS.md 문구로 내보낸다."""
+    """지금 의존성 파일을 requirements.txt, constraints.txt, AGENTS.md 문구로 내보낸다."""
 
     def get(self, request, project_id):
         project = get_project_or_404(request.user, project_id)
         export_type = request.query_params.get('type')
-        if export_type not in ('constraints', 'agents'):
-            raise ValidationError({'type': ['constraints 또는 agents를 지정하세요.']})
+        if export_type not in ('requirements', 'constraints', 'agents'):
+            raise ValidationError({'type': ['requirements, constraints, agents 중 하나를 지정하세요.']})
         latest = current_file_set(project)
         if latest is None:
             raise AppAPIException(
-                '아직 등록한 의존성 파일이 없습니다.',
+                '아직 승인된 패키지가 없습니다. 패키지를 요청해 승인받으면 requirements.txt가 만들어집니다.'
+                if project.kind == Project.Kind.NEW else '아직 등록한 의존성 파일이 없습니다.',
                 code='NO_DEPENDENCY_FILE',
                 status_code=status.HTTP_404_NOT_FOUND,
             )
@@ -245,7 +258,9 @@ class BaselineView(APIView):
             raise AppAPIException(
                 str(exc), code='DEPENDENCY_FILE_INVALID', status_code=status.HTTP_409_CONFLICT) from exc
         is_analysed, results = check_file(latest)
-        if export_type == 'constraints':
+        if export_type == 'requirements':
+            filename, content = 'requirements.txt', build_requirements(latest)
+        elif export_type == 'constraints':
             filename, content = 'constraints.txt', build_constraints(lines)
         else:
             filename = 'AGENTS.md'
