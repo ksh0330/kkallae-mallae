@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import apiClient from './client'
 
 // 서버가 AI의 답을 기다리므로 공통 제한 시간보다 오래 걸린다.
@@ -23,6 +24,17 @@ export const createExplanation = (target, id) =>
 
 // 최근 24시간 동안 내가 AI를 쓴 횟수와 한도
 export const getAiUsage = () => apiClient.get('/ai/usage/')
+
+// 상단과 AI 버튼 옆이 함께 보는 남은 횟수
+export const aiUsage = ref(null)
+export async function refreshAiUsage() {
+  try {
+    aiUsage.value = (await getAiUsage()).data
+  } catch {
+    // 횟수를 알 수 없어도 AI 기능은 쓸 수 있다. 제한은 서버가 확인한다.
+    aiUsage.value = null
+  }
+}
 
 // 만들 서비스나 기능을 적으면 AI가 제안한다. 아무것도 저장하지 않는다.
 export const suggestProjects = (text) =>
