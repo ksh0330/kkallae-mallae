@@ -27,10 +27,10 @@ def _recent(key):
     return [at for at in cache.get(key, []) if now - at < WINDOW_SECONDS]
 
 
-def check(request, login_id):
+def check(request, login_id, message='로그인에 여러 번 실패했습니다. 5분 뒤에 다시 시도해 주세요.'):
     if len(_recent(_key(request, login_id))) >= MAX_FAILURES:
         raise AppAPIException(
-            '로그인에 여러 번 실패했습니다. 5분 뒤에 다시 시도해 주세요.',
+            message,
             code='RATE_LIMITED', status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 

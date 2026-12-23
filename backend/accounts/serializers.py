@@ -23,6 +23,14 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def _find_password_problems(password, user):
+    try:
+        validate_password(password, user=user)
+    except DjangoValidationError as exc:
+        return [_PASSWORD_MESSAGES.get(error.code, error.messages[0]) for error in exc.error_list]
+    return []
+
+
 class RegisterSerializer(serializers.ModelSerializer):
     # 비밀번호의 앞뒤 공백은 사용자가 입력한 그대로 둔다.
     password = serializers.CharField(
@@ -53,23 +61,56 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         # 소문자로 저장해 DB의 UNIQUE 제약도 대소문자 구분 없이 동작하게 한다.
         value = value.lower()
-        if User.objects.filter(email__iexact=value).exists():
+        if User.objects.filter(email__iexact=value).exclude(pk=self.instance and self.instance.pk).exists():
             raise serializers.ValidationError('이미 사용 중인 이메일입니다.', code='unique')
         return value
 
     def validate(self, attrs):
         if attrs['password'] != attrs.pop('password_confirm'):
             raise serializers.ValidationError({'password_confirm': ['비밀번호가 일치하지 않습니다.']})
-        user = User(username=attrs['username'], email=attrs['email'])
-        try:
-            validate_password(attrs['password'], user=user)
-        except DjangoValidationError as exc:
-            messages = [_PASSWORD_MESSAGES.get(error.code, error.messages[0]) for error in exc.error_list]
-            raise serializers.ValidationError({'password': messages}) from exc
+        problems = _find_password_problems(
+            attrs['password'], User(username=attrs['username'], email=attrs['email']))
+        if problems:
+            raise serializers.ValidationError({'password': problems})
         return attrs
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
+
+
+class AccountUpdateSerializer(RegisterSerializer):
+    """내 사용자명과 이메일 수정. 가입할 때와 같은 규칙을 쓰고 비밀번호는 받지 않는다."""
+
+    password = password_confirm = None
+
+    class Meta(RegisterSerializer.Meta):
+        fields = ['username', 'email']
+
+    def validate(self, attrs):
+        return attrs
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+    new_password = serializers.CharField(
+        write_only=True, max_length=PASSWORD_RULES['max_length'], trim_whitespace=False,
+        error_messages={'max_length': '비밀번호는 {max_length}자 이하여야 합니다.'},
+    )
+    new_password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if not user.check_password(attrs['current_password']):
+            raise serializers.ValidationError(
+                {'current_password': ['현재 비밀번호가 올바르지 않습니다.']}, code='wrong_password')
+        if attrs['new_password'] != attrs['new_password_confirm']:
+            raise serializers.ValidationError({'new_password_confirm': ['비밀번호가 일치하지 않습니다.']})
+        if attrs['new_password'] == attrs['current_password']:
+            raise serializers.ValidationError({'new_password': ['지금과 다른 비밀번호를 정해 주세요.']})
+        problems = _find_password_problems(attrs['new_password'], user)
+        if problems:
+            raise serializers.ValidationError({'new_password': problems})
+        return attrs
 
 
 class LoginSerializer(serializers.Serializer):
