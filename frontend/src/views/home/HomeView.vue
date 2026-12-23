@@ -1,4 +1,5 @@
 <script setup>
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StepFlow from '@/components/StepFlow.vue'
 import { vReveal } from '@/composables/reveal'
@@ -12,10 +13,39 @@ const HOW_STEPS = [
   { icon: 'refresh', title: '고치기', text: ['바꿀 버전 후보를 비교해', '파일에 적용합니다.'] },
   { icon: 'users', title: '공유하기', text: ['정한 버전을 파일로', '팀과 AI 도구에 전합니다.'] },
 ]
+
+// 첫 화면 아래에 붙는 구역 메뉴. 보고 있는 구역에 밑줄을 긋는다.
+const SECTIONS = [
+  { id: 'story', label: '예시' },
+  { id: 'how', label: '사용 방법' },
+  { id: 'result', label: '분석 결과' },
+  { id: 'share', label: '파일 내보내기' },
+]
+const current = ref('')
+const root = useTemplateRef('root')
+let observer
+
+onMounted(() => {
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) current.value = target.id
+        else if (current.value === target.id && target.id === SECTIONS[0].id) current.value = ''
+      }
+    },
+    { rootMargin: '-45% 0px -54% 0px' },
+  )
+  SECTIONS.forEach(({ id }) => observer.observe(root.value.querySelector(`#${id}`)))
+})
+onBeforeUnmount(() => observer.disconnect())
+
+const go = (id) => root.value.querySelector(`#${id}`).scrollIntoView({
+  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+})
 </script>
 
 <template>
-  <div class="home">
+  <div ref="root" class="home">
     <section class="hero">
       <picture>
         <source media="(min-aspect-ratio: 1/1)" srcset="/images/home-hero.webp" />
@@ -36,16 +66,20 @@ const HOW_STEPS = [
       </div>
     </section>
 
-    <DependencyStory />
+    <nav class="subnav" aria-label="홈 안에서 이동">
+      <a v-for="section in SECTIONS" :key="section.id" class="subnav__link" :href="`#${section.id}`" :aria-current="current === section.id ? 'true' : undefined" @click.prevent="go(section.id)">{{ section.label }}</a>
+    </nav>
+
+    <div id="story" class="anchor"><DependencyStory /></div>
 
     <section id="how" class="say how">
       <h2 v-reveal>고르기부터 공유까지</h2>
       <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
     </section>
 
-    <ResultPreview />
+    <div id="result" class="anchor"><ResultPreview /></div>
 
-    <section class="say">
+    <section id="share" class="say anchor">
       <h2 v-reveal><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
       <ul class="exports">
         <li v-reveal="100">
@@ -62,13 +96,22 @@ const HOW_STEPS = [
 </template>
 
 <style scoped>
+.home { --subnav: 48px; --home-head: var(--subnav); }
+@media (min-width: 768px) { .home { --home-head: calc(var(--topbar) + var(--subnav)); } }
+.anchor { scroll-margin-top: var(--home-head); }
+
 .hero {
-  position: relative; display: grid; align-items: end; overflow: hidden; margin: 12px;
-  min-height: calc(100svh - 88px); border-radius: clamp(20px, 2.6vw, 40px); background: #2f3a78; color: var(--on-brand);
+  position: relative; display: grid; align-items: center; justify-items: center; overflow: hidden;
+  min-height: calc(100svh - var(--topbar) - var(--subnav)); background: #141a3c; color: var(--on-brand); text-align: center;
 }
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-/* 밝은 블록 위에서도 흰 글자가 읽히게 아래쪽을 어둡게 한다 */
-.hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
+/* 가운데 글이 읽히게 어둡게 덮고, 아래는 다음 구역의 남색으로 이어진다. */
+.hero picture::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(65% 60% at 50% 50%, rgb(20 26 60 / 0.86), rgb(20 26 60 / 0.45) 70%), linear-gradient(transparent 70%, #141a3c);
+}
+.hero__text { position: relative; display: grid; justify-items: center; gap: 22px; padding: 48px var(--gutter); font-size: var(--fs-lead); }
+.hero h1 { font-size: clamp(56px, 9vw, 132px); line-height: 1.06; font-weight: 800; letter-spacing: -0.055em; text-shadow: 0 4px 40px rgb(10 14 40 / 0.6); }
 /* 첫 화면은 열릴 때 글이 차례로 올라오고 그림이 천천히 제자리를 잡는다. */
 @media (prefers-reduced-motion: no-preference) {
   .hero__text > * { animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
@@ -79,11 +122,8 @@ const HOW_STEPS = [
 }
 @keyframes hero-up { from { opacity: 0; transform: translateY(32px); } }
 @keyframes hero-zoom { from { transform: scale(1.08); } }
-.hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
-.hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 /* 공식 주제명 */
-.hero__topic { max-width: 18em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
-.hero .btn { border-color: var(--on-brand); }
+.hero__topic { max-width: 20em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
 .say { max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
@@ -96,11 +136,16 @@ const HOW_STEPS = [
 .exports .app-icon, .exports strong { color: var(--brand); }
 .exports strong { display: block; }
 
-.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--topbar); }
+.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--home-head); }
 
-@media (min-aspect-ratio: 1/1) {
-  .hero__img { object-position: 72% 50%; }
-  .hero picture::after { background: linear-gradient(80deg, rgb(36 45 102 / 0.6) 20%, transparent 60%); }
+
+.subnav {
+  position: sticky; top: 0; z-index: 10; display: flex; justify-content: safe center; height: var(--subnav); overflow-x: auto;
+  background: #141a3c; border-block: 1px solid rgb(255 255 255 / 0.12);
 }
-@media (max-width: 767px) { .hero { min-height: calc(100svh - 128px); } }
+@media (min-width: 768px) { .subnav { top: var(--topbar); } }
+.subnav .subnav__link { display: inline-flex; flex: none; align-items: center; padding: 0 18px; color: #c9d0f0; font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
+.subnav .subnav__link:hover { color: #fff; }
+.subnav .subnav__link[aria-current] { color: #fff; box-shadow: inset 0 -3px 0 #fff; }
+.subnav .subnav__link:focus-visible { outline-color: #fff; outline-offset: -4px; }
 </style>
