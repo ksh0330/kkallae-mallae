@@ -19,10 +19,16 @@ const router = useRouter()
 const { projects, isLoading, errorMessage, load } = useProjects()
 const { overviews, steps } = useProjectOverviews(projects)
 const START_STEPS = [
-  { icon: 'plus', title: '프로젝트 만들기', text: '팀이 쓰는 Python 버전과 운영체제를 정합니다.' },
-  { icon: 'upload', title: '파일 올리기', text: 'requirements.txt로 취약점을 찾습니다.' },
-  { icon: 'users', title: '함께 결정하기', text: '새 패키지는 판정을 보고 팀에서 승인합니다.' },
+  { icon: 'upload', title: '파일 올리기', text: '쓰는 패키지와 버전을 읽습니다.' },
+  { icon: 'search', title: '분석', text: '알려진 취약점을 찾습니다.' },
+  { icon: 'alert', title: '취약점 대응', text: '바꿀 버전을 비교하고 AI 추천을 받습니다.' },
+  { icon: 'users', title: '팀 결정', text: '팀원이 요청을 보고 승인합니다.' },
 ]
+const FIRST_STEP = [{
+  key: 'create', kind: 'create', icon: 'plus', title: '첫 프로젝트 만들기',
+  text: '팀이 쓰는 환경을 정해야 같이 설치되는 버전을 찾을 수 있습니다.',
+  button: '프로젝트 만들기', to: { name: 'project-list', query: { new: '1' } },
+}]
 // 다른 화면에서도 /projects?new=1로 만들기 폼을 바로 열 수 있다.
 const isCreating = computed(() => route.query.new === '1')
 const createSection = ref(null)
@@ -66,9 +72,9 @@ watch(isCreating, focusForm, { flush: 'post' })
     <div class="page-head">
       <h1 class="h1">내 프로젝트</h1>
       <button
-        v-if="!isCreating"
+        v-if="!isCreating && projects.length"
         ref="createButton"
-        class="btn btn--main"
+        class="btn"
         type="button"
         @click="router.push({ name: 'project-list', query: { new: '1' } })"
       >
@@ -89,15 +95,11 @@ watch(isCreating, focusForm, { flush: 'post' })
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
-      <div v-else-if="!projects.length" class="state empty">
-        <p class="lines">
-          <strong>아직 프로젝트가 없습니다. </strong>
-          <span>새로 만들거나, 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요. </span>
-        </p>
+      <div v-else-if="!projects.length" class="empty">
+        <NextSteps v-if="!isCreating" :steps="FIRST_STEP" />
+        <h2 class="h2">만든 뒤에는 이렇게 진행합니다</h2>
         <StepFlow :steps="START_STEPS" />
-        <p v-if="!isCreating">
-          <RouterLink class="btn btn--main" :to="{ name: 'project-list', query: { new: '1' } }"><AppIcon name="plus" />첫 프로젝트 만들기</RouterLink>
-        </p>
+        <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>
       </div>
       <ProjectSummaryList v-else :projects="projects" :overviews="overviews" />
     </section>

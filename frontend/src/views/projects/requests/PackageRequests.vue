@@ -6,21 +6,14 @@ import { decidePackageRequest, listPackageRequests } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
-import StepFlow from '@/components/StepFlow.vue'
 import { showToast } from '@/composables/useToast'
-import StatusBar from '../StatusBar.vue'
 import PickedRequests from './PickedRequests.vue'
 import RequestDetail from './RequestDetail.vue'
 import RequestForm from './RequestForm.vue'
 import VerdictLabel from './VerdictLabel.vue'
-import { findVerdict, STATUS_ICONS, STATUS_LABELS, VERDICTS } from './verdicts'
+import { findVerdict, STATUS_ICONS, STATUS_LABELS } from './verdicts'
 
 const PAGE_SIZE = 10
-const REQUEST_STEPS = [
-  { icon: 'plus', title: '요청', text: '추가할 패키지와 이유를 적습니다.' },
-  { icon: 'search', title: '판정', text: '취약점과 팀 환경에서의 설치 여부를 확인합니다.' },
-  { icon: 'check', title: '승인', text: '팀원이 결과를 보고 결정합니다.' },
-]
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -29,7 +22,7 @@ const props = defineProps({
   // 판정한 뒤에 파일이나 환경이 바뀌었는지 알려 준다.
   project: { type: Object, required: true },
 })
-const emit = defineEmits(['approved', 'change'])
+const emit = defineEmits(['approved', 'change', 'analyse'])
 
 const route = useRoute()
 const router = useRouter()
@@ -45,16 +38,11 @@ const pageRequests = computed(() => requests.value.slice((page.value - 1) * PAGE
 const isLoading = ref(true)
 const errorMessage = ref('')
 const hasLoaded = ref(false)
+// 승인으로 파일이 바뀌었으면 그 자리에서 다시 분석하도록 잇는다.
+const isFileChanged = ref(false)
 const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
 const list = ref(null)
-const verdictSegments = computed(() =>
-  VERDICTS.map(({ value, label }) => ({
-    tone: value,
-    label,
-    count: requests.value.filter((request) => findVerdict(request.verdict).value === value).length,
-  })),
-)
 const selected = computed(() => requests.value.find(({ id }) => id === selectedId.value))
 let latestLoad = 0
 
@@ -109,12 +97,30 @@ async function decide(id, body) {
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
     showToast(data.status === 'approved' ? '요청을 승인했습니다.' : '요청을 거절했습니다.')
-    if (data.status === 'approved') emit('approved')
+    if (data.status === 'approved') {
+      isFileChanged.value = true
+      emit('approved')
+    }
   } catch (error) {
     // 다른 팀원이 먼저 처리했을 수 있으므로 최신 상태를 다시 불러온다.
     if (error.response?.status === 409) load()
     throw error
   }
+}
+
+// 대체 후보를 고르면 상세를 닫고 이름을 채운 양식을 연다.
+async function requestAlternative(name) {
+  selectedId.value = null
+  isCreating.value = false
+  await router.replace({ query: { request: name } })
+  isCreating.value = true
+  await nextTick()
+  document.getElementById('requests')?.scrollIntoView()
+}
+
+function analyse() {
+  isFileChanged.value = false
+  emit('analyse')
 }
 
 async function close() {
@@ -145,17 +151,16 @@ watch(
   { immediate: true },
 )
 
-defineExpose({
-  open(id) {
-    selectedId.value = id
-  },
-})
 </script>
 
 <template>
   <section class="section stack">
-    <h2 class="h2">패키지 추가 요청</h2>
-    <p class="small muted">새 패키지는 설치하기 전에 확인하고 팀에서 승인합니다.</p>
+    <h2 class="h2">팀 결정</h2>
+    <p class="small muted">새 패키지나 바꿀 버전을 요청하면 취약점과 설치 여부를 판정하고, 팀원이 보고 승인합니다.</p>
+    <p v-if="isFileChanged" class="changed" role="status">
+      <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨습니다.
+      <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 실행</button>
+    </p>
     <PickedRequests
       v-if="hasLoaded"
       :project-id="projectId"
@@ -172,7 +177,7 @@ defineExpose({
       @cancel="closeForm"
     />
     <div v-else class="actions">
-      <button class="btn btn--main" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
+      <button class="btn" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
     </div>
 
     <AppSkeleton v-if="isLoading" kind="rows" />
@@ -180,14 +185,7 @@ defineExpose({
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
-    <div v-else-if="!requests.length" class="state empty">
-      <p class="lines">
-        <strong>아직 추가 요청이 없습니다. </strong>
-        <span>AI가 추천한 패키지를 설치하기 전에 올려 보세요. </span>
-      </p>
-      <StepFlow :steps="REQUEST_STEPS" />
-    </div>
-    <StatusBar v-if="requests.length > 1" :segments="verdictSegments" />
+    <p v-else-if="!requests.length && !isCreating" class="muted">아직 추가 요청이 없습니다.</p>
     <table v-if="requests.length && !isLoading && !errorMessage" ref="list" class="table reqs">
       <thead>
         <tr>
@@ -235,6 +233,7 @@ defineExpose({
       :project="project"
       :decide="decide"
       @close="close"
+      @request="requestAlternative"
     />
   </section>
 </template>
@@ -245,9 +244,12 @@ defineExpose({
   vertical-align: middle;
 }
 
-.empty {
-  display: grid;
-  gap: 24px;
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-weight: 700;
 }
 
 .status {

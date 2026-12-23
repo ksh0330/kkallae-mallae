@@ -2,8 +2,6 @@
 import { computed } from 'vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 
-const VISIBLE_COUNT = 3
-
 const props = defineProps({
   ids: { type: Array, required: true },
 })
@@ -15,29 +13,19 @@ const counts = computed(() => {
   const others = uniqueIds.value.length - malicious
   return [malicious && `악성 권고 ${malicious}건`, others && `취약점 기록 ${others}건`].filter(Boolean).join(', ')
 })
-const visible = computed(() => uniqueIds.value.slice(0, VISIBLE_COUNT))
-const rest = computed(() => uniqueIds.value.slice(VISIBLE_COUNT))
 
 const osvUrl = (id) => `https://osv.dev/vulnerability/${encodeURIComponent(id)}`
 </script>
 
 <template>
-  <div class="small">
-    <p>{{ counts }}</p>
+  <details class="more small">
+    <summary>{{ counts }} 보기</summary>
     <ul class="ids">
-      <li v-for="id in visible" :key="id">
+      <li v-for="id in uniqueIds" :key="id">
         <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>
       </li>
     </ul>
-    <details v-if="rest.length" class="more">
-      <summary>나머지 {{ rest.length }}건 보기</summary>
-      <ul class="ids">
-        <li v-for="id in rest" :key="id">
-          <ExternalLink :href="osvUrl(id)">{{ id }}</ExternalLink>
-        </li>
-      </ul>
-    </details>
-  </div>
+  </details>
 </template>
 
 <style scoped>

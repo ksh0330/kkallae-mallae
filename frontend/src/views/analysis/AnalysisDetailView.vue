@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { isExplanationEnabled } from '@/api/ai'
 import apiClient from '@/api/client'
 import { getAnalysisReport } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
@@ -20,8 +21,8 @@ import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
 import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
-import { ANALYSIS_STEPS, PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
-import { resultSegments, resultStatus, resultSteps } from './resultSteps'
+import { ANALYSIS_STEPS, PLATFORM, advisoriesInPlans, formatTime, runErrorMessage, unpinnedLines } from './labels'
+import { planChanges, resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -46,9 +47,17 @@ const environment = computed(() => {
   return python ? `Python ${python}, ${platforms.map((name) => PLATFORM[name] || name).join(', ')}` : ''
 })
 
+// 개수는 막대에서 보여주므로 막대로 알 수 없는 것만 적는다.
 const headline = computed(() =>
-  run.value.status === 'failed' ? runErrorMessage(run.value.error_code) : runHeadline(run.value),
+  run.value.status === 'failed' ? runErrorMessage(run.value.error_code) : advisoriesInPlans(run.value),
 )
+
+// AI 추천 구역. 바꿀 버전 안이 있으면 취약점을 먼저 해결하고 그다음에 버전을 고정한다.
+const hasAi = ref(false)
+isExplanationEnabled().then((value) => (hasAi.value = value))
+const isAnalysed = computed(() => run.value.status !== 'failed')
+const hasUnpinned = computed(() => isAnalysed.value && unpinnedLines(run.value).length > 0)
+const canPin = computed(() => hasUnpinned.value && !planChanges(run.value))
 
 function describe(failure) {
   const status = failure.response?.status
@@ -119,20 +128,14 @@ watch(() => props.analysisId, load, { immediate: true })
       <StatusTag v-if="resultStatus(run).tone" :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag>
       <strong v-else>{{ resultStatus(run).text }}</strong>
     </p>
-    <p class="headline"><SentenceLines :text="headline" /></p>
     <StatusBar :segments="resultSegments(run)" large />
-    <p v-if="run.status !== 'failed'" class="lines small muted">
-      <span>공개된 취약점 목록(OSV)과 비교한 결과입니다. </span>
-      <span>취약점은 공격에 쓰일 수 있는 보안상의 결함입니다. </span>
-      <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
-    </p>
+    <p v-if="headline"><SentenceLines :text="headline" /></p>
     <p class="info-tags">
-      <span v-if="run.status !== 'failed'" class="info-tag">분석 완료</span>
       <span v-if="environment" class="info-tag">{{ environment }}</span>
       <span class="info-tag">{{ formatTime(run.completed_at || run.created_at) }}</span>
     </p>
     <div class="links">
-      <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
+      <button class="btn" type="button" :disabled="rerunning" @click="analyseAgain">
         <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '최신 파일로 다시 분석' }}
       </button>
       <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
@@ -150,20 +153,62 @@ watch(() => props.analysisId, load, { immediate: true })
       :error="rerunError"
       @retry="analyseAgain"
     />
-    <NextSteps :steps="resultSteps(run)" />
-    <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
-
     <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
-    <PinAdvice v-if="run.status !== 'failed'" :key="run.id" :run="run" />
-    <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" />
-    <AnalysisItemList v-if="run.items.length" :items="run.items" :unpinned="run.unpinned" />
+    <NextSteps :steps="resultSteps(run)" />
+
+    <section v-if="run.items.length" class="group" aria-labelledby="confirmed-title">
+      <h2 id="confirmed-title" class="group__title">확인된 결과</h2>
+      <p class="lines small muted">
+        <span>PyPI와 공개된 취약점 목록(OSV)에서 조회하고 정해진 규칙으로 판정했습니다. </span>
+        <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
+      </p>
+      <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" :run="run" />
+      <AnalysisItemList
+        :items="run.items"
+        :unpinned="run.unpinned"
+        :pin-help="canPin ? '고정할 버전 추천받기' : ''"
+        :unknown-help="hasAi ? 'AI 설명으로 확인할 일 보기' : ''"
+      />
+    </section>
+
+    <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">
+      <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 추천</h2>
+      <p class="small muted">AI의 제안은 틀릴 수 있습니다. 결정은 팀이 합니다.</p>
+      <PinAdvice v-if="canPin" :key="run.id" :run="run" />
+      <p v-else-if="hasUnpinned">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
+      <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
+    </section>
   </div>
 </template>
 
 <style scoped>
-.headline {
-  font-size: var(--fs-lead);
-  font-weight: 700;
+/* 확인된 결과와 AI 추천을 제목과 바탕으로 나눈다. */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 28px;
+  scroll-margin-top: calc(var(--topbar) + 16px);
+}
+
+.group__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-h1);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.group--ai {
+  padding: clamp(18px, 2.4vw, 36px);
+  border: 2px solid var(--brand);
+  border-radius: 16px;
+}
+
+.group--ai .group__title {
+  color: var(--brand);
 }
 
 @media (min-width: 1012px) {
