@@ -303,7 +303,7 @@ textarea.input { resize: vertical; }
 /* 제목과 버튼을 한 줄에 */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 
-/* 비회원 홈: 화면 폭을 다 쓰고 글자를 크게 */
+/* 홈: 화면 폭을 다 쓰고 글자를 크게 */
 .page:has(> .home) { max-width: none; padding: 0; }
 .home .btn { min-height: 54px; padding-inline: 28px; border-radius: 32px; font-size: max(17px, var(--fs-body)); }
 .home-title { font-size: clamp(36px, 3.4vw, 50px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }

@@ -1,7 +1,17 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
+import StepFlow from '@/components/StepFlow.vue'
+import { useAuthStore } from '@/stores/auth'
 import DependencyStory from './DependencyStory.vue'
-import ScreenDemo from './ScreenDemo.vue'
+import HomeDependencyMap from './HomeDependencyMap.vue'
+import ResultPreview from './ResultPreview.vue'
+
+const authStore = useAuthStore()
+const HOW_STEPS = [
+  { icon: 'plus', title: '프로젝트 만들기', text: '팀이 쓰는 Python 버전과 운영체제를 정합니다.' },
+  { icon: 'upload', title: '파일 올리기', text: '쓰고 있는 패키지의 알려진 취약점을 찾습니다.' },
+  { icon: 'users', title: '함께 결정하기', text: '새 패키지는 판정을 보고 팀에서 승인합니다.' },
+]
 </script>
 
 <template>
@@ -13,28 +23,42 @@ import ScreenDemo from './ScreenDemo.vue'
       </picture>
       <div class="hero__text">
         <h1>깔까 말까<br />고민될 때</h1>
-        <p>AI가 추천한 Python 패키지,<br />설치하기 전에 먼저 확인해 보세요.</p>
+        <p class="lines">
+          <span>Python 패키지를 설치하기 전에, </span>
+          <span>우리 프로젝트에 맞는 버전인지와 </span>
+          <span>알려진 취약점이 있는지 확인합니다. </span>
+        </p>
+        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
+        <!-- 로그인과 회원가입은 상단에만 둔다. -->
         <div class="home-go">
-          <RouterLink class="btn" :to="{ name: 'login' }">로그인</RouterLink>
-          <RouterLink class="btn hero__sub" :to="{ name: 'register' }">회원가입</RouterLink>
+          <RouterLink v-if="authStore.isAuthenticated" class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
+          <RouterLink v-else class="btn" :to="{ name: 'package-list' }"><AppIcon name="search" />패키지 검색</RouterLink>
         </div>
       </div>
     </section>
 
-    <section class="say">
-      <h2>
-        <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
-      </h2>
-      <p class="lines">
-        <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
-        <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
-        <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
-      </p>
+    <section class="say say--picture">
+      <div class="say__text">
+        <h2>
+          <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
+        </h2>
+        <p class="lines">
+          <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
+          <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
+          <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
+        </p>
+      </div>
+      <HomeDependencyMap />
     </section>
 
     <DependencyStory />
 
-    <ScreenDemo />
+    <section id="how" class="say how">
+      <h2>사용 방법</h2>
+      <StepFlow :steps="HOW_STEPS" />
+    </section>
+
+    <ResultPreview />
 
     <section class="say">
       <h2><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
@@ -48,10 +72,6 @@ import ScreenDemo from './ScreenDemo.vue'
           <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
         </li>
       </ul>
-      <div class="home-go">
-        <RouterLink class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
-        <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 찾아보기</RouterLink>
-      </div>
     </section>
   </div>
 </template>
@@ -66,9 +86,9 @@ import ScreenDemo from './ScreenDemo.vue'
 .hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
 .hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
 .hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
+/* 공식 주제명 */
+.hero__topic { font-size: var(--fs-small); font-weight: 600; }
 .hero .btn { border-color: var(--on-brand); }
-.hero .hero__sub { background: transparent; color: var(--on-brand); }
-.hero .hero__sub:hover { background: rgb(255 255 255 / 0.16); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
 .say { max-width: 1400px; margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
@@ -80,6 +100,12 @@ import ScreenDemo from './ScreenDemo.vue'
 .exports li { display: flex; gap: 14px; }
 .exports .app-icon, .exports strong { color: var(--brand); }
 .exports strong { display: block; }
+
+.say__text { display: grid; gap: 24px; }
+.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--topbar); }
+@media (min-width: 1012px) {
+  .say--picture { grid-template-columns: minmax(0, 1fr) min(46%, 640px); align-items: center; gap: 48px; }
+}
 
 @media (min-aspect-ratio: 1/1) {
   .hero__img { object-position: 72% 50%; }

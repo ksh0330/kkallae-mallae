@@ -1,0 +1,33 @@
+<script setup>
+// flask 3.1.3을 설치하면 실제로 함께 설치되는 패키지 (PyPI 기준, Python 3.10 이상)
+const names = ['werkzeug', 'jinja2', 'click', 'itsdangerous', 'blinker', 'markupsafe']
+const packages = names.map((name, index) => ({ name, y: 78 + index * 65 }))
+const label = `flask를 설치하면 ${names.join(', ')} ${names.length}개가 함께 설치됩니다`
+</script>
+
+<template>
+  <svg class="map" viewBox="0 0 640 450" role="img" :aria-label="label">
+    <text class="map__label" x="98" y="28">내가 설치한 것</text>
+    <text class="map__label" x="476" y="28">함께 설치되는 것 {{ names.length }}개</text>
+    <path v-for="{ name, y } in packages" :key="name" class="map__line" :d="`M196 240C262 240 262 ${y} 330 ${y}`" />
+    <rect class="map__root" y="180" width="196" height="120" rx="14" />
+    <text class="map__root-name" x="98" y="253">flask</text>
+    <g v-for="({ name, y }, index) in packages" :key="name">
+      <rect :class="index % 2 ? 'map__sand' : 'map__blue'" x="330" :y="y - 27" width="292" height="54" rx="10" />
+      <circle class="map__dot" cx="330" :cy="y" r="7" />
+      <text class="map__name" x="476" :y="y + 9">{{ name }}</text>
+    </g>
+  </svg>
+</template>
+
+<style scoped>
+.map { display: block; width: 100%; height: auto; font-family: inherit; text-anchor: middle; }
+.map__label { fill: var(--ink); font-size: 22px; font-weight: 600; }
+.map__line { fill: none; stroke: #7d8bd0; stroke-width: 3.5; }
+.map__root, .map__dot { fill: var(--brand); }
+.map__root-name { fill: var(--on-brand); font-size: 40px; font-weight: 800; }
+/* 첫 화면 블록 그림과 같은 연보라와 크림색 */
+.map__blue { fill: #c3cdfa; }
+.map__sand { fill: #efe9dc; }
+.map__name { fill: #1f2650; font-size: 26px; font-weight: 700; }
+</style>
