@@ -2,6 +2,8 @@ from django.urls import include, path
 
 from projects.views import (
     BaselineView,
+    DependencyFileDetailView,
+    DependencyFileRestoreView,
     DependencyFileUploadView,
     MemberCandidateView,
     PackageRequestDetailView,
@@ -26,6 +28,16 @@ urlpatterns = [
         '<int:project_id>/dependency-files/',
         DependencyFileUploadView.as_view(),
         name='project-dependency-files',
+    ),
+    path(
+        '<int:project_id>/dependency-files/<int:file_id>/',
+        DependencyFileDetailView.as_view(),
+        name='project-dependency-file-detail',
+    ),
+    path(
+        '<int:project_id>/dependency-files/<int:file_id>/restore/',
+        DependencyFileRestoreView.as_view(),
+        name='project-dependency-file-restore',
     ),
     path(
         '<int:project_id>/package-requests/',

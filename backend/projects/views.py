@@ -14,6 +14,7 @@ from projects.models import Project, ProjectMember
 from projects.package_requests import create_request, decide_request
 from projects.requirements_text import build_agents, build_constraints
 from projects.serializers import (
+    DependencyFileHistorySerializer,
     DependencyFileSerializer,
     DependencyFileUploadSerializer,
     MemberSearchSerializer,
@@ -26,7 +27,9 @@ from projects.serializers import (
     ProjectMemberSerializer,
     ProjectSerializer,
 )
-from projects.services import add_dependency_file, create_project, find_member_candidates
+from projects.services import (
+    add_dependency_file, create_project, find_member_candidates, restore_dependency_file,
+)
 from projects.starters import starters
 
 
@@ -123,7 +126,15 @@ class MemberCandidateView(OwnerWriteProjectView):
 
 
 class DependencyFileUploadView(APIView):
+    """지난 의존성 파일 목록(최신순)과 업로드"""
+
     parser_classes = [MultiPartParser]
+
+    def get(self, request, project_id):
+        project = get_project_or_404(request.user, project_id)
+        files = list(project.dependency_files.prefetch_related('analysis_runs'))
+        context = {'latest_id': files[0].pk if files else None}
+        return Response(DependencyFileHistorySerializer(files, many=True, context=context).data)
 
     def post(self, request, project_id):
         project = get_project_or_404(request.user, project_id)
@@ -132,6 +143,24 @@ class DependencyFileUploadView(APIView):
         dependency_file = add_dependency_file(project, **serializer.validated_data['file'])
         return Response(
             DependencyFileSerializer(dependency_file).data, status=status.HTTP_201_CREATED,
+        )
+
+
+class DependencyFileDetailView(APIView):
+    def get(self, request, project_id, file_id):
+        project = get_project_or_404(request.user, project_id)
+        return Response(DependencyFileSerializer(get_object_or_404(project.dependency_files, pk=file_id)).data)
+
+
+class DependencyFileRestoreView(APIView):
+    """고른 지난 파일을 새 버전으로 저장한다. 업로드처럼 팀원 모두 할 수 있다."""
+
+    def post(self, request, project_id, file_id):
+        project = get_project_or_404(request.user, project_id)
+        dependency_file = get_object_or_404(project.dependency_files, pk=file_id)
+        return Response(
+            DependencyFileSerializer(restore_dependency_file(project, dependency_file)).data,
+            status=status.HTTP_201_CREATED,
         )
 
 

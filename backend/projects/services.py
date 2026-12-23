@@ -5,7 +5,11 @@ from django.db import transaction
 from django.db.models import Q
 from django.db.models.functions import Length
 
+from rest_framework import status
+
+from config.exceptions import AppAPIException
 from projects.models import DependencyFile, Project, ProjectMember
+from projects.requirements_text import count_packages
 
 # URL의 "사용자:비밀번호@" 부분. 경로의 "@버전"은 해당하지 않는다.
 # pip처럼 줄 이어쓰기(\ + 개행), 이스케이프, 따옴표 안의 공백도 인증 정보로 본다.
@@ -55,3 +59,20 @@ def add_dependency_file(project, content, source=DependencyFile.Source.UPLOAD, *
         project=project, raw_content=mask_url_credentials(content), source=source,
         format=format, unread=list(unread), python_version=python_version,
     )
+
+
+@transaction.atomic
+def restore_dependency_file(project, dependency_file):
+    """지난 파일의 내용을 새 행으로 저장해 최신 파일로 만든다. 지난 기록은 바꾸거나 지우지 않는다."""
+    # 승인과 동시에 실행되어 한쪽 변경이 가려지지 않도록 프로젝트를 잠근다.
+    Project.objects.select_for_update().get(pk=project.pk)
+    if project.dependency_files.first().content_sha256 == dependency_file.content_sha256:
+        raise AppAPIException(
+            '지금 쓰는 파일과 내용이 같습니다.', code='SAME_AS_LATEST', status_code=status.HTTP_409_CONFLICT)
+    if not count_packages(dependency_file.raw_content):
+        raise AppAPIException(
+            '읽을 수 있는 패키지가 없는 파일로는 되돌릴 수 없습니다.',
+            code='DEPENDENCY_FILE_INVALID', status_code=status.HTTP_409_CONFLICT)
+    return add_dependency_file(
+        project, dependency_file.raw_content, source=DependencyFile.Source.RESTORE,
+        format=dependency_file.format, unread=dependency_file.unread, python_version=dependency_file.python_version)
