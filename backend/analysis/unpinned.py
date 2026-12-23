@@ -40,5 +40,11 @@ def check_unpinned(lines, environments, source, deadline):
             results.append({
                 'line_number': line.line_number, 'package': name, 'specifier': line.specifier,
                 'version': version, 'security_status': status, 'evidence_ids': sorted(affected),
+                # 비교(comparison.py)에서 쓴다. 조회가 일부라도 빠졌으면 해결됐다고 단정하지 않는다.
+                'complete': bool(version) and not unclear and advisories[name].complete,
+                'aliases': {
+                    osv_id: record.aliases for osv_id in affected
+                    if (record := advisories[name].records[osv_id]) is not None
+                },
             })
     return results

@@ -11,6 +11,7 @@ from packages.testing import fake_api, response
 from projects.models import DependencyFile
 from vulnerabilities.models import Vulnerability
 
+from ..comparison import compare
 from ..models import AnalysisItem, AnalysisRun, Finding
 from ..services import evaluate_request, run_analysis
 from .helpers import World, advisory, make_project, needs_uv
@@ -316,9 +317,11 @@ class UnpinnedTests(TestCase):
         run = self.analyse('demo>=1.0\nother\n', world)
         self.assertEqual(run.unpinned, [
             {'line_number': 1, 'package': 'demo', 'specifier': '>=1.0', 'version': '2.0',
-             'security_status': 'affected', 'evidence_ids': ['GHSA-demo']},
+             'security_status': 'affected', 'evidence_ids': ['GHSA-demo'], 'complete': True,
+             'aliases': {'GHSA-demo': []}},
             {'line_number': 2, 'package': 'other', 'specifier': '', 'version': '1.0',
-             'security_status': 'no_known_vulnerabilities', 'evidence_ids': []},
+             'security_status': 'no_known_vulnerabilities', 'evidence_ids': [], 'complete': True,
+             'aliases': {}},
         ])
         self.assertEqual({item.security_status for item in run.items.all()}, {'not_evaluated'})
 
@@ -332,3 +335,46 @@ class UnpinnedTests(TestCase):
         run = self.analyse('demo>=9\n', World({'demo': {'1.0': []}}))
         self.assertEqual(
             [(entry['version'], entry['security_status']) for entry in run.unpinned], [('', 'unknown')])
+
+
+@needs_uv
+class ComparisonTests(TestCase):
+    def setUp(self):
+        self.project = make_project()
+        self.world = World(
+            {'demo': {'1.0': [], '2.0': []}, 'other': {'1.0': []}, 'gone': {'1.0': []}},
+            [advisory('GHSA-old', 'demo', ('introduced', '0'), ('fixed', '2.0')),
+             advisory('GHSA-new', 'demo', ('introduced', '2.0')),
+             advisory('GHSA-same', 'other', ('introduced', '0')),
+             advisory('GHSA-gone', 'gone', ('introduced', '0'))])
+
+    def analyse(self, content):
+        with self.world.running():
+            return run_analysis(self.project, add_file(self.project, content))
+
+    def kinds(self, result):
+        return {
+            kind: [(entry['package'], entry['osv_ids']) for entry in result[kind]]
+            for kind in ('new', 'resolved', 'remaining', 'unconfirmed')
+        }
+
+    def test_first_run_has_nothing_to_compare(self):
+        self.assertIsNone(compare(self.analyse('demo==1.0\n')))
+
+    def test_changes_since_the_previous_run(self):
+        first = self.analyse('demo==1.0\nother\ngone==1.0\n')
+        result = compare(self.analyse('demo==2.0\nother\n'))
+        self.assertEqual(result['run_id'], first.pk)
+        self.assertEqual(self.kinds(result), {
+            'new': [('demo', ['GHSA-new'])],
+            'resolved': [('demo', ['GHSA-old']), ('gone', ['GHSA-gone'])],
+            'remaining': [('other', ['GHSA-same'])],
+            'unconfirmed': [],
+        })
+        self.assertTrue(result['resolved'][1]['removed'])
+
+    def test_failed_lookup_is_never_reported_as_resolved(self):
+        self.analyse('demo==1.0\n')
+        self.world.osv_down = True
+        self.assertEqual(self.kinds(compare(self.analyse('demo==1.0\n'))), {
+            'new': [], 'resolved': [], 'remaining': [], 'unconfirmed': [('demo', ['GHSA-old'])]})

@@ -183,7 +183,19 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - `security_status`: `affected`, `unknown`, `no_known_vulnerabilities`
 - `version`: 정하지 못했으면 빈 문자열(`unknown`). 팀 환경마다 다르면 버전별로 하나씩 담습니다.
+- `complete`: 빠짐없이 확인했는지. `aliases`: `evidence_ids`의 별칭.
 - 이 필드가 생기기 전의 분석은 빈 목록입니다.
+
+### 이전 분석과 비교 (분석 상세 응답의 `comparison`)
+
+이전 분석이 없거나 이번 분석이 실패했으면 `null`입니다. 조회할 때 계산합니다.
+
+```json
+{"run_id": 3, "created_at": "2026-12-23T09:00:00+09:00", "new": [], "resolved": [{"package": "requests", "previous_version": "2.32.3", "version": "2.33.0", "osv_ids": ["<OSV ID>"], "severity": "MODERATE", "removed": false}], "remaining": [], "unconfirmed": []}
+```
+
+- 같은 취약점이 여러 ID로 등록돼 있으면 한 항목입니다.
+- 한쪽에서 확인하지 못한 것은 `unconfirmed`입니다. `removed`는 파일에서 뺀 패키지입니다(간접 의존성으로는 남아 있을 수 있음).
 
 ### API
 
