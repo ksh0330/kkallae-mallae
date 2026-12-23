@@ -53,6 +53,27 @@
 - 세 단계는 왼쪽 세로 글 목록(고른 것만 크게)과 오른쪽 화면.
 - 커뮤니티 목록은 정렬(글자와 밑줄)과 검색(입력칸 안 돋보기)을 한 줄에 두고 강조 버튼은 글쓰기만. 제목은 두 줄까지. 글의 좋아요는 본문 끝 가운데.
 
+## 공통 모양 (assets/base.css)
+하나만 고르는 탭은 글자와 밑줄:
+```html
+<div class="tabs" role="group" aria-label="정렬">
+  <button type="button" :aria-pressed="sort === 'new'">최신순</button>
+</div>
+```
+여러 개를 켜고 끄는 버튼(체크박스를 쓰지 않는다). 열을 맞추려면 `toggles--grid`:
+```html
+<div class="toggles" role="group" aria-label="운영체제">
+  <button type="button" class="toggle" :aria-pressed="picked.includes('linux')">Linux</button>
+</div>
+```
+폼 값으로 보내는 선택은 `ChoiceField`(같은 모양). 요청 상태는 `<span class="status status--pending">대기</span>`(`--approved`, `--rejected`).
+
+## 좁은 화면
+- 정해진 열: `cols-2`(1→2), `cols-3`(1→3), `cols-4`(2→4). `auto-fit`으로 열 수를 맡기지 않는다.
+- 버튼 여러 개: `class="actions actions--grid"`(휴대폰에서 두 칸씩).
+- 표: `class="table table--cards"`와 `<td data-label="버전">`이면 휴대폰에서 한 줄이 카드 하나가 된다.
+- 파일을 받으면 `saveFile`이 알림을 띄운다.
+
 ## 코드 블록
 - 파일 내용은 `CodeBlock`(GitHub 파일 모양), 명령은 `CommandBlock`(어두운 터미널).
 - 바뀌는 줄은 빼는 줄 `#ffebe9`, 더하는 줄 `#dafbe1`.

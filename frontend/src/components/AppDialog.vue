@@ -35,6 +35,7 @@ onBeforeUnmount(stopWatching)
   <!-- 바깥의 어두운 곳을 눌러도 닫힌다. 안쪽을 누르면 target이 dialog가 아니다. -->
   <dialog ref="dialog" class="dialog" :class="kind ? ['dialog--notice', `dialog--${kind}`] : 'dialog--form'" :aria-label="title" @close="emit('close')" @click.self="dialog.close()">
     <div class="dialog__in">
+      <button v-if="kind" class="btn btn--icon btn--text dialog__x" type="button" aria-label="닫기" @click="dialog.close()"><AppIcon name="close" /></button>
       <span v-if="kind" class="dialog__icon"><AppIcon :name="ICONS[kind]" :size="30" /></span>
       <div class="dialog__head">
         <h2 class="dialog__title">{{ title }}</h2>
@@ -61,7 +62,8 @@ onBeforeUnmount(stopWatching)
 .dialog--form .dialog__body > :deep(.actions:last-child > .btn) { flex: none; }
 
 .dialog--notice { width: min(420px, 100vw - 32px); border-radius: 18px; text-align: center; }
-.dialog--notice .dialog__in { display: grid; justify-items: center; gap: 12px; padding: 28px; }
+.dialog__x { position: absolute; top: 10px; right: 10px; }
+.dialog--notice .dialog__in { position: relative; display: grid; justify-items: center; gap: 12px; padding: 28px; }
 .dialog--notice .dialog__title { font-size: 22px; }
 .dialog--notice .dialog__body { justify-self: stretch; }
 .dialog--notice .dialog__body > :deep(.actions) { flex-wrap: nowrap; }
