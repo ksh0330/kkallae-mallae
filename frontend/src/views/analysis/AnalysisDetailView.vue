@@ -76,17 +76,22 @@ const unreadCount = computed(() => unreadPackages(run.value.source_file).length)
 // OSV에 연결하지 못해 저장해 둔 자료로 본 패키지가 있으면 가장 오래된 확인 시각
 const storedAt = computed(() => run.value.items.map((item) => item.stored_checked_at).filter(Boolean).sort()[0])
 
-// 지금 파일의 취약점 수. 같은 취약점의 중복 등록은 하나로 센다. 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다.
-const totalAdvisories = computed(() =>
-  run.value.items.reduce((total, item) => {
+// 지금 파일의 취약점 수. 같은 취약점의 중복 등록은 하나로 세고, 같은 패키지를 여러 파일에 적었어도 한 번만 센다.
+// 버전을 정하지 않은 줄은 지금 설치되는 버전의 것을 센다.
+const totalAdvisories = computed(() => {
+  const counts = new Map()
+  for (const item of run.value.items) {
     const found = item.findings.filter((finding) => finding.judgement === 'affected')
-    if (found.length) return total + new Set(found.map((finding) => finding.group_id)).size
     const installed = (run.value.unpinned ?? []).filter(
       (entry) => entry.line_number === item.line_number && entry.security_status === 'affected',
     )
-    return total + countAdvisories(null, [...new Set(installed.flatMap((entry) => entry.evidence_ids))])
-  }, 0),
-)
+    const count = found.length
+      ? new Set(found.map((finding) => finding.group_id)).size
+      : countAdvisories(null, [...new Set(installed.flatMap((entry) => entry.evidence_ids))])
+    counts.set(item.normalized_name, Math.max(count, counts.get(item.normalized_name) ?? 0))
+  }
+  return [...counts.values()].reduce((total, count) => total + count, 0)
+})
 
 function describe(failure) {
   const status = failure.response?.status

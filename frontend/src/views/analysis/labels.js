@@ -160,6 +160,18 @@ export function itemStatus(item, unpinned = []) {
   return status === 'no_known_vulnerabilities' ? 'unpinned' : status
 }
 
+// 패키지마다 한 번만 세기 위한 판정. 같은 패키지를 여러 줄에 적었으면 가장 주의할 것 하나를 쓴다.
+export function packageStatuses({ items, unpinned }) {
+  const order = ['affected', 'unknown', 'not_evaluated', 'unpinned', 'no_known_vulnerabilities']
+  const found = new Map()
+  for (const item of items) {
+    const status = itemStatus(item, unpinned)
+    const before = found.get(item.normalized_name)
+    if (!before || order.indexOf(status) < order.indexOf(before)) found.set(item.normalized_name, status)
+  }
+  return [...found.values()]
+}
+
 export function unpinnedLines({ unpinned = [] }) {
   const byLine = {}
   for (const entry of unpinned) (byLine[entry.line_number] ||= []).push(entry)

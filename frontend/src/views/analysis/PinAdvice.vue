@@ -12,7 +12,7 @@ import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import AiUse from './AiUse.vue'
 import ApplyChanges from './ApplyChanges.vue'
-import { checkLatest } from './applyChanges'
+import { planFile } from './applyChanges'
 import { PLAN_STATUS, PLATFORM, SECURITY_STATUS, countAdvisories, unpinnedLines } from './labels'
 
 // 버전을 고정하지 않은 패키지에 고정할 버전을 추천한다. 후보와 검사는 서버가 하고 AI는 후보 중에서 고른다.
@@ -116,20 +116,9 @@ const showPlans = () => document.getElementById('plans')?.scrollIntoView()
 const written = (item) =>
   props.run.items.find((row) => row.line_number === item.line_number)?.raw_line.trim() ?? item.package
 
-// 지금 파일에서 고른 줄만 서버가 만든 줄로 바꾼다. 확인 창에는 바뀌는 줄만 보여준다.
-async function pinnedFile() {
-  const latest = await checkLatest(props.run)
-  const NEWLINE = /(\r\n|\r|\n)/
-  const parts = latest.requirements_txt.split(NEWLINE)
-  const suggested = result.value.requirements_txt.split(NEWLINE)
-  const lines = chosen.value.map(({ line_number: number }) => {
-    const index = (number - 1) * 2
-    const before = parts[index]?.trim() ?? ''
-    parts[index] = suggested[index]
-    return { before, after: suggested[index]?.trim() ?? '' }
-  })
-  return { content: parts.join(''), lines }
-}
+// 고른 패키지를 추천한 버전으로 고정한다. 확인 창에는 바뀌는 줄만 보여준다.
+const pinnedFile = () =>
+  planFile(props.run, chosen.value.map(({ package: name, version }) => ({ package: name, to: version })))
 
 async function download() {
   try {
