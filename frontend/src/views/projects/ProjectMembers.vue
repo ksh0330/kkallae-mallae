@@ -76,7 +76,7 @@ const { isPending, message, submit } = useSubmit(async (username) => {
     <form v-if="canAdd" class="stack" role="search" @submit.prevent="search">
       <FormField
         v-model="query"
-        label="팀원 추가"
+        label="팀원 초대"
         name="member"
         placeholder="사용자명 또는 이메일"
         autocomplete="off"

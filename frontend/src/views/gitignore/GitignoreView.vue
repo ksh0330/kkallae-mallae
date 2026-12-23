@@ -125,7 +125,7 @@ onMounted(load)
       <div class="choose stack">
         <ProjectMatch v-if="authStore.isAuthenticated" @suggest="applySuggestion" />
         <form class="field" role="search" @submit.prevent="pickFirst">
-          <label for="gitignore-search">직접 찾기</label>
+          <label for="gitignore-search">직접 고르기</label>
           <input
             id="gitignore-search"
             v-model="text"
@@ -179,7 +179,7 @@ onMounted(load)
       <div class="result stack">
         <div class="page-head">
           <h2 class="h2">고른 항목 {{ picked.length }}개</h2>
-          <button v-if="picked.length" class="btn btn--small" type="button" @click="clear">모두 빼기</button>
+          <button v-if="picked.length" class="btn btn--small" type="button" @click="clear">모두 지우기</button>
         </div>
         <p v-if="!picked.length" class="state">항목을 고르면 여기에 미리 보여 드립니다.</p>
         <template v-else>
@@ -197,7 +197,7 @@ onMounted(load)
           <template v-if="result">
             <div class="actions">
               <button class="btn btn--main btn--cta" type="button" :disabled="isBuilding || isSaving" @click="save">
-                <AppIcon name="download" />두 파일 저장
+                <AppIcon name="download" />파일 2개 받기
               </button>
             </div>
             <ErrorText v-if="saveError">{{ saveError }}</ErrorText>

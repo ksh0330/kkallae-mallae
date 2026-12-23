@@ -159,7 +159,7 @@ watch(
     <p class="small muted">새 패키지나 바꿀 버전을 요청하면 취약점과 설치 여부를 판정하고, 팀원이 보고 승인합니다.</p>
     <p v-if="isFileChanged" class="changed" role="status">
       <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨습니다.
-      <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 실행</button>
+      <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 시작</button>
     </p>
     <PickedRequests
       v-if="hasLoaded"
@@ -177,7 +177,7 @@ watch(
       @cancel="closeForm"
     />
     <div v-else class="actions">
-      <button class="btn" type="button" @click="isCreating = true"><AppIcon name="plus" />추가 요청하기</button>
+      <button class="btn" type="button" @click="isCreating = true"><AppIcon name="plus" />패키지 추가 요청</button>
     </div>
 
     <AppSkeleton v-if="isLoading" kind="rows" />

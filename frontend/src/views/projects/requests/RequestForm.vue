@@ -57,7 +57,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
       @pick="pick"
     />
     <details>
-      <summary>용도로 패키지 선택</summary>
+      <summary>용도별로 패키지 고르기</summary>
       <PackageSuggestions :project-id="projectId" :picked="[packageKey(form.raw_text)]" @pick="pick" />
     </details>
     <FormField
@@ -87,7 +87,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '판정하는 중' : '추가 요청' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '판정하는 중' : '패키지 추가 요청' }}
       </button>
     </div>
   </form>

@@ -106,7 +106,7 @@ watch(
             <tr>
               <th scope="col" class="c-name">패키지</th>
               <th scope="col" class="c-version">최신 버전</th>
-              <th scope="col" class="c-count">취약점 이력</th>
+              <th scope="col" class="c-count">취약점</th>
             </tr>
           </thead>
           <tbody>

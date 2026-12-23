@@ -153,7 +153,7 @@ watch(() => props.postId, load, { immediate: true })
             >
               <AppIcon name="edit" />수정
             </RouterLink>
-            <ConfirmDelete v-if="isAuthor" target="글" :remove="remove" />
+            <ConfirmDelete v-if="isAuthor" target="글" label="삭제" :remove="remove" />
           </div>
           <ErrorText v-if="like.message.value">{{ like.message.value }}</ErrorText>
 

@@ -30,7 +30,7 @@ onMounted(async () => {
   <section v-if="isEnabled" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 설명 보기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}
       </button>
     </p>
     <TaskProgress

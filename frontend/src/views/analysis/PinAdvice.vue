@@ -124,7 +124,7 @@ function download() {
       </p>
       <p>
         <button class="btn" type="button" :disabled="pending" @click="ask">
-          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : '고정할 버전 추천받기' }}
+          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 추천받기' }}
         </button>
       </p>
       <TaskProgress
@@ -191,7 +191,7 @@ function download() {
             <p v-if="skipped.length" class="small">{{ skipped.length }}개는 고정하지 못해 원래 내용 그대로입니다.</p>
             <CodeBlock :code="result.requirements_txt" filename="requirements.txt" />
             <div class="actions">
-              <ApplyChanges :run="run" label="이 버전으로 적용" :prepare="pinnedFile" />
+              <ApplyChanges :run="run" label="이 버전 적용" :prepare="pinnedFile" />
               <button class="btn" type="button" @click="download"><AppIcon name="download" />내려받기</button>
             </div>
           </template>

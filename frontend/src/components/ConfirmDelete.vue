@@ -8,6 +8,8 @@ import { useSubmit } from '@/composables/useSubmit'
 const props = defineProps({
   // 무엇을 지우는지. 예: 글, 댓글
   target: { type: String, required: true },
+  // 여는 버튼의 글자. 비우면 "글 삭제"처럼 대상을 붙인다.
+  label: { type: String, default: '' },
   remove: { type: Function, required: true },
   small: { type: Boolean, default: false },
   // 글자 없이 휴지통만 보인다. 이름은 화면 낭독기와 마우스 설명으로 남는다.
@@ -27,7 +29,7 @@ const { isPending, message, submit } = useSubmit(() => props.remove())
     :title="iconOnly ? `${target} 삭제` : undefined"
     @click="dialog.open()"
   >
-    <AppIcon name="trash" :size="small ? 18 : 20" /><template v-if="!iconOnly">{{ target }} 삭제</template>
+    <AppIcon name="trash" :size="small ? 18 : 20" /><template v-if="!iconOnly">{{ label || `${target} 삭제` }}</template>
   </button>
   <AppDialog ref="dialog" :title="`${target} 삭제`">
     <p class="lines">
@@ -38,7 +40,7 @@ const { isPending, message, submit } = useSubmit(() => props.remove())
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="dialog.close()">취소</button>
       <button class="btn btn--danger" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '삭제하는 중' : '삭제하기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '삭제하는 중' : '삭제' }}
       </button>
     </div>
   </AppDialog>

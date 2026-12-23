@@ -13,11 +13,11 @@ import { formatDateTime } from '@/views/projects/format'
 import { outcomeLabel, postTags } from './outcomes'
 
 const SORTS = [
-  { value: 'relevance', label: '관련도 높은 순' },
+  { value: 'relevance', label: '관련도순' },
   { value: 'latest', label: '최신순' },
-  { value: 'likes', label: '좋아요 많은 순' },
-  { value: 'comments', label: '댓글 많은 순' },
-  { value: 'views', label: '조회 많은 순' },
+  { value: 'likes', label: '좋아요순' },
+  { value: 'comments', label: '댓글순' },
+  { value: 'views', label: '조회순' },
 ]
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20

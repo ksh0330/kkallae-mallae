@@ -36,7 +36,7 @@ function byPackage(entries) {
 
 <template>
   <section id="comparison" class="section stack" aria-labelledby="comparison-title">
-    <h2 id="comparison-title" class="h2">이전 분석과 비교</h2>
+    <h2 id="comparison-title" class="h2">지난 분석과 비교</h2>
     <p v-if="before || after" class="change">
       알려진 취약점 <strong>{{ before }}개 → {{ after }}개</strong>
     </p>

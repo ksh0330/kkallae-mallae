@@ -4,7 +4,7 @@ import { ref, useTemplateRef } from 'vue'
 // 세 단계의 화면은 같은 데모 프로젝트를 차례로 찍은 것이다. 버전과 개수가 서로 맞아야 한다.
 const STEPS = [
   { title: '올리기', text: '의존성 파일을 올립니다.', image: 'upload', width: 544, height: 214, alt: 'requirements.txt에 djangorestframework 3.16.1과 requests 2.32.3이 적혀 있는 의존성 파일 화면' },
-  { title: '점검하기', text: '취약한 패키지를 찾습니다.', image: 'check', width: 544, height: 314, alt: '두 패키지에 취약점 발견 표시가 붙은 분석 결과 화면' },
+  { title: '분석하기', text: '취약한 패키지를 찾습니다.', image: 'check', width: 544, height: 314, alt: '두 패키지에 취약점 발견 표시가 붙은 분석 결과 화면' },
   { title: '고치기', text: '바뀌는 줄을 보고 적용합니다.', image: 'fix', width: 520, height: 398, alt: '두 패키지의 버전을 3.18.2와 2.33.0으로 바꾸는 확인 화면' },
 ]
 const current = ref(0)

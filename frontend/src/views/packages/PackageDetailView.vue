@@ -108,7 +108,7 @@ watch(() => props.name, load, { immediate: true })
               <tr>
                 <th scope="col">버전</th>
                 <th scope="col">배포일</th>
-                <th scope="col">알려진 취약점</th>
+                <th scope="col">취약점</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +132,7 @@ watch(() => props.name, load, { immediate: true })
         <AlternativeSection :name="item.normalized_name" />
 
         <section class="section stack" aria-labelledby="vulnerabilities-title">
-          <h2 id="vulnerabilities-title" class="h2">알려진 취약점 {{ groups.length || '' }}</h2>
+          <h2 id="vulnerabilities-title" class="h2">취약점 {{ groups.length || '' }}</h2>
           <p v-if="!groups.length" class="state">
             <SentenceLines
               :text="item.osv_status === 'no_known_vulnerabilities'

@@ -84,7 +84,7 @@ watch(isCreating, focusForm, { flush: 'post' })
     <section v-if="isCreating" ref="createSection" class="section stack">
       <h2 class="h2" tabindex="-1">새 프로젝트</h2>
       <ProjectIdeas @choose="choose" />
-      <ProjectForm class="create-form" submit-label="만들기" :save="save" :idea="idea" @cancel="cancel" />
+      <ProjectForm class="create-form" submit-label="프로젝트 만들기" :save="save" :idea="idea" @cancel="cancel" />
     </section>
 
     <NextSteps v-if="!isCreating" :steps="steps" show-project />

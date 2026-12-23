@@ -61,7 +61,7 @@ onMounted(async () => {
     <form class="ask" @submit.prevent="submit(false)">
       <FormField
         v-model="text"
-        label="만들고 싶은 서비스"
+        label="어떤 서비스를 만드나요?"
         name="idea"
         placeholder="예: 동네 빵집 재고를 관리하고 내일 만들 양을 알려 주는 서비스"
         maxlength="500"
@@ -138,7 +138,7 @@ onMounted(async () => {
             <li v-for="item in idea.packages" :key="item.name" class="info-tag">{{ item.name }}</li>
           </ul>
           <button class="btn" type="button" :aria-label="`${idea.name} 제안으로 채우기`" @click="emit('choose', idea)">
-            이 제안으로 채우기
+            이 제안 사용하기
           </button>
         </li>
       </ul>

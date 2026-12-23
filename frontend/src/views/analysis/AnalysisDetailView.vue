@@ -140,13 +140,13 @@ watch(() => props.analysisId, load, { immediate: true })
     </p>
     <div class="links">
       <button class="btn" type="button" :disabled="rerunning" @click="analyseAgain">
-        <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '최신 파일로 다시 분석' }}
+        <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '새 파일로 다시 분석' }}
       </button>
       <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
-        <span v-if="report.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="download" />{{ report.isPending.value ? '받는 중' : '보고서 내려받기' }}
+        <span v-if="report.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="download" />{{ report.isPending.value ? '받는 중' : '보고서 받기' }}
       </button>
       <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
-        이전 분석 보기
+        지난 분석 보기
       </RouterLink>
     </div>
     <ErrorText v-if="report.message.value">보고서를 내려받지 못했습니다. 잠시 후 다시 시도하세요.</ErrorText>
@@ -171,7 +171,7 @@ watch(() => props.analysisId, load, { immediate: true })
         :items="run.items"
         :unpinned="run.unpinned"
         :show-lines="!run.source_file?.format"
-        :pin-help="canPin ? '고정할 버전 추천받기' : ''"
+        :pin-help="canPin ? 'AI에게 버전 추천받기' : ''"
         :unknown-help="hasAi ? 'AI 설명으로 확인할 일 보기' : ''"
       />
       <section v-if="run.source_file?.unread.length" id="unread" class="section stack" aria-labelledby="unread-title">

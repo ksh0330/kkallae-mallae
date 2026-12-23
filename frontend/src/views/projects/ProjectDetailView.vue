@@ -167,7 +167,7 @@ watch(() => props.projectId, load, { immediate: true })
         <span class="info-tag">Python {{ project.python_version }}</span>
         <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
         <span class="info-tag">팀원 {{ members.length }}명</span>
-        <button class="settings-link small" type="button" @click="openSettings">팀원과 설정</button>
+        <button class="settings-link small" type="button" @click="openSettings">설정</button>
       </div>
 
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->

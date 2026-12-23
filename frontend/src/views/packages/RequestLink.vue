@@ -38,7 +38,7 @@ watch(projects, ([first]) => {
       class="btn btn--main"
       :to="{ name: 'project-detail', params: { projectId }, query: { request: name } }"
     >
-      <AppIcon name="plus" />추가 요청 쓰기
+      <AppIcon name="plus" />이 패키지 요청하기
     </RouterLink>
   </div>
 </template>
