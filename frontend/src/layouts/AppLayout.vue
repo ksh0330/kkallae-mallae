@@ -90,7 +90,10 @@ async function logout() {
           <template v-if="authStore.isAuthenticated">
             <button v-if="aiUsage?.enabled" type="button" class="account__ai" popovertarget="ai-bubble" @click="refreshAiUsage">
               <template v-if="aiKey">AI 내 키<span class="sr-only"> 사용 중</span></template>
-              <template v-else>AI {{ aiUsage.remaining }}<span class="sr-only">번 남음</span></template>
+              <template v-else>
+                <span class="account__ai-long">AI {{ aiUsage.remaining }}회 남음</span>
+                <span class="account__ai-short">AI {{ aiUsage.remaining }}<span class="sr-only">회 남음</span></span>
+              </template>
             </button>
             <div id="ai-bubble" ref="bubble" popover class="bubble"><AiUsageSummary /></div>
             <RouterLink :to="{ name: 'account' }" class="account__name" :title="`${authStore.user?.username ?? ''} 내 정보`">{{ authStore.user?.username }}</RouterLink>

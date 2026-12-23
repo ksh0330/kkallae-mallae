@@ -2,7 +2,7 @@
 import { useId } from 'vue'
 import ErrorText from './ErrorText.vue'
 
-// 고를 것이 몇 개뿐일 때 한눈에 보고 고르는 카드. 브라우저의 라디오와 체크박스를 그대로 써서 키보드로도 고를 수 있다.
+// 고를 것이 몇 개뿐일 때 한눈에 보고 고르는 카드. 동그라미와 네모는 감추고 켜고 끄는 버튼 모양으로 보이지만, 브라우저의 라디오와 체크박스라 키보드로도 고를 수 있다.
 defineProps({
   label: { type: String, required: true },
   name: { type: String, required: true },
@@ -32,12 +32,12 @@ const id = useId()
 <style scoped>
 .choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .choice.choice {
-  display: inline-flex; align-items: center; gap: 10px; min-height: var(--control); padding: 0 20px 0 16px;
-  border: 2px solid var(--line-strong); border-radius: 10px; background: var(--ground);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); padding: 0 18px;
+  border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--ground);
   font-size: var(--fs-body); font-weight: 500; cursor: pointer;
 }
 .choice:hover { border-color: var(--brand); }
-.choice:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); font-weight: 700; }
+.choice:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); font-weight: 700; box-shadow: inset 0 0 0 1px var(--brand); }
 .choice:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.choice input { flex: none; width: 1.1em; height: 1.1em; margin: 0; accent-color: var(--brand); outline: none; }
+.choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
 </style>
