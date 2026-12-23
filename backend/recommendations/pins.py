@@ -5,6 +5,7 @@ AI를 쓸 수 없거나 답이 후보를 벗어나면 규칙으로 고른 결과
 설치 조건이 성립한다는 뜻이며 호환성이나 안전을 보장하지 않는다.
 """
 
+import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -61,6 +62,27 @@ class _Option:
     released_at: datetime | None
     # (취약점 수, 같으면 그 OSV 기록 수, 판정할 수 없는 기록 수, 배포 직후인지). 작을수록 낫다
     tier: tuple
+
+
+# 더 높은 버전이 있는데 그렇지 않다고 읽히는 말
+_CLAIMS_HIGHEST = re.compile(r'가장\s*(?:높|최신|새)|최신\s*버전')
+
+
+def explain_newer(reason, by_ai, version, options, fallback):
+    """고른 버전보다 높은 버전을 후보에 넣지 않았으면 이유가 화면의 다른 버전과 어긋나지 않게 한다.
+
+    (이유, AI가 쓴 이유인지)를 돌려준다. options는 [(해석한 버전, 버전, 배포 직후인지)]이다.
+    """
+    chosen = parse_version(version)
+    newer = sorted((parsed, raw, is_new) for parsed, raw, is_new in options if parsed > chosen)
+    if not newer:
+        return reason, by_ai
+    if by_ai and _CLAIMS_HIGHEST.search(reason):
+        reason, by_ai = fallback, False
+    skipped = [raw for _, raw, is_new in newer if is_new]
+    if skipped:
+        reason = f'{skipped[-1]} 버전은 배포한 지 {NEW_RELEASE_DAYS}일이 지나지 않아 고르지 않았습니다. {reason}'
+    return reason, by_ai
 
 
 def is_new_release(released_at):
@@ -322,12 +344,19 @@ class _Pinner:
         else:
             status = DIFFERS if self._versions(name) else NOT_INSTALLED
         reason = candidates[0]['security_status'] if candidates else 'unresolved' if status == UNKNOWN else status
+        text = REASONS[reason]
+        if status == RECOMMENDED:
+            text, _ = self.explain(name, version, text, False, reason)
         return {
             'line_number': number, 'package': name, 'specifier': line.specifier, 'status': status,
-            'version': version, 'source': 'rule' if version else '', 'reason': REASONS[reason],
+            'version': version, 'source': 'rule' if version else '', 'reason': text,
             'candidates': candidates,
             'environment_versions': self.environment_versions(name) if status in (RECOMMENDED, DIFFERS) else [],
         }
+
+    def explain(self, name, version, reason, by_ai, security_status):
+        options = [(option.parsed, option.version, option.tier[-1]) for option in self.options.get(name, [])]
+        return explain_newer(reason, by_ai, version, options, REASONS[security_status])
 
     def describe_combination(self):
         """추천을 모두 적용한 조합. packages는 딸려 오는 패키지까지 전부이고, remaining의 형식은 두 가지 안(plans)과 같다."""
@@ -372,8 +401,11 @@ def _ask_ai(user, project, pinner, items):
     for item in items:
         pick = chosen.get(item['line_number'])
         if pick:
+            reason, by_ai = pinner.explain(
+                item['package'], pick['version'], pick['reason'], True,
+                next(c['security_status'] for c in item['candidates'] if c['version'] == pick['version']))
             item.update(
-                version=pick['version'], reason=pick['reason'], source='ai',
+                version=pick['version'], reason=reason, source='ai' if by_ai else 'rule',
                 environment_versions=pinner.environment_versions(item['package']))
     result = {'used': bool(chosen), 'code': '', 'message': ''}
     if not applied:

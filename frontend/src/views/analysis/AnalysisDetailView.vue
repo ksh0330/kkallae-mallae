@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { isExplanationEnabled } from '@/api/ai'
 import apiClient from '@/api/client'
 import { getProject } from '@/api/projects'
@@ -38,6 +38,7 @@ const props = defineProps({
 const ANALYSIS_TIMEOUT = 120000
 
 const router = useRouter()
+const route = useRoute()
 const run = ref(null)
 const loading = ref(false)
 const error = ref(null)
@@ -124,6 +125,10 @@ async function load() {
   } finally {
     if (request === latest) loading.value = false
   }
+  // 링크에 적힌 구역은 결과를 그린 뒤에야 생기므로 여기서 옮겨 간다.
+  if (request !== latest || !route?.hash) return
+  await nextTick()
+  document.getElementById(route.hash.slice(1))?.scrollIntoView()
 }
 
 async function analyseAgain() {

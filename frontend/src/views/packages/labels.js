@@ -21,7 +21,7 @@ export const DEPENDENCY_NOTE = {
 // 목록에서 최신 버전에 해당하는 취약점. null은 확인하지 못한 것이라 0과 다르게 보여준다.
 export function latestVulnerabilities({ latest_vulnerability_count: count }) {
   if (count == null) return { text: '미확인', tone: 'unknown' }
-  return count ? { text: `${count}개`, tone: 'block' } : { text: '없음', tone: 'pass' }
+  return count ? { text: `${count}개`, tone: 'block' } : { text: '알려진 취약점 없음', tone: 'pass' }
 }
 
 export function formatDate(value) {

@@ -15,7 +15,10 @@ from explanations.tests import KEY, ON, POST, reply
 from projects.models import DependencyFile
 from projects.tests import make_user
 
+from packages.versions import parse_version
+
 from .pin_advice import parse_advice
+from .pins import explain_newer
 
 
 def picks(*items):
@@ -317,3 +320,22 @@ class PinRecommendationTests(APITestCase):
         code(404)
         self.client.force_authenticate(None)
         code(401)
+
+
+class ExplainNewerTests(SimpleTestCase):
+    """더 높은 버전을 후보에 넣지 않았을 때의 이유 문장"""
+
+    def options(self, *rows):
+        return [(parse_version(version), version, is_new) for version, is_new in rows]
+
+    def test_replaces_a_highest_claim_and_names_the_new_release(self):
+        reason, by_ai = explain_newer(
+            '후보 중 가장 높은 버전입니다.', True, '1.68.0',
+            self.options(('1.68.0', False), ('1.69.0', True)), '규칙의 이유입니다.')
+        self.assertFalse(by_ai)
+        self.assertEqual(reason, '1.69.0 버전은 배포한 지 7일이 지나지 않아 고르지 않았습니다. 규칙의 이유입니다.')
+
+    def test_keeps_the_reason_when_nothing_higher_exists(self):
+        self.assertEqual(
+            explain_newer('후보 중 가장 높은 버전입니다.', True, '1.69.0', self.options(('1.68.0', False)), '규칙'),
+            ('후보 중 가장 높은 버전입니다.', True))
