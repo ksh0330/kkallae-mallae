@@ -63,10 +63,15 @@ function versionsOf(plan, changes, from) {
 
 // 어느 안에서든 버전이 바뀌거나 취약점이 남는 패키지만 비교한다.
 const rows = computed(() => {
-  // 같은 패키지를 두 파일에 적었으면 취약점이 더 많은 줄의 현재 버전을 보여준다.
+  // 같은 패키지를 두 파일에 적었으면 바꾸기 전 버전(changes의 from)을 적은 줄을 현재로 본다.
+  // 그런 줄이 없으면 취약점이 더 많은 줄을 쓴다.
+  const replaced = new Set(props.plans.flatMap((plan) => plan.changes.map((change) => `${change.package}==${change.from}`)))
   const affected = (item) => item.findings.filter((finding) => finding.judgement === 'affected').length
+  const weight = (item) => [replaced.has(`${item.normalized_name}==${item.pinned_version}`), affected(item)]
   const current = new Map(
-    [...props.items].sort((a, b) => affected(a) - affected(b)).map((item) => [item.normalized_name, item]),
+    [...props.items]
+      .sort((a, b) => weight(a)[0] - weight(b)[0] || weight(a)[1] - weight(b)[1])
+      .map((item) => [item.normalized_name, item]),
   )
   const names = new Set(
     props.plans.flatMap((plan) => [
