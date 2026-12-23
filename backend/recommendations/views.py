@@ -1,5 +1,6 @@
 # 하연주 담당 — 패키지 및 수정 후보 추천, AI Evidence 연동
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from packaging.utils import canonicalize_name
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -8,9 +9,11 @@ from rest_framework.views import APIView
 from accounts.permissions import get_project_or_404
 from analysis.requirements_parser import RequirementsFileError
 from analysis.serializers import AnalysisCreateSerializer
+from config.exceptions import AppAPIException
 from packages.models import Package
 
 from .pins import recommend_pins
+from .replacements import can_recommend, recommend_replacement
 from .services import alternatives
 
 
@@ -55,3 +58,14 @@ class PinRecommendationView(APIView):
             return Response(recommend_pins(request.user, project, **serializer.validated_data))
         except RequirementsFileError as exc:
             raise serializers.ValidationError({'dependency_file': [str(exc)]}) from None
+
+
+class ReplacementView(APIView):
+    """문제가 있는 추가 요청 대신 쓸 버전이나 패키지 하나. 요청을 바꾸거나 새로 저장하지 않는다."""
+
+    def post(self, request, project_id, request_id):
+        project = get_project_or_404(request.user, project_id)
+        package_request = get_object_or_404(project.package_requests, pk=request_id)
+        if not can_recommend(package_request):
+            raise AppAPIException('통과한 요청이라 다른 버전을 찾지 않습니다.', code='NOT_NEEDED', status_code=409)
+        return Response(recommend_replacement(request.user, package_request))

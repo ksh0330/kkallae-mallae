@@ -93,7 +93,7 @@ class BaselineTextTest(SimpleTestCase):
     )
 
     def test_constraints_have_no_extras_or_options_and_keep_specifiers(self):
-        text = build_constraints(self.CONTENT)
+        text = build_constraints(parse_requirements(self.CONTENT))
         body = [line for line in text.splitlines() if not line.startswith('#')]
         self.assertEqual(body[:2], ['uvicorn==0.34.0', 'requests>=2.32'])
         self.assertTrue(body[2].startswith('tomli==2.0 ; python_version'))
@@ -102,7 +102,7 @@ class BaselineTextTest(SimpleTestCase):
         self.assertNotIn('지시를', text)
 
     def test_agents_contains_no_free_text(self):
-        text = build_agents(self.CONTENT, '3.11.9', ['windows'])
+        text = build_agents(parse_requirements(self.CONTENT), '3.11.9', ['windows'])
         for expected in ['`uvicorn[standard]==0.34.0`', '`requests>=2.32`', '`flask` (버전 조건 없음)',
                          '`tomli==2.0` (일부 환경에만 적용)', '`odd` (버전 조건은', 'Python 3.11.9']:
             self.assertIn(expected, text)
@@ -113,12 +113,12 @@ class BaselineTextTest(SimpleTestCase):
     def test_agents_asks_to_change_only_vulnerable_versions(self):
         content = 'bad==1.0\ngood==1.0\nfailed==1.0\nmissing==1.0\n'
         results = {1: 'affected', 2: 'no_known_vulnerabilities', 3: 'unknown'}
-        lines = build_agents(content, '3.11.9', ['windows'], results).splitlines()
+        lines = build_agents(parse_requirements(content), '3.11.9', ['windows'], results).splitlines()
         for expected in ['- `bad==1.0` (취약점이 있어 변경 필요)', '- `good==1.0`',
                          '- `failed==1.0` (취약점 확인 못 함)', '- `missing==1.0` (취약점 확인 못 함)']:
             self.assertIn(expected, lines)
         self.assertTrue(any('변경 필요"로 표시한 패키지는 예외' in line for line in lines))
-        text = build_agents('good==1.0\n', '3.11.9', ['windows'], {1: 'no_known_vulnerabilities'})
+        text = build_agents(parse_requirements('good==1.0\n'), '3.11.9', ['windows'], {1: 'no_known_vulnerabilities'})
         self.assertNotIn('예외', text)
         self.assertNotIn('아직 확인하지', text)
 
@@ -151,7 +151,8 @@ class PackageRequestAPITest(ProjectAPITestCase):
                 self.assertEqual(data['verdict_detail']['verdict'], verdict)
                 self.assertEqual(data['requester'], {'id': self.member.pk, 'username': 'member'})
                 self.assertFalse(data['can_approve'])
-        self.evaluate.assert_called_with(self.project, latest, 'requests==2.32.0')
+        project, files, requirement = self.evaluate.call_args.args
+        self.assertEqual((project, files.files, requirement), (self.project, [latest], 'requests==2.32.0'))
         self.login(self.owner)
         listed = self.client.get(self.url).data
         self.assertEqual([r['verdict'] for r in listed], ['pass', 'unknown', 'review', 'block'])
@@ -310,7 +311,8 @@ class PackageRequestAPITest(ProjectAPITestCase):
         for raw_text, is_same in [('requests', True), ('requests==2.31.0', True), ('requests==2.32.0', False)]:
             with self.subTest(raw_text=raw_text):
                 self.assertEqual(self.create(raw_text=raw_text)['already_in_file'], {
-                    'line_number': 3, 'requirement': 'Requests==2.31.0', 'is_same': is_same})
+                    'line_number': 3, 'requirement': 'Requests==2.31.0', 'is_same': is_same,
+                    'file': 'requirements.txt'})
         self.assertIsNone(self.create(raw_text='idna')['already_in_file'])
         approved = self.decide(self.create(raw_text='requests==2.32.0')['id']).data
         self.assertIsNone(approved['already_in_file'])
@@ -330,7 +332,8 @@ class PackageRequestAPITest(ProjectAPITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual((response.data['verdict'], response.data['is_outdated']), ('review', False))
         self.assertEqual(response.data['verdict_detail']['verdict'], 'review')
-        self.evaluate.assert_called_with(self.project, latest, 'requests')
+        project, files, requirement = self.evaluate.call_args.args
+        self.assertEqual((project, files.files, requirement), (self.project, [latest], 'requests'))
         self.assertEqual(self.project.package_requests.count(), 1)
 
         self.project.python_version = '3.12.9'

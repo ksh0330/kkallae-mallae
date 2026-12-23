@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from analysis.resolver import RESOLVED, UNKNOWN, overall, requirement_text, solve_all
 from analysis.services import existing_lines, project_environments
 from packages.models import Package
+from projects.files import current_file_set
 from vulnerabilities.catalog import NONE_KNOWN, catalog_links, version_status
 from vulnerabilities.judgement import AFFECTED
 
@@ -18,7 +19,7 @@ SOLVE_SECONDS = 20
 def _solve(project, name, candidates):
     """후보마다 기존 패키지를 후보로 바꾼 조합을 계산한다. {후보: (버전, 환경별 결과)}"""
     environments = project_environments(project)
-    lines, skipped = existing_lines(project.dependency_files.first(), name)
+    lines, skipped = existing_lines(current_file_set(project), name)
     deadline = time.monotonic() + SOLVE_SECONDS
 
     def run(candidate):

@@ -3,8 +3,9 @@ import logging
 from django.core.management.base import BaseCommand, CommandError
 from packaging.utils import canonicalize_name
 
-from analysis.requirements_parser import RequirementsFileError, parse_requirements
+from analysis.requirements_parser import RequirementsFileError
 from packages.models import Package
+from projects.files import current_file_set
 from projects.models import Project
 from vulnerabilities.models import PackageVulnerability
 from vulnerabilities.osv import Source
@@ -19,9 +20,9 @@ def project_packages():
     """프로젝트마다 가장 최근 의존성 파일에 적힌 패키지."""
     names = set()
     for project in Project.objects.iterator():
-        file = project.dependency_files.first()
+        file = current_file_set(project)
         try:
-            lines = parse_requirements(file.raw_content) if file else []
+            lines = file.parse() if file else []
         except RequirementsFileError:
             continue
         names.update(line.normalized_name for line in lines if line.normalized_name)

@@ -15,7 +15,7 @@ from django.utils import timezone
 from packaging.specifiers import SpecifierSet
 
 from analysis.lookup import NO_KNOWN
-from analysis.requirements_parser import VERSION_NOT_PINNED, parse_requirements
+from analysis.requirements_parser import VERSION_NOT_PINNED
 from analysis.resolver import RESOLVED, UNKNOWN, _supports, overall, requirement_text, solve_all, usable_lines
 from analysis.services import NEW_RELEASE_DAYS, project_environments
 from config.exceptions import AppAPIException
@@ -23,6 +23,7 @@ from packages.external import ExternalAPIError, fetch_all
 from packages.models import PackageVersion
 from packages.pypi import fetch_project
 from packages.versions import parse_version
+from projects.files import as_file_set
 from projects.requirements_text import apply_requirement
 from vulnerabilities.grouping import count_vulnerabilities
 from vulnerabilities.judgement import AFFECTED
@@ -60,6 +61,21 @@ class _Option:
     released_at: datetime | None
     # (취약점 수, 같으면 그 OSV 기록 수, 판정할 수 없는 기록 수, 배포 직후인지). 작을수록 낫다
     tier: tuple
+
+
+def is_new_release(released_at):
+    return bool(released_at and released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS))
+
+
+def installable_releases(found, environments):
+    """설치 파일이 있고 팀의 Python에서 쓸 수 있는 정식 버전. [(해석한 버전, Release)]"""
+    gone = (PackageVersion.YankedStatus.ALL, PackageVersion.YankedStatus.NO_FILES)
+    pythons = {python for python, _ in environments}
+    return [
+        (parsed, release) for release in found.releases.values()
+        if (parsed := parse_version(release.version)) is not None and not parsed.is_prerelease and release.has_wheel
+        and release.yanked_status not in gone and _supports(release, pythons)
+    ]
 
 
 def _resolved(solutions):
@@ -103,8 +119,7 @@ class _Pinner:
 
     def _tier(self, name, version, released_at=None):
         affected, unclear = self.source.advisories([name])[name].judge(version)
-        is_new = bool(released_at and released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS))
-        return count_vulnerabilities(affected), len(affected), len(unclear), is_new
+        return count_vulnerabilities(affected), len(affected), len(unclear), is_new_release(released_at)
 
     def _load_options(self):
         """PyPI에서 줄의 조건에 맞고 설치 파일이 있는 정식 버전."""
@@ -113,17 +128,14 @@ class _Pinner:
         projects = fetch_all(lambda name: fetch_project(name, self.deadline), names)
         self.source.advisories(names)
         self.source.deadline = self.deadline
-        gone = (PackageVersion.YankedStatus.ALL, PackageVersion.YankedStatus.NO_FILES)
-        pythons = {python for python, _ in self.environments}
         for line in self.targets:
             name, allowed = line.normalized_name, SpecifierSet(line.specifier)
             found = projects[name]
-            releases = [] if found is None or isinstance(found, ExternalAPIError) else found.releases.values()
+            releases = [] if found is None or isinstance(found, ExternalAPIError) else (
+                installable_releases(found, self.environments))
             self.options[name] = [
                 _Option(r.version, parsed, r.released_at, self._tier(name, r.version, r.released_at))
-                for r in releases
-                if (parsed := parse_version(r.version)) is not None and not parsed.is_prerelease and r.has_wheel
-                and r.yanked_status not in gone and allowed.contains(parsed) and _supports(r, pythons)
+                for parsed, r in releases if allowed.contains(parsed)
             ]
 
     def _option(self, name, version):
@@ -372,10 +384,14 @@ def _ask_ai(user, project, pinner, items):
 
 
 def recommend_pins(user, project, dependency_file, use_ai=True):
-    """추천 응답(dict). 파일을 해석할 수 없으면 RequirementsFileError를 낸다."""
-    pinner = _Pinner(project, parse_requirements(dependency_file.raw_content))
-    pinner.incomplete_input |= dependency_file.has_unread_packages
+    """추천 응답(dict). dependency_file은 파일 하나나 묶음(FileSet)이다. 해석할 수 없으면 RequirementsFileError를 낸다."""
+    files = as_file_set(dependency_file)
+    pinner = _Pinner(project, files.parse())
+    pinner.incomplete_input |= files.has_unread_packages
     results = [pinner.describe_line(line) for line in pinner.open_lines]
+    for item in results:
+        file, number = files.source_of(item['line_number'])
+        item['source_file'] = {'dependency_file': file.pk, 'name': file.display_name, 'line_number': number}
     items = [item for item in results if item['status'] == RECOMMENDED]
     if not items:
         ai = {'used': False, 'code': 'NO_CANDIDATES', 'message': '추천할 후보가 없어 AI를 쓰지 않았습니다.'}
@@ -384,15 +400,19 @@ def recommend_pins(user, project, dependency_file, use_ai=True):
     else:
         ai = _ask_ai(user, project, pinner, items)
 
-    content = dependency_file.raw_content
+    contents = {file.pk: file.raw_content for file in files.files}
     for line in pinner.targets:
         version = pinner.pins.get(line.line_number)
         if version:
+            pk = files.source_of(line.line_number)[0].pk
             # 이름은 사용자가 적은 표기를 유지한다. 주석과 다른 줄은 그대로 둔다.
             name = requirement_text(line, f'=={version}').removeprefix(line.normalized_name)
-            content = apply_requirement(content, f'{line.package_name}{name}')
+            contents[pk] = apply_requirement(contents[pk], f'{line.package_name}{name}')
     return {
-        'dependency_file': dependency_file.pk, 'recommendations': results,
-        'combination': pinner.describe_combination(), 'ai': ai, 'requirements_txt': content,
+        'dependency_file': files.pk, 'recommendations': results,
+        'combination': pinner.describe_combination(), 'ai': ai, 'requirements_txt': contents[files.pk],
+        'files': [
+            {'dependency_file': file.pk, 'name': file.display_name, 'requirements_txt': contents[file.pk]}
+            for file in files.files],
         'checked_at': timezone.now(),
     }

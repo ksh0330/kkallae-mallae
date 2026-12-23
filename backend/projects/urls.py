@@ -15,6 +15,7 @@ from projects.views import (
     ProjectMemberView,
     ProjectStarterView,
 )
+from recommendations.views import ReplacementView
 
 urlpatterns = [
     path('', ProjectListView.as_view(), name='project-list'),
@@ -60,6 +61,11 @@ urlpatterns = [
         '<int:project_id>/package-requests/<int:request_id>/cancel/',
         PackageRequestCancelView.as_view(),
         name='project-package-request-cancel',
+    ),
+    path(
+        '<int:project_id>/package-requests/<int:request_id>/recommendation/',
+        ReplacementView.as_view(),
+        name='project-package-request-recommendation',
     ),
     path('<int:project_id>/baseline/', BaselineView.as_view(), name='project-baseline'),
     # 하연주 담당 프로젝트 하위 분석/추천 엔드포인트 연결

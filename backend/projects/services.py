@@ -4,10 +4,12 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.functions import Length
+from django.utils import timezone
 
 from rest_framework import status
 
 from config.exceptions import AppAPIException
+from projects.files import DEFAULT_NAME, current_file_set, current_files
 from projects.models import DependencyFile, Project, ProjectMember
 from projects.requirements_text import count_packages
 
@@ -69,12 +71,37 @@ def mask_url_credentials(content):
     return _URL_CREDENTIALS.sub(lambda match: f'{match[1] or match[2]}***@', content)
 
 
-def add_dependency_file(project, content, source=DependencyFile.Source.UPLOAD, *, format='', unread=(), python_version=''):
+def add_dependency_file(
+    project, content, source=DependencyFile.Source.UPLOAD, *, name='', format='', unread=(), python_version='',
+):
     """URL의 인증 정보를 가린 내용을 새 행으로 저장한다. 해시도 가린 내용으로 계산된다."""
     return DependencyFile.objects.create(
-        project=project, raw_content=mask_url_credentials(content), source=source,
-        format=format, unread=list(unread), python_version=python_version,
+        project=project, raw_content=mask_url_credentials(content), source=source, name=name, format=format,
+        unread=list(unread), python_version=python_version,
     )
+
+
+def update_dependency_file(file, content, source, *, name=''):
+    """같은 파일의 새 버전. 바꿔도 처음 파일에서 읽지 못한 항목은 여전히 확인하지 못한 것이다."""
+    return add_dependency_file(
+        file.project, content, source=source, name=name or file.display_name, format=file.format, unread=file.unread,
+        python_version=file.python_version)
+
+
+def upload_dependency_file(project, *, source, name, **values):
+    """올린 파일을 저장한다. 분석 결과의 버전을 적용한 파일(source=version)은 지금 첫 파일의 새 버전이다."""
+    current = current_file_set(project)
+    if source == DependencyFile.Source.VERSION and current:
+        return update_dependency_file(current.primary, values['content'], source)
+    return add_dependency_file(project, source=source, name=name or DEFAULT_NAME, **values)
+
+
+def remove_dependency_file(project, dependency_file):
+    """지금 쓰는 파일을 묶음에서 뺀다. 기록은 지우지 않으며 되돌리기로 다시 쓸 수 있다."""
+    if dependency_file.pk not in {file.pk for file in current_files(project)}:
+        raise AppAPIException(
+            '지금 쓰는 파일이 아닙니다.', code='NOT_CURRENT_FILE', status_code=status.HTTP_409_CONFLICT)
+    DependencyFile.objects.filter(pk=dependency_file.pk).update(removed_at=timezone.now())
 
 
 @transaction.atomic
@@ -82,13 +109,17 @@ def restore_dependency_file(project, dependency_file):
     """지난 파일의 내용을 새 행으로 저장해 최신 파일로 만든다. 지난 기록은 바꾸거나 지우지 않는다."""
     # 승인과 동시에 실행되어 한쪽 변경이 가려지지 않도록 프로젝트를 잠근다.
     Project.objects.select_for_update().get(pk=project.pk)
-    if project.dependency_files.first().content_sha256 == dependency_file.content_sha256:
+    files = current_files(project)
+    # 이름을 기록하기 전에는 새 파일이 이전 파일을 대신했으므로, 그때의 파일은 그때의 마지막 파일을 대신한다.
+    unnamed = next((file.display_name for file in files if not file.name), '')
+    name = dependency_file.name or unnamed or dependency_file.display_name
+    current = next((file for file in files if file.display_name.casefold() == name.casefold()), None)
+    if current and current.content_sha256 == dependency_file.content_sha256:
         raise AppAPIException(
             '지금 쓰는 파일과 내용이 같습니다.', code='SAME_AS_LATEST', status_code=status.HTTP_409_CONFLICT)
     if not count_packages(dependency_file.raw_content):
         raise AppAPIException(
             '읽을 수 있는 패키지가 없는 파일로는 되돌릴 수 없습니다.',
             code='DEPENDENCY_FILE_INVALID', status_code=status.HTTP_409_CONFLICT)
-    return add_dependency_file(
-        project, dependency_file.raw_content, source=DependencyFile.Source.RESTORE,
-        format=dependency_file.format, unread=dependency_file.unread, python_version=dependency_file.python_version)
+    return update_dependency_file(
+        dependency_file, dependency_file.raw_content, DependencyFile.Source.RESTORE, name=name)
