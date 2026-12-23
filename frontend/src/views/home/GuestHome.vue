@@ -23,9 +23,9 @@ import ScreenDemo from './ScreenDemo.vue'
 
     <section class="say">
       <h2>
-        <span class="home-rise">하나만 설치했는데</span> <span class="home-rise">여러 개가 깔렸다면</span>
+        <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
       </h2>
-      <p class="lines home-rise">
+      <p class="lines">
         <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
         <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
         <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
@@ -37,8 +37,8 @@ import ScreenDemo from './ScreenDemo.vue'
     <ScreenDemo />
 
     <section class="say">
-      <h2><span class="home-rise">팀에서 정한 버전,</span> <span class="home-rise">파일로 나눠 쓰세요</span></h2>
-      <ul class="exports home-rise">
+      <h2><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
+      <ul class="exports">
         <li>
           <AppIcon name="users" :size="28" />
           <span><strong>팀원에게는 constraints.txt</strong> 승인한 버전대로 설치하는 기준 파일입니다.</span>
@@ -71,7 +71,7 @@ import ScreenDemo from './ScreenDemo.vue'
 .hero .hero__sub:hover { background: rgb(255 255 255 / 0.16); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
-.say { max-width: 1400px; margin-inline: auto; padding: clamp(110px, 12vw, 180px) var(--gutter); display: grid; gap: 24px; }
+.say { max-width: 1400px; margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
 .say { font-size: var(--fs-lead); }
 .say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
 .say h2 span { display: block; }
@@ -86,16 +86,4 @@ import ScreenDemo from './ScreenDemo.vue'
   .hero picture::after { background: linear-gradient(80deg, rgb(36 45 102 / 0.6) 20%, transparent 60%); }
 }
 @media (max-width: 767px) { .hero { min-height: calc(100svh - 128px); } }
-@media (prefers-reduced-motion: no-preference) {
-  .hero__text > * { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  .hero__text > :nth-child(2) { animation-delay: 0.12s; }
-  .hero__text > :nth-child(3) { animation-delay: 0.22s; }
-
-  /* 지원하지 않는 브라우저에서는 움직임 없이 그대로 보인다 */
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .hero__img { animation: drift linear both; animation-timeline: view(); animation-range: exit; }
-  }
-}
-@keyframes rise { from { opacity: 0; transform: translateY(36px); } }
-@keyframes drift { to { transform: scale(1.08); } }
 </style>
