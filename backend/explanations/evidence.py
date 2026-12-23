@@ -9,6 +9,7 @@ from collections import Counter
 from analysis.recommendation import recommend_plan
 from analysis.serializers import run_groups
 from analysis.services import existing_lines
+from projects.files import current_file_set
 from vulnerabilities.grouping import count_vulnerabilities
 
 from .old_recommendation import recommend_plan_v4
@@ -70,7 +71,7 @@ def package_request_evidence(package_request, *, old=False):
     detail = package_request.verdict_detail
     names = [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS]
     # 판정한 뒤에 파일이 바뀔 수 있으므로 지금의 최신 파일로 확인한다.
-    lines, _ = existing_lines(package_request.project.dependency_files.first(), '') if names else ([], False)
+    lines, _ = existing_lines(current_file_set(package_request.project), '') if names else ([], False)
     installed = {line.normalized_name for line in lines}
     in_use = [name for name in names if name in installed]
     return {

@@ -7,8 +7,9 @@
 import json
 import re
 
-from analysis.requirements_parser import RequirementsFileError, parse_requirements
+from analysis.requirements_parser import RequirementsFileError
 from packages.catalog import attach_known, find_known
+from projects.files import current_file_set
 from projects.models import Project
 from projects.starters import package_names
 
@@ -163,9 +164,9 @@ def suggest_projects(user, text):
 
 
 def _current_packages(project):
-    latest = project.dependency_files.first() if project else None
+    latest = current_file_set(project) if project else None
     try:
-        lines = parse_requirements(latest.raw_content) if latest else []
+        lines = latest.parse() if latest else []
     except RequirementsFileError:
         return []
     return sorted({line.normalized_name for line in lines if line.normalized_name})[:MAX_CURRENT]

@@ -38,6 +38,7 @@ ERROR_REASON = {
 RUN_ERROR = {
     'no_requirements': '파일에 분석할 패키지가 없습니다.',
     'too_many_lines': '100줄 이하의 파일만 분석할 수 있습니다.',
+    'too_many_total_lines': '파일을 모두 합쳐 300줄 이하만 분석할 수 있습니다.',
     'file_too_large': '100KB 이하의 파일만 분석할 수 있습니다.',
 }
 NOTICE = (
@@ -152,7 +153,8 @@ def _overview(run, analysed_at):
         f'- 분석 번호: {run["id"]}',
         f'- 상태: {RUN_STATUS[run["status"]]}',
         f'- 분석 시각: {timezone.localtime(analysed_at):%Y-%m-%d %H:%M (%Z)}',
-        f'- 분석 환경: {", ".join([*python, *platforms]) or "기록 없음"}', '',
+        f'- 분석 환경: {", ".join([*python, *platforms]) or "기록 없음"}',
+        *([f'- 함께 분석한 파일: {", ".join(_text(file["name"]) for file in run["files"])}'] if len(run['files']) > 1 else []), '',
         f'**{_headline(run)}**', '',
         f'> {NOTICE}', '',
     ]
@@ -174,8 +176,26 @@ def _items(run):
          _installed_count(_installed(item, run)) if _installed(item, run) else _count(item)] for item in items
     ]), '']
     reasons = [(item, _reason(item, run)) for item in items]
-    notes = [f'- 파일 {item["line_number"]}번째 줄 {_name(item)}: {reason}' for item, reason in reasons if reason]
+    several = len(run['files']) > 1
+    notes = [
+        f'- {_text(item["source"]["name"]) if several else "파일"} {item["source"]["line_number"]}번째 줄 {_name(item)}: {reason}'
+        for item, reason in reasons if reason]
     return [*lines, '확인하지 못했거나 따로 볼 점', '', *notes, ''] if notes else lines
+
+
+def _conflicts(run):
+    if not run['conflicts']:
+        return []
+    lines = ['## 버전 충돌', '']
+    for conflict in run['conflicts']:
+        where = [
+            f'{PLATFORM.get(env["platform"], _text(env["platform"]))}, Python {_text(env["python_version"])}'
+            for env in conflict['environments']]
+        fixed = [STRATEGY[strategy] for strategy in conflict['fixed_by']]
+        lines += [
+            f'- {_text(conflict["message"])}', f'  - 환경: {" / ".join(where)}',
+            f'  - 같이 설치되는 버전을 찾은 방법: {", ".join(fixed) or "없음"}']
+    return [*lines, '']
 
 
 def _vulnerability(records):
@@ -267,6 +287,7 @@ def _plans(plans, groups):
 def build_report(analysis_run):
     run = AnalysisDetailSerializer(analysis_run).data
     lines = _overview(run, analysis_run.completed_at or analysis_run.created_at)
+    lines += _conflicts(run)
     if run['items']:
         lines += _items(run)
     lines += [*_vulnerabilities(run), *_plans(run['plans'], run_groups(analysis_run))]

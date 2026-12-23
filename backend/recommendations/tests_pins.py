@@ -81,11 +81,11 @@ class PinRecommendationTests(APITestCase):
         body, sent = self.ask(world, '# 팀 파일\nweb[x]>=1.0  # 화면\ndb==1.0\n')
         sent.assert_not_called()
         self.assertEqual(set(body), {
-            'dependency_file', 'recommendations', 'combination', 'ai', 'requirements_txt', 'checked_at'})
+            'dependency_file', 'recommendations', 'combination', 'ai', 'requirements_txt', 'checked_at', 'files'})
         item, = body['recommendations']
         self.assertEqual(set(item), {
             'line_number', 'package', 'specifier', 'status', 'version', 'source', 'reason', 'candidates',
-            'environment_versions'})
+            'environment_versions', 'source_file'})
         self.assertEqual(
             (item['line_number'], item['package'], item['specifier'], item['status'], item['version'], item['source']),
             (2, 'web', '>=1.0', 'recommended', '2.0', 'rule'))

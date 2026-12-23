@@ -4,9 +4,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import get_project_or_404
+from projects.serializers import DependencyFileSerializer
 
 from .models import AnalysisRun
-from .serializers import AnalysisCreateSerializer, AnalysisDetailSerializer, AnalysisListSerializer
+from .plan_file import apply_to_files, plan_versions
+from .serializers import AnalysisCreateSerializer, AnalysisDetailSerializer, AnalysisListSerializer, ApplySerializer
 from .services import run_analysis
 
 DETAIL = AnalysisRun.objects.select_related('project').prefetch_related('items__findings')
@@ -33,3 +35,17 @@ class AnalysisDetailView(APIView):
         run = get_object_or_404(DETAIL.all(), pk=analysis_id)
         get_project_or_404(request.user, run.project_id)
         return Response(AnalysisDetailSerializer(run).data)
+
+
+class AnalysisApplyView(APIView):
+    """고른 버전을 분석한 파일 모두에 적용해 새 파일로 저장한다. 업로드처럼 팀원 모두 할 수 있고, 분석은 따로 실행한다."""
+
+    def post(self, request, analysis_id):
+        run = get_object_or_404(AnalysisRun, pk=analysis_id)
+        get_project_or_404(request.user, run.project_id)
+        serializer = ApplySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        files = apply_to_files(run, values.get('versions') or plan_versions(run, values['strategy']))
+        return Response(
+            {'files': DependencyFileSerializer(files.files, many=True).data}, status=status.HTTP_201_CREATED)

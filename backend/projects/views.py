@@ -9,7 +9,9 @@ from rest_framework.views import APIView
 from accounts.permissions import IsProjectOwner, get_project_or_404
 from analysis.environment import analysis_state
 from analysis.file_warnings import MISSING, build_warnings, check_file
+from analysis.requirements_parser import RequirementsFileError
 from config.exceptions import AppAPIException
+from projects.files import current_file_set, current_files
 from projects.models import Project
 from projects.package_requests import cancel_request, create_request, decide_request, reevaluate_request
 from projects.requirements_text import build_agents, build_constraints
@@ -28,7 +30,8 @@ from projects.serializers import (
     ProjectSerializer,
 )
 from projects.services import (
-    add_dependency_file, add_member, create_project, find_member_candidates, restore_dependency_file,
+    add_member, create_project, find_member_candidates, remove_dependency_file, restore_dependency_file,
+    upload_dependency_file,
 )
 from projects.starters import starters
 
@@ -122,15 +125,16 @@ class DependencyFileUploadView(APIView):
 
     def get(self, request, project_id):
         project = get_project_or_404(request.user, project_id)
-        files = list(project.dependency_files.prefetch_related('analysis_runs'))
-        context = {'latest_id': files[0].pk if files else None}
+        files = project.dependency_files.prefetch_related('analysis_runs')
+        current = [file.pk for file in current_files(project)]
+        context = {'latest_id': current[0] if current else None, 'current_ids': current}
         return Response(DependencyFileHistorySerializer(files, many=True, context=context).data)
 
     def post(self, request, project_id):
         project = get_project_or_404(request.user, project_id)
         serializer = DependencyFileUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dependency_file = add_dependency_file(
+        dependency_file = upload_dependency_file(
             project, source=serializer.validated_data['source'], **serializer.validated_data['file'])
         return Response(
             DependencyFileSerializer(dependency_file).data, status=status.HTTP_201_CREATED,
@@ -141,6 +145,12 @@ class DependencyFileDetailView(APIView):
     def get(self, request, project_id, file_id):
         project = get_project_or_404(request.user, project_id)
         return Response(DependencyFileSerializer(get_object_or_404(project.dependency_files, pk=file_id)).data)
+
+    def delete(self, request, project_id, file_id):
+        """함께 분석하는 파일에서 뺀다. 기록은 남는다. 업로드처럼 팀원 모두 할 수 있다."""
+        project = get_project_or_404(request.user, project_id)
+        remove_dependency_file(project, get_object_or_404(project.dependency_files, pk=file_id))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class DependencyFileRestoreView(APIView):
@@ -161,7 +171,7 @@ class PackageRequestView(APIView):
     def respond(self, project, data, status_code=status.HTTP_200_OK, **kwargs):
         context = {
             'request': self.request, 'member_count': project.members.count(),
-            'project': project, 'latest_file': project.dependency_files.first(),
+            'project': project, 'latest_file': current_file_set(project),
         }
         return Response(
             PackageRequestSerializer(data, context=context, **kwargs).data, status=status_code,
@@ -222,20 +232,25 @@ class BaselineView(APIView):
         export_type = request.query_params.get('type')
         if export_type not in ('constraints', 'agents'):
             raise ValidationError({'type': ['constraints 또는 agents를 지정하세요.']})
-        latest = project.dependency_files.first()
+        latest = current_file_set(project)
         if latest is None:
             raise AppAPIException(
                 '아직 등록한 의존성 파일이 없습니다.',
                 code='NO_DEPENDENCY_FILE',
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        try:
+            lines = latest.parse()
+        except RequirementsFileError as exc:
+            raise AppAPIException(
+                str(exc), code='DEPENDENCY_FILE_INVALID', status_code=status.HTTP_409_CONFLICT) from exc
         is_analysed, results = check_file(latest)
         if export_type == 'constraints':
-            filename, content = 'constraints.txt', build_constraints(latest.raw_content)
+            filename, content = 'constraints.txt', build_constraints(lines)
         else:
             filename = 'AGENTS.md'
             content = build_agents(
-                latest.raw_content, project.python_version, project.platforms,
+                lines, project.python_version, project.platforms,
                 {number: result.security_status for number, result in results.items()} if is_analysed else None,
                 still_affected={n for n, result in results.items() if result.security_status == 'affected'},
                 missing={n for n, result in results.items() if result.error_code in MISSING})

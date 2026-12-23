@@ -13,17 +13,19 @@ from packages.models import Package
 from packages.popularity import similar_popular_name
 from packages.pypi import fetch_project
 from packages.versions import parse_version
+from projects.files import as_file_set
 from recommendations.similarity import suggest
 from vulnerabilities.judgement import JUDGEMENT_VERSION
 from vulnerabilities.models import Vulnerability
 from vulnerabilities.osv import VERSION_QUERY, Source
 from vulnerabilities.store import store_checked, store_findings
 
+from .conflicts import find_conflicts
 from .lookup import LOOKUP_SECONDS, check_lines
 from .models import AnalysisItem, AnalysisRun, Finding
 from .requirements_parser import VALID, VERSION_NOT_PINNED, RequirementsFileError, parse_requirements
 from .resolver import (
-    CONFLICT, RESOLVED, UNKNOWN, make_plans, requirement_text, solve_all, usable_lines,
+    CONFLICT, RESOLVED, UNKNOWN, plans_and_current, requirement_text, solve_all, usable_lines,
 )
 from .unpinned import check_unpinned
 
@@ -105,11 +107,13 @@ def _save_items(run, checked):
 def run_analysis(project, dependency_file):
     """AnalysisRun을 만들어 반환한다. 분석할 수 없는 파일이면 status가 failed이다.
 
+    dependency_file은 DependencyFile 하나나 함께 분석할 묶음(projects.files.FileSet)이다.
     외부 조회를 모두 마친 뒤 짧은 트랜잭션으로 저장한다. 조회 실패나 미고정 버전이 있으면 partial이다.
     """
     _check_file(project, dependency_file)
+    files = as_file_set(dependency_file)
     run = AnalysisRun(
-        project=project, dependency_file=dependency_file, snapshot_content=dependency_file.raw_content,
+        project=project, dependency_file=files.primary, snapshot_content=files.raw_content, files=files.snapshot(),
         environment={'python_version': project.python_version, 'platforms': project.platforms},
         judgement_version=JUDGEMENT_VERSION,
         previous_run=AnalysisRun.objects.filter(
@@ -118,7 +122,7 @@ def run_analysis(project, dependency_file):
     )
     checked, source = [], None
     try:
-        lines = parse_requirements(dependency_file.raw_content)
+        lines = files.parse()
         if not lines:
             raise RequirementsFileError('no_requirements', '분석할 패키지가 없습니다.')
     except RequirementsFileError as exc:
@@ -127,14 +131,15 @@ def run_analysis(project, dependency_file):
         source = Source(time.monotonic() + LOOKUP_SECONDS)
         checked = check_lines(lines, source)
         source.deadline = time.monotonic() + PLAN_SECONDS
-        run.plans = make_plans(
-            lines, project_environments(project), source, source.deadline,
-            incomplete_input=dependency_file.has_unread_packages)
-        run.unpinned = check_unpinned(lines, project_environments(project), source, source.deadline)
+        environments = project_environments(project)
+        run.plans, current = plans_and_current(
+            lines, environments, source, source.deadline, incomplete_input=files.has_unread_packages)
+        run.conflicts = find_conflicts(files, lines, environments, current, run.plans)
+        run.unpinned = check_unpinned(lines, environments, source, source.deadline)
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
             AnalysisRun.Status.PARTIAL
-            if dependency_file.has_unread_packages or any(
+            if files.has_unread_packages or any(
                 item.security_status in unconfirmed or item.stored_checked_at for item in checked)
             else AnalysisRun.Status.COMPLETED
         )
@@ -161,18 +166,18 @@ def _parse_request(requirement):
 def existing_lines(dependency_file, name):
     """(요청 패키지를 뺀 기존 줄, 해석하지 못한 줄이 있는지)"""
     try:
-        lines = parse_requirements(dependency_file.raw_content) if dependency_file else []
+        lines = as_file_set(dependency_file).parse() if dependency_file else []
     except RequirementsFileError:
         return [], True
     usable = usable_lines(lines)
-    unread = len(usable) != len(lines) or bool(dependency_file and dependency_file.has_unread_packages)
+    unread = len(usable) != len(lines) or bool(dependency_file and as_file_set(dependency_file).has_unread_packages)
     return [line for line in usable if line.normalized_name != name], unread
 
 
 def _conflicts_before(dependency_file, environments, deadline):
     """요청을 넣지 않은 파일도 이 환경 모두에서 조합이 없는지. 요청한 패키지의 탓으로 알리지 않기 위해 확인한다."""
     try:
-        lines = usable_lines(parse_requirements(dependency_file.raw_content)) if dependency_file else []
+        lines = usable_lines(as_file_set(dependency_file).parse()) if dependency_file else []
     except RequirementsFileError:
         return False
     return bool(lines) and all(
@@ -183,7 +188,7 @@ def _conflicts_before(dependency_file, environments, deadline):
 def _pins_before(dependency_file, environments, deadline):
     """요청 전 조합의 (패키지, 버전). 조합을 찾지 못하면 파일에 직접 고정한 버전만 안다."""
     try:
-        lines = usable_lines(parse_requirements(dependency_file.raw_content)) if dependency_file else []
+        lines = usable_lines(as_file_set(dependency_file).parse()) if dependency_file else []
     except RequirementsFileError:
         lines = []
     if not lines:
@@ -203,7 +208,7 @@ def _resolved_version(name, solutions):
 def evaluate_request(project, dependency_file, requirement):
     """패키지 추가 요청의 판정 JSON(dict). DB에 저장하지 않는다.
 
-    dependency_file은 프로젝트에 아직 파일이 없으면 None이다. 같은 패키지가 이미 있으면 요청한 조건으로
+    dependency_file은 파일 하나나 묶음(FileSet)이고, 프로젝트에 아직 파일이 없으면 None이다. 같은 패키지가 이미 있으면 요청한 조건으로
     바꾼 조합을 판정한다. requirement를 해석할 수 없으면 ValidationError(400)를 낸다.
     요청 전 조합에도 있던 취약점은 판정에 넣지 않고 existing_reasons에 담는다.
     """
