@@ -110,5 +110,6 @@ i {
 @media (min-width: 1012px) { .sides { grid-template-columns: minmax(0, 1fr) 420px; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes breathe { 50% { opacity: 0.55; } }
+@media (min-width: 1012px) { .post > .small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skeleton > div { animation: none; } }
 </style>

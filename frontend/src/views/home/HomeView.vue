@@ -8,9 +8,9 @@ import ResultPreview from './ResultPreview.vue'
 
 const authStore = useAuthStore()
 const HOW_STEPS = [
-  { icon: 'plus', title: '프로젝트 만들기', text: '팀이 쓰는 Python 버전과 운영체제를 정합니다.' },
-  { icon: 'upload', title: '파일 올리기', text: '쓰고 있는 패키지의 알려진 취약점을 찾습니다.' },
-  { icon: 'users', title: '함께 결정하기', text: '새 패키지는 판정을 보고 팀에서 승인합니다.' },
+  { icon: 'plus', title: '프로젝트 만들기', text: ['팀이 쓰는 Python 버전과', '운영체제를 정합니다.'] },
+  { icon: 'upload', title: '파일 올리기', text: ['쓰고 있는 패키지의', '알려진 취약점을 찾습니다.'] },
+  { icon: 'users', title: '함께 결정하기', text: ['새 패키지는 판정을 보고', '팀에서 승인합니다.'] },
 ]
 </script>
 
@@ -55,7 +55,7 @@ const HOW_STEPS = [
 
     <section id="how" class="say how">
       <h2>사용 방법</h2>
-      <StepFlow :steps="HOW_STEPS" />
+      <StepFlow :steps="HOW_STEPS" cards />
     </section>
 
     <ResultPreview />

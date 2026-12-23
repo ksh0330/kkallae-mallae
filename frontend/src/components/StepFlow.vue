@@ -3,18 +3,20 @@ import AppIcon from './AppIcon.vue'
 
 // 처음 쓰는 사람에게 순서를 보여준다. 좁으면 위에서 아래로, 넓으면 옆으로 놓는다.
 defineProps({
-  // [{ icon, title, text }]
+  // [{ icon, title, text }]. text가 배열이면 적은 대로 줄을 바꾼다.
   steps: { type: Array, required: true },
+  // 홈처럼 크게 보여줄 때 쓴다. 너비와 높이가 같은 카드로 놓는다.
+  cards: { type: Boolean, default: false },
 })
 </script>
 
 <template>
-  <ol class="flow">
+  <ol class="flow" :class="{ 'flow--cards': cards }">
     <li v-for="(step, index) in steps" :key="step.title">
-      <span class="flow__icon"><AppIcon :name="step.icon" /></span>
+      <span class="flow__icon"><AppIcon :name="step.icon" :size="cards ? 34 : 20" /></span>
       <span>
         <strong>{{ index + 1 }}. {{ step.title }}</strong>
-        <span class="flow__text small muted">{{ step.text }}</span>
+        <span class="flow__text muted" :class="{ small: !cards }"><span v-for="line in [step.text].flat()" :key="line">{{ line }} </span></span>
       </span>
     </li>
   </ol>
@@ -27,7 +29,12 @@ defineProps({
   display: grid; flex: none; place-items: center; width: var(--icon-round); height: var(--icon-round);
   border-radius: 50%; background: var(--brand-tint); color: var(--brand);
 }
-.flow__text { display: block; }
+.flow__text, .flow__text > span { display: block; }
+.flow--cards { gap: 28px; }
+.flow--cards li { flex-direction: column; gap: 24px; padding: 32px; border-radius: 16px; background: var(--brand-tint); }
+.flow--cards .flow__icon { width: 72px; height: 72px; background: var(--ground); }
+.flow--cards strong { font-size: 28px; line-height: 1.35; }
+.flow--cards .flow__text { margin-top: 8px; font-size: var(--fs-body); }
 @media (min-width: 768px) {
   .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
