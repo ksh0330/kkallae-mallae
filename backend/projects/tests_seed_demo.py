@@ -11,10 +11,12 @@ from rest_framework.test import APIClient
 
 from analysis.models import AnalysisRun
 from analysis.tests.helpers import World, advisory, needs_uv
-from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV, TEAM
+from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV, PROJECT, TEAM
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 
 PASSWORD = 'stage-2026'
+# 계정, 프로젝트, 팀원, 파일, 분석, 추가 요청
+DONE = [6, 5, 20, 10, 5, 9]
 
 
 @needs_uv
@@ -23,12 +25,18 @@ class SeedDemoTests(TestCase):
     def setUp(self):
         self.world = World({
             'djangorestframework': {'3.16.1': [], '3.18.0': []},
-            'requests': {'2.32.3': ['urllib3>=1.21'], '2.33.0': ['urllib3>=1.26']},
+            'requests': {'2.28.0': [], '2.32.3': ['urllib3>=1.21'], '2.33.0': ['urllib3>=1.26']},
             'urllib3': {'1.26.5': [], '1.26.19': [], '2.8.0': []},
             'python-jose': {'3.5.0': []},
+            'openpyxl': {'3.1.5': []}, 'python-dotenv': {'1.2.4': []}, 'schedule': {'1.2.2': []},
+            'pyjwt': {'2.15.1': []}, 'httpx': {'0.29.0': []},
+            'flask': {'2.2.2': [], '3.1.3': []}, 'jinja2': {'3.1.2': [], '3.1.6': []},
+            'gunicorn': {'20.1.0': [], '22.0.0': []},
+            'qrcode': {'8.2': []}, 'ecdsa': {'0.19.1': []}, 'markdown': {'3.10': []}, 'pyyaml': {'5.3': []}, 'werkzeug': {'2.2.2': [], '3.1.9': []},
         }, [
             advisory('GHSA-1', 'urllib3', ('introduced', '0'), ('fixed', '2.0')),
             advisory('GHSA-2', 'python-jose', ('introduced', '0')),
+            advisory('GHSA-3', 'ecdsa', ('introduced', '0')), advisory('GHSA-4', 'pyyaml', ('introduced', '0'), ('fixed', '5.4')),
         ])
 
     def seed(self, **options):
@@ -47,14 +55,15 @@ class SeedDemoTests(TestCase):
     def test_creates_everything_once(self):
         output = self.seed(password=PASSWORD)
         self.assertNotIn(PASSWORD, output)
-        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
-        run, request = AnalysisRun.objects.get(), PackageRequest.objects.get()
+        self.assertEqual(self.counts(), DONE)
+        travel = Project.objects.get(name=PROJECT['name'])
+        run, request = travel.analysis_runs.get(), travel.package_requests.get()
         self.assertEqual(run.status, 'completed')
         self.assertEqual(
             list(run.items.filter(security_status='affected').values_list('normalized_name', flat=True)), ['urllib3'])
         self.assertEqual((request.requester.email, request.status, request.verdict), (MATE[1], 'pending', 'review'))
         self.seed()  # 계정이 있으면 비밀번호 없이도 다시 실행할 수 있다
-        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
+        self.assertEqual(self.counts(), DONE)
 
     def test_every_account_logs_in_with_email_and_see_the_project(self):
         with patch.dict(os.environ, {PASSWORD_ENV: PASSWORD}):
@@ -64,7 +73,7 @@ class SeedDemoTests(TestCase):
             self.assertEqual(response.status_code, 200)
             client = APIClient()
             client.credentials(HTTP_AUTHORIZATION=f'Token {response.json()["token"]}')
-            self.assertEqual(len(client.get('/api/projects/').json()), 1)
+            self.assertEqual(len(client.get('/api/projects/').json()), 5 if email == LEADER[1] else 3)
         self.seed(password='changed-2026')
         self.assertEqual(self.login(LEADER[1], 'changed-2026').status_code, 200)
         self.assertEqual(self.login(LEADER[1]).status_code, 401)
@@ -76,7 +85,7 @@ class SeedDemoTests(TestCase):
             self.seed()  # 새 계정 4개의 비밀번호가 없다
         self.assertTrue(get_user_model().objects.filter(username='시연팀장').exists())
         self.seed(password=PASSWORD)
-        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
+        self.assertEqual(self.counts(), DONE)
         self.assertEqual(
             list(get_user_model().objects.order_by('id').values_list('username', 'email')), list(TEAM))
 
@@ -105,7 +114,7 @@ class SeedDemoTests(TestCase):
             setattr(self.world, source, False)
             self.assertEqual(self.counts(), [6, 1, 6, 1, 0, 0])
         self.seed()
-        self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 1])
+        self.assertEqual(self.counts(), DONE)
 
     def test_failed_request_lookup_keeps_only_the_analysis(self):
         with patch('projects.package_requests.evaluate_request', side_effect=RuntimeError), self.assertLogs(

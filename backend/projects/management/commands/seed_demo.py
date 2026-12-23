@@ -9,8 +9,9 @@ from django.db import transaction
 from analysis.models import AnalysisRun
 from analysis.services import run_analysis
 from projects.files import DEFAULT_NAME, current_file_set
-from projects.models import Project
-from projects.package_requests import create_request
+from projects.importers import convert
+from projects.models import PackageRequest, Project
+from projects.package_requests import create_request, decide_request
 from projects.services import add_dependency_file, add_member, create_project
 
 PASSWORD_ENV = 'SEED_DEMO_PASSWORD'
@@ -33,10 +34,62 @@ REQUEST = {
     'raw_text': 'pip install python-jose', 'requirement': 'python-jose', 'purpose': '로그인 토큰(JWT)을 만들고 확인하려고 합니다.',
 }
 
+# 둘러보고 눌러 볼 프로젝트. 파일과 요청만 정해 두고 분석과 판정 결과는 실제 조회로 만든다.
+# team이면 시연 계정 6개가 모두 팀원이고, 아니면 팀장 혼자이다.
+SAMPLES = (
+    {
+        'name': '[시연] 개인 지출 기록', 'description': '혼자 쓰는 지출 기록 도구를 새로 시작합니다.',
+        'python_version': '3.12.10', 'kind': 'new', 'team': False,
+        'files': {'requirements.txt': 'openpyxl==3.1.5\npython-dotenv==1.2.4\nschedule==1.2.2\n'},
+        'requests': (),
+    },
+    {
+        'name': '[시연] 독서 모임 서비스', 'description': '읽을 책과 모임 일정을 함께 정하는 서비스입니다.',
+        'python_version': '3.12.10', 'kind': 'new', 'team': True,
+        'files': {'requirements.txt': 'python-dotenv==1.2.4\n'},
+        # (요청자 순번, 패키지, 이유, 처리). 순번 0이 팀장이고, 처리가 없으면 승인 대기로 둔다.
+        # 여러 팀원이 나눠 승인하고 거절한다. 자기 요청은 승인할 수 없다.
+        'requests': (
+            (3, 'openpyxl', '모임 기록을 엑셀로 내려받습니다.', (1, 'approved', '')),
+            (4, 'qrcode', '모임 초대 QR 코드를 만듭니다.', (0, 'approved', '')),
+            (5, 'ecdsa', '서명 기능에 쓰려고 합니다.', (2, 'rejected', '알려진 취약점이 있어 넣지 않습니다.')),
+            (1, 'PyJWT', '로그인 토큰(JWT)을 만듭니다.', None),
+            (2, 'httpx', '책 정보 API를 부릅니다.', None),
+            (4, 'python-jose', '예전에 쓰던 JWT 도구입니다.', None),
+        ),
+    },
+    {
+        'name': '[시연] 오래된 Flask 서비스', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
+        'python_version': '3.11.9', 'kind': 'existing', 'team': True,
+        'files': {
+            'Dockerfile': 'FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\n'
+                          'RUN pip install --no-cache-dir -r requirements.txt\n'
+                          'RUN pip install --no-cache-dir gunicorn==20.1.0\nCOPY . .\nCMD ["gunicorn", "app:app"]\n',
+            'requirements.txt': 'flask==2.2.2\njinja2==3.1.2\nrequests==2.28.0\npython-dotenv\ngunicorn>=20\n',
+        },
+        # 팀장 혼자 처리한 기록
+        'requests': (
+            (1, 'Markdown', '안내 글을 화면에 보여 줍니다.', (0, 'approved', '')),
+            (2, 'PyYAML==5.3', '설정 파일을 읽습니다.', (0, 'rejected', '취약점이 있는 버전은 받지 않습니다.')),
+        ),
+    },
+    {
+        'name': '[시연] 이미지 변환 서버', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
+        'python_version': '3.11.9', 'kind': 'existing', 'team': False,
+        'files': {
+            'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',
+            'Dockerfile': 'FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\n'
+                          'RUN pip install --no-cache-dir -r requirements.txt gunicorn==20.1.0 werkzeug==2.2.2\n'
+                          'COPY . .\nCMD ["gunicorn", "app:app"]\n',
+        },
+        'requests': (),
+    },
+)
+
 
 class Command(BaseCommand):
     help = (
-        '시연용 계정 6개, 팀 프로젝트, 의존성 파일과 분석 결과, 패키지 추가 요청 1건을 만든다. '
+        '시연용 계정 6개, 프로젝트 5개, 의존성 파일과 분석 결과, 패키지 추가 요청을 만든다. '
         '이미 있는 것은 건너뛴다. 분석과 판정은 PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하다.'
     )
 
@@ -50,7 +103,9 @@ class Command(BaseCommand):
         project = self._project(leader, mates)
         # 외부 조회에 실패하면 여기서 멈춘다. 다시 실행하면 남은 단계부터 이어서 한다.
         run = self._analysis(project)
-        request = self._request(project, mates[0])
+        request = self._request(project, mates[0], REQUEST['requirement'], REQUEST['purpose'])
+        for sample in SAMPLES:
+            self._sample(leader, mates, sample)
         self.stdout.write(self.style.SUCCESS(
             f'시연 준비 완료: 프로젝트 {project.pk}, 분석 {run.pk}, 추가 요청 {request.pk}'))
         self.stdout.write('로그인: ' + ', '.join(
@@ -94,23 +149,53 @@ class Command(BaseCommand):
             add_dependency_file(project, REQUIREMENTS, name=DEFAULT_NAME)
         return project
 
+    def _sample(self, leader, mates, sample):
+        team = (leader, *mates)
+        with transaction.atomic():
+            project = Project.objects.filter(owner=leader, name=sample['name']).first()
+            self._report('프로젝트', sample['name'], project is None)
+            project = project or create_project(
+                leader, name=sample['name'], description=sample['description'],
+                python_version=sample['python_version'], platforms=PROJECT['platforms'], kind=sample['kind'])
+            for mate in mates if sample['team'] else ():
+                if not project.members.filter(user=mate).exists():
+                    add_member(project, mate)
+            if not project.dependency_files.exists():
+                for name, content in sample['files'].items():
+                    converted = convert(name, content)
+                    extra = {} if converted is None else {
+                        'format': converted.label, 'unread': converted.unread,
+                        'python_version': converted.python_version}
+                    add_dependency_file(
+                        project, converted.requirements_txt if converted else content, name=name, **extra)
+        # 승인하면 파일이 바뀌므로 요청을 처리한 뒤 분석한다.
+        for index, requirement, purpose, decision in sample['requests']:
+            request = self._request(project, team[index], requirement, purpose)
+            if decision and request.status == PackageRequest.Status.PENDING:
+                decider, status, note = decision
+                decide_request(request, team[decider], status=status, note=note)
+        self._analysis(project)
+
     def _analysis(self, project):
-        run = project.analysis_runs.filter(status=AnalysisRun.Status.COMPLETED).first()
+        # 버전을 정하지 않은 줄이 있으면 '일부 완료'가 되므로 실패만 아니면 있는 것으로 본다.
+        run = project.analysis_runs.exclude(status=AnalysisRun.Status.FAILED).first()
         self._report('분석', '의존성 파일', run is None)
         if run is not None:
             return run
         run = run_analysis(project, current_file_set(project))
-        if run.status != AnalysisRun.Status.COMPLETED or any(plan['status'] == 'unknown' for plan in run.plans):
+        if (run.status == AnalysisRun.Status.FAILED or run.items.filter(security_status='unknown').exists()
+                or any(plan['status'] == 'unknown' for plan in run.plans)):
             run.delete()
             raise CommandError('PyPI나 OSV에서 확인하지 못한 것이 있어 분석을 저장하지 않았습니다. 잠시 뒤 다시 실행해 주세요.')
         return run
 
-    def _request(self, project, mate):
-        request = project.package_requests.filter(requirement=REQUEST['requirement']).first()
-        self._report('추가 요청', REQUEST['requirement'], request is None)
+    def _request(self, project, mate, requirement, purpose):
+        request = project.package_requests.filter(requirement=requirement).first()
+        self._report('추가 요청', requirement, request is None)
         if request is not None:
             return request
-        request = create_request(project, mate, **REQUEST)
+        request = create_request(
+            project, mate, raw_text=f'pip install {requirement}', requirement=requirement, purpose=purpose)
         if any(reason['code'] == 'LOOKUP_FAILED' for reason in request.verdict_detail['reasons']):
             request.delete()
             raise CommandError('PyPI나 OSV 조회에 실패해 추가 요청을 저장하지 않았습니다. 잠시 뒤 다시 실행해 주세요.')

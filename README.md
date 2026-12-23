@@ -290,7 +290,7 @@ GMS_MODEL=gpt-6-sol
 
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 예시 글이 필요하면 `python manage.py loaddata community_examples`를 실행합니다(선택). 질문 3개와 답이 들어가며, 여러 번 실행해도 늘어나지 않습니다. 이미 넣은 DB라면 `migrate`를 먼저 실행하세요.
-- 시연용 계정 6개(팀장 김승현, 팀원 하연주와 가상의 4명), 팀 프로젝트, 분석 결과, 추가 요청 1건이 필요하면 환경변수 `SEED_DEMO_PASSWORD`에 비밀번호를 정하고 `python manage.py seed_demo`를 실행합니다(선택). PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하고, 이미 있는 것은 건너뜁니다. 처음 상태로 되돌리려면 화면에서 `[시연]` 프로젝트를 지우고 다시 실행합니다.
+- 시연용 계정 6개(팀장 김승현, 팀원 하연주와 가상의 4명), 프로젝트 5개(개인·6명 팀, 새·기존, 취약점, 버전 충돌, 승인 대기), 분석 결과, 추가 요청이 필요하면 환경변수 `SEED_DEMO_PASSWORD`에 비밀번호를 정하고 `python manage.py seed_demo`를 실행합니다(선택). PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하고, 이미 있는 것은 건너뜁니다. 처음 상태로 되돌리려면 화면에서 `[시연]` 프로젝트를 지우고 다시 실행합니다.
 - 테스트: `python manage.py test` (692개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
