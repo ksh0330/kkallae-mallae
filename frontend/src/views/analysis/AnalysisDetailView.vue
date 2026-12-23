@@ -164,6 +164,9 @@ watch(() => props.analysisId, load, { immediate: true })
         <StatusTag :tone="installStatus(run).tone">{{ installStatus(run).text }}</StatusTag>
       </p>
     </div>
+    <ul v-if="run.conflicts?.length" class="conflicts" aria-label="버전 충돌">
+      <li v-for="conflict in run.conflicts" :key="conflict.message"><SentenceLines :text="conflict.message" /></li>
+    </ul>
     <StatusBar :segments="resultSegments(run)" large />
     <p v-if="headline"><SentenceLines :text="headline" /></p>
     <p class="info-tags">
@@ -280,6 +283,16 @@ watch(() => props.analysisId, load, { immediate: true })
   display: grid;
   justify-items: start;
   gap: 4px;
+}
+
+.conflicts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--block-bg);
+  list-style: none;
 }
 
 .stale {
