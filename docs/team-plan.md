@@ -185,6 +185,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `version`: 정하지 못했으면 빈 문자열(`unknown`). 팀 환경마다 다르면 버전별로 하나씩 담습니다.
 - `complete`: 빠짐없이 확인했는지. `aliases`: `evidence_ids`의 별칭.
 - 이 필드가 생기기 전의 분석은 빈 목록입니다.
+- 분석 목록과 상세의 `summary.unpinned`는 고정하지 않은 줄의 결과별 개수 `{affected, unknown, no_known_vulnerabilities}`입니다. 이 줄들은 `summary.not_evaluated`에도 들어 있습니다.
 
 ### 이전 분석과 비교 (분석 상세 응답의 `comparison`)
 
