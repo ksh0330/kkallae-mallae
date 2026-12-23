@@ -67,7 +67,9 @@ watch(affectedRunId, async (id) => {
 watch(isReady, async (ready) => {
   if (!ready || !route.hash) return
   await nextTick()
-  document.getElementById(route.hash.slice(1))?.scrollIntoView()
+  // 요청은 목록보다 먼저 열려 위쪽 내용이 늘어나면 밀려난다. 다 그려진 뒤에 다시 맞춘다.
+  const id = route.hash.startsWith('#request-') ? 'request-heading' : route.hash.slice(1)
+  document.getElementById(id)?.scrollIntoView()
 })
 
 let latestLoad = 0
@@ -249,7 +251,7 @@ summary .small {
 }
 
 details {
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--topbar) + 16px);
 }
 
 details[open] > summary {

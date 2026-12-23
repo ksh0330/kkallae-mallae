@@ -68,5 +68,7 @@ const steps = [
 .story__scene img { position: absolute; inset: 0; width: 100%; height: 100%; }
 @media (min-width: 1012px) {
   .story__step { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding-block: 40px; }
+  /* 그림 둘레의 빈 여백만큼 당겨서 블록을 크게 보여준다. */
+  .story__scene { width: 125%; max-width: none; margin: -9% -12.5%; }
 }
 </style>

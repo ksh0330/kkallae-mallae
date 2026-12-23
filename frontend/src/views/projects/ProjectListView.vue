@@ -112,6 +112,6 @@ h2[tabindex='-1']:focus-visible {
 /* 위에 붙어 있는 메뉴에 가리지 않게 한다. */
 .create-form {
   margin-top: 12px;
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--topbar) + 24px);
 }
 </style>

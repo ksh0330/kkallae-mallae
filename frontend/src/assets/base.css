@@ -42,6 +42,7 @@
 /* 글자와 누르는 곳의 크기. 넓은 화면(1012px부터)은 발표장에서 멀리서도 읽히도록 따로 키운다. 새 화면에도 px 대신 이 변수를 쓴다. */
 :root {
   --fs-body: 16px;
+  --fw-body: 400;
   --fs-small: 14px;   /* 날짜, 설명 */
   --fs-label: 15px;   /* 입력칸 이름, 하단 안내 */
   --fs-tag: 14px;
@@ -62,6 +63,7 @@
     --ink-2: #36414d;
     --page: 1440px;
     --fs-body: 20px;
+    --fw-body: 500;    /* 화면 공유로 압축돼도 획이 뭉개지지 않게 */
     --fs-small: 18px;
     --fs-label: 18px;
     --fs-tag: 18px;
@@ -78,12 +80,27 @@
     --topbar: 76px;
   }
 }
+@media (min-width: 1600px) {
+  :root {
+    --page: 1600px;
+    --fs-body: 22px;
+    --fs-small: 20px;
+    --fs-label: 20px;
+    --fs-tag: 20px;
+    --fs-name: 32px;
+    --fs-lead: 27px;
+    --fs-side: 26px;
+    --fs-h2: 34px;
+    --fs-key: 42px;
+    --control: 62px;
+  }
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 .app {
   min-height: 100vh; display: flex; flex-direction: column; background: var(--ground); color: var(--ink);
-  font: 400 var(--fs-body)/1.6 var(--font-sans); word-break: keep-all; overflow-wrap: anywhere;
+  font: var(--fw-body) var(--fs-body)/1.6 var(--font-sans); word-break: keep-all; overflow-wrap: anywhere;
 }
 :where(.app) :where(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
 :where(.app) :where(ul, ol) { list-style: none; }
@@ -105,7 +122,7 @@ body { margin: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .section { padding-block: 28px; border-top: 1px solid var(--line); }
 /* 주소의 #이름으로 이동할 때 위에 붙은 메뉴에 가리지 않게 한다. */
-.section[id] { scroll-margin-top: calc(var(--topbar) + 8px); }
+.section[id], #request-heading { scroll-margin-top: calc(var(--topbar) + 8px); }
 /* 짧은 정보 하나. 판정이 아니므로 판정 색을 쓰지 않는다. */
 .info-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .info-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--ground); color: var(--ink-2); font-size: var(--fs-small); }
@@ -237,23 +254,6 @@ textarea.input { resize: vertical; }
   .split > * { grid-column: 1; }
   .split > .side { grid-column: 2; grid-row: 1 / span 9; align-self: start; border-top: 0; margin-bottom: 0; }
 }
-/* 넓은 화면: 커진 글자에 맞춰 아이콘과 여백을 키운다. */
-@media (min-width: 1012px) {
-  .btn .app-icon, .info-tag .app-icon { width: 1.25em; height: 1.25em; }
-  .btn { padding-inline: 26px; border-width: 2px; }
-  .input { padding: 12px 16px; border-width: 2px; }
-  .field { gap: 8px; }
-  .stack { gap: 16px; }
-  .section { padding-block: 36px; }
-  .tag { gap: 8px; padding: 4px 12px 4px 10px; border-radius: 6px; }
-  .info-tag { padding: 4px 12px; }
-  .table .name, .reason strong { font-weight: 700; }
-  .table th, .table td { padding-block: 18px; }
-  .reason { gap: 8px; padding-block: 22px; }
-  .account { gap: 8px; }
-  .account__item { min-height: 48px; }
-  .auth__body { max-width: 520px; }
-}
 /* 화면 공유에서 끊겨 보이지 않도록 움직임을 쓰지 않는다. 상태 변화는 색으로 바로 보여준다. */
 
 /* 추가 요청 표의 열 너비 */
@@ -308,3 +308,25 @@ textarea.input { resize: vertical; }
 .home .btn { min-height: 54px; padding-inline: 28px; border-radius: 32px; font-size: max(17px, var(--fs-body)); }
 .home-title { font-size: clamp(36px, 3.4vw, 50px); line-height: 1.18; font-weight: 800; letter-spacing: -0.045em; }
 .home-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+/* 넓은 화면: 커진 글자에 맞춰 아이콘과 여백을 키운다. */
+@media (min-width: 1012px) {
+  .btn .app-icon, .info-tag .app-icon { width: 1.25em; height: 1.25em; }
+  .btn { padding-inline: 26px; border-width: 2px; }
+  .input { padding: 12px 16px; border-width: 2px; }
+  .field { gap: 8px; }
+  .stack { gap: 16px; }
+  .section { padding-block: 36px; }
+  .tag { gap: 8px; padding: 4px 12px 4px 10px; border-radius: 6px; }
+  .info-tag { padding: 4px 12px; }
+  .table .name, .reason strong { font-weight: 700; }
+  .table th, .table td { padding-block: 18px; }
+  .reason { gap: 8px; padding-block: 22px; }
+  .account { gap: 8px; }
+  .reqs .c1 { width: 42%; } .reqs .c4 { width: 24%; } .reqs .c5 { width: 13%; }
+  .reqs .name { font-size: var(--fs-lead); }
+  .app h3:not(.h2) { font-size: 24px; }
+  .app h4 { font-size: 22px; }
+  .account__item { min-height: 48px; }
+  .auth__body { max-width: 520px; }
+}

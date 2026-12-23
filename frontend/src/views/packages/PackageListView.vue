@@ -66,13 +66,6 @@ watch(
   <section class="stack">
     <h1 class="h1">패키지 검색</h1>
     <p class="muted">많이 쓰는 Python 패키지의 용도와 알려진 취약점을 찾아보세요.</p>
-    <details class="more small">
-      <summary>패키지가 뭔가요?</summary>
-      <p class="lines muted">
-        <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
-        <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
-      </p>
-    </details>
 
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
@@ -139,6 +132,13 @@ watch(
           </p>
         </details>
         <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
+        <details class="more small">
+          <summary>패키지가 뭔가요?</summary>
+          <p class="lines muted">
+            <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
+            <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
+          </p>
+        </details>
       </template>
     </section>
   </section>
@@ -207,7 +207,7 @@ watch(
   }
 
   .packages .tag {
-    font-size: 22px;
+    font-size: var(--fs-body);
   }
 }
 </style>
