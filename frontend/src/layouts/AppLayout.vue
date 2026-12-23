@@ -127,17 +127,29 @@ async function logout() {
 
     <footer class="footer">
       <div class="footer__in">
-        <p class="footer__brand">KKALLAE MALLAE</p>
-        <p>Python 패키지, 깔기 전에 확인하세요.</p>
-        <nav class="footer__links" aria-label="하단 메뉴">
-          <RouterLink to="/#how">사용 방법</RouterLink>
+        <div class="footer__about">
+          <p class="footer__brand">KKALLAE MALLAE</p>
+          <p>Python 패키지, 깔기 전에 확인하세요.</p>
+        </div>
+        <nav class="footer__col" aria-labelledby="footer-service">
+          <h2 id="footer-service">서비스</h2>
+          <RouterLink to="/projects">내 프로젝트</RouterLink>
+          <RouterLink to="/packages">패키지 검색</RouterLink>
+          <RouterLink to="/community">커뮤니티</RouterLink>
+          <RouterLink to="/gitignore">.gitignore 만들기</RouterLink>
           <RouterLink v-if="authStore.isAuthenticated" to="/ai-usage">AI 사용 한도</RouterLink>
+        </nav>
+        <nav class="footer__col" aria-labelledby="footer-data">
+          <h2 id="footer-data">데이터 출처</h2>
           <ExternalLink href="https://pypi.org">PyPI</ExternalLink>
           <ExternalLink href="https://osv.dev">OSV</ExternalLink>
           <ExternalLink href="https://github.com/github/gitignore">gitignore 템플릿</ExternalLink>
-          <ExternalLink href="https://lab.ssafy.com/yeondyu0219/final-pjt">저장소</ExternalLink>
         </nav>
-        <p class="footer__copy">© 2026 KKALLAE MALLAE, 하연주 김승현</p>
+        <div class="footer__bottom">
+          <p>© 2026 KKALLAE MALLAE</p>
+          <p>만든 사람 하연주, 김승현</p>
+          <ExternalLink href="https://github.com/ksh0330/kkallae-mallae">GitHub 저장소</ExternalLink>
+        </div>
       </div>
     </footer>
     <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />
