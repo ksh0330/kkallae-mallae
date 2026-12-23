@@ -114,7 +114,7 @@ class EnvExampleTests(SimpleTestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_every_group_has_a_source_and_known_key(self):
-        for group in [*env_example.TEMPLATES.values(), *env_example.PACKAGES.values()]:
+        for group in [*env_example.TEMPLATES.values(), *env_example.PACKAGES.values(), *env_example.SERVICES.values()]:
             self.assertTrue(group['source'].startswith('https://'))
         self.assertEqual(set(env_example.TEMPLATES) - set(library()), set())
 
@@ -170,6 +170,13 @@ class GitignoreAPITests(APITestCase):
             files = {name: archive.read(name).decode('utf-8') for name in archive.namelist()}
         self.assertEqual(files, {'.gitignore': body['content'], '.env.example': body['env_example']['content']})
         self.assertEqual(self.client.get(f'{URL}download/').status_code, 400)
+
+    def test_chosen_services_add_empty_names(self):
+        body = self.client.get(URL, {'packages': 'service:kakao,service:gms'}).json()['env_example']
+        self.assertEqual(body['names'], [
+            'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET', 'KAKAO_JAVASCRIPT_KEY',
+            'GMS_API_KEY', 'GMS_API_BASE_URL', 'GMS_MODEL'])
+        self.assertIn('GMS_API_KEY=\n', body['content'])
 
     def test_env_names_only_never_values(self):
         body = self.client.get(URL, {'env_add': 'API_KEY'}).json()

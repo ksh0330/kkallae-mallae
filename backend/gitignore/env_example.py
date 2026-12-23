@@ -53,6 +53,31 @@ PACKAGES = {
     'sentry-sdk': _group('Sentry', 'https://github.com/getsentry/sentry-python', 'SENTRY_DSN'),
 }
 
+# 화면에서 직접 고르는 서비스. 'service:'를 붙여 패키지 이름과 겹치지 않게 한다.
+# 공식 문서에서 쓰는 값의 종류를 확인했고, 변수 이름은 정해진 것이 없으면 흔히 쓰는 이름이다(GMS는 이 저장소의 이름).
+SERVICES = {
+    'service:kakao': _group(
+        '카카오', 'https://developers.kakao.com/docs/en/getting-started/security-guideline',
+        'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET', 'KAKAO_JAVASCRIPT_KEY',
+        note='JavaScript 키는 브라우저에 공개됩니다. REST API 키와 Client Secret은 서버에만 둡니다.'),
+    'service:naver': _group(
+        '네이버 로그인·검색', 'https://developers.naver.com/docs/common/openapiguide/',
+        'NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET', note='Client Secret은 서버에만 둡니다.'),
+    'service:naver-map': _group(
+        '네이버 지도(NAVER Cloud)', 'https://api.ncloud-docs.com/docs/en/common-naverapi-naverapi',
+        'NAVER_MAP_CLIENT_ID', 'NAVER_MAP_CLIENT_SECRET',
+        note='지도를 그리는 Client ID는 브라우저에 공개됩니다. Client Secret은 서버에만 둡니다.'),
+    'service:google-login': _group(
+        '구글 로그인(OAuth)', 'https://developers.google.com/identity/protocols/oauth2',
+        'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', note='Client Secret은 서버에만 둡니다.'),
+    'service:google-maps': _group(
+        '구글 지도', 'https://developers.google.com/maps/api-security-best-practices',
+        'GOOGLE_MAPS_API_KEY', note='브라우저에서 쓰는 키는 공개되므로 웹 주소와 API를 제한합니다.'),
+    'service:gms': _group(
+        'GMS', 'https://lab.ssafy.com/yeondyu0219/final-pjt/-/blob/develop/.env.example',
+        'GMS_API_KEY', 'GMS_API_BASE_URL', 'GMS_MODEL', note='키는 서버에만 둡니다.'),
+}
+
 HEADER = '# 값을 비운 예시 파일입니다. 복사해서 .env를 만들고 값은 .env에만 적으세요.'
 EMPTY = '# 고른 항목에서 정해진 이름을 찾지 못했습니다. 코드에서 쓰는 이름을 아래처럼 적으세요.\n# API_KEY='
 
@@ -60,7 +85,7 @@ EMPTY = '# 고른 항목에서 정해진 이름을 찾지 못했습니다. 코�
 def build_env_example(templates, packages=(), added=(), removed=()):
     """(내용, 이름 목록). 값은 항상 비어 있다. added는 직접 더한 이름, removed는 뺀 이름이다."""
     groups = [TEMPLATES[key] for key in templates if key in TEMPLATES]
-    groups += [group for name, group in PACKAGES.items() if name in packages]
+    groups += [group for name, group in {**PACKAGES, **SERVICES}.items() if name in packages]
     parts, names = [HEADER], []
     for group in groups:
         kept = [name for name in group['names'] if name not in names and name not in removed]
