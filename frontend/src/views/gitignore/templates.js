@@ -1,5 +1,6 @@
 export const CATEGORIES = [
   { value: 'os', label: '운영체제' },
+  { value: 'agent', label: 'AI 에이전트' },
   { value: 'language', label: '개발 언어' },
   { value: 'tool', label: '프레임워크와 도구' },
   { value: 'editor', label: '편집기' },

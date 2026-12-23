@@ -57,17 +57,22 @@ HEADER = '# 값을 비운 예시 파일입니다. 복사해서 .env를 만들고
 EMPTY = '# 고른 항목에서 정해진 이름을 찾지 못했습니다. 코드에서 쓰는 이름을 아래처럼 적으세요.\n# API_KEY='
 
 
-def build_env_example(templates, packages=()):
-    """(내용, 이름 목록). 값은 항상 비어 있다."""
+def build_env_example(templates, packages=(), added=(), removed=()):
+    """(내용, 이름 목록). 값은 항상 비어 있다. added는 직접 더한 이름, removed는 뺀 이름이다."""
     groups = [TEMPLATES[key] for key in templates if key in TEMPLATES]
     groups += [group for name, group in PACKAGES.items() if name in packages]
     parts, names = [HEADER], []
     for group in groups:
-        if group['names'][0] in names:
+        kept = [name for name in group['names'] if name not in names and name not in removed]
+        if not kept:
             continue
-        names += group['names']
+        names += kept
         comments = [f'# {text}' for text in (group['label'], group['note']) if text]
-        parts.append('\n'.join([*comments, *(f'{name}=' for name in group['names'])]))
+        parts.append('\n'.join([*comments, *(f'{name}=' for name in kept)]))
+    own = [name for name in added if name not in names]
+    if own:
+        names += own
+        parts.append('\n'.join(['# 직접 추가', *(f'{name}=' for name in own)]))
     if not names:
         parts.append(EMPTY)
     return '\n\n'.join(parts) + '\n', names

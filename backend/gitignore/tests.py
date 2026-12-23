@@ -42,6 +42,7 @@ class LibraryTests(SimpleTestCase):
         self.assertIn('### 가상환경 폴더 ###\nmyenv/', content)
         self.assertLess(content.index('myenv/'), content.index('### 비밀 파일 ###'))
         self.assertNotIn('### 가상환경 폴더 ###', build(['python'], '.venv')[0])
+        self.assertIn('### 가상환경 폴더 ###\n.venv/\nvenv/\n\n', build(['java'])[0])
 
     def test_venv_name_must_be_a_single_folder_name(self):
         for name in ('../x', 'a b', '!env', '..'):
@@ -122,6 +123,11 @@ class EnvExampleTests(SimpleTestCase):
         self.assertEqual(names, ['SECRET_KEY', 'OPENAI_API_KEY'])
         self.assertEqual(content.count('OPENAI_API_KEY'), 1)
 
+    def test_names_can_be_added_and_removed(self):
+        content, names = build_env_example(['django'], ['openai'], ['MY_TOKEN', 'OPENAI_API_KEY'], ['SECRET_KEY'])
+        self.assertEqual(names, ['OPENAI_API_KEY', 'MY_TOKEN'])
+        self.assertEqual(self.assignments(content), ['OPENAI_API_KEY=', 'MY_TOKEN='])
+
     def test_without_known_names_only_comments_are_written(self):
         content, names = build_env_example(['java'])
         self.assertEqual((self.assignments(content), names), ([], []))
@@ -164,6 +170,13 @@ class GitignoreAPITests(APITestCase):
             files = {name: archive.read(name).decode('utf-8') for name in archive.namelist()}
         self.assertEqual(files, {'.gitignore': body['content'], '.env.example': body['env_example']['content']})
         self.assertEqual(self.client.get(f'{URL}download/').status_code, 400)
+
+    def test_env_names_only_never_values(self):
+        body = self.client.get(URL, {'env_add': 'API_KEY'}).json()
+        self.assertEqual(body['env_example']['names'], ['API_KEY'])
+        response = self.client.get(URL, {'templates': 'python', 'env_add': 'API_KEY=secret'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('env_add', response.json()['error']['details'])
 
     def test_unknown_package_is_rejected(self):
         response = self.client.get(URL, {'templates': 'python', 'packages': 'unknown'})
