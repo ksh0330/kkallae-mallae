@@ -37,6 +37,18 @@ class LibraryTests(SimpleTestCase):
         seen = {'*.log'}
         self.assertEqual(_without_repeats('# 로그\n*.log\n\n# 캐시\n.cache/\n*.log', seen), '# 캐시\n.cache/')
 
+    def test_venv_folder_is_added_once_before_secrets(self):
+        content, _ = build(['python'], 'myenv')
+        self.assertIn('### 가상환경 폴더 ###\nmyenv/', content)
+        self.assertLess(content.index('myenv/'), content.index('### 비밀 파일 ###'))
+        self.assertNotIn('### 가상환경 폴더 ###', build(['python'], '.venv')[0])
+
+    def test_venv_name_must_be_a_single_folder_name(self):
+        for name in ('../x', 'a b', '!env', '..'):
+            with self.subTest(name=name):
+                response = self.client.get(URL, {'templates': 'python', 'venv': name})
+                self.assertEqual(response.status_code, 400)
+
     def test_rule_after_exception_is_kept(self):
         self.assertEqual(_without_repeats('*.log\n!keep.log\n*.log', set()), '*.log\n!keep.log\n*.log')
 
@@ -183,7 +195,7 @@ class ProjectSuggestionTests(APITestCase):
         return {item['key']: item['reason'] for item in response.json()['templates']}
 
     def test_uses_platforms_and_python_without_file(self):
-        self.assertEqual(set(self.reasons()), {'windows', 'macos', 'python', 'agents'})
+        self.assertEqual(set(self.reasons()), {'windows', 'macos', 'python'})
 
     def test_uses_packages_in_latest_file(self):
         DependencyFile.objects.create(project=self.project, raw_content='ansible==9.0.0\n')

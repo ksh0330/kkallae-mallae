@@ -173,7 +173,7 @@ async function download() {
         <thead>
           <tr>
             <th scope="col">패키지</th><th scope="col">현재</th><th scope="col">AI 선택</th>
-            <th scope="col">취약점</th><th scope="col" class="why">이유</th><th scope="col" class="col-use">사용</th>
+            <th scope="col" class="col-vuln">취약점</th><th scope="col" class="why">이유</th><th scope="col" class="col-use">사용</th>
           </tr>
         </thead>
         <tbody>
@@ -224,7 +224,6 @@ async function download() {
           </button>
         </p>
         <p v-if="chosen.length < picked.length" class="small muted">일부만 고르면 조합이 달라질 수 있어요. 적용한 뒤 다시 분석해 확인해요.</p>
-        <p class="small muted">설치해 본 결과는 아니니 테스트로 확인해 주세요.</p>
         <div class="actions">
           <ApplyChanges v-if="chosen.length" :run="run" :label="applyLabel" :prepare="pinnedFile" main />
           <button class="btn btn--text" type="button" :disabled="!chosen.length" @click="download"><AppIcon name="download" />파일로 받기</button>
@@ -260,7 +259,16 @@ async function download() {
 }
 
 .pins .why {
-  width: 36%;
+  width: 30%;
+}
+
+.col-vuln {
+  width: 12em;
+}
+
+/* 긴 판정 이름이 옆의 이유 칸을 덮지 않게 줄을 바꾼다. */
+.pins :deep(.tag) {
+  white-space: normal;
 }
 
 .col-use {

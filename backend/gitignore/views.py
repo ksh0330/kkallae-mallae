@@ -1,3 +1,4 @@
+import re
 import zipfile
 from io import BytesIO
 
@@ -31,6 +32,10 @@ class TemplateListView(APIView):
         ]})
 
 
+# 폴더 이름 하나만 받는다. 경로나 gitignore 기호는 받지 않는다.
+VENV_NAME = re.compile(r'(?!\.+$)[A-Za-z0-9._-]{1,50}')
+
+
 def _keys(request, name):
     text = request.query_params.get(name, '')
     return list(dict.fromkeys(key.strip() for key in text.split(',') if key.strip()))
@@ -47,7 +52,10 @@ def _build(request):
         raise ValidationError({'templates': ['목록에 없는 항목이 있습니다.']})
     if any(name not in PACKAGES for name in packages):
         raise ValidationError({'packages': ['환경 변수 이름을 알지 못하는 패키지가 있습니다.']})
-    content, included = build(keys)
+    venv = request.query_params.get('venv', '').strip()
+    if venv and not VENV_NAME.fullmatch(venv):
+        raise ValidationError({'venv': ['영문, 숫자, 점, 밑줄, 붙임표로 50자까지 적을 수 있습니다.']})
+    content, included = build(keys, venv)
     env_content, names = build_env_example(included, packages)
     return {
         'filename': '.gitignore', 'templates': included, 'content': content,

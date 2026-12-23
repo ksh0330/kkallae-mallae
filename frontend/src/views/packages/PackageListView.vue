@@ -79,6 +79,7 @@ onMounted(() => {
 <template>
   <section class="stack">
     <h1 class="h1">패키지 검색</h1>
+    <p class="muted">Python 공개 저장소(PyPI)의 패키지를 이름이나 용도로 찾습니다.</p>
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
         <label for="package-search">이름이나 용도</label>
@@ -108,15 +109,12 @@ onMounted(() => {
         <p>
           <SentenceLines
             :text="query
-              ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
+              ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. 단어를 줄이거나 영어로 찾아보세요.`
               : '아직 수집한 패키지가 없습니다.'"
           />
         </p>
       </div>
       <template v-else>
-        <p class="small muted" role="status">
-          {{ query ? `검색 결과 ${result.count}개, 관련도가 높은 순서` : `전체 ${result.count}개, 다운로드가 많은 순서` }}
-        </p>
         <table class="table packages" :aria-busy="isLoading">
           <thead>
             <tr>
@@ -139,47 +137,18 @@ onMounted(() => {
               </td>
               <td class="pkg">
                 <StatusTag :tone="latestVulnerabilities(item).tone">{{ latestVulnerabilities(item).text }}</StatusTag>
-                <span v-if="item.vulnerability_count" class="record small muted">전체 기록 {{ item.vulnerability_count }}개</span>
+                <span v-if="item.clean_version" class="record small">미발견 버전 {{ item.clean_version }}</span>
               </td>
             </tr>
           </tbody>
         </table>
         <PackagePagination :page="page" :total-pages="pageCount" :to="pageLink" />
-        <div class="help">
-          <details class="more small">
-            <summary>전체 기록이 많으면 위험한가요?</summary>
-            <p class="lines muted">
-              <span>전체 기록은 지난 버전까지 모두 합친 수라서, 최신 버전에는 해당하지 않을 수 있습니다. </span>
-              <span>미발견은 공개 취약점 목록(OSV)에서 찾지 못했다는 뜻이며 안전을 보장하지 않습니다. </span>
-              <span>미확인은 해당하는지 확인하지 못했다는 뜻입니다. </span>
-            </p>
-          </details>
-          <details class="more small">
-            <summary>패키지가 뭔가요?</summary>
-            <p class="lines muted">
-              <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
-              <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
-            </p>
-          </details>
-        </div>
       </template>
     </section>
   </section>
 </template>
 
 <style scoped>
-.help {
-  display: grid;
-  align-items: start;
-  gap: 4px 48px;
-}
-
-@media (min-width: 1012px) {
-  .help {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .packages .c-version {
   width: 27%;
 }
@@ -212,7 +181,7 @@ onMounted(() => {
   font-size: var(--fs-small);
 }
 
-/* 좁은 칸에서는 '전체 기록'과 수를 두 줄로 나눈다. */
+/* 미발견 버전은 판정 아래 줄에 둔다. */
 .record {
   display: block;
   margin-top: 4px;

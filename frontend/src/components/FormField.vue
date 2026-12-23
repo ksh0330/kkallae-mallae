@@ -120,7 +120,7 @@ const describedBy = computed(() => {
       />
       <button
         v-if="isPassword"
-        class="reveal"
+        class="pw-toggle"
         type="button"
         :aria-label="`${label} ${isPasswordShown ? '숨기기' : '보이기'}`"
         :title="isPasswordShown ? '숨기기' : '보이기'"
@@ -156,7 +156,7 @@ const describedBy = computed(() => {
   display: none;
 }
 
-.reveal {
+.pw-toggle {
   position: absolute;
   inset: 0 0 0 auto;
   display: grid;
@@ -170,7 +170,7 @@ const describedBy = computed(() => {
   cursor: pointer;
 }
 
-.reveal:hover {
+.pw-toggle:hover {
   color: var(--ink);
 }
 </style>
