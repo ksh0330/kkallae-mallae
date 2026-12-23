@@ -1,4 +1,4 @@
-import { groupFindings, runErrorMessage, unconfirmedLabel } from '@/views/analysis/labels'
+import { countSummary, groupFindings, itemStatus, runErrorMessage } from '@/views/analysis/labels'
 import { findVerdict } from './requests/verdicts'
 
 export const MAX_STEPS = 3
@@ -8,12 +8,13 @@ const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
 
-// 분석 결과를 막대그래프 항목으로 바꾼다. 조회하지 않은 패키지도 미확인과 함께 센다.
+// 분석 결과를 막대그래프 항목으로 바꾼다. 분석 결과 화면과 같은 말과 색을 쓴다.
 export function runSegments(summary) {
-  const { affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear } = summary
+  const { affected, unconfirmed, unpinnedClear, clear, label } = countSummary(summary)
   return [
     { tone: 'block', label: '취약점 발견', count: affected },
-    { tone: 'unknown', label: unconfirmedLabel(summary), count: unknown + skipped },
+    { tone: 'unknown', label, count: unconfirmed },
+    { tone: 'review', label: '버전 미고정 중 미발견', count: unpinnedClear },
     { tone: 'pass', label: '알려진 취약점 미발견', count: clear },
   ]
 }
@@ -23,7 +24,7 @@ export const findCurrentRun = (project, runs) =>
   runs?.find((run) => run.dependency_file === project.latest_dependency_file?.id)
 
 // 예: urllib3 2.5.0 → 2.8.0 후보. 함께 설치되는 조합을 찾은 안에 있는 버전만 후보로 적는다.
-function describePackages({ items, plans }) {
+function describePackages({ items, plans, unpinned }) {
   const severity = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW']
   const rank = (item) => {
     const index = severity.indexOf(groupFindings(item.findings)[0]?.severity)
@@ -31,11 +32,11 @@ function describePackages({ items, plans }) {
   }
   const changes = plans.filter(({ status }) => status === 'resolved').flatMap((plan) => plan.changes)
   const affected = items
-    .filter((item) => item.security_status === 'affected')
+    .filter((item) => itemStatus(item, unpinned) === 'affected')
     .sort((a, b) => rank(a) - rank(b))
   const names = affected.slice(0, VISIBLE_PACKAGES).map((item) => {
     const change = changes.find(({ package: name }) => name === item.normalized_name)
-    return [item.package_name, item.pinned_version, change && `→ ${change.to} 후보`].filter(Boolean).join(' ')
+    return [item.package_name, item.pinned_version || '버전 미고정', change && `→ ${change.to} 후보`].filter(Boolean).join(' ')
   })
   const rest = affected.length - names.length
   return names.join(', ') + (rest > 0 ? ` 외 ${rest}개` : '')
@@ -60,14 +61,18 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
 
   if (run) {
     const result = { name: 'analysis-detail', params: { analysisId: run.id } }
-    const { items, affected, unknown, not_evaluated: skipped } = run.summary
+    const { affected, unconfirmed, unpinnedClear, label } = countSummary(run.summary)
+    // 버전 미고정은 줄 단위로 세므로 패키지 개수라고 쓰지 않는다.
+    const unit = run.summary.unpinned?.affected ? '항목' : '패키지'
     if (run.status === 'failed') {
       add('failed', 'info', '분석하지 못한 이유 보기', runErrorMessage(run.error_code), result)
     } else if (affected) {
-      const text = analysis?.id === run.id ? describePackages(analysis) : `패키지 ${items}개 중 ${affected}개에서 찾았습니다.`
-      add('vulnerable', 'alert', `취약점이 있는 패키지 ${affected}개 확인하기`, text, result)
-    } else if (unknown + skipped) {
-      add('unconfirmed', 'info', `${unconfirmedLabel(run.summary)} 패키지 ${unknown + skipped}개 보기`, '이유와 해결 방법을 확인하세요.', result)
+      const text = analysis?.id === run.id ? describePackages(analysis) : `${unit} ${run.summary.items}개 중 ${affected}개에서 찾았습니다.`
+      add('vulnerable', 'alert', `취약점이 있는 ${unit} ${affected}개 확인하기`, text, result)
+    } else if (unconfirmed) {
+      add('unconfirmed', 'info', `${label} ${unconfirmed}개 보기`, '이유와 해결 방법을 확인하세요.', result)
+    } else if (unpinnedClear) {
+      add('unpinned', 'info', `버전 미고정 ${unpinnedClear}개 보기`, '지금 설치되는 버전에서는 알려진 취약점을 찾지 못했습니다.', result)
     }
   }
 

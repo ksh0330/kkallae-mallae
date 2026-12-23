@@ -74,25 +74,39 @@ export function runErrorMessage(code) {
   return RUN_ERROR[code] || '파일을 분석하지 못했습니다.'
 }
 
-// 분석 목록 API는 버전을 고정하지 않은 줄을 따로 세지 않는다. 확인하지 못했다고 단정하지 않도록 함께 적는다.
-export const unconfirmedLabel = ({ not_evaluated: skipped }) => (skipped ? '미확인 또는 버전 미고정' : '미확인')
-
-export function listStatus({ status, summary }) {
-  if (status === 'partial') return { ...RUN_STATUS.partial, text: `${unconfirmedLabel(summary)} 있음` }
-  return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
+// 분석 요약을 화면에 보여줄 개수로 바꾼다. 버전을 고정하지 않은 줄은 not_evaluated에도 들어 있어 확인을 마친 만큼 뺀다.
+// summary.unpinned가 없는 응답이면 나눌 수 없으므로 미확인과 버전 미고정을 함께 적는다.
+export function countSummary({ affected, unknown, not_evaluated: skipped, no_known_vulnerabilities: clear, unpinned }) {
+  const checked = unpinned ? unpinned.affected + unpinned.no_known_vulnerabilities : 0
+  return {
+    affected: affected + (unpinned?.affected ?? 0),
+    unconfirmed: unknown + skipped - checked,
+    unpinnedClear: unpinned?.no_known_vulnerabilities ?? 0,
+    clear,
+    checked,
+    label: skipped && !unpinned ? '미확인 또는 버전 미고정' : '미확인',
+    // 나눌 수 없으면 버전 미고정 줄에 취약점이 있을 수 있다.
+    mayHideAffected: skipped > 0 && !unpinned,
+  }
 }
 
-// 분석 한 번의 결과를 한 줄로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
+export function listStatus({ status, summary }) {
+  if (status !== 'partial') return RUN_STATUS[status] ?? { text: status, tone: 'unknown' }
+  const { unconfirmed, checked, label } = countSummary(summary)
+  if (unconfirmed) return { text: `${label} ${unconfirmed}개`, tone: 'unknown' }
+  return checked ? { text: `버전 미고정 ${checked}개`, tone: 'review' } : RUN_STATUS.partial
+}
+
+// 분석 한 번의 결과를 짧은 문구 목록으로 줄인다. 하나도 확인하지 못했으면 '취약점 발견 0개'라고 쓰지 않는다.
 export function runSummary({ status, error_code: errorCode, summary }) {
-  if (status === 'failed') return runErrorMessage(errorCode)
-  const unconfirmed = summary.unknown + summary.not_evaluated
-  if (unconfirmed && unconfirmed === summary.items) return `패키지 ${summary.items}개 · 모두 ${unconfirmedLabel(summary)}`
+  if (status === 'failed') return [runErrorMessage(errorCode)]
+  const { affected, unconfirmed, unpinnedClear, label, mayHideAffected } = countSummary(summary)
+  if (unconfirmed && unconfirmed === summary.items) return [`모두 ${label} ${unconfirmed}개`]
   return [
-    `패키지 ${summary.items}개`,
-    // 버전 미고정 줄의 취약점은 이 수에 없으므로, 그런 줄이 있을 수 있으면 0개라고 쓰지 않는다.
-    ...(summary.affected || !summary.not_evaluated ? [`취약점 발견 ${summary.affected}개`] : []),
-    ...(unconfirmed ? [`${unconfirmedLabel(summary)} ${unconfirmed}개`] : []),
-  ].join(' · ')
+    ...(affected || !mayHideAffected ? [`취약점 발견 ${affected}개`] : []),
+    ...(unconfirmed ? [`${label} ${unconfirmed}개`] : []),
+    ...(unpinnedClear ? [`버전 미고정 중 미발견 ${unpinnedClear}개`] : []),
+  ]
 }
 
 // 한 가지 안을 적용한 조합에 남는, 이 패키지의 취약점 기록 수
