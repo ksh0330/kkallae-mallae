@@ -18,13 +18,17 @@ const props = defineProps({
   targetId: { type: Number, required: true },
 })
 
-const SEVERITY_TEXT = { CRITICAL: '매우 심각', HIGH: '심각도 높음', MODERATE: '심각도 보통', LOW: '심각도 낮음' }
+const SEVERITY = {
+  CRITICAL: { text: '매우 심각', tone: 'block', icon: 'alert' },
+  HIGH: { text: '높음', tone: 'block', icon: 'alert' },
+  MODERATE: { text: '보통', tone: 'review', icon: 'alert' },
+  LOW: { text: '낮음', tone: 'unknown', icon: 'info' },
+}
+const UNKNOWN_SEVERITY = { text: '미확인', tone: 'unknown', icon: 'info' }
 
 const isEnabled = ref(false)
 const isReady = ref(false)
 const explanation = useKept(`explain:${props.target}:${props.targetId}`, null)
-// 체크한 할 일. 새로고침하면 처음으로 돌아간다.
-const done = useKept(`explain-done:${props.target}:${props.targetId}`, [])
 // 정해진 형식의 답에만 표가 있다. 예전에 저장했거나 형식이 틀린 답은 글로 보여준다.
 const hasFormat = computed(() => Array.isArray(explanation.value?.packages))
 const hidden = computed(() => (explanation.value.package_count ?? 0) - explanation.value.packages.length)
@@ -32,7 +36,6 @@ const hidden = computed(() => (explanation.value.package_count ?? 0) - explanati
 const { isPending, message, submit } = useSubmit(async () => {
   try {
     explanation.value = (await createExplanation(props.target, props.targetId)).data
-    done.value = []
   } finally {
     // 상단의 남은 횟수를 바로 바꾼다.
     refreshAiUsage()
@@ -42,9 +45,20 @@ const { isPending, message, submit } = useSubmit(async () => {
 const platforms = (environments) =>
   [...new Set(environments.map(({ platform }) => PLATFORM[platform] || platform))].join(', ')
 
-function toggle(index) {
-  done.value = done.value.includes(index) ? done.value.filter((item) => item !== index) : [...done.value, index]
-}
+// 같은 패키지의 취약점은 한 표에 모은다. 순서(심각한 것부터)는 서버가 정한 대로 둔다.
+const groups = computed(() => {
+  const found = new Map()
+  for (const item of explanation.value?.vulnerabilities ?? []) {
+    const key = `${item.package}:${item.existing}`
+    if (!found.has(key)) found.set(key, { key, name: item.package, existing: item.existing, items: [] })
+    found.get(key).items.push(item)
+  }
+  return [...found.values()]
+})
+// 취약점은 표가 보여 주므로, 표가 있으면 같은 말을 하는 주의할 점은 뺀다.
+const cautions = computed(() =>
+  explanation.value.cautions.filter((text) => !groups.value.length || !text.includes('취약점')),
+)
 
 onMounted(async () => {
   const [enabled, saved] = await Promise.all([
@@ -76,31 +90,47 @@ onMounted(async () => {
       <div v-if="explanation && hasFormat" class="answer">
         <p class="conclusion"><SentenceLines :text="explanation.conclusion" /></p>
 
-        <section v-if="explanation.vulnerabilities?.length" class="part">
-          <h3 class="part__title">어떤 취약점인가요</h3>
-          <ul class="vulns">
-            <li v-for="item in explanation.vulnerabilities" :key="item.ids.join()" class="vuln">
-              <p class="vuln__head">
-                <strong>{{ item.package }}</strong>
-                <span class="info-tag">{{ SEVERITY_TEXT[item.severity] ?? '심각도 미확인' }}</span>
-                <span v-if="item.existing" class="info-tag">요청 전부터 있던 것</span>
-              </p>
-              <p><SentenceLines :text="item.problem" /></p>
-              <dl class="facts small">
-                <template v-if="item.when"><dt>언제 위험해요</dt><dd>{{ item.when }}</dd></template>
-                <template v-if="item.impact"><dt>생길 수 있는 일</dt><dd>{{ item.impact }}</dd></template>
-                <dt>고친 버전</dt>
-                <dd>{{ item.fixed_versions.length ? item.fixed_versions.join(', ') : '등록된 고친 버전이 없어요' }}</dd>
-              </dl>
-              <details class="more small">
-                <summary>번호와 원문</summary>
-                <p class="vuln__ids">
-                  <ExternalLink v-for="id in item.ids" :key="id" :href="`https://osv.dev/vulnerability/${encodeURIComponent(id)}`">{{ id }}</ExternalLink>
-                </p>
-              </details>
-            </li>
-          </ul>
-          <p v-if="explanation.more_vulnerabilities" class="small muted">덜 심각한 {{ explanation.more_vulnerabilities }}개는 패키지별 결과에서 볼 수 있어요.</p>
+        <section v-if="groups.length" class="part">
+          <h3 class="part__title">취약점</h3>
+          <div v-for="group in groups" :key="group.key" class="group">
+            <p class="group__head">
+              <strong>{{ group.name }}</strong>
+              <span class="info-tag">{{ group.items.length }}개</span>
+              <span v-if="group.existing" class="info-tag">요청 전부터 있음</span>
+            </p>
+            <table class="table table--cards vulns">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-level">심각도</th><th scope="col">문제</th><th scope="col">조건</th>
+                  <th scope="col">영향</th><th scope="col" class="col-fix">고친 버전</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in group.items" :key="item.ids.join()">
+                  <td data-label="심각도">
+                    <span class="level" :class="`v-${(SEVERITY[item.severity] ?? UNKNOWN_SEVERITY).tone}`">
+                      <AppIcon :name="(SEVERITY[item.severity] ?? UNKNOWN_SEVERITY).icon" :size="16" />{{ (SEVERITY[item.severity] ?? UNKNOWN_SEVERITY).text }}
+                    </span>
+                  </td>
+                  <td data-label="문제">
+                    <div>
+                      {{ item.problem }}
+                      <details class="more small">
+                        <summary>원문</summary>
+                        <p class="ids">
+                          <ExternalLink v-for="id in item.ids" :key="id" :href="`https://osv.dev/vulnerability/${encodeURIComponent(id)}`">{{ id }}</ExternalLink>
+                        </p>
+                      </details>
+                    </div>
+                  </td>
+                  <td data-label="조건">{{ item.when || '-' }}</td>
+                  <td data-label="영향">{{ item.impact || '-' }}</td>
+                  <td data-label="고친 버전">{{ item.fixed_versions.join(', ') || '없음' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="explanation.more_vulnerabilities" class="small muted">덜 심각한 {{ explanation.more_vulnerabilities }}개는 패키지별 결과에 있어요.</p>
         </section>
 
         <section v-if="explanation.packages.length" class="part">
@@ -123,21 +153,17 @@ onMounted(async () => {
           <p v-if="hidden > 0" class="small muted">이 밖에 {{ hidden }}개가 더 바뀝니다.</p>
         </section>
 
-        <section v-if="explanation.cautions.length" class="part">
-          <h3 class="part__title">주의할 점</h3>
-          <ul class="list">
-            <li v-for="(caution, index) in explanation.cautions" :key="index">{{ caution }}</li>
-          </ul>
-        </section>
+        <ul v-if="cautions.length" class="rows" aria-label="주의할 점">
+          <li v-for="(caution, index) in cautions" :key="index" class="row row--warn">
+            <AppIcon name="alert" :size="18" /><span>{{ caution }}</span>
+          </li>
+        </ul>
 
-        <section class="part">
+        <section v-if="explanation.next_steps.length" class="part">
           <h3 class="part__title">지금 할 일</h3>
-          <ul class="todos">
-            <li v-for="(step, index) in explanation.next_steps" :key="index">
-              <button type="button" class="todo" role="checkbox" :aria-checked="done.includes(index)" @click="toggle(index)">
-                <span class="todo__box" aria-hidden="true"><AppIcon v-if="done.includes(index)" name="check" :size="16" /></span>
-                <span class="todo__text">{{ step }}</span>
-              </button>
+          <ul class="rows">
+            <li v-for="(step, index) in explanation.next_steps" :key="index" class="row">
+              <AppIcon name="chevron-right" :size="18" /><span>{{ step }}</span>
             </li>
           </ul>
         </section>
@@ -150,13 +176,13 @@ onMounted(async () => {
       <div v-else-if="explanation" class="panel stack plain">
         <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다.</p>
         <p><SentenceLines :text="explanation.summary" /></p>
-        <ul v-if="explanation.points.length" class="list">
-          <li v-for="(point, index) in explanation.points" :key="index"><SentenceLines :text="point" /></li>
+        <ul v-if="explanation.points.length" class="rows">
+          <li v-for="(point, index) in explanation.points" :key="index" class="row row--warn"><AppIcon name="info" :size="18" /><span><SentenceLines :text="point" /></span></li>
         </ul>
         <template v-if="explanation.next_steps.length">
           <p><strong>확인할 일</strong></p>
-          <ul class="list">
-            <li v-for="(step, index) in explanation.next_steps" :key="index"><SentenceLines :text="step" /></li>
+          <ul class="rows">
+            <li v-for="(step, index) in explanation.next_steps" :key="index" class="row"><AppIcon name="chevron-right" :size="18" /><span><SentenceLines :text="step" /></span></li>
           </ul>
         </template>
         <p v-if="isEnabled && explanation.is_old_format && !isPending">
@@ -169,27 +195,27 @@ onMounted(async () => {
 
 <style scoped>
 .answer { display: grid; gap: 24px; min-width: 0; }
-.vulns { display: grid; gap: 16px; max-width: 44em; margin: 0; padding: 0; list-style: none; }
-.vuln { display: grid; gap: 6px; padding-left: 12px; border-left: 3px solid var(--brand); overflow-wrap: anywhere; }
-.vuln__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.vuln__ids { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.conclusion { max-width: 34em; margin: 0; font-size: var(--fs-key); font-weight: 700; line-height: 1.45; }
+.group { display: grid; gap: 4px; min-width: 0; }
+.group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.vulns { table-layout: fixed; }
+.vulns td { overflow-wrap: anywhere; }
+.col-level { width: 7.5em; }
+.col-fix { width: 7em; }
+.level {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 2px 8px; border-radius: 6px;
+  background: var(--v-bg); color: var(--v); font-size: var(--fs-small); font-weight: 700; white-space: nowrap;
+}
+.ids { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.conclusion { max-width: 40em; margin: 0; font-size: var(--fs-lead); font-weight: 700; line-height: 1.5; }
 .part { display: grid; gap: 8px; min-width: 0; }
 .part__title { margin: 0; font-size: var(--fs-lead); font-weight: 700; }
 .changes .why { width: 46%; }
 .changes td { overflow-wrap: anywhere; }
 .where { display: block; }
-.plain > *, .list, .todos { max-width: 44em; }
-.list { margin: 0; padding-left: 1.2em; list-style: disc; }
-.list li + li { margin-top: 4px; }
-.todos { margin: 0; padding: 0; list-style: none; }
-.todo {
-  display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start;
-  width: 100%; min-height: 44px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-}
-.todo__box {
-  display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--line-strong); border-radius: 6px; color: var(--on-brand);
-}
-.todo[aria-checked="true"] .todo__box { border-color: var(--brand); background: var(--brand); }
-.todo[aria-checked="true"] .todo__text { color: var(--ink-2); text-decoration: line-through; }
+.plain > *, .rows { max-width: 44em; }
+.rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; }
+.row .app-icon { margin-top: 3px; color: var(--brand); }
+.row--warn { padding: 8px 12px; border-radius: 8px; background: var(--review-bg); }
+.row--warn .app-icon { color: var(--review); }
 </style>

@@ -17,6 +17,8 @@ const props = defineProps({
   check: { type: Function, default: null },
   required: { type: Boolean, default: false },
   type: { type: String, default: 'text' },
+  // API 키처럼 가려야 하지만 브라우저가 비밀번호로 저장하면 안 되는 값
+  secret: { type: Boolean, default: false },
   multiline: { type: Boolean, default: false },
   // maxlength와 함께 쓰면 "12/500"처럼 글자 수를 보여준다.
   counter: { type: Boolean, default: false },
@@ -35,8 +37,13 @@ const inputAttrs = computed(() => {
 const input = ref(null)
 const isRevealed = ref(false)
 const isPasswordShown = ref(false)
-const isPassword = computed(() => props.type === 'password')
-const inputType = computed(() => (isPassword.value && isPasswordShown.value ? 'text' : props.type))
+const isPassword = computed(() => props.secret || props.type === 'password')
+// 글자를 가리는 CSS가 없는 브라우저에서는 비밀번호 칸을 그대로 쓴다.
+const masksByStyle = computed(() => props.secret && CSS.supports('-webkit-text-security', 'disc'))
+const inputType = computed(() => {
+  if (!isPassword.value) return props.type
+  return isPasswordShown.value || masksByStyle.value ? 'text' : 'password'
+})
 
 const count = computed(() => [...model.value.trim()].length)
 
@@ -102,7 +109,7 @@ const describedBy = computed(() => {
         ref="input"
         v-bind="inputAttrs"
         class="input"
-        :class="{ 'input--password': isPassword }"
+        :class="{ 'input--password': isPassword, 'input--masked': masksByStyle && !isPasswordShown }"
         :type="multiline ? undefined : inputType"
         :required="required"
         :value="model"
@@ -134,6 +141,10 @@ const describedBy = computed(() => {
 .control {
   position: relative;
   display: flex;
+}
+
+.input--masked {
+  -webkit-text-security: disc;
 }
 
 .input--password {
