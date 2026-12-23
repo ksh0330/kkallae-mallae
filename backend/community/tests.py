@@ -60,7 +60,7 @@ class PostAPITest(CommunityTestCase):
         body = {
             'title': '제목', 'body': '<script>alert(1)</script>', 'package': 'pyYAML',
             'vulnerability': 'GHSA-aaaa-bbbb-cccc', 'package_version': '6.0.2', 'python_version': '3.11.9',
-            'platforms': ['linux', 'windows'], 'outcome': 'workaround', 'author': self.author.pk,
+            'platforms': ['linux', 'windows'], 'outcome': 'info', 'author': self.author.pk,
         }
         response = self.client.post(LIST, body, format='json')
         self.assertEqual(response.status_code, 201, response.data)

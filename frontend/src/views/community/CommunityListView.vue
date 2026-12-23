@@ -19,8 +19,8 @@ const SORTS = [
   { value: 'comments', label: '댓글순' },
   { value: 'views', label: '조회순' },
 ]
-// 말머리 탭. none은 말머리를 고르지 않은 글이다.
-const CATEGORIES = [{ value: '', label: '전체' }, { value: 'none', label: '일반' }, ...OUTCOMES]
+// 말머리 탭. 말머리를 고르지 않은 글(일반)은 전체에서 본다.
+const CATEGORIES = [{ value: '', label: '전체' }, ...OUTCOMES]
 // 서버의 PostPagination.page_size와 같다.
 const PAGE_SIZE = 20
 
@@ -36,7 +36,7 @@ const writeLink = computed(() => ({
   name: 'community-new',
   query: {
     ...(packageName.value && { package: packageName.value }),
-    ...(category.value && category.value !== 'none' && { outcome: category.value }),
+    ...(category.value && { outcome: category.value }),
   },
 }))
 const query = computed(() => single(route.query.q).trim())
@@ -148,7 +148,6 @@ watch([query, packageName, category, sort, page], load, { immediate: true })
           name="q"
           maxlength="100"
           aria-label="검색어"
-          placeholder="예: requests 설치 오류"
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"

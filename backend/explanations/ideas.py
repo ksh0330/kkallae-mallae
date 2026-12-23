@@ -17,7 +17,7 @@ from .prompt import FORBIDDEN, InvalidExplanation, read_object
 from .services import generate
 
 PROJECT_VERSION, PACKAGE_VERSION, PERSONAL_VERSION = 'project-idea-2', 'package-idea-2', 'personal-idea-1'  # 프롬프트를 바꾸면 올린다
-MAX_IDEAS, MAX_PERSONAL_IDEAS, MAX_FEATURES, MAX_PACKAGES = 3, 5, 5, 8
+MAX_IDEAS, MAX_PERSONAL_IDEAS, MAX_FEATURES, MAX_PACKAGES = 3, 3, 5, 8
 MAX_CURRENT = 100
 # 맞춤 추천의 근거로 보낼 최근 프로젝트 수와 프로젝트마다 보낼 양
 MAX_PROJECTS, MAX_DESCRIPTION, MAX_PROJECT_PACKAGES = 5, 300, 20
@@ -49,7 +49,7 @@ text의 서비스를 만드는 방향을 서로 다르게 세 가지 제안하�
 
 PERSONAL_PROMPT = '''당신은 사용자에게 맞는 다음 Python 팀 프로젝트를 추천하는 도우미입니다.
 projects는 사용자가 이미 하고 있는 프로젝트, interests는 관심 분야입니다. 둘 중 하나만 있을 수 있습니다.
-사용자에게 어울리는 새 프로젝트를 주제가 서로 겹치지 않게 다섯 가지 추천하세요.
+사용자에게 어울리는 새 프로젝트를 주제가 서로 겹치지 않게 세 가지 추천하세요.
 
 규칙
 - projects가 있으면 그 주제나 이미 쓰는 패키지를 살려 넓힐 수 있는 것을 추천하고, 같은 프로젝트를 다시 추천하지 마세요.
