@@ -6,7 +6,9 @@ import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import FormField from '@/components/FormField.vue'
+import LoginDialog from '@/components/LoginDialog.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
 import { postTags } from './outcomes'
 
@@ -15,9 +17,12 @@ const PAGE_SIZE = 20
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const loginDialog = ref(null)
 
 const single = (value) => (typeof value === 'string' ? value : '')
 const packageName = computed(() => single(route.query.package))
+const writeLink = computed(() => ({ name: 'community-new', query: packageName.value ? { package: packageName.value } : {} }))
 const query = computed(() => single(route.query.q).trim())
 const page = computed(() => Math.max(1, Number.parseInt(single(route.query.page), 10) || 1))
 
@@ -77,13 +82,12 @@ watch([query, packageName, page], load, { immediate: true })
   <section class="stack">
     <div class="page-head">
       <h1 class="h1">커뮤니티</h1>
-      <RouterLink
-        class="btn btn--main"
-        :to="{ name: 'community-new', query: packageName ? { package: packageName } : {} }"
-      >
+      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main" :to="writeLink">
         <AppIcon name="edit" />글쓰기
       </RouterLink>
+      <button v-else class="btn btn--main" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
     </div>
+    <LoginDialog ref="loginDialog" text="글은 로그인하면 쓸 수 있습니다." :to="router.resolve(writeLink).fullPath" />
     <p class="lines muted">
       <span>패키지를 설치하고 취약점에 대응한 경험을 나눕니다. </span>
       <span>작성자의 경험이며 검증된 판정은 아닙니다. </span>
