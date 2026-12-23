@@ -178,15 +178,15 @@ def recent_projects(user):
 
 
 def suggest_personal(user, interests):
-    """내 프로젝트가 있으면 그것으로, 없으면 관심 분야로 추천한다. 근거가 없으면 None."""
+    """관심 분야를 골랐으면 그것으로, 아니면 내 프로젝트로 추천한다. 근거가 없으면 None."""
     projects = [{
         'name': project.name, 'description': ' '.join(project.description.split())[:MAX_DESCRIPTION],
         'packages': _current_packages(project)[:MAX_PROJECT_PACKAGES],
     } for project in recent_projects(user)]
-    if projects:
-        evidence = {'projects': projects}
-    elif interests:
+    if interests:
         evidence = {'interests': sorted(set(interests))}
+    elif projects:
+        evidence = {'projects': projects}
     else:
         return None
     content = _generate(

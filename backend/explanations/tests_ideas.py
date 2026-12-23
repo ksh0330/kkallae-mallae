@@ -103,7 +103,7 @@ class IdeaAPITest(ProjectAPITestCase):
         for user in [self.owner, self.member]:
             with self.subTest(user=user.username):
                 AIExplanation.objects.all().delete()
-                response, evidence = self.ask_personal(user, {'interests': ['여행']})
+                response, evidence = self.ask_personal(user)
                 self.assertEqual(evidence, {'projects': [
                     {'name': '우리 팀 여행', 'description': '여행 기록', 'packages': ['django']}]})
                 [result] = response.data['ideas']

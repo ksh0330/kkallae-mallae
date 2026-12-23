@@ -130,6 +130,8 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
         const isOpenOnly = !run.summary.affected
         if (detail && isUnfixable(detail)) {
           add('vulnerable', 'alert', '고친 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
+          // 바꿀 버전이 없으므로 알리기만 하고 단계는 끝난 것으로 본다.
+          steps.at(-1).isBlocked = true
         } else {
           add(
             'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
@@ -138,7 +140,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
           )
         }
       } else if (!affected && unpinnedClear) {
-        add('unpinned', 'spark', '버전을 고정할 패키지 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#pins' })
+        add('unpinned', 'spark', 'AI로 버전 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#pins' })
       }
       if (unconfirmed) {
         add('unconfirmed', 'info', `${label} 항목 살펴보기`, '취약점이 있는지 확인하지 못한 항목이 있습니다.', '이유 보기', { ...result, hash: '#items' })
@@ -172,7 +174,8 @@ export function findStages({ project, runs, steps }) {
   const run = findCurrentRun(project, runs)
   const hasFile = Boolean(project.latest_dependency_file)
   const isAnalysed = Boolean(run) && run.status !== 'failed'
-  const isLeft = steps.some(({ kind }) => ['conflict', 'vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
+  const isLeft = steps.some(({ kind, isBlocked }) =>
+    !isBlocked && ['conflict', 'vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
   const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
   const page = (hash) => ({ hash })
   return [
@@ -181,7 +184,8 @@ export function findStages({ project, runs, steps }) {
     {
       icon: 'alert', title: '취약점 대응',
       done: isAnalysed && !isLeft,
-      text: countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '찾은 취약점 없음',
+      text: steps.some(({ isBlocked }) => isBlocked) ? '고친 버전 없음'
+        : countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '찾은 취약점 없음',
       to: isAnalysed ? { name: 'analysis-detail', params: { analysisId: run.id } } : null,
     },
   ].map((stage, index) => {

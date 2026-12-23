@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
@@ -18,6 +18,11 @@ const sending = computed(() => (isPending.value ? pressed.value : ''))
 const { isPending, message, fields, submit } = useSubmit((status) => {
   pressed.value = status
   return props.decide(props.request.id, { status, decision_note: note.value })
+})
+// 사유를 적기 시작하면 앞의 안내를 지운다.
+watch(note, () => {
+  message.value = ''
+  delete fields.value.decision_note
 })
 </script>
 

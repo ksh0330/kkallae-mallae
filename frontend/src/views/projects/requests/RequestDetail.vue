@@ -60,8 +60,14 @@ const { isPending, message, submit } = useSubmit(() => props.reevaluate(props.re
 const used = ref([])
 // 이미 쓰는 패키지의 버전을 바꾸는 요청이면 다른 패키지를 권하는 목록은 접어 둔다.
 const isUpgrade = computed(() => used.value.includes(packageKey(props.request.requirement)))
+// 추천이 다른 패키지이면 버전 바꾸기가 아니라고 밝힌다.
+const isOther = computed(() => {
+  const picked = advice.value?.recommendation?.requirement
+  return Boolean(picked) && packageKey(picked) !== packageKey(props.request.requirement)
+})
+const similar = computed(() => alternatives.value.filter((name) => used.value.includes(packageKey(name))))
 async function loadUsed() {
-  if (!alternatives.value.length || !props.project.latest_dependency_file) return
+  if ((!alternatives.value.length && !canRecommend.value) || !props.project.latest_dependency_file) return
   try {
     used.value = packagesInBaseline((await getBaseline(props.project.id, 'agents')).data.content)
   } catch {
@@ -93,9 +99,11 @@ onMounted(loadUsed)
       </button>
       <template v-else-if="advice.recommendation">
         <p><strong>{{ advice.recommendation.requirement }}</strong> <span class="tag v-pass">통과</span></p>
+        <p v-if="isOther" class="small"><strong>버전 바꾸기가 아니라 다른 패키지로 바꾸는 추천이에요.</strong></p>
+        <p v-if="isOther && similar.length" class="small">이미 쓰는 {{ similar.join(', ') }}이(가) 같은 용도예요. 새로 넣기 전에 확인하세요.</p>
         <p class="small">{{ advice.recommendation.reason }}</p>
         <button class="btn btn--main" type="button" :disabled="applying.isPending.value" @click="applying.submit()">
-          <span v-if="applying.isPending.value" class="spinner" aria-hidden="true" />이 버전으로 요청 올리기
+          <span v-if="applying.isPending.value" class="spinner" aria-hidden="true" />{{ isOther ? '이 패키지로 요청 올리기' : '이 버전으로 요청 올리기' }}
         </button>
       </template>
       <p v-else class="small">{{ advice.message }}</p>
