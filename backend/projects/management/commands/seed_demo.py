@@ -59,7 +59,9 @@ SAMPLES = (
         ),
     },
     {
-        'name': '오래된 Flask 서비스', 'icon': 'flask', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
+        'name': '영화 추천 서비스', 'icon': 'heart', 'description': '좋아할 만한 영화를 골라 주는 서비스입니다.',
+        # 예전 이름과 설명으로 만든 것도 --reset이 지운다.
+        'old_samples': {'오래된 Flask 서비스': ('Dockerfile로 배포하는 예전 Flask 서비스입니다.',)},
         'python_version': '3.11.9', 'kind': 'existing', 'team': True,
         'files': {
             'Dockerfile': 'FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\n'
@@ -69,14 +71,16 @@ SAMPLES = (
         },
         # 팀장 혼자 처리한 기록
         'requests': (
-            (1, 'Markdown', '안내 글을 화면에 보여 줍니다.', (0, 'approved', '')),
-            (2, 'PyYAML==5.3', '설정 파일을 읽습니다.', (0, 'rejected', '취약점이 있는 버전은 받지 않습니다.')),
+            (1, 'Markdown', '영화 소개 글을 화면에 보여 줍니다.', (0, 'approved', '')),
+            (2, 'PyYAML==5.3', '추천 설정 파일을 읽습니다.', (0, 'rejected', '취약점이 있는 버전은 받지 않습니다.')),
         ),
     },
     {
-        'name': '이미지 변환 서버', 'icon': 'image', 'description': 'requirements.txt와 Dockerfile을 함께 분석합니다.',
-        # 예전 설명으로 만든 것도 --reset이 지워야 같은 이름이 둘이 되지 않는다.
-        'old_descriptions': ('requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',),
+        'name': '여행 사진 꾸미기', 'icon': 'image', 'description': '여행에서 찍은 사진을 꾸며 주는 서비스입니다.',
+        'old_samples': {'이미지 변환 서버': (
+            'requirements.txt와 Dockerfile을 함께 분석합니다.',
+            'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
+        )},
         'python_version': '3.11.9', 'kind': 'existing', 'team': False,
         'files': {
             'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',
@@ -171,15 +175,19 @@ class Command(BaseCommand):
     @staticmethod
     def _samples_of(leader, sample):
         # 팀장이 직접 만든 같은 이름의 프로젝트와 구분하려고 설명까지 맞춰 본다.
-        descriptions = (sample['description'], *sample.get('old_descriptions', ()))
-        return Project.objects.filter(owner=leader, name=sample['name'], description__in=descriptions)
+        return Project.objects.filter(owner=leader, name=sample['name'], description=sample['description'])
 
     @transaction.atomic
     def _reset(self, leader):
         for sample in SAMPLES:
-            for project in self._samples_of(leader, sample):
-                self.stdout.write(f'프로젝트 {project.name}: 지움')
-                project.delete()
+            old = [
+                Project.objects.filter(owner=leader, name__in=(name, OLD_PREFIX + name), description__in=descriptions)
+                for name, descriptions in sample.get('old_samples', {}).items()
+            ]
+            for projects in (self._samples_of(leader, sample), *old):
+                for project in projects:
+                    self.stdout.write(f'프로젝트 {project.name}: 지움')
+                    project.delete()
 
     @transaction.atomic
     def _project(self, leader, mates):
