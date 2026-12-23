@@ -8,13 +8,20 @@ from django.db import transaction
 
 from analysis.models import AnalysisRun
 from analysis.services import run_analysis
-from projects.models import Project, ProjectMember
+from projects.models import Project
 from projects.package_requests import create_request
-from projects.services import add_dependency_file, create_project
+from projects.services import add_dependency_file, add_member, create_project
 
 PASSWORD_ENV = 'SEED_DEMO_PASSWORD'
-LEADER = ('시연팀장', 'demo-leader@example.com')
-MATE = ('시연팀원', 'demo-mate@example.com')
+LEADER = ('김승현', 'demo-leader@example.com')
+MATE = ('하연주', 'demo-mate@example.com')
+TEAM = (
+    LEADER, MATE,
+    ('박지훈', 'demo-jihoon@example.com'), ('이서윤', 'demo-seoyun@example.com'),
+    ('최민재', 'demo-minjae@example.com'), ('정하은', 'demo-haeun@example.com'),
+)
+# 팀이 2명이던 때의 사용자명. 그때 만든 계정이면 지금 이름으로 바꾼다.
+OLD_USERNAMES = {LEADER[1]: '시연팀장', MATE[1]: '시연팀원'}
 PROJECT = {
     'name': '[시연] 여행 일정 공유', 'description': '시연용 프로젝트입니다. 팀원과 여행 일정을 함께 짜는 서비스입니다.',
     'python_version': '3.12.9', 'platforms': ['windows', 'macos'],
@@ -28,7 +35,7 @@ REQUEST = {
 
 class Command(BaseCommand):
     help = (
-        '시연용 계정 2개, 팀 프로젝트, 의존성 파일과 분석 결과, 패키지 추가 요청 1건을 만든다. '
+        '시연용 계정 6개, 팀 프로젝트, 의존성 파일과 분석 결과, 패키지 추가 요청 1건을 만든다. '
         '이미 있는 것은 건너뛴다. 분석과 판정은 PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하다.'
     )
 
@@ -38,24 +45,25 @@ class Command(BaseCommand):
             '계정이 이미 있으면 생략할 수 있고, 적으면 그 비밀번호로 바꾼다.')
 
     def handle(self, *args, **options):
-        leader, mate = self._accounts(options['password'] or os.getenv(PASSWORD_ENV, ''))
-        project = self._project(leader, mate)
+        leader, *mates = self._accounts(options['password'] or os.getenv(PASSWORD_ENV, ''))
+        project = self._project(leader, mates)
         # 외부 조회에 실패하면 여기서 멈춘다. 다시 실행하면 남은 단계부터 이어서 한다.
         run = self._analysis(project)
-        request = self._request(project, mate)
+        request = self._request(project, mates[0])
         self.stdout.write(self.style.SUCCESS(
             f'시연 준비 완료: 프로젝트 {project.pk}, 분석 {run.pk}, 추가 요청 {request.pk}'))
-        self.stdout.write(f'로그인: {leader.email} (소유자), {mate.email} (팀원)')
+        self.stdout.write('로그인: ' + ', '.join(
+            f'{user.email} ({user.username}, {"팀장" if user == leader else "팀원"})' for user in (leader, *mates)))
 
     @transaction.atomic
     def _accounts(self, password):
         users = []
-        for username, email in (LEADER, MATE):
+        for username, email in TEAM:
             user = get_user_model().objects.filter(email=email).first()
-            if user is None and get_user_model().objects.filter(username=username).exists():
-                raise CommandError(f'사용자명 {username}을 다른 계정이 쓰고 있어 시연 계정을 만들 수 없습니다.')
-            if user is not None and user.username != username:
+            if user is not None and user.username not in (username, OLD_USERNAMES.get(email)):
                 raise CommandError(f'{email}은 시연용으로 만든 계정이 아니어서 바꾸지 않습니다.')
+            if get_user_model().objects.filter(username=username).exclude(email=email).exists():
+                raise CommandError(f'사용자명 {username}을 다른 계정이 쓰고 있어 시연 계정을 만들 수 없습니다.')
             if user is None and not password:
                 raise CommandError(f'시연 계정의 비밀번호를 환경변수 {PASSWORD_ENV}나 --password로 정해 주세요.')
             created = user is None
@@ -66,17 +74,21 @@ class Command(BaseCommand):
                 except ValidationError as exc:
                     raise CommandError(' '.join(exc.messages)) from exc
                 user.set_password(password)
+            if password or user.username != username:
+                user.username = username
                 user.save()
             self._report('계정', email, created)
             users.append(user)
         return users
 
     @transaction.atomic
-    def _project(self, leader, mate):
+    def _project(self, leader, mates):
         project = Project.objects.filter(owner=leader, name=PROJECT['name']).first()
         self._report('프로젝트', PROJECT['name'], project is None)
         project = project or create_project(leader, **PROJECT)
-        ProjectMember.objects.get_or_create(project=project, user=mate)
+        for mate in mates:
+            if not project.members.filter(user=mate).exists():
+                add_member(project, mate)
         if not project.dependency_files.exists():
             add_dependency_file(project, REQUIREMENTS)
         return project

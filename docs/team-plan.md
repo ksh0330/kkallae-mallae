@@ -258,7 +258,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/accounts/me/password/` | 하연주 | 본문 `current_password`, `new_password`, `new_password_confirm`. 새 비밀번호 규칙은 가입할 때와 같음(8자 이상). 응답은 로그인과 같은 `{token, user}`. 예전 토큰은 모두 끊기므로 새 토큰을 저장해야 함. 현재 비밀번호가 틀리면 400(`details.current_password`), 5분에 10번 틀리면 429 |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
 | GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함. `analysis_state`는 `{status, run_id, analysed_environment}`이고 `status`는 `no_file`, `not_analysed`, `environment_changed`(환경이 바뀐 뒤 다시 분석하지 않음), `up_to_date`. 없는 Python 버전은 400(`projects/python_versions.json`) |
-| GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
+| GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 `ALREADY_MEMBER`, 소유자를 포함해 6명이 차 있으면 409 `TEAM_FULL` |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
 | POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고. 패키지로 읽을 수 있는 줄이 하나도 없으면 400이고 저장하지 않음. 일부만 못 읽으면 저장하고 `unread_lines[]`(`line_number`, `text`, `reason`, `is_package`)에 담음. 분석 결과의 버전을 적용한 파일이면 본문에 `source=version`을 함께 보냄(생략하면 `upload`) |
