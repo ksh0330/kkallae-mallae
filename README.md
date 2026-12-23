@@ -92,21 +92,16 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ### 화면 캡처
 
-화면을 확정한 뒤 넣습니다. 필요한 화면은 아래와 같습니다. 모두 시연용 계정과 프로젝트로 찍습니다.
+시연용 계정과 프로젝트로 2026-12-24에 찍었습니다. 전체 화면은 [화면 설계](docs/design/screen-design.md)에 있습니다.
 
-| 번호 | 화면 | 찍을 곳 | 보여 줄 것 | 캡처 |
-|---|---|---|---|---|
-| 1 | 홈 | `/` (로그인 전) | 서비스 소개 | |
-| 2 | 새 프로젝트 | 내 프로젝트 → 새 프로젝트 | 만들 서비스를 적고 받은 AI의 제안 | |
-| 3 | 프로젝트 상세 | 독서 모임 서비스 | 지금 할 일과 진행 단계 | |
-| 4 | 추가 요청의 판정 | 독서 모임 서비스의 python-jose 요청 | 확인 필요와 그 이유 | |
-| 5 | 일괄 승인 | 독서 모임 서비스의 일괄 승인 창 | 통과한 요청 2개 | |
-| 6 | 버전 충돌 | 이미지 변환 서버의 분석 결과 | 파일마다 다른 버전 | |
-| 7 | 두 가지 방법 비교 | 오래된 Flask 서비스의 분석 결과 | 주 버전 유지와 취약점 최소화 | |
-| 8 | AI 쉬운 설명 | 오래된 Flask 서비스의 분석 결과 | 취약점의 문제, 조건, 영향 | |
-| 9 | 지난 분석과 비교 | 오래된 Flask 서비스를 고친 뒤의 분석 결과 | 해결된 취약점 수 | |
-| 10 | 대체 패키지 후보 | `/packages/python-jose` | 용도가 비슷한 패키지 | |
-| 11 | 커뮤니티 | `/community` | 말머리와 글 목록 | |
+| | |
+|---|---|
+| ![홈. 로그인하기 전의 서비스 소개](docs/images/screen-home.jpg)<br>**홈**<br>로그인하기 전의 서비스 소개 | ![새 프로젝트. 만들 서비스를 적고 받은 AI의 제안 3개](docs/images/screen-project-new.jpg)<br>**새 프로젝트**<br>만들 서비스를 적고 받은 AI의 제안 3개 |
+| ![프로젝트 상세. 독서 모임 서비스의 지금 할 일과 진행 단계](docs/images/screen-project.jpg)<br>**프로젝트 상세**<br>독서 모임 서비스의 지금 할 일과 진행 단계 | ![추가 요청의 판정. python-jose가 확인 필요로 나온 이유](docs/images/screen-request.jpg)<br>**추가 요청의 판정**<br>python-jose가 확인 필요로 나온 이유 |
+| ![일괄 승인. 통과한 요청 httpx와 PyJWT를 한 번에 승인하는 창](docs/images/screen-bulk.jpg)<br>**일괄 승인**<br>통과한 요청 httpx와 PyJWT를 한 번에 승인하는 창 | ![버전 충돌. 이미지 변환 서버의 두 파일에 적힌 gunicorn과 werkzeug 버전이 다름](docs/images/screen-conflict.jpg)<br>**버전 충돌**<br>이미지 변환 서버의 두 파일에 적힌 gunicorn과 werkzeug 버전이 다름 |
+| ![두 가지 방법 비교. 오래된 Flask 서비스의 주 버전 유지와 취약점 최소화](docs/images/screen-analysis.jpg)<br>**두 가지 방법 비교**<br>오래된 Flask 서비스의 주 버전 유지와 취약점 최소화 | ![AI 쉬운 설명. 심각한 순서로 취약점 5개의 문제, 조건, 영향](docs/images/screen-ai.jpg)<br>**AI 쉬운 설명**<br>심각한 순서로 취약점 5개의 문제, 조건, 영향 |
+| ![지난 분석과 비교. 오래된 Flask 서비스의 취약점 20개가 0개로 줄어듦](docs/images/screen-compare.jpg)<br>**지난 분석과 비교**<br>오래된 Flask 서비스의 취약점 20개가 0개로 줄어듦 | ![대체 패키지 후보. python-jose와 용도가 비슷한 pyjwt, joserfc, jwcrypto](docs/images/screen-package.jpg)<br>**대체 패키지 후보**<br>python-jose와 용도가 비슷한 pyjwt, joserfc, jwcrypto |
+| ![커뮤니티. 말머리와 글 목록](docs/images/screen-community.jpg)<br>**커뮤니티**<br>말머리와 글 목록 |  |
 
 ### 추가 요청의 판정
 
@@ -309,7 +304,7 @@ GMS_MODEL=gpt-6-sol
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 시연 글은 `python manage.py loaddata community`로 넣습니다. 로그인할 수 없는 예시 계정의 글과 댓글이며 팀이 직접 작성한 시연용 내용입니다. 원본은 `backend/community/seed_data.py`이고 `seed_community` 명령으로도 넣을 수 있습니다.
 - 시연용 계정 6개(팀장 하연주, 팀원 김승현과 가상의 4명), 프로젝트 5개(개인과 6명 팀, 새 프로젝트와 기존 프로젝트, 취약점, 버전 충돌, 승인 대기), 분석 결과, 추가 요청이 필요하면 환경변수 `SEED_DEMO_PASSWORD`에 비밀번호를 정하고 `python manage.py seed_demo`를 실행합니다(선택). PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하고, 이미 있는 것은 건너뜁니다. `--reset`을 붙이면 `여행 일정 공유`를 뺀 4개를 지우고 처음 상태로 다시 만듭니다. 직접 만든 프로젝트는 그대로입니다.
-- 테스트: `python manage.py test` (700개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
+- 테스트: `python manage.py test` (702개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
