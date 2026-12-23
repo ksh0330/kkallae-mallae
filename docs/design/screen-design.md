@@ -311,12 +311,13 @@ AI 사용 한도
 | 항목 | 내용 |
 |---|---|
 | 목적 | 쓰는 운영체제, 언어, 도구에 맞는 `.gitignore`를 만들기 |
-| 주요 요소 | 내 프로젝트에 맞추기(회원), 검색, 자주 쓰는 항목, 고른 항목과 고른 이유, 미리보기, 복사, 파일로 저장, 이미 올린 파일을 빼는 방법 |
-| API | `GET /gitignore/templates/`, `GET /gitignore/?templates=`, 회원은 `GET /projects/`와 `GET /gitignore/projects/{id}/` |
+| 주요 요소 | 내 프로젝트에 맞추기(회원), 검색, 자주 쓰는 항목, 고른 항목과 고른 이유, `.gitignore`와 `.env.example` 미리보기, 복사, 두 파일을 zip으로 저장, 이미 올린 파일을 빼는 방법 |
+| API | `GET /gitignore/templates/`, `GET /gitignore/?templates=`, `GET /gitignore/download/`, 회원은 `GET /projects/`와 `GET /gitignore/projects/{id}/` |
 | 접근 | 누구나 |
 | 이동 | 상단과 하단 메뉴에서 열기 |
 
 - 무엇을 고르든 `.env`와 개인 키 파일 규칙을 마지막에 넣습니다. `.env.example`은 올라가게 둡니다.
+- `.env.example`에는 라이브러리가 직접 읽거나 공식 문서에 나오는 이름만 값을 비워 넣습니다. 근거 주소는 `backend/gitignore/env_example.py`에 있습니다. 실제 `.env`는 읽지 않습니다.
 - 템플릿은 [github/gitignore](https://github.com/github/gitignore)(CC0-1.0)를 저장소에 넣어 두고 쓰며, 외부 사이트를 부르지 않습니다. 가져온 커밋은 `backend/gitignore/data/templates.json`에 있습니다. Django와 Vite 항목은 직접 적었습니다(`backend/gitignore/library.py`).
 
 ## 페이지 없음

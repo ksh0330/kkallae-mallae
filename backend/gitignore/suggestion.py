@@ -2,6 +2,7 @@
 
 from analysis.requirements_parser import RequirementsFileError, parse_requirements
 
+from .env_example import PACKAGES as ENV_PACKAGES
 from .library import library
 
 # 패키지를 쓰면 생기는 파일이 Python 규칙에 없는 경우만 적는다.
@@ -27,6 +28,7 @@ def _package_names(project):
 
 
 def suggest(project):
+    """(고른 항목과 이유, .env.example에 이름을 넣을 패키지)."""
     reasons = {key: '팀이 쓰는 운영체제' for key in project.platforms}
     reasons['python'] = f'프로젝트 버전 {project.python_version}'
     names = _package_names(project)
@@ -35,7 +37,8 @@ def suggest(project):
         if found:
             reasons[key] = f'등록한 패키지 {found}'
     reasons['agents'] = '개인 설정과 대화 기록'
-    return [
+    templates = [
         {'key': key, 'name': item['name'], 'reason': reasons[key]}
         for key, item in library().items() if key in reasons
     ]
+    return templates, [name for name in ENV_PACKAGES if name in names]

@@ -1,3 +1,7 @@
+import zipfile
+from io import BytesIO
+
+from django.http import HttpResponse
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -5,6 +9,8 @@ from rest_framework.views import APIView
 
 from accounts.permissions import get_project_or_404
 
+from .env_example import FILENAME as ENV_FILENAME
+from .env_example import PACKAGES, build_env_example
 from .library import ALIASES, MAX_TEMPLATES, POPULAR, build, library, source
 from .suggestion import suggest
 
@@ -25,23 +31,55 @@ class TemplateListView(APIView):
         ]})
 
 
+def _keys(request, name):
+    text = request.query_params.get(name, '')
+    return list(dict.fromkeys(key.strip() for key in text.split(',') if key.strip()))
+
+
+def _build(request):
+    """요청에 적힌 항목과 패키지로 만든 두 파일. 아무것도 저장하지 않는다."""
+    keys, packages = _keys(request, 'templates'), _keys(request, 'packages')
+    if not keys:
+        raise ValidationError({'templates': ['항목을 하나 이상 고르세요.']})
+    if len(keys) > MAX_TEMPLATES:
+        raise ValidationError({'templates': [f'항목은 {MAX_TEMPLATES}개까지 고를 수 있습니다.']})
+    if any(key not in library() for key in keys):
+        raise ValidationError({'templates': ['목록에 없는 항목이 있습니다.']})
+    if any(name not in PACKAGES for name in packages):
+        raise ValidationError({'packages': ['환경 변수 이름을 알지 못하는 패키지가 있습니다.']})
+    content, included = build(keys)
+    env_content, names = build_env_example(included, packages)
+    return {
+        'filename': '.gitignore', 'templates': included, 'content': content,
+        'env_example': {'filename': ENV_FILENAME, 'content': env_content, 'names': names},
+    }
+
+
 class GitignoreView(APIView):
-    """고른 항목을 하나로 합친 .gitignore 내용. 저장하지 않는다."""
+    """고른 항목을 하나로 합친 .gitignore와 값을 비운 .env.example의 내용."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request):
-        text = request.query_params.get('templates', '')
-        keys = list(dict.fromkeys(key.strip() for key in text.split(',') if key.strip()))
-        if not keys:
-            raise ValidationError({'templates': ['항목을 하나 이상 고르세요.']})
-        if len(keys) > MAX_TEMPLATES:
-            raise ValidationError({'templates': [f'항목은 {MAX_TEMPLATES}개까지 고를 수 있습니다.']})
-        if any(key not in library() for key in keys):
-            raise ValidationError({'templates': ['목록에 없는 항목이 있습니다.']})
-        content, included = build(keys)
-        return Response({'filename': '.gitignore', 'templates': included, 'content': content})
+        return Response(_build(request))
+
+
+class GitignoreDownloadView(APIView):
+    """두 파일을 zip으로 묶는다. 따로 내려받으면 브라우저가 이름 앞의 점을 뺀다."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        result = _build(request)
+        buffer = BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for file in (result, result['env_example']):
+                archive.writestr(file['filename'], file['content'])
+        return HttpResponse(buffer.getvalue(), content_type='application/zip', headers={
+            'Content-Disposition': 'attachment; filename="gitignore.zip"',
+        })
 
 
 class ProjectSuggestionView(APIView):
@@ -49,4 +87,6 @@ class ProjectSuggestionView(APIView):
 
     def get(self, request, project_id):
         project = get_project_or_404(request.user, project_id)
-        return Response({'project': {'id': project.pk, 'name': project.name}, 'templates': suggest(project)})
+        templates, packages = suggest(project)
+        return Response({
+            'project': {'id': project.pk, 'name': project.name}, 'templates': templates, 'packages': packages})
