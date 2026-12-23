@@ -2,18 +2,29 @@ from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from rest_framework import status
 from rest_framework.authtoken.models import Token
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts import login_limit
-from accounts.serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from accounts.serializers import (
+    AccountUpdateSerializer, LoginSerializer, PasswordChangeSerializer, RegisterSerializer, UserSerializer,
+)
 from config.exceptions import AppAPIException
 
 
 def _auth_payload(user):
     token, _ = Token.objects.get_or_create(user=user)
     return {'token': token.key, 'user': UserSerializer(user).data}
+
+
+def _already_used(exc):
+    # 검증과 저장 사이에 같은 이름이나 이메일이 먼저 등록된 경우
+    raise AppAPIException(
+        '이미 사용 중인 사용자명 또는 이메일입니다.',
+        code='VALIDATION_ERROR', status_code=status.HTTP_400_BAD_REQUEST,
+    ) from exc
 
 
 def _username_for_email(email):
@@ -37,12 +48,7 @@ class RegisterView(APIView):
             with transaction.atomic():
                 payload = _auth_payload(serializer.save())
         except IntegrityError as exc:
-            # 검증과 저장 사이에 같은 이름이나 이메일이 먼저 등록된 경우
-            raise AppAPIException(
-                '이미 사용 중인 사용자명 또는 이메일입니다.',
-                code='VALIDATION_ERROR',
-                status_code=status.HTTP_400_BAD_REQUEST,
-            ) from exc
+            _already_used(exc)
         return Response(payload, status=status.HTTP_201_CREATED)
 
 
@@ -79,3 +85,34 @@ class LogoutView(APIView):
 class MeView(APIView):
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = AccountUpdateSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                user = serializer.save()
+        except IntegrityError as exc:
+            _already_used(exc)
+        return Response(UserSerializer(user).data)
+
+
+class PasswordChangeView(APIView):
+    """현재 비밀번호를 확인하고 바꾼다. 예전 토큰은 모두 끊고 새 토큰을 준다."""
+
+    def post(self, request):
+        attempt = f'password-change:{request.user.pk}'
+        login_limit.check(
+            request, attempt, '현재 비밀번호를 여러 번 틀렸습니다. 5분 뒤에 다시 시도해 주세요.')
+        serializer = PasswordChangeSerializer(data=request.data, context={'request': request})
+        if not serializer.is_valid():
+            if any(error.code == 'wrong_password' for error in serializer.errors.get('current_password', [])):
+                login_limit.record_failure(request, attempt)
+            raise ValidationError(serializer.errors)
+        login_limit.reset(request, attempt)
+        with transaction.atomic():
+            request.user.set_password(serializer.validated_data['new_password'])
+            request.user.save(update_fields=['password'])
+            Token.objects.filter(user=request.user).delete()
+            payload = _auth_payload(request.user)
+        return Response(payload)
