@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { isExplanationEnabled } from '@/api/ai'
 import apiClient from '@/api/client'
+import { getProject } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
@@ -13,6 +14,7 @@ import StatusTag from '@/views/packages/StatusTag.vue'
 import { unreadPackages } from '@/views/projects/dependencyFile'
 import FileDownloads from '@/views/projects/FileDownloads.vue'
 import NextSteps from '@/views/projects/NextSteps.vue'
+import { isSameEnvironment } from '@/views/projects/nextSteps'
 import StatusBar from '@/views/projects/StatusBar.vue'
 import UnreadItems from '@/views/projects/UnreadItems.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
@@ -39,6 +41,21 @@ const error = ref(null)
 const rerunning = ref(false)
 const rerunError = ref('')
 let latest = 0
+// 분석한 뒤에 바뀐 것. '' 이면 지금 파일과 환경의 결과다. 확인하지 못하면 ''로 둔다.
+const changed = ref('')
+
+async function checkChanged(request) {
+  try {
+    const { data } = await getProject(run.value.project.id)
+    if (request !== latest) return
+    const file = data.latest_dependency_file
+    changed.value = file?.id !== run.value.dependency_file
+      ? '의존성 파일'
+      : isSameEnvironment(data, run.value) ? '' : '팀 환경'
+  } catch {
+    // 적용할 때 파일을 다시 확인한다.
+  }
+}
 
 const environment = computed(() => {
   const { python_version: python, platforms = [] } = run.value?.environment || {}
@@ -71,9 +88,13 @@ async function load() {
   error.value = null
   rerunError.value = ''
   run.value = null
+  changed.value = ''
   try {
     const { data } = await apiClient.get(`/analyses/${encodeURIComponent(props.analysisId)}/`)
-    if (request === latest) run.value = data
+    if (request === latest) {
+      run.value = data
+      checkChanged(request)
+    }
   } catch (failure) {
     if (request === latest) error.value = describe(failure)
   } finally {
@@ -116,6 +137,9 @@ watch(() => props.analysisId, load, { immediate: true })
   <div v-else-if="run" class="stack">
     <BackLink :to="{ name: 'project-detail', params: { projectId: run.project.id } }">{{ run.project.name }}</BackLink>
     <h1 class="h1">분석 결과</h1>
+    <p v-if="changed" class="stale" role="status">
+      <AppIcon name="clock" />지난 분석이에요. 그 뒤에 {{ changed }}이 바뀌었어요.
+    </p>
     <p class="result">
       <StatusTag v-if="resultStatus(run).tone" :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag>
       <strong v-else>{{ resultStatus(run).text }}</strong>
@@ -129,7 +153,7 @@ watch(() => props.analysisId, load, { immediate: true })
     </p>
     <div class="links">
       <button class="btn" type="button" :disabled="rerunning" @click="analyseAgain">
-        <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '새 파일로 다시 분석' }}
+        <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '다시 분석' }}
       </button>
       <FileDownloads
         v-if="run.status !== 'failed'"
@@ -137,6 +161,7 @@ watch(() => props.analysisId, load, { immediate: true })
         :project-id="run.project.id"
         :project-name="run.project.name"
         :run-id="run.id"
+        :warning="changed ? '지난 분석으로 만든 파일이에요.' : ''"
       />
       <RouterLink v-if="run.previous_run" class="btn" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         지난 분석 보기
@@ -150,12 +175,12 @@ watch(() => props.analysisId, load, { immediate: true })
       @retry="analyseAgain"
     />
     <AnalysisComparison v-if="run.comparison" :comparison="run.comparison" />
-    <NextSteps :steps="resultSteps(run)" />
+    <NextSteps v-if="!changed" :steps="resultSteps(run)" />
 
     <section v-if="run.items.length" class="group" aria-labelledby="confirmed-title">
       <h2 id="confirmed-title" class="group__title">확인된 결과</h2>
       <p class="small muted">PyPI와 OSV로 확인했습니다. 찾지 못했다고 안전하다는 뜻은 아닙니다.</p>
-      <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" :run="run" />
+      <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" :run="run" :readonly="Boolean(changed)" />
       <AnalysisItemList
         :items="run.items"
         :unpinned="run.unpinned"
@@ -171,8 +196,8 @@ watch(() => props.analysisId, load, { immediate: true })
 
     <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">
       <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 추천</h2>
-      <PinAdvice v-if="canPin" :key="run.id" :run="run" />
-      <p v-else-if="hasUnpinned">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
+      <PinAdvice v-if="canPin && !changed" :key="run.id" :run="run" />
+      <p v-else-if="hasUnpinned && !canPin">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
       <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
     </section>
   </div>
@@ -219,6 +244,14 @@ watch(() => props.analysisId, load, { immediate: true })
     width: 32px;
     height: 32px;
   }
+}
+
+.stale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--review);
 }
 
 .links {

@@ -18,6 +18,9 @@ import { ANALYSIS_STEPS } from './labels'
 const props = defineProps({
   run: { type: Object, required: true },
   label: { type: String, required: true },
+  // 창 제목. 없으면 버튼 이름을 쓴다.
+  title: { type: String, default: '' },
+  warning: { type: String, default: '' },
   // 저장할 { content, lines }를 돌려주는 함수
   prepare: { type: Function, required: true },
   main: { type: Boolean, default: false },
@@ -93,12 +96,13 @@ async function apply() {
 
 <template>
   <button class="btn" :class="{ 'btn--main': main }" type="button" @click="open"><AppIcon name="check" />{{ label }}</button>
-  <AppDialog ref="dialog" :title="label">
+  <AppDialog ref="dialog" :title="title || label">
     <p v-if="busy === 'preparing'" class="waiting" role="status">
       <span class="spinner" aria-hidden="true" />바뀌는 줄을 확인하는 중…
     </p>
     <template v-else-if="file">
       <div class="stack">
+        <p v-if="warning" class="major"><AppIcon name="alert" />{{ warning }}</p>
         <p>아래 {{ file.lines.length }}줄이 바뀐 새 의존성 파일을 저장하고 다시 분석합니다.</p>
         <ul class="lines-list">
           <li v-for="line in file.lines" :key="line.after">
@@ -130,6 +134,7 @@ async function apply() {
 
 <style scoped>
 .waiting { display: flex; align-items: center; gap: 10px; }
+.major { display: flex; gap: 8px; font-weight: 700; color: var(--review); }
 .lines-list { display: grid; gap: 8px; font-size: var(--fs-small); }
 .lines-list li { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
 .lines-list li > .small { padding: 4px 12px; }

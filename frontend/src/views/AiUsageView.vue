@@ -77,7 +77,6 @@ onMounted(load)
     <div class="columns">
       <section class="section stack">
         <h2 class="h2">횟수가 줄어드는 기능</h2>
-        <p class="small muted">한 번 누를 때마다 1번을 씁니다.</p>
         <ul>
           <li v-for="[name, text] in COUNTED" :key="name" class="item">
             <AppIcon name="spark" />
@@ -87,7 +86,6 @@ onMounted(load)
       </section>
       <section class="section stack">
         <h2 class="h2">횟수와 관계없이 쓰는 기능</h2>
-        <p class="small muted">한도를 다 써도 그대로 쓸 수 있습니다.</p>
         <ul>
           <li v-for="[name, text] in FREE" :key="name" class="item">
             <AppIcon name="check" />

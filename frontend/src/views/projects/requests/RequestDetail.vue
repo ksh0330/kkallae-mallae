@@ -119,10 +119,12 @@ onMounted(() => {
             <dd class="purpose">{{ request.decision_note }}</dd>
           </template>
         </dl>
-        <p v-if="request.status === 'pending' && isOutdated" class="lines small">
-          <span>판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었습니다. </span>
-          <span>승인하기 전에 같은 패키지를 다시 요청해 최신 판정을 확인하세요. </span>
-        </p>
+        <div v-if="request.status === 'pending' && isOutdated" class="stack outdated">
+          <p class="small">판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었어요.</p>
+          <button class="btn" type="button" @click="emit('request', request.requirement)">
+            <AppIcon name="refresh" />다시 요청
+          </button>
+        </div>
         <RequestDecision v-if="request.status === 'pending'" :request="request" :decide="decide" />
       </div>
     </div>
@@ -217,6 +219,11 @@ onMounted(() => {
 
 .plain {
   display: block;
+}
+
+.outdated {
+  gap: 8px;
+  justify-items: start;
 }
 
 /* 옆에 놓일 때도 상자의 위쪽 테두리를 남긴다. */

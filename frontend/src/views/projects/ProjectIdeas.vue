@@ -76,7 +76,7 @@ onMounted(async () => {
     <div v-if="basis" class="stack">
       <template v-if="basis.projects.length">
         <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
-          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞춰 5개 추천받기' }}<AiUse v-if="!isPending" />
+          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞는 아이디어 5개 추천받기' }}<AiUse v-if="!isPending" />
         </button>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
@@ -87,7 +87,7 @@ onMounted(async () => {
         </details>
       </template>
       <details v-else>
-        <summary>관심 분야에 맞춰 5개 추천받기</summary>
+        <summary>관심 분야로 프로젝트 아이디어 5개 추천받기</summary>
         <div class="stack">
           <div class="chips" role="group" aria-label="관심 분야">
             <button

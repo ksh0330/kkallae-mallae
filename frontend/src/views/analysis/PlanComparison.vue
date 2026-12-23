@@ -11,7 +11,12 @@ const props = defineProps({
   plans: { type: Array, required: true },
   items: { type: Array, required: true },
   run: { type: Object, required: true },
+  // 지난 분석이면 적용 버튼을 보여주지 않는다.
+  readonly: { type: Boolean, default: false },
 })
+
+const hasChanges = computed(() => props.plans.some((plan) => plan.changes.length))
+const isResolved = computed(() => props.plans.every((plan) => plan.status === 'resolved'))
 
 // 서버가 규칙으로 고른 안. 응답에 없거나 null이면 추천 표시 없이 두 안을 똑같이 보여준다.
 const recommendation = computed(() => props.run.recommendation ?? null)
@@ -86,7 +91,11 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
 
 <template>
   <section id="plans" class="section stack" aria-labelledby="plans-title">
-    <h3 id="plans-title" class="h2">버전 바꾸기: 두 가지 방법</h3>
+    <h3 id="plans-title" class="h2">{{ hasChanges ? '버전 바꾸기: 두 가지 방법' : '버전 바꾸기' }}</h3>
+    <p v-if="!hasChanges">
+      {{ isResolved ? '바꿀 수 있는 버전이 없어요.' : '같이 설치되는 조합을 확인하지 못해 바꿀 버전을 정하지 못했어요.' }}
+    </p>
+    <template v-else>
     <p class="small muted">계산한 후보이며 설치해 본 결과는 아닙니다.</p>
     <div v-if="recommended" class="pick">
       <p class="pick__title">
@@ -96,14 +105,12 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
       <ul class="pick__reasons">
         <li v-for="reason in recommendation.reasons" :key="reason">{{ reason }}</li>
       </ul>
-      <PlanActions v-if="usable(recommended)" :run="run" :plan="recommended" main />
+      <PlanActions v-if="!readonly && usable(recommended)" :run="run" :plan="recommended" main />
     </div>
     <p v-else-if="unreadPackages(run.source_file).length" class="lines">
       <span>파일에서 읽지 못한 패키지가 있어 어느 방법이 나은지 추천하지 않습니다. </span>
       <span>아래 표는 읽은 패키지만 계산한 결과입니다. </span>
     </p>
-    <p class="swipe small muted">표를 옆으로 밀면 두 가지 방법을 모두 볼 수 있습니다.</p>
-
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="plans-title">
       <table>
         <thead>
@@ -128,7 +135,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
               <span class="version">{{ row.from }}</span>
               <span v-if="row.current" class="sub">{{ row.current }}</span>
             </td>
-            <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed, picked: cell.strategy === recommended?.strategy }">
+            <td v-for="cell in row.cells" :key="cell.strategy" :data-plan="STRATEGY[cell.strategy].title" :class="{ changed: cell.changed, picked: cell.strategy === recommended?.strategy }">
               <template v-for="item in cell.versions" :key="item.version + item.where">
                 <span class="version">{{ item.version }}</span>
                 <span v-if="item.where" class="sub where">{{ item.where }}</span>
@@ -138,12 +145,6 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
               <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 기록 없음</span>
               <span v-else-if="!cell.unclear" class="sub">확인하지 못함</span>
               <span v-if="cell.unclear" class="sub left">해당하는지 모르는 기록 {{ cell.unclear }}건</span>
-            </td>
-          </tr>
-          <tr v-if="!rows.length">
-            <td :colspan="plans.length + 2" class="empty">
-              {{ plans.every((plan) => plan.status === 'resolved')
-                ? '바꿀 버전이나 남은 취약점 기록이 없습니다.' : '조합을 확인하지 못해 비교할 버전이 없습니다.' }}
             </td>
           </tr>
         </tbody>
@@ -157,7 +158,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
                   {{ PLAN_STATUS[env.status].text }}
                 </li>
               </ul>
-              <PlanActions v-if="plan !== recommended && plan.changes.length && usable(plan)" :run="run" :plan="plan" />
+              <PlanActions v-if="!readonly && plan !== recommended && plan.changes.length && usable(plan)" :run="run" :plan="plan" />
             </td>
           </tr>
         </tfoot>
@@ -171,17 +172,13 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
         <span>같은 취약점이 두 곳에서 등록되면 2건으로 셉니다. </span>
       </p>
     </details>
+    </template>
   </section>
 </template>
 
 <style scoped>
-.table-scroll {
-  overflow-x: auto;
-}
-
 table {
   width: 100%;
-  min-width: 40rem;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -274,11 +271,6 @@ tfoot td {
   color: var(--pass);
 }
 
-.empty {
-  padding-block: 24px;
-  color: var(--ink-2);
-}
-
 .environments {
   margin-bottom: 10px;
 }
@@ -329,9 +321,73 @@ tfoot .picked {
   border-bottom: 2px solid var(--brand);
 }
 
-@media (min-width: 768px) {
-  .swipe {
+/* 좁은 화면: 패키지 이름과 현재 버전을 위에 두고 두 방법을 나란히 놓는다. */
+@media (max-width: 767px) {
+  table,
+  thead,
+  tbody,
+  tfoot {
+    display: block;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  thead th:nth-child(-n + 2) {
     display: none;
+  }
+
+  th,
+  td {
+    min-width: 0;
+    padding: 10px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  tbody tr {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  tbody th,
+  tbody td:not([data-plan]),
+  tfoot th {
+    grid-column: 1 / -1;
+    padding-block: 4px;
+    border-bottom: 0;
+  }
+
+  tbody td:not([data-plan])::before {
+    content: '현재 ';
+    color: var(--ink-2);
+  }
+
+  tbody td:not([data-plan]) .sub {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  td[data-plan]:not(.picked) {
+    border-bottom: 0;
+  }
+
+  td[data-plan]::before {
+    display: block;
+    content: attr(data-plan);
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+
+  .picked,
+  thead .picked,
+  tfoot .picked {
+    border: 2px solid var(--brand);
+  }
+
+  .version {
+    white-space: normal;
   }
 }
 </style>
