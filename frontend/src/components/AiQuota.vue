@@ -14,6 +14,7 @@ watch(() => props.refreshKey, (isPending) => !isPending && refreshAiUsage(), { i
 <template>
   <p class="small muted">
     <template v-if="aiKey">내 키를 쓰는 중이라 횟수가 줄지 않습니다. </template>
+    <template v-else-if="usage && !usage.enabled">내 AI 키를 등록하면 AI를 쓸 수 있습니다. </template>
     <template v-else-if="usage">AI를 {{ usage.remaining }}번 더 쓸 수 있습니다. </template>
     <RouterLink :to="{ name: 'ai-usage' }">AI 사용 한도 보기</RouterLink>
   </p>

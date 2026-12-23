@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { aiUsage, refreshAiUsage } from '@/api/ai'
 import { createProject, readPyproject, uploadDependencyFile } from '@/api/projects'
 import FileDropZone from '@/components/FileDropZone.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -18,6 +19,8 @@ import { readProjectInfo } from './projectInfo'
 import ProjectSummaryList from './ProjectSummaryList.vue'
 
 const route = useRoute()
+// AI가 꺼져 있으면 제안 버튼이 없으므로 안내를 바꾼다.
+refreshAiUsage()
 const router = useRouter()
 const { projects, isLoading, errorMessage, load } = useProjects()
 const { overviews, steps } = useProjectOverviews(projects)
@@ -136,7 +139,11 @@ watch(isCreating, focusForm, { flush: 'post' })
       </template>
       <template v-else>
         <template v-if="kind === 'new'">
-          <p class="small muted">만들 서비스를 적어 제안을 받거나, 아래에 직접 적고 쓸 패키지를 고르세요.</p>
+          <p v-if="aiUsage && !aiUsage.enabled" class="small muted">
+            이름과 설명을 직접 적고 쓸 패키지를 고르세요.
+            <template v-if="aiUsage.own_key_enabled"><RouterLink :to="{ name: 'account' }">내 AI 키를 등록하면</RouterLink> 제안을 받을 수 있습니다.</template>
+          </p>
+          <p v-else class="small muted">만들 서비스를 적어 제안을 받거나, 아래에 직접 적고 쓸 패키지를 고르세요.</p>
           <ProjectIdeas @choose="choose" />
         </template>
         <template v-else>
