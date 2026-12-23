@@ -25,7 +25,7 @@ export const FILE_GROUPS = [
   { label: 'lock 파일', names: ['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pylock.toml', 'pdm.lock'] },
 ]
 
-export const FILE_HINT = '100KB까지, lock 파일은 2MB까지 · 패키지 99개까지'
+export const FILE_HINT = '100KB까지(lock 파일은 2MB까지), 패키지는 99개까지'
 
 // 서버에 보내기 전에 알 수 있는 문제. 없으면 빈 문자열.
 export function findFileProblem({ name, size }) {

@@ -64,7 +64,7 @@ async function restore() {
   try {
     const { data } = await restoreDependencyFile(props.projectId, picked.value.id)
     dialog.value.close()
-    showToast('지난 파일로 되돌렸어요.')
+    showToast('지난 파일로 되돌렸습니다.')
     emit('restored', data)
   } catch (error) {
     message.value = parseApiError(error).message
@@ -81,7 +81,7 @@ async function restore() {
       <li v-for="file in past" :key="file.id" class="row">
         <span class="row__text">
           <strong>{{ formatDateTime(file.created_at) }}</strong>
-          <span class="small muted">{{ fileSource(file.source).text }} · 패키지 {{ file.package_count }}개</span>
+          <span class="small muted">{{ fileSource(file.source).text }}, 패키지 {{ file.package_count }}개</span>
         </span>
         <button class="btn btn--small btn--text" type="button" @click="open(file)">
           <AppIcon name="refresh" :size="16" />되돌리기
@@ -97,7 +97,7 @@ async function restore() {
         <li v-for="(line, index) in changes.removed" :key="`old-${index}`" class="diff__old"><span class="sr-only">빠짐: </span><code>− {{ line }}</code></li>
         <li v-for="(line, index) in changes.added" :key="`new-${index}`" class="diff__new"><span class="sr-only">들어옴: </span><code>+ {{ line }}</code></li>
       </ul>
-      <p v-else>패키지 줄은 지금 파일과 같아요.</p>
+      <p v-else>패키지 목록은 현재 파일과 같습니다.</p>
     </template>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">

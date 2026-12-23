@@ -85,7 +85,7 @@ onMounted(async () => {
         <button class="btn" type="button" :disabled="isPending || answeredKey === ''" @click="submit(true, false)">
           <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞는 아이디어 추천받기' }}
         </button>
-        <p v-if="answeredKey === ''" class="small muted">내 프로젝트로는 이미 추천을 받았어요. 아래 관심 분야로도 받을 수 있어요.</p>
+        <p v-if="answeredKey === ''" class="small muted">내 프로젝트를 바탕으로 한 추천은 이미 받았습니다. 관심 분야로도 받을 수 있습니다.</p>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
           <p class="lines muted">
@@ -97,7 +97,7 @@ onMounted(async () => {
       <details>
         <summary>관심 분야로 프로젝트 아이디어 추천받기</summary>
         <div class="stack">
-          <p class="small muted">최대 {{ MAX_INTERESTS }}개까지 고를 수 있어요. {{ interests.length }}/{{ MAX_INTERESTS }}</p>
+          <p class="small muted">최대 {{ MAX_INTERESTS }}개까지 고를 수 있습니다. {{ interests.length }}/{{ MAX_INTERESTS }}</p>
           <div class="chips" role="group" aria-label="관심 분야">
             <button
               v-for="name in basis.interests"

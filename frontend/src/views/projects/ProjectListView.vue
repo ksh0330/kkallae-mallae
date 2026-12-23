@@ -24,7 +24,7 @@ const { overviews, steps } = useProjectOverviews(projects)
 const START_STEPS = [
   { icon: 'upload', title: '의존성 파일', text: '새로 만들거나 쓰던 파일을 올립니다.' },
   { icon: 'search', title: '분석', text: '알려진 취약점을 찾습니다.' },
-  { icon: 'alert', title: '취약점 대응', text: '바꿀 버전을 적용하거나 승인을 요청합니다.' },
+  { icon: 'alert', title: '취약점 대응', text: '변경할 버전을 적용하거나 승인을 요청합니다.' },
 ]
 const FIRST_STEP = [{
   key: 'create', kind: 'create', icon: 'plus', title: '첫 프로젝트 만들기',
@@ -36,8 +36,8 @@ const isCreating = computed(() => route.query.new === '1')
 // 처음에 새 프로젝트인지 쓰던 프로젝트인지 고른다.
 const kind = computed(() => (isCreating.value && ['new', 'existing'].includes(route.query.kind) ? route.query.kind : ''))
 const KINDS = [
-  { value: 'new', icon: 'spark', title: '새 프로젝트', text: '아이디어와 패키지를 고르면 의존성 파일을 만들어 드려요.' },
-  { value: 'existing', icon: 'upload', title: '기존 프로젝트', text: '쓰던 의존성 파일을 올리면 정보를 채워 드려요.' },
+  { value: 'new', icon: 'spark', title: '새 프로젝트', text: '아이디어와 패키지를 고르면 의존성 파일을 만듭니다.' },
+  { value: 'existing', icon: 'upload', title: '기존 프로젝트', text: '기존 의존성 파일을 올리면 정보가 자동으로 입력됩니다.' },
 ]
 const pickKind = (value) => router.push({ name: 'project-list', query: { new: '1', ...(value && { kind: value }) } })
 
@@ -88,12 +88,12 @@ async function save(values, packages) {
       ? new File([`${packages.map((item) => item.requirement).join('\n')}\n`], 'requirements.txt', { type: 'text/plain' })
       : null
   const { data } = await createProject({ ...values, kind: kind.value })
-  let notice = '프로젝트를 만들었어요.'
+  let notice = '프로젝트를 만들었습니다.'
   if (upload) {
     try {
       await uploadDependencyFile(data.id, upload)
     } catch {
-      notice = '프로젝트는 만들었지만 의존성 파일은 저장하지 못했어요. 첫 단계에서 다시 올려 주세요.'
+      notice = '프로젝트는 만들었지만 의존성 파일을 저장하지 못했습니다. 첫 단계에서 다시 올려 주세요.'
     }
   }
   showToast(notice)
@@ -166,7 +166,7 @@ watch(isCreating, focusForm, { flush: 'post' })
       </div>
       <div v-else-if="!projects.length" class="empty">
         <NextSteps :steps="FIRST_STEP" />
-        <h2 class="h2">만든 뒤에는 이렇게 진행해요</h2>
+        <h2 class="h2">프로젝트 진행 순서</h2>
         <StepFlow :steps="START_STEPS" />
         <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>
       </div>
