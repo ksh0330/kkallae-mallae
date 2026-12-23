@@ -1,7 +1,6 @@
 import axios from 'axios'
 import { aiKey, aiKeyHeaders } from './aiKey'
-
-export const AUTH_TOKEN_STORAGE_KEY = 'depverdict_auth_token'
+import { currentToken } from './session'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
 
@@ -22,12 +21,12 @@ export function onUnauthorized(handler) {
 
 // DRF TokenAuthentication 헤더 자동 첨부
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+  const token = currentToken()
   if (token && !config.skipAuth) {
     config.headers.Authorization = `Token ${token}`
   }
   // AI를 부르는 요청(config.aiKey)에만 사용자의 키를 싣는다. 객체를 주면 저장 전의 값을 확인한다.
-  const own = config.aiKey === true ? aiKey.value?.owner === token && aiKey.value : config.aiKey
+  const own = config.aiKey === true ? aiKey.value : config.aiKey
   if (own) Object.assign(config.headers, aiKeyHeaders(own))
   return config
 })
@@ -35,7 +34,7 @@ apiClient.interceptors.request.use((config) => {
 // 로그인·가입 요청(skipAuth)의 401은 화면에서 직접 처리한다.
 apiClient.interceptors.response.use(undefined, (error) => {
   const sent = error.config?.headers?.Authorization
-  const current = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+  const current = currentToken()
   // 늦게 도착한 예전 토큰의 401이 새 로그인을 지우지 않게 한다.
   if (error.response?.status === 401 && sent && sent === `Token ${current}`) {
     handleUnauthorized?.()

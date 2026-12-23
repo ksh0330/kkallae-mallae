@@ -1,5 +1,7 @@
 // 표준 오류 응답 {error: {code, message, details}}를 화면에서 쓰기 쉬운 형태로 바꾼다.
 export function parseApiError(error) {
+  // 보내기 전에 화면이 멈춘 요청
+  if (error?.notice) return { status: null, code: error.code, message: error.notice, fields: {} }
   const status = error?.response?.status ?? null
   const body = error?.response?.data?.error
   if (body?.message) {

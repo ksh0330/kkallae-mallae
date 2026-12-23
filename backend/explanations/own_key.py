@@ -7,6 +7,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+from django.views.decorators.debug import sensitive_variables
 from rest_framework import status
 
 from config.exceptions import AppAPIException
@@ -30,6 +31,7 @@ class OwnKeyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    @sensitive_variables()
     def __call__(self, request):
         key = request.META.pop('HTTP_X_AI_KEY', '').strip()
         provider = request.META.pop('HTTP_X_AI_PROVIDER', '').strip()

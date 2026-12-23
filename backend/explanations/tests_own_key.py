@@ -3,7 +3,9 @@ import logging
 from unittest import mock
 
 import requests
-from django.test import override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.views.debug import ExceptionReporter
+from django.views.decorators.debug import sensitive_variables
 
 from explanations.models import AIExplanation
 from explanations.providers import PROVIDERS
@@ -165,7 +167,78 @@ class OwnKeyTest(ProjectAPITestCase):
         self.assertEqual(result.data['error']['code'], 'AI_KEY_INVALID')
         self.assertEqual(AIExplanation.objects.count(), 0)
 
+    def test_nothing_is_sent_when_ai_is_turned_off(self):
+        with self.settings(AI_EXPLANATION_ENABLED=False), mock.patch(CALL) as sent, mock.patch(GMS_CALL) as gms:
+            for path, body in [('/api/ai/key-check/', {}), (IDEAS, {'text': '장보기 서비스'})]:
+                with self.subTest(path=path):
+                    result = self.client.post(path, body, format='json', **headers('openai'))
+                    self.assertEqual((result.status_code, result.data['error']['code']), (503, 'AI_DISABLED'))
+            self.assertEqual(self.client.get('/api/ai/status/').data, {'enabled': False, 'own_key_enabled': False})
+        sent.assert_not_called()
+        gms.assert_not_called()
+
+    def test_status_tells_that_an_own_key_works_without_gms(self):
+        with self.settings(GMS_API_KEY=''):
+            self.assertEqual(self.client.get('/api/ai/status/').data, {'enabled': False, 'own_key_enabled': True})
+            usage = self.client.get('/api/ai/usage/').data
+        self.assertEqual((usage['enabled'], usage['own_key_enabled']), (False, True))
+
+    @override_settings(DEBUG=True)
+    def test_unexpected_errors_do_not_show_the_key_in_debug_mode(self):
+        def explode(*args, headers, **kwargs):
+            leaked = dict(headers)  # 외부 라이브러리의 지역 변수에 키가 있는 상황
+            raise RuntimeError(f'unexpected {leaked}')
+
+        self.client.raise_request_exception = False
+        for path in ['/api/ai/key-check/', IDEAS]:
+            with self.subTest(path=path), mock.patch(CALL, side_effect=explode), \
+                    self.assertLogs('explanations.gms', 'ERROR') as logs:
+                result = self.client.post(path, {'text': '장보기 서비스'}, format='json', **headers('openai'))
+            self.assertEqual((result.status_code, result.data['error']['code']), (503, 'AI_UNAVAILABLE'))
+            self.assertNotIn(SECRET, result.content.decode() + '\n'.join(logs.output))
+
+    @override_settings(DEBUG=True)
+    def test_debug_error_page_has_no_key(self):
+        self.client.raise_request_exception = False
+        for provider in PROVIDERS:
+            for path, broken in [('/api/ai/key-check/', 'explanations.views.own_key_failure'),
+                                 (IDEAS, 'explanations.services._finish')]:
+                with self.subTest(path=path, provider=provider), self.assertLogs('django.request', 'ERROR') as logs, \
+                        mock.patch(CALL, return_value=response(401)), \
+                        mock.patch(broken, side_effect=RuntimeError('boom')):
+                    result = self.client.post(
+                        path, {'text': f'장보기 {provider}'}, format='json', HTTP_ORIGIN='http://localhost:5173',
+                        HTTP_ACCEPT='text/html', **headers(provider))
+                page = result.content.decode()
+                self.assertEqual(result.status_code, 500)
+                self.assertIn('boom', page)
+                self.assertIn('Local vars', page)  # 지역 변수까지 보여 주는 개발용 오류 화면이다.
+                self.assertNotIn(SECRET, page)
+                self.assertNotIn(SECRET, '\n'.join(logs.output))
+
     def test_browser_may_send_the_headers(self):
         result = self.client.options(
             IDEAS, HTTP_ORIGIN='http://localhost:5173', HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST')
         self.assertIn('x-ai-key', result['access-control-allow-headers'])
+
+
+@override_settings(DEBUG=True)
+class DebugReportTest(SimpleTestCase):
+    """Django의 기본 설정은 DEBUG=True에서 sensitive_variables를 무시한다."""
+
+    def report(self, request=None):
+        @sensitive_variables()
+        def fails(value):
+            raise RuntimeError('boom')
+
+        try:
+            fails(SECRET[:-4] + SECRET[-4:])
+        except RuntimeError as exc:
+            reporter = ExceptionReporter(request, type(exc), exc, exc.__traceback__)
+            return reporter.get_traceback_html() + reporter.get_traceback_text()
+
+    def test_sensitive_values_are_hidden_in_debug_mode(self):
+        self.assertNotIn(SECRET, self.report())
+
+    def test_key_header_is_hidden_even_before_it_is_removed(self):
+        self.assertNotIn(SECRET, self.report(RequestFactory().post('/', HTTP_X_AI_KEY=SECRET)))

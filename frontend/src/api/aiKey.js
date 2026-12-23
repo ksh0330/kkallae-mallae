@@ -1,7 +1,8 @@
 import { ref } from 'vue'
+import { currentUserId } from './session'
 
 // 사용자가 가져온 AI 키. 이 탭의 sessionStorage에만 두고, AI를 부르는 요청에만 헤더로 보낸다.
-// owner는 저장할 때의 로그인 토큰이다. 다른 탭에서 계정이 바뀌면 그 계정의 요청에는 싣지 않는다.
+// owner는 키를 등록한 사용자의 id, checked는 연결을 확인했는지이다. 지금 로그인한 사람의 키가 아니면 바로 지운다.
 const STORAGE_KEY = 'depverdict_ai_key'
 
 // 서버의 목록(backend/explanations/providers.py)과 같아야 한다. 각 회사의 첫 모델이 기본값이다.
@@ -35,12 +36,17 @@ export const AI_PROVIDERS = [
   },
 ]
 
+const isMine = (value) => Boolean(value?.owner) && value.owner === currentUserId()
+
 function load() {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY))
+    const value = JSON.parse(sessionStorage.getItem(STORAGE_KEY))
+    if (isMine(value)) return value
   } catch {
-    return null
+    // 읽을 수 없는 값은 아래에서 지운다.
   }
+  sessionStorage.removeItem(STORAGE_KEY)
+  return null
 }
 
 export const aiKey = ref(load())
@@ -55,8 +61,18 @@ export function removeAiKey() {
   sessionStorage.removeItem(STORAGE_KEY)
 }
 
-export const aiKeyHeaders = ({ provider, model, key }) => ({
-  'X-AI-Provider': provider,
-  'X-AI-Model': model,
-  'X-AI-Key': key,
-})
+// 로그인한 사람이 바뀌었으면 앞사람의 키를 지운다.
+export function dropForeignAiKey() {
+  if (aiKey.value && !isMine(aiKey.value)) removeAiKey()
+}
+
+// 보내기 직전에 부른다. 지금 로그인한 사람의 키가 아니면 지우고 요청을 멈춘다.
+// 키 없이 그대로 보내면 화면에는 "내 키"인데 하루 횟수가 줄어들기 때문이다.
+export function aiKeyHeaders(value) {
+  if (!isMine(value)) {
+    removeAiKey()
+    const notice = '로그인한 계정이 바뀌어 AI 키를 지우고 요청을 보내지 않았습니다. 다시 누르면 키 없이 하루 횟수를 씁니다.'
+    throw Object.assign(new Error(notice), { code: 'AI_KEY_OWNER', notice })
+  }
+  return { 'X-AI-Provider': value.provider, 'X-AI-Model': value.model, 'X-AI-Key': value.key }
+}
