@@ -24,7 +24,10 @@
 
 ## 3. 담당
 
-AI 설명만 김승현으로 옮기고, 나머지 분담은 기존과 같습니다.
+**2026-12-23부터:** 하연주는 backend 전체, 문서, 발표 자료를 맡고 김승현은 frontend를 맡습니다. `.gitignore` 만들기 화면은 하연주가 만들었습니다.
+아래 표와 작업 순서, 일정, 4절 1~3번과 5번, 5절의 담당 열은 2026-12-22에 정한 처음 분담입니다. 지금 담당과 다르면 위의 내용을 따릅니다.
+
+처음 분담에서는 AI 설명만 김승현으로 옮기고, 나머지는 그 전과 같게 두었습니다.
 
 | | 하연주 | 김승현 |
 |---|---|---|
@@ -80,9 +83,9 @@ AI 설명만 김승현으로 옮기고, 나머지 분담은 기존과 같습니�
 |---|---|---|
 | `Project` | 김승현 | `owner`, `name`, `description`, `python_version`(예: `3.11.9`), `platforms`(JSON, 예: `["windows","macos"]`), `created_at` |
 | `ProjectMember` | 김승현 | `project`, `user`, `role`(`owner`/`member`), UNIQUE(`project`, `user`) |
-| `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `created_at`. 수정하지 않고 새로 추가 |
+| `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
 | `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
-| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON) 추가 |
+| `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
 | `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
@@ -249,16 +252,16 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음 |
 | GET | `/api/accounts/me/` | 김승현 | |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
-| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, 없으면 `null`) 포함 |
+| GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함 |
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
-| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400 |
+| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고 |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
-| GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans` 포함 |
+| GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
@@ -299,7 +302,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
-- AI 설명, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+- AI 설명, 고정 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ### 고정 버전 추천
 
