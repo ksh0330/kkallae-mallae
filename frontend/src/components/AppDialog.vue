@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 
 // 화면을 옮기지 않고 안내하거나 확인받는 창. 브라우저의 dialog가 Esc로 닫기와 포커스 가두기, 닫은 뒤 원래 버튼으로 돌아가기를 맡는다.
@@ -13,6 +14,18 @@ defineExpose({
   open: () => dialog.value.showModal(),
   close: () => dialog.value.close(),
 })
+
+// 상단 메뉴처럼 화면이 바뀌어도 남는 곳에서 연 창도 이동하면 닫는다.
+// 주소가 같아도 실행되므로 이미 로그인 화면에 있을 때 로그인을 눌러도 닫힌다.
+const stopWatching = useRouter().afterEach(async (to, from) => {
+  if (!dialog.value?.open) return
+  dialog.value.close()
+  if (to.path === from.path) return
+  // 창을 열었던 버튼이 아니라 새 화면에서 이어서 쓰게 한다.
+  await nextTick()
+  document.querySelector('main')?.focus({ preventScroll: true })
+})
+onBeforeUnmount(stopWatching)
 </script>
 
 <template>
