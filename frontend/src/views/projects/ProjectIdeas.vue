@@ -5,21 +5,22 @@ import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
+import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 
 // AI의 제안을 고르면 아래 만들기 폼을 채운다. 고르지 않고 직접 써도 된다.
 const emit = defineEmits(['choose'])
 
 const isEnabled = ref(false)
-const text = ref('')
-const ideas = ref([])
+const text = useKept('ideas:text', '')
+const ideas = useKept('ideas:ideas', [])
 // 맞춤 추천의 근거. 받지 못하면 직접 적는 제안만 보여준다.
 const basis = ref(null)
-const interests = ref([])
+const interests = useKept('ideas:interests', [])
 const interestKey = computed(() => [...interests.value].sort().join())
-const isPersonal = ref(false)
+const isPersonal = useKept('ideas:isPersonal', false)
 // 근거가 같으면 답도 같으므로 다시 누르지 못하게 한다.
-const answeredKey = ref(null)
+const answeredKey = useKept('ideas:answeredKey', null)
 
 const { isPending, message, fields, submit } = useSubmit(async (personal) => {
   isPersonal.value = personal

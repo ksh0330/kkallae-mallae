@@ -7,6 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
+import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 
 // 패키지 이름을 모를 때 용도나 만들 기능으로 고른다. 다른 폼 안에서 쓰므로 form을 만들지 않는다.
@@ -20,8 +21,8 @@ const emit = defineEmits(['pick'])
 const purposes = ref([])
 const purposeId = ref('')
 const isEnabled = ref(false)
-const text = ref('')
-const ideas = ref(null)
+const text = useKept(`packages:${props.projectId}:text`, '')
+const ideas = useKept(`packages:${props.projectId}:ideas`, null)
 const packages = computed(() =>
   purposeId.value ? purposes.value.find(({ id }) => id === purposeId.value).packages : (ideas.value ?? []),
 )

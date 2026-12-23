@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { refreshAiUsage } from '@/api/ai'
 import { recommendPins } from '@/api/projects'
 import { isTimeout, parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
@@ -7,6 +8,7 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import { saveFile } from '@/composables/saveFile'
+import { useKept } from '@/composables/useKept'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import ApplyChanges from './ApplyChanges.vue'
@@ -27,7 +29,7 @@ const STEPS = [
 const count = computed(() => unpinnedLines(props.run).length)
 const pending = ref(false)
 const failure = ref(null)
-const result = ref(null)
+const result = useKept(`pins:${props.run.id}`, null)
 const title = ref(null)
 
 const picked = computed(() => result.value.recommendations.filter((item) => item.version))
@@ -71,6 +73,7 @@ async function ask() {
     failure.value = describe(error)
   } finally {
     pending.value = false
+    refreshAiUsage()
   }
   if (!result.value) return
   // 긴 결과가 한 화면에 들어오도록 제목을 맨 위로 올린다.

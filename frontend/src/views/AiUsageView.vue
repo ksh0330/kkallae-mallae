@@ -105,7 +105,7 @@ onMounted(load)
     <section class="section stack">
       <h2 class="h2">자주 묻는 질문</h2>
       <div>
-        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more">
+        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more faq">
           <summary>{{ question }}</summary>
           <p class="answer muted"><SentenceLines :text="answer" /></p>
         </details>
@@ -163,6 +163,15 @@ onMounted(load)
 
 .what {
   display: block;
+}
+
+.faq {
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-lead);
+}
+
+.faq > summary {
+  padding-block: 14px;
 }
 
 .answer {

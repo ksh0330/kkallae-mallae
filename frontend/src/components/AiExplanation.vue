@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { createExplanation, isExplanationEnabled } from '@/api/ai'
+import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 import AppIcon from './AppIcon.vue'
 import TaskProgress from './TaskProgress.vue'
@@ -14,7 +15,7 @@ const props = defineProps({
 })
 
 const isEnabled = ref(false)
-const explanation = ref(null)
+const explanation = useKept(`explain:${props.target}:${props.targetId}`, null)
 const { isPending, message, submit } = useSubmit(async () => {
   const { data } = await createExplanation(props.target, props.targetId)
   explanation.value = data
