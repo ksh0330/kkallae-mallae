@@ -25,7 +25,7 @@ TEAM = (
 # 팀이 2명이던 때의 사용자명. 그때 만든 계정이면 지금 이름으로 바꾼다.
 OLD_USERNAMES = {LEADER[1]: '시연팀장', MATE[1]: '시연팀원'}
 PROJECT = {
-    'name': '[시연] 여행 일정 공유', 'description': '시연용 프로젝트입니다. 팀원과 여행 일정을 함께 짜는 서비스입니다.',
+    'name': '여행 일정 공유', 'description': '팀원과 여행 일정을 함께 짜는 서비스입니다.',
     'python_version': '3.12.9', 'platforms': ['windows', 'macos'],
 }
 # 알려진 취약점이 있고 두 가지 안의 결과가 서로 다른 버전이다(docs/presentation-evidence.md 3절).
@@ -38,13 +38,13 @@ REQUEST = {
 # team이면 시연 계정 6개가 모두 팀원이고, 아니면 팀장 혼자이다.
 SAMPLES = (
     {
-        'name': '[시연] 개인 지출 기록', 'description': '혼자 쓰는 지출 기록 도구를 새로 시작합니다.',
+        'name': '개인 지출 기록', 'description': '혼자 쓰는 지출 기록 도구를 새로 시작합니다.',
         'python_version': '3.12.10', 'kind': 'new', 'team': False,
         'files': {'requirements.txt': 'openpyxl==3.1.5\npython-dotenv==1.2.4\nschedule==1.2.2\n'},
         'requests': (),
     },
     {
-        'name': '[시연] 독서 모임 서비스', 'description': '읽을 책과 모임 일정을 함께 정하는 서비스입니다.',
+        'name': '독서 모임 서비스', 'description': '읽을 책과 모임 일정을 함께 정하는 서비스입니다.',
         'python_version': '3.12.10', 'kind': 'new', 'team': True,
         'files': {'requirements.txt': 'python-dotenv==1.2.4\n'},
         # (요청자 순번, 패키지, 이유, 처리). 순번 0이 팀장이고, 처리가 없으면 승인 대기로 둔다.
@@ -59,7 +59,7 @@ SAMPLES = (
         ),
     },
     {
-        'name': '[시연] 오래된 Flask 서비스', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
+        'name': '오래된 Flask 서비스', 'description': 'Dockerfile로 배포하는 예전 Flask 서비스입니다.',
         'python_version': '3.11.9', 'kind': 'existing', 'team': True,
         'files': {
             'Dockerfile': 'FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\n'
@@ -74,7 +74,7 @@ SAMPLES = (
         ),
     },
     {
-        'name': '[시연] 이미지 변환 서버', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
+        'name': '이미지 변환 서버', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
         'python_version': '3.11.9', 'kind': 'existing', 'team': False,
         'files': {
             'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',
@@ -87,6 +87,10 @@ SAMPLES = (
 )
 
 
+# 이름 앞에 붙이던 말. 그때 만든 프로젝트는 이름을 바꿔 이어 쓴다.
+OLD_PREFIX = '[시연] '
+
+
 class Command(BaseCommand):
     help = (
         '시연용 계정 6개, 프로젝트 5개, 의존성 파일과 분석 결과, 패키지 추가 요청을 만든다. '
@@ -97,9 +101,15 @@ class Command(BaseCommand):
         parser.add_argument(
             '--password', help=f'시연 계정의 비밀번호. 없으면 환경변수 {PASSWORD_ENV}를 쓴다. '
             '계정이 이미 있으면 생략할 수 있고, 적으면 그 비밀번호로 바꾼다.')
+        parser.add_argument(
+            '--reset', action='store_true',
+            help=f'둘러보기용 프로젝트 {len(SAMPLES)}개를 지우고 처음 상태로 다시 만든다. 직접 만든 프로젝트는 그대로 둔다.')
 
     def handle(self, *args, **options):
         leader, *mates = self._accounts(options['password'] or os.getenv(PASSWORD_ENV, ''))
+        self._rename(leader)
+        if options['reset']:
+            self._reset(leader)
         project = self._project(leader, mates)
         # 외부 조회에 실패하면 여기서 멈춘다. 다시 실행하면 남은 단계부터 이어서 한다.
         run = self._analysis(project)
@@ -138,6 +148,24 @@ class Command(BaseCommand):
         return users
 
     @transaction.atomic
+    def _rename(self, leader):
+        for name in (PROJECT['name'], *(sample['name'] for sample in SAMPLES)):
+            Project.objects.filter(owner=leader, name=OLD_PREFIX + name).update(name=name)
+        Project.objects.filter(owner=leader, name=PROJECT['name']).update(description=PROJECT['description'])
+
+    @staticmethod
+    def _samples_of(leader, sample):
+        # 팀장이 직접 만든 같은 이름의 프로젝트와 구분하려고 설명까지 맞춰 본다.
+        return Project.objects.filter(owner=leader, name=sample['name'], description=sample['description'])
+
+    @transaction.atomic
+    def _reset(self, leader):
+        for sample in SAMPLES:
+            for project in self._samples_of(leader, sample):
+                self.stdout.write(f'프로젝트 {project.name}: 지움')
+                project.delete()
+
+    @transaction.atomic
     def _project(self, leader, mates):
         project = Project.objects.filter(owner=leader, name=PROJECT['name']).first()
         self._report('프로젝트', PROJECT['name'], project is None)
@@ -152,7 +180,7 @@ class Command(BaseCommand):
     def _sample(self, leader, mates, sample):
         team = (leader, *mates)
         with transaction.atomic():
-            project = Project.objects.filter(owner=leader, name=sample['name']).first()
+            project = self._samples_of(leader, sample).first()
             self._report('프로젝트', sample['name'], project is None)
             project = project or create_project(
                 leader, name=sample['name'], description=sample['description'],

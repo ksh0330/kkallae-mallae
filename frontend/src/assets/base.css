@@ -164,6 +164,13 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 textarea.input { height: auto; min-height: var(--control); resize: vertical; }
 .app .input:focus { border-color: var(--brand); outline: 3px solid var(--brand-tint); outline-offset: 0; }
 .input[aria-invalid="true"] { border-color: var(--block); }
+/* 선택 상자의 화살표. 브라우저 모양 대신 그려, 글자 크기를 따라 커지고 오른쪽 여백이 일정하다. */
+.app select.input {
+  appearance: none; padding-right: 2.6em; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356636f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.8em center; background-size: 1.2em 1.2em;
+}
+.app select.input:disabled { cursor: default; }
 .input::placeholder { color: #5d6873; }
 /* 버튼 줄. 화면을 여는 버튼은 왼쪽, 폼을 끝내는 버튼(.actions--end)은 오른쪽에 두고 주 버튼을 맨 끝에 놓는다. 좁으면 폭을 나눠 쓴다. */
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }

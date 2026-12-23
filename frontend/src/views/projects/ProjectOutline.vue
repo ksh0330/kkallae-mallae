@@ -131,8 +131,10 @@ ol {
     color: var(--on-brand);
   }
 
+  /* 고른 단계의 동그라미는 테두리 하나만 둔다. */
   .step--active .step__mark {
     border-color: var(--on-brand);
+    box-shadow: none;
   }
 
   .step__note {

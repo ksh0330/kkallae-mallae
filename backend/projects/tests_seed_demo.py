@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 
 from analysis.models import AnalysisRun
 from analysis.tests.helpers import World, advisory, needs_uv
-from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV, PROJECT, TEAM
+from projects.management.commands.seed_demo import LEADER, MATE, PASSWORD_ENV, PROJECT, SAMPLES, TEAM
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 
 PASSWORD = 'stage-2026'
@@ -122,3 +122,24 @@ class SeedDemoTests(TestCase):
         ), self.assertRaises(CommandError):
             self.seed(password=PASSWORD)
         self.assertEqual(self.counts(), [6, 1, 6, 1, 1, 0])
+
+    def test_reset_restores_only_the_sample_projects(self):
+        self.seed(password=PASSWORD)
+        leader = get_user_model().objects.get(email=LEADER[1])
+        own = Project.objects.create(owner=leader, name=SAMPLES[1]['name'], python_version='3.12.10', platforms=['linux'])
+        sample = Project.objects.exclude(pk=own.pk).get(name=SAMPLES[1]['name'])
+        sample.package_requests.all().delete()
+        travel = Project.objects.get(name=PROJECT['name'])
+        self.seed(reset=True)
+        self.assertEqual(set(Project.objects.filter(pk__in=[own.pk, travel.pk, sample.pk])), {own, travel})
+        self.assertEqual(Project.objects.count(), 6)
+        self.assertEqual(PackageRequest.objects.count(), 9)
+
+    def test_renames_projects_made_with_the_old_prefix(self):
+        self.seed(password=PASSWORD)
+        for project in Project.objects.all():
+            Project.objects.filter(pk=project.pk).update(name=f'[시연] {project.name}')
+        ids = set(Project.objects.values_list('id', flat=True))
+        self.seed()
+        self.assertEqual(set(Project.objects.values_list('id', flat=True)), ids)
+        self.assertFalse(Project.objects.filter(name__startswith='[시연]').exists())
