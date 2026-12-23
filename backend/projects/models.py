@@ -62,6 +62,8 @@ class DependencyFile(models.Model):
     class Source(models.TextChoices):
         UPLOAD = 'upload', '업로드'
         REQUEST = 'request', '추가 요청 승인'
+        RESTORE = 'restore', '지난 파일로 되돌림'
+        VERSION = 'version', '버전 변경'
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='dependency_files')
     raw_content = models.TextField()
