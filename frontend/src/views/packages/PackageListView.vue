@@ -4,11 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '@/api/errors'
 import { listPackages } from '@/api/packages'
 import AppIcon from '@/components/AppIcon.vue'
-import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { LAST_QUERY, formatDate, historyText, historyTone, objectParticle } from './labels'
 import { plainSummary } from './plainNames'
+import PackagePagination from './PackagePagination.vue'
 import StatusTag from './StatusTag.vue'
 
 const PAGE_SIZE = 20
@@ -130,7 +130,7 @@ watch(
             </tr>
           </tbody>
         </table>
-        <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
+        <PackagePagination :page="page" :total-pages="pageCount" :to="pageLink" />
         <div class="help">
           <details class="more small">
             <summary>취약점 이력이 많으면 위험한가요?</summary>
