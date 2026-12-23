@@ -1,16 +1,21 @@
 <script setup>
 import { ref, useTemplateRef } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 
-// 세 단계의 화면은 같은 데모 프로젝트를 차례로 찍은 것이다. 버전과 개수가 서로 맞아야 한다.
+// 세 단계의 화면은 실제 화면을 줄여 코드로 그린 것이다. 같은 데모 프로젝트라 버전과 개수가 서로 맞아야 한다.
+const PACKAGES = [
+  { name: 'djangorestframework', from: '3.16.1', to: '3.18.2', count: 5 },
+  { name: 'requests', from: '2.32.3', to: '2.33.0', count: 2 },
+]
 const STEPS = [
-  { title: '올리기', text: '의존성 파일을 올립니다.', image: 'upload', width: 544, height: 214, alt: 'requirements.txt에 djangorestframework 3.16.1과 requests 2.32.3이 적혀 있는 의존성 파일 화면' },
-  { title: '분석하기', text: '취약한 패키지를 찾습니다.', image: 'check', width: 544, height: 314, alt: '두 패키지에 취약점 발견 표시가 붙은 분석 결과 화면' },
-  { title: '고치기', text: '바뀌는 줄을 보고 적용합니다.', image: 'fix', width: 520, height: 398, alt: '두 패키지의 버전을 3.18.2와 2.33.0으로 바꾸는 확인 화면' },
+  { key: 'upload', icon: 'upload', title: '올리기', text: '의존성 파일을 올립니다.', label: 'requirements.txt에 djangorestframework 3.16.1과 requests 2.32.3이 적혀 있는 화면' },
+  { key: 'check', icon: 'search', title: '분석하기', text: '취약한 패키지를 찾습니다.', label: 'djangorestframework에서 취약점 5개, requests에서 2개를 찾은 화면' },
+  { key: 'fix', icon: 'refresh', title: '고치기', text: '바뀌는 줄을 보고 적용합니다.', label: 'djangorestframework는 3.18.2로, requests는 2.33.0으로 바꾸는 화면' },
 ]
 const current = ref(0)
 const tabs = useTemplateRef('tabs')
 
-// 화살표 키로도 단계를 옮긴다.
+// 좌우 화살표로도 단계를 옮긴다.
 function move(offset) {
   current.value = (current.value + offset + STEPS.length) % STEPS.length
   tabs.value[current.value].focus()
@@ -19,67 +24,93 @@ function move(offset) {
 
 <template>
   <div class="flow3">
-    <div class="flow3__tabs" role="tablist" aria-label="사용 단계" aria-orientation="vertical" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.down.prevent="move(1)">
+    <div class="flow3__tabs" role="tablist" aria-label="사용 단계" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
       <button
         v-for="(step, index) in STEPS"
-        :id="`flow-tab-${index}`"
+        :id="`flow-tab-${step.key}`"
         ref="tabs"
-        :key="step.image"
+        :key="step.key"
         type="button"
         role="tab"
+        :class="{ passed: index <= current }"
         :aria-selected="current === index"
         aria-controls="flow-panel"
         :tabindex="current === index ? 0 : -1"
         @click="current = index"
       >
+        <span class="flow3__dot"><AppIcon :name="step.icon" :size="20" /></span>
         <strong>{{ step.title }}</strong>
-        <span class="flow3__text">{{ step.text }}</span>
       </button>
     </div>
-    <div id="flow-panel" class="flow3__panel" role="tabpanel" :aria-labelledby="`flow-tab-${current}`">
-      <!-- 세 그림을 같은 칸에 겹쳐 두어 바꿔도 높이가 흔들리지 않는다. -->
-      <img
-        v-for="(step, index) in STEPS"
-        :key="step.image"
-        :class="{ shown: current === index }"
-        :src="`/images/home-step-${step.image}.webp`"
-        :width="step.width"
-        :height="step.height"
-        :alt="step.alt"
-        :aria-hidden="current !== index"
-      />
+    <p class="flow3__text">{{ STEPS[current].text }}</p>
+    <div id="flow-panel" class="flow3__panel" role="tabpanel" :aria-labelledby="`flow-tab-${STEPS[current].key}`">
+      <div class="flow3__track" :style="{ transform: `translateX(-${current * 100}%)` }">
+        <div v-for="(step, index) in STEPS" :key="step.key" class="flow3__slide" role="img" :aria-label="step.label" :aria-hidden="current !== index">
+          <div class="mock">
+            <template v-if="step.key === 'upload'">
+              <p class="mock__title">의존성 파일</p>
+              <div class="mock__file">
+                <p class="mock__name"><AppIcon name="file" :size="16" />requirements.txt <span>2줄</span></p>
+                <p v-for="(pkg, line) in PACKAGES" :key="pkg.name" class="mock__line"><span>{{ line + 1 }}</span><code>{{ pkg.name }}=={{ pkg.from }}</code></p>
+              </div>
+            </template>
+            <template v-else-if="step.key === 'check'">
+              <p class="mock__title">패키지별 결과</p>
+              <div v-for="pkg in PACKAGES" :key="pkg.name" class="mock__row">
+                <p><strong>{{ pkg.name }}</strong><span>{{ pkg.from }}</span><span class="tag v-block"><AppIcon name="alert" />취약점 발견</span></p>
+                <p class="mock__count">취약점 {{ pkg.count }}개</p>
+              </div>
+            </template>
+            <template v-else>
+              <p class="mock__title">2줄이 바뀝니다</p>
+              <div v-for="pkg in PACKAGES" :key="pkg.name" class="mock__diff">
+                <p class="del"><code>- {{ pkg.name }}=={{ pkg.from }}</code></p>
+                <p class="add"><code>+ {{ pkg.name }}=={{ pkg.to }}</code></p>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* 왼쪽은 단계 이름을 세로로, 오른쪽은 그 단계의 화면. 상자 없이 얇은 선으로 지금 단계를 표시한다. */
-.flow3 { display: grid; gap: 24px; width: 100%; max-width: var(--frame); margin-inline: auto; }
-.flow3__tabs { display: grid; align-content: center; border-left: 2px solid var(--line); }
-button {
-  display: grid; justify-items: start; gap: 6px; margin-left: -2px; padding: 12px 0 12px 20px; border: 0; border-left: 2px solid transparent;
-  background: none; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer;
+.flow3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(100%, 760px); margin-inline: auto; }
+.flow3__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+button { position: relative; display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+/* 점과 점을 잇는 선. 지나온 곳까지 채운다. */
+button + button::before { content: ''; position: absolute; top: 21px; right: calc(50% + 30px); width: calc(100% - 60px); height: 3px; border-radius: 2px; background: var(--line); transition: background-color 0.3s; }
+button.passed::before { background: var(--brand); }
+.flow3__dot { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 50%; background: var(--ground); transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+button.passed .flow3__dot { border-color: var(--brand); color: var(--brand); }
+button[aria-selected='true'] { color: var(--ink); }
+button[aria-selected='true'] .flow3__dot { background: var(--brand); color: var(--on-brand); box-shadow: 0 0 0 5px var(--brand-tint); }
+button:hover .flow3__dot { border-color: var(--brand); }
+button strong { font-size: var(--fs-lead); }
+.flow3__text { margin: 0; color: var(--ink-2); text-align: center; }
+.flow3__panel { overflow: hidden; border-radius: 16px; background: var(--brand-tint); }
+/* 세 화면을 옆으로 나란히 두고 밀어서 바꾼다. 높이는 가장 긴 화면에 맞는다. */
+.flow3__track { display: flex; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.flow3__slide { display: grid; flex: 0 0 100%; min-width: 0; align-items: center; padding: clamp(12px, 4vw, 40px); }
+.mock {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: min(100%, 540px); margin-inline: auto; padding: clamp(14px, 3vw, 24px);
+  border-radius: var(--radius-card); background: var(--ground); box-shadow: 0 16px 40px rgb(20 26 60 / 0.14); font-size: clamp(13px, 3.6vw, 16px);
 }
-button:hover strong { color: var(--brand); }
-button[aria-selected='true'] { border-left-color: var(--brand); color: var(--ink); }
-strong { font-size: var(--fs-lead); font-weight: 700; transition: font-size 0.25s; }
-[aria-selected='true'] strong { font-size: clamp(22px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.03em; }
-.flow3__text { display: none; color: var(--ink-2); }
-[aria-selected='true'] .flow3__text { display: block; }
-.flow3__panel { display: grid; padding: clamp(12px, 4vw, 48px); border-radius: 16px; background: var(--brand-tint); }
-img {
-  grid-area: 1 / 1; place-self: center; width: 100%; max-width: 640px; height: auto; border-radius: var(--radius-card);
-  background: var(--ground); box-shadow: 0 16px 40px rgb(20 26 60 / 0.16); opacity: 0; transform: translateY(16px);
-  transition: opacity 0.4s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-img.shown { opacity: 1; transform: none; }
-/* 휴대폰에서는 화면 속 글자가 읽히게 크게 두고 옆으로 밀어 본다. */
-@media (max-width: 599px) {
-  .flow3__panel { overflow: auto hidden; padding: 12px; }
-  img { width: 480px; max-width: none; justify-self: start; }
-}
-@media (min-width: 900px) {
-  .flow3 { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 48px; }
-}
-@media (prefers-reduced-motion: reduce) { strong, img { transition: none; } }
+.mock p { margin: 0; }
+.mock code { overflow-wrap: anywhere; }
+.mock__title { font-size: 1.15em; font-weight: 800; }
+.mock__file { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.mock__name { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--brand-tint); font-weight: 700; }
+.mock__name span, .mock__count, .mock__line > span { color: var(--ink-2); font-weight: 400; }
+.mock__line { display: flex; gap: 12px; padding: 4px 12px; }
+.mock__row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mock__row p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mock__row strong { overflow-wrap: anywhere; }
+.mock__row .tag { font-size: 0.9em; }
+.mock__diff { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.mock__diff p { padding: 6px 12px; }
+.del { background: var(--block-bg); }
+.add { background: var(--pass-bg); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .flow3__track, .flow3__dot, button::before { transition: none; } }
 </style>

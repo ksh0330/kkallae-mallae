@@ -47,7 +47,6 @@ const hasLoaded = ref(false)
 const isFileChanged = ref(false)
 const isCreating = ref(Boolean(packageName.value))
 const selectedId = ref(null)
-const list = ref(null)
 let latestLoad = 0
 
 async function load() {
@@ -101,6 +100,7 @@ async function decide(id, body) {
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
     showToast(data.status === 'approved' ? '요청을 승인했어요.' : '요청을 거절했어요.')
+    if (selectedId.value === id) close()
     if (data.status === 'approved') {
       isFileChanged.value = true
       emit('approved')
@@ -142,15 +142,15 @@ function analyse() {
   emit('analyse')
 }
 
-async function close() {
-  const id = selectedId.value
+function close() {
   selectedId.value = null
   if (REQUEST_HASH.test(route.hash)) router.replace({ query: route.query })
-  // 그사이 다른 쪽을 보고 있었으면 닫은 요청이 있는 쪽으로 돌아가 초점을 둔다.
-  const index = sorted.value.findIndex((item) => item.id === id)
-  if (index >= 0) page.value = Math.floor(index / PAGE_SIZE) + 1
-  await nextTick()
-  list.value?.querySelector(`[data-request="${id}"]`)?.focus()
+}
+
+// 줄을 누르면 그 줄 아래를 펼치고, 다시 누르면 접는다.
+function toggle(id) {
+  if (selectedId.value === id) close()
+  else selectedId.value = id
 }
 
 watch(() => props.memberCount, load, { immediate: true })
@@ -164,7 +164,9 @@ watch(
   () => route.hash,
   (hash) => {
     const id = hash.match(REQUEST_HASH)?.[1]
-    if (id) selectedId.value = Number(id)
+    if (!id) return
+    selectedId.value = Number(id)
+    nextTick(() => document.getElementById(`request-${id}`)?.scrollIntoView())
   },
   { immediate: true },
 )
@@ -213,7 +215,7 @@ watch(
       <button class="btn" type="button" @click="retry">다시 시도</button>
     </div>
     <p v-else-if="!requests.length && !isCreating" class="muted">아직 추가 요청이 없습니다.</p>
-    <table v-if="requests.length && !isLoading && !errorMessage" ref="list" class="table reqs">
+    <table v-if="requests.length && !isLoading && !errorMessage" class="table reqs">
       <thead>
         <tr>
           <th class="c1" scope="col">패키지</th>
@@ -224,19 +226,14 @@ watch(
       </thead>
       <tbody>
         <template v-for="request in pageRequests" :key="request.id">
-        <tr>
+        <!-- 줄 어디를 눌러도 여닫는다. 키보드로는 이름 버튼을 쓴다. -->
+        <tr :id="`request-${request.id}`" class="row" :class="{ 'row--open': request.id === selectedId }" @click="toggle(request.id)">
           <td class="c1 name">
-            <button
-              class="open"
-              type="button"
-              :data-request="request.id"
-              :aria-expanded="request.id === selectedId"
-              @click="selectedId = request.id"
-            >
+            <button class="open" type="button" :aria-expanded="request.id === selectedId">
+              <AppIcon class="open__arrow" name="chevron-right" :size="18" />
               <span>{{ request.requirement }}</span>
-              <AppIcon name="chevron-right" :size="18" />
             </button>
-            <span class="narrow-only small muted">{{ request.requester?.username ?? '탈퇴한 사용자' }}</span>
+            <span class="narrow-only small muted requester">{{ request.requester?.username ?? '탈퇴한 사용자' }}</span>
           </td>
           <td class="wide-only">{{ request.requester?.username ?? '탈퇴한 사용자' }}</td>
           <td class="c4">
@@ -255,7 +252,6 @@ watch(
               :project="project"
               :decide="decide"
               :reevaluate="reevaluate"
-              @close="close"
               @request="requestAlternative"
             />
           </td>
@@ -269,8 +265,33 @@ watch(
 </template>
 
 <style scoped>
+.row {
+  cursor: pointer;
+  scroll-margin-top: calc(var(--topbar) + 8px);
+}
+
+.row:hover > td,
+.row--open > td {
+  background: var(--brand-tint);
+}
+
 .opened > td {
-  padding: 12px 0 20px;
+  padding: 16px 16px 24px;
+  border-left: 3px solid var(--brand);
+}
+
+.requester {
+  padding-left: 22px;
+}
+
+@media (max-width: 767px) {
+  .requester {
+    display: block;
+  }
+}
+
+.row--open .open__arrow {
+  transform: rotate(90deg);
 }
 
 /* 패키지 이름은 누르기 쉽게 칸이 높아서 같은 줄의 글자와 가운데를 맞춘다. */

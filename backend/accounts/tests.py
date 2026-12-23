@@ -74,7 +74,7 @@ class RegisterTest(AccountAPITestCase):
         self.assertEqual(response.data['error']['details']['email'], ['이미 사용 중인 이메일입니다.'])
 
     def test_rejects_weak_password(self):
-        for password in ['a1!', '1234567890', 'onlyletters', '!!!!????', '가나다라1', 'password123', 'newbie@example.com']:
+        for password in ['xq72abc', '1234567890', 'onlyletters', '!!!!????', '가나다라마바사1', 'password123', 'newbie@example.com']:
             with self.subTest(password=password):
                 self.assert_rejected('password', password=password, password_confirm=password)
         self.assert_rejected('password', password='a1' * 65, password_confirm='a1' * 65)
@@ -82,11 +82,11 @@ class RegisterTest(AccountAPITestCase):
     def test_password_errors_name_every_broken_rule(self):
         response = self.client.post(REGISTER, self.register_data(password='xqz', password_confirm='xqz'))
         self.assertEqual(response.data['error']['details']['password'], [
-            '비밀번호는 4자 이상이어야 합니다.', '영문, 숫자, 특수문자 중 2가지 이상을 섞어 주세요.',
+            '비밀번호는 8자 이상이어야 합니다.', '영문, 숫자, 특수문자 중 2가지 이상을 섞어 주세요.',
         ])
 
     def test_similar_and_common_passwords_are_explained(self):
-        for password, word in [('newbie1', '비슷한'), ('abc123', '추측하기 쉬운')]:
+        for password, word in [('newbie12', '비슷한'), ('password1', '추측하기 쉬운')]:
             with self.subTest(password=password):
                 response = self.client.post(REGISTER, self.register_data(password=password, password_confirm=password))
                 messages = response.data['error']['details']['password']
@@ -94,7 +94,7 @@ class RegisterTest(AccountAPITestCase):
                 self.assertIn(word, messages[0])
 
     def test_accepts_any_two_kinds_at_minimum_length(self):
-        for index, password in enumerate(['xq72', 'xq!?', '72!?', '가 x7']):
+        for index, password in enumerate(['xq72mk94', 'xq!?mk!?', '72!?94!?', '가나 x7다라마']):
             with self.subTest(password=password):
                 response = self.client.post(REGISTER, self.register_data(
                     username=f'member{index}', email=f'm{index}@example.com',
@@ -161,7 +161,7 @@ class LoginTest(AccountAPITestCase):
         self.assertFalse(Token.objects.exists())
 
     def test_accounts_older_than_the_signup_rules_can_still_log_in(self):
-        for username, password in [('b', 'onlyletters'), ('c' * 150, '1')]:
+        for username, password in [('b', 'onlyletters'), ('c' * 150, '1'), ('d', 'x1y2')]:
             with self.subTest(username=username):
                 User.objects.create_user(username=username, email=f'{username[:9]}@old.com', password=password)
                 response = self.client.post(LOGIN, {'username': username, 'password': password})

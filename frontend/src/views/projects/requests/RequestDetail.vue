@@ -22,9 +22,8 @@ const props = defineProps({
   decide: { type: Function, required: true },
   reevaluate: { type: Function, required: true },
 })
-const emit = defineEmits(['close', 'request'])
+const emit = defineEmits(['request'])
 
-const heading = ref(null)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
@@ -46,27 +45,53 @@ async function loadUsed() {
   }
 }
 
-onMounted(() => {
-  heading.value.focus()
-  loadUsed()
-})
+onMounted(loadUsed)
 </script>
 
 <template>
-  <article class="stack request-detail" aria-labelledby="request-heading">
-    <div class="head">
-      <h3 id="request-heading" ref="heading" class="h2" tabindex="-1">{{ request.requirement }}</h3>
-      <button class="btn btn--icon btn--text" type="button" aria-label="요청 상세 닫기" title="닫기" @click="emit('close')">
-        <AppIcon name="close" />
-      </button>
+  <article class="stack request-detail" :aria-label="`${request.requirement} 요청`">
+    <div class="summary" :class="`v-${verdict.value}`">
+      <p class="summary__line">
+        <strong class="summary__verdict">{{ verdict.label }}</strong>
+        <span class="summary__move">
+          <template v-if="existing && !existing.is_same">{{ existing.requirement }} → </template>{{ request.requirement }}
+        </span>
+      </p>
+      <p class="small"><SentenceLines :text="verdict.summary" /></p>
     </div>
 
-    <div class="split">
-      <div class="stack">
-        <div class="verdict" :class="`v-${verdict.value}`">
-          <p class="verdict__word">{{ verdict.label }}</p>
-          <p class="verdict__why"><SentenceLines :text="verdict.summary" /></p>
-        </div>
+    <dl class="facts info">
+      <dt>요청 이유</dt>
+      <dd class="purpose">{{ request.purpose }}</dd>
+      <dt>요청자</dt>
+      <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }}</dd>
+      <template v-if="existing">
+        <dt>지금 파일</dt>
+        <dd>
+          {{ existing.line_number }}번째 줄 <code>{{ existing.requirement }}</code> ·
+          {{ existing.is_same ? '승인해도 그대로예요' : '승인하면 바뀌어요' }}
+        </dd>
+      </template>
+      <template v-if="request.status !== 'pending'">
+        <dt>상태</dt>
+        <dd class="environment">
+          <StatusBadge :status="request.status" />
+          <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}</template>
+        </dd>
+      </template>
+      <template v-if="request.decision_note">
+        <dt>결정 메모</dt>
+        <dd class="purpose">{{ request.decision_note }}</dd>
+      </template>
+    </dl>
+
+    <div v-if="request.is_outdated" class="stack outdated">
+      <p class="small">판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었어요.</p>
+      <button class="btn" type="button" :disabled="isPending" @click="submit()">
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '판정하는 중' : '다시 판정' }}
+      </button>
+      <ErrorText v-if="message">{{ message }}</ErrorText>
+    </div>
 
         <template v-if="detail.reasons?.length">
           <h4 class="sub">이유</h4>
@@ -95,40 +120,6 @@ onMounted(() => {
             </li>
           </ul>
         </component>
-      </div>
-
-      <div class="side stack decision">
-        <dl class="facts">
-          <dt>요청 이유</dt>
-          <dd class="purpose">{{ request.purpose }}</dd>
-          <dt>요청자</dt>
-          <dd>{{ request.requester?.username ?? '탈퇴한 사용자' }}</dd>
-          <template v-if="request.status !== 'pending'">
-            <dt>상태</dt>
-            <dd class="environment">
-              <StatusBadge :status="request.status" />
-              <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}</template>
-            </dd>
-          </template>
-          <template v-if="request.decision_note">
-            <dt>결정 메모</dt>
-            <dd class="purpose">{{ request.decision_note }}</dd>
-          </template>
-        </dl>
-        <p v-if="existing" class="small">
-          <strong>이미 있음</strong> {{ existing.line_number }}번째 줄 <code>{{ existing.requirement }}</code><br />
-          {{ existing.is_same ? '승인해도 파일이 바뀌지 않아요.' : '승인하면 이 줄이 바뀌어요.' }}
-        </p>
-        <div v-if="request.is_outdated" class="stack outdated">
-          <p class="small">판정한 뒤에 의존성 파일이나 팀 환경이 바뀌었어요.</p>
-          <button class="btn" type="button" :disabled="isPending" @click="submit()">
-            <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '판정하는 중' : '다시 판정' }}
-          </button>
-          <ErrorText v-if="message">{{ message }}</ErrorText>
-        </div>
-        <RequestDecision v-if="request.status === 'pending'" :request="request" :decide="decide" />
-      </div>
-    </div>
 
     <AiExplanation target="package_request" :target-id="request.id" />
 
@@ -170,19 +161,47 @@ onMounted(() => {
         </template>
       </dl>
     </details>
+
+    <RequestDecision v-if="request.status === 'pending'" class="decision" :request="request" :decide="decide" />
   </article>
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .request-detail {
   overflow-wrap: anywhere;
+}
+
+/* 판정은 왼쪽 띠와 옅은 바탕으로만 보여준다. 색은 .v-판정 값이 정한다. */
+.summary {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--v-bg);
+}
+
+.summary__verdict {
+  color: var(--v);
+}
+
+.summary__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.summary__verdict {
+  font-size: var(--fs-lead);
+  font-weight: 800;
+}
+
+.summary__move {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.info {
+  font-size: var(--fs-small);
 }
 
 .sub {
@@ -227,20 +246,8 @@ onMounted(() => {
   justify-items: start;
 }
 
-/* 옆에 놓일 때도 상자의 위쪽 테두리를 남긴다. */
-.split > .decision {
-  border-top: 1px solid var(--line);
-}
-
 .decision {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-@media (min-width: 1012px) {
-  .decision .facts {
-    grid-template-columns: 5em minmax(0, 1fr);
-  }
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 </style>
