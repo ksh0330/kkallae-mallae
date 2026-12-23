@@ -91,11 +91,17 @@ function addRequest(request) {
   if (errorMessage.value) load()
 }
 
+// 새 요청의 첫 줄이 보이게 옮긴다.
+function showRequest(id) {
+  nextTick(() => document.getElementById(`request-${id}`)?.scrollIntoView())
+}
+
 function onCreated(request) {
-  showToast('추가 요청을 올렸어요.')
+  showToast('추가 요청을 올렸습니다.')
   addRequest(request)
   closeForm()
   selectedId.value = request.id
+  showRequest(request.id)
 }
 
 async function decide(id, body) {
@@ -105,7 +111,7 @@ async function decide(id, body) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
-    showToast(data.status === 'approved' ? '요청을 승인했어요.' : '요청을 거절했어요.')
+    showToast(data.status === 'approved' ? '요청을 승인했습니다.' : '요청을 거절했습니다.')
     if (selectedId.value === id) close()
     if (data.status === 'approved') {
       isFileChanged.value = true
@@ -126,7 +132,7 @@ async function reevaluate(id) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
-    showToast('다시 판정했어요.')
+    showToast('다시 판정했습니다.')
   } catch (error) {
     if (error.response?.status === 409) load()
     throw error
@@ -157,7 +163,7 @@ async function approveAll(items) {
     emit('approved')
   }
   await load()
-  showToast(skipped.length ? `${approved}개 승인. 남긴 요청: ${skipped.join(', ')}` : `${approved}개를 승인했어요.`)
+  showToast(skipped.length ? `${approved}개 승인. 남긴 요청: ${skipped.join(', ')}` : `${approved}개를 승인했습니다.`)
 }
 
 // AI가 추천한 버전으로 새 요청을 올려 판정한다. 통과 표시는 판정 결과로만 정한다.
@@ -169,7 +175,8 @@ async function useRecommendation(request, requirement) {
   })
   addRequest(data)
   selectedId.value = data.id
-  showToast(data.verdict === 'pass' ? '추천 버전이 통과했어요.' : '판정했어요. 결과를 확인하세요.')
+  showRequest(data.id)
+  showToast(data.verdict === 'pass' ? '추천 버전이 통과했습니다.' : '판정했습니다. 결과를 확인하세요.')
 }
 
 async function cancel(id) {
@@ -178,7 +185,7 @@ async function cancel(id) {
     latestLoad += 1
     isLoading.value = false
     requests.value = requests.value.map((item) => (item.id === id ? data : item))
-    showToast('요청을 취소했어요.')
+    showToast('요청을 취소했습니다.')
     if (selectedId.value === id) close()
   } catch (error) {
     if (error.response?.status === 409) load()
@@ -248,8 +255,8 @@ watch(
   <section class="section stack">
     <h2 class="h2">요청 승인</h2>
     <p v-if="isFileChanged" class="changed" role="status">
-      <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨어요.
-      <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 시작</button>
+      <AppIcon name="check" />승인한 내용이 의존성 파일에 반영되었습니다.
+      <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />변경된 파일 분석하기</button>
     </p>
     <PickedRequests
       v-if="hasLoaded"

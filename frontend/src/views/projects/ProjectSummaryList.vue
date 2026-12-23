@@ -23,7 +23,7 @@ function card(id) {
   const isAnalysed = Boolean(run) && run.status !== 'failed'
   return {
     stages: findStages({ project, runs, steps }),
-    next: steps[0]?.title,
+    next: steps[0] && (steps[0].isOptional ? `권장: ${steps[0].title}` : steps[0].title),
     waiting: waitingRequests(requests).length,
     analysedAt: runs?.[0]?.created_at,
     members: members?.length,
@@ -42,10 +42,11 @@ function card(id) {
         </RouterLink>
         <span v-if="KINDS[project.kind]" class="kind">{{ KINDS[project.kind] }}</span>
       </div>
-      <p class="small muted">
-        Python {{ project.python_version }} · {{ platformLabels(project.platforms) }}
-        <template v-if="card(project.id)?.members"> · 팀원 {{ card(project.id).members }}명</template>
-        <template v-if="project.role !== 'owner'"> · 소유자 {{ project.owner.username }}</template>
+      <p class="small muted meta">
+        <span>Python {{ project.python_version }}</span>
+        <span>{{ platformLabels(project.platforms) }}</span>
+        <span v-if="card(project.id)?.members">팀원 {{ card(project.id).members }}명</span>
+        <span v-if="project.role !== 'owner'">소유자 {{ project.owner.username }}</span>
       </p>
       <template v-if="card(project.id)">
         <ol class="stages" aria-label="진행 단계">
@@ -55,15 +56,15 @@ function card(id) {
         </ol>
         <dl class="state">
           <div>
-            <dt>취약점</dt>
+            <dt>알려진 취약점</dt>
             <dd :class="{ bad: card(project.id).affected }">
-              {{ card(project.id).affected === null ? '분석 전' : card(project.id).affected ? `패키지 ${card(project.id).affected}개` : '미발견' }}
+              {{ card(project.id).affected === null ? '분석 전' : card(project.id).affected ? `패키지 ${card(project.id).affected}개` : '없음' }}
             </dd>
           </div>
           <div>
             <dt>버전 충돌</dt>
             <dd :class="{ bad: card(project.id).conflicts }">
-              {{ card(project.id).conflicts === null ? '분석 전' : card(project.id).conflicts ? `${card(project.id).conflicts}건` : '미발견' }}
+              {{ card(project.id).conflicts === null ? '분석 전' : card(project.id).conflicts ? `${card(project.id).conflicts}건` : '없음' }}
             </dd>
           </div>
           <div>
@@ -72,7 +73,7 @@ function card(id) {
           </div>
         </dl>
         <p class="next">
-          <strong>{{ card(project.id).next ?? '지금 할 일이 없어요' }}</strong>
+          <strong>{{ card(project.id).next ?? '현재 할 일이 없습니다' }}</strong>
           <AppIcon name="chevron-right" :size="18" />
         </p>
         <p v-if="card(project.id).analysedAt" class="small muted">마지막 분석 {{ formatDateTime(card(project.id).analysedAt) }}</p>
@@ -82,6 +83,7 @@ function card(id) {
 </template>
 
 <style scoped>
+.meta { display: flex; flex-wrap: wrap; gap: 0 14px; }
 /* 카드가 하나면 한 줄을 다 쓴다. */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; overflow-wrap: anywhere; }
 .card {

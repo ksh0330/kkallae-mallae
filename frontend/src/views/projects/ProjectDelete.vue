@@ -13,7 +13,7 @@ const router = useRouter()
 async function remove() {
   const { id } = props.project
   await deleteProject(id)
-  showToast('프로젝트를 삭제했어요.')
+  showToast('프로젝트를 삭제했습니다.')
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.params.projectId === String(id)) {
     await router.replace({ name: 'project-list' })

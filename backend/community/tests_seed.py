@@ -52,8 +52,13 @@ class SeedCommunityTest(TestCase):
         comment = post.comments.order_by('pk').first()
         Post.objects.filter(pk=post.pk).update(title='이전 제목', body='이전 내용')
         Comment.objects.filter(pk=comment.pk).update(body='이전 댓글')
+        real = User.objects.create_user('real', 'real@example.org', 'pw-1234-abcd')
+        mine = Comment.objects.create(post=post, author=real, body='직접 쓴 댓글')
         self.seed()
-        self.assertEqual(self.counts(), first)
+        users, posts, comments, *rest = self.counts()
+        self.assertEqual((users - 1, posts, comments - 1, *rest), first)
+        mine.refresh_from_db()
+        self.assertEqual(mine.body, '직접 쓴 댓글')
         post.refresh_from_db()
         comment.refresh_from_db()
         self.assertEqual((post.title, comment.body), (POSTS[0]['title'], POSTS[0]['comments'][0][1]))
@@ -65,6 +70,7 @@ class SeedCommunityTest(TestCase):
         self.assertFalse([text for text in texts if any(mark in text for mark in ('시연', '예시 글', '예시 댓글', '예시사용자'))])
         for text in texts:
             check_banned_words(text)
+            self.assertNotIn('·', text)
 
     def test_refuses_to_use_a_real_account(self):
         User.objects.create_user('someone', 'fixture-example-3@example.com', 'pw-1234-abcd')

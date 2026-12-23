@@ -1,4 +1,4 @@
-import { countSummary, groupFindings, itemStatus, runErrorMessage } from '@/views/analysis/labels'
+import { countSummary, groupFindings, itemStatus, runErrorMessage, transitiveAffected } from '@/views/analysis/labels'
 import { unreadPackages, unreadSegment } from './dependencyFile'
 import { packageKey } from './pickedPackages'
 import { findVerdict } from './requests/verdicts'
@@ -6,7 +6,7 @@ import { findVerdict } from './requests/verdicts'
 // 펼쳐 보여 주는 할 일 수. 나머지는 접는다.
 export const MAX_STEPS = 4
 // 급한 순서. 여러 프로젝트의 할 일을 모을 때도 이 순서로 고른다.
-const ORDER = ['conflict', 'vulnerable', 'upload', 'analyse', 'failed', 'review', 'decide', 'unpinned', 'unconfirmed', 'waiting']
+const ORDER = ['conflict', 'vulnerable', 'upload', 'analyse', 'failed', 'review', 'decide', 'unconfirmed', 'waiting', 'unpinned']
 const VISIBLE_PACKAGES = 2
 
 export const sortSteps = (steps) => [...steps].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
@@ -16,10 +16,10 @@ export function runSegments(summary, file) {
   const { affected, transitive, unconfirmed, unpinnedClear, clear, label } = countSummary(summary)
   return [
     { tone: 'block', label: '취약한 패키지', count: affected - transitive },
-    { tone: 'block', label: '같이 설치되는 취약 패키지', count: transitive },
+    { tone: 'block', label: '함께 설치되는 취약 패키지', count: transitive },
     { tone: 'unknown', label, count: unconfirmed },
-    { tone: 'review', label: '버전 미고정 중 미발견', count: unpinnedClear },
-    { tone: 'pass', label: '알려진 취약점 미발견', count: clear },
+    { tone: 'review', label: '버전 미지정, 취약점 없음', count: unpinnedClear },
+    { tone: 'pass', label: '알려진 취약점 없음', count: clear },
     unreadSegment(file),
   ]
 }
@@ -63,7 +63,7 @@ export function describePackages({ items, plans, unpinned, recommendation }) {
   }
   const names = affected.slice(0, VISIBLE_PACKAGES).map((item) => {
     const change = changes.find(({ package: name }) => name === item.normalized_name)
-    return [item.package_name, item.pinned_version || '버전 미고정', change && `→ ${change.to} 후보`].filter(Boolean).join(' ')
+    return [item.package_name, item.pinned_version || '버전 미지정', change && `→ ${change.to} 후보`].filter(Boolean).join(' ')
   })
   const rest = affected.length - names.length
   return names.join(', ') + (rest > 0 ? ` 외 ${rest}개` : '')
@@ -79,14 +79,17 @@ export function isUnfixable({ items, unpinned }) {
   })
 }
 
-function isHandled({ items, unpinned }, requests) {
+// 함께 설치되는 패키지의 취약점은 요청으로 처리할 수 없으므로, 그것이 있으면 처리한 것으로 보지 않는다.
+function isHandled(detail, requests) {
+  const { items, unpinned } = detail
+  const affectedItems = items.filter((item) => itemStatus(item, unpinned) === 'affected')
+  if (!affectedItems.length || transitiveAffected(detail).length) return false
   const proposed = new Map(
     waitingRequests(requests)
       .filter(({ requirement }) => /[<>=~]/.test(requirement))
       .map(({ requirement }) => [packageKey(requirement), requirement]),
   )
-  return items
-    .filter((item) => itemStatus(item, unpinned) === 'affected')
+  return affectedItems
     .every((item) => {
       const requirement = proposed.get(item.normalized_name)
       return requirement && !(item.pinned_version && requirement.includes(`==${item.pinned_version}`))
@@ -108,7 +111,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     add('upload', 'upload', '의존성 파일 준비하기', '패키지를 골라 새로 만들거나 쓰던 파일을 올립니다.', '파일 준비', page('#files'))
   } else if (runs && !run) {
     if (runs.some((item) => item.dependency_file === file.id)) {
-      add('analyse', 'search', '바뀐 팀 환경으로 다시 분석하기', 'Python 버전이나 운영체제가 바뀌었어요.', '분석 시작', page('#analysis'))
+      add('analyse', 'search', '바뀐 팀 환경으로 다시 분석하기', 'Python 버전이나 운영체제가 변경되었습니다.', '분석 시작', page('#analysis'))
     } else {
       add('analyse', 'search', '최신 의존성 파일 분석하기', '아직 분석하지 않은 파일입니다.', '분석 시작', page('#analysis'))
     }
@@ -126,22 +129,37 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
         add('conflict', 'alert', `버전 충돌 ${conflicts.length}건 풀기`, conflicts[0].message, '충돌 보기', result)
       }
       // 개수는 분석 결과의 막대에서 보여주므로 여기에는 무엇을 왜 할지만 적는다.
+      // 버전을 지정하지 않은 줄에서만 나왔으면 버전을 정하는 것이 대응이다.
+      let isOpenOnly = false
       if (affected && !(detail && isHandled(detail, requests))) {
-        // 버전을 고정하지 않은 줄에서만 나왔으면 버전을 정하는 것이 대응이다.
-        const isOpenOnly = !run.summary.affected
-        if (detail && isUnfixable(detail)) {
-          add('vulnerable', 'alert', '고친 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
+        const { transitive } = countSummary(run.summary)
+        const found = detail && affected === transitive ? transitiveAffected(detail) : []
+        if (found.length) {
+          // 파일에 적은 패키지는 문제가 없고 함께 설치되는 패키지에만 있다.
+          const names = found.slice(0, VISIBLE_PACKAGES).map((entry) => entry.package).join(', ')
+          const isUnfixed = found.every((entry) => entry.findings.every((finding) => !finding.fixed_versions.length))
+          add(
+            'vulnerable', 'alert', isUnfixed ? '수정된 버전이 아직 없어요' : '함께 설치되는 패키지의 취약점 확인하기',
+            `함께 설치되는 ${names}에서 취약점이 발견되었습니다.`, '취약점 보기', { ...result, hash: '#items' },
+          )
           // 바꿀 버전이 없으므로 알리기만 하고 단계는 끝난 것으로 본다.
+          if (isUnfixed) steps.at(-1).isBlocked = true
+        } else if (detail && isUnfixable(detail)) {
+          add('vulnerable', 'alert', '수정된 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
           steps.at(-1).isBlocked = true
         } else {
+          isOpenOnly = !run.summary.affected && !transitive
           add(
             'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
-            detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 바꿀 버전을 확인하세요.', '대응 방법 보기',
+            detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 변경할 버전을 확인하세요.', '대응 방법 보기',
             isOpenOnly ? { ...result, hash: '#pins' } : result,
           )
         }
-      } else if (!affected && unpinnedClear) {
-        add('unpinned', 'spark', 'AI로 버전 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#pins' })
+      }
+      // 버전 지정은 권장 사항이라 단계 완료를 막지 않는다.
+      if (unpinnedClear && !isOpenOnly) {
+        add('unpinned', 'spark', 'AI로 버전 정하기', '버전을 지정하지 않으면 설치 시점에 따라 달라질 수 있습니다.', '추천받기', { ...result, hash: '#pins' })
+        steps.at(-1).isOptional = true
       }
       if (unconfirmed) {
         add('unconfirmed', 'info', `${label} 항목 살펴보기`, '취약점이 있는지 확인하지 못한 항목이 있습니다.', '이유 보기', { ...result, hash: '#items' })
@@ -158,7 +176,7 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
     const oldest = list.at(-1)
     if (!oldest) return
     const rest = list.length > 1 ? ` 외 ${list.length - 1}개` : ''
-    add(kind, icon, title, `${oldest.requirement} · ${findVerdict(oldest.verdict).label}${rest}`, '요청 보기', page(`#request-${oldest.id}`))
+    add(kind, icon, title, `${oldest.requirement} (${findVerdict(oldest.verdict).label})${rest}`, '요청 보기', page(`#request-${oldest.id}`))
   }
   ask('review', 'alert', '확인이 필요한 요청 검토하기', waiting.filter(({ verdict }) => verdict !== 'pass'))
   ask('decide', 'check', '요청 승인하기', waiting.filter(({ verdict }) => verdict === 'pass'))
@@ -176,7 +194,7 @@ export function findStages({ project, runs, steps }) {
   const hasFile = Boolean(project.latest_dependency_file)
   const isAnalysed = Boolean(run) && run.status !== 'failed'
   const isLeft = steps.some(({ kind, isBlocked }) =>
-    !isBlocked && ['conflict', 'vulnerable', 'unpinned', 'unconfirmed'].includes(kind))
+    !isBlocked && ['conflict', 'vulnerable', 'unconfirmed'].includes(kind))
   const current = !hasFile ? 0 : !isAnalysed ? 1 : isLeft ? 2 : -1
   const page = (hash) => ({ hash })
   return [
@@ -185,8 +203,8 @@ export function findStages({ project, runs, steps }) {
     {
       icon: 'alert', title: '취약점 대응',
       done: isAnalysed && !isLeft,
-      text: steps.some(({ isBlocked }) => isBlocked) ? '고친 버전 없음'
-        : countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '찾은 취약점 없음',
+      text: steps.some(({ isBlocked }) => isBlocked) ? '수정된 버전 없음'
+        : countSummary(run?.summary ?? {}).affected ? '요청을 올림' : '알려진 취약점 없음',
       to: isAnalysed ? { name: 'analysis-detail', params: { analysisId: run.id } } : null,
     },
   ].map((stage, index) => {

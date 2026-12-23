@@ -137,7 +137,7 @@ defineExpose({ run: () => !isRunning.value && submit() })
         :pending="isRunning"
         title="최신 파일을 분석하는 중"
         :steps="ANALYSIS_STEPS"
-        :error="fields.dependency_file?.join(' ') || (message && `의존성 파일은 저장돼 있습니다. 분석만 실패했습니다. ${message}`)"
+        :error="fields.dependency_file?.join(' ') || (message && `의존성 파일은 저장되었지만 분석에 실패했습니다. ${message}`)"
         :retryable="!fields.dependency_file"
         @retry="submit()"
       />
@@ -157,7 +157,7 @@ defineExpose({ run: () => !isRunning.value && submit() })
       <div class="latest stack">
         <p v-if="runs[0].status === 'failed'">{{ runErrorMessage(runs[0].error_code) }}</p>
         <StatusBar v-else :segments="runSegments(runs[0].summary, isFileChanged ? null : latestFile)" large />
-        <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated"> · 그 뒤에 {{ isFileChanged ? '파일' : '팀 환경' }}이 바뀜</template></p>
+        <p class="small muted">{{ formatDateTime(runs[0].created_at) }} 분석<template v-if="isOutdated">. 분석 후 {{ isFileChanged ? '파일이' : '팀 환경이' }} 변경되었습니다.</template></p>
         <div class="actions">
           <RouterLink
             class="btn"

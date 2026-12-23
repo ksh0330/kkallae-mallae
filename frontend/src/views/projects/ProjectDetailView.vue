@@ -62,12 +62,12 @@ const stages = computed(() =>
 
 // 단계마다 한 화면씩 보여 준다. 주소의 #단계, 없으면 마지막에 보던 단계를 연다.
 const GUIDES = {
-  files: '분석할 의존성 파일을 정합니다. 새 프로젝트는 패키지를 골라 만들고, 쓰던 파일이 있으면 올리세요.',
-  analysis: '지금 파일의 패키지에 알려진 취약점이 있는지, 같이 설치되는지 확인합니다.',
-  todo: '분석에서 나온 항목을 처리합니다. 바꿀 버전은 결과 화면에서 고르고 적용하세요.',
-  requests: '패키지를 더 넣을 때 요청을 올리면 먼저 판정하고, 승인하면 파일에 반영됩니다.',
-  downloads: '정한 버전이 담긴 파일을 받아 프로젝트에 넣으세요.',
-  settings: '프로젝트 정보와 팀원을 바꿀 때만 쓰는 곳입니다. 건너뛰어도 됩니다.',
+  files: '분석할 의존성 파일을 준비합니다. 패키지를 골라 새로 만들거나 기존 파일을 올릴 수 있습니다.',
+  analysis: '현재 파일의 패키지에 알려진 취약점이나 버전 충돌이 있는지 확인합니다.',
+  todo: '변경할 버전은 분석 결과에서 선택해 적용할 수 있습니다.',
+  requests: '패키지를 추가하려면 요청을 올려 주세요. 판정 후 승인하면 파일에 반영됩니다.',
+  downloads: '선택한 버전이 반영된 파일을 내려받아 프로젝트에 넣으세요.',
+  settings: '프로젝트 정보와 팀원을 관리합니다.',
 }
 const seenKey = () => `kkallae_seen_${props.projectId}`
 function readSeen() {
@@ -111,10 +111,10 @@ const outline = computed(() => {
   const state = (stage) => ({ done: stage.isDone, isCurrent: stage.isCurrent, note: stage.isCurrent ? '할 일' : '' })
   return [
     { id: 'files', title: '의존성 파일', short: '파일', ...state(file) },
-    { id: 'analysis', title: '취약점·설치 분석', short: '분석', ...state(analyse) },
+    { id: 'analysis', title: '취약점과 충돌 분석', short: '분석', ...state(analyse) },
     { id: 'todo', title: '취약점 대응', short: '대응', ...state(respond) },
     {
-      id: 'requests', title: '패키지 추가·승인', short: '승인',
+      id: 'requests', title: '패키지 추가와 승인', short: '승인',
       done: Boolean(requests.value?.length) && !waiting, note: waiting ? `대기 ${waiting}` : '',
     },
     // 파일 받기는 순서와 상관없이 언제든 할 수 있다.
@@ -200,11 +200,13 @@ async function load() {
 async function save(values) {
   const current = latestLoad
   const { data } = await updateProject(props.projectId, values)
-  showToast('저장했어요.')
+  showToast('저장했습니다.')
   // 응답 전에 다른 프로젝트로 이동했으면 그 화면을 덮어쓰지 않는다.
   if (current !== latestLoad) return
   project.value = data
   isEditing.value = false
+  await nextTick()
+  window.scrollTo(0, 0)
 }
 
 function onUploaded(file) {
@@ -291,10 +293,10 @@ watch(() => props.projectId, load, { immediate: true })
         <section v-show="step === 'todo'" id="todo" class="section stack">
           <h2 class="h2">취약점 대응</h2>
           <ul v-if="todoSteps.length" class="stack">
-            <li v-for="item in todoSteps" :key="item.key"><strong>{{ item.title }}</strong><br><span class="muted">{{ item.text }}</span></li>
+            <li v-for="item in todoSteps" :key="item.key"><span v-if="item.isOptional" class="tag">권장</span> <strong>{{ item.title }}</strong><br><span class="muted">{{ item.text }}</span></li>
           </ul>
-          <p v-else-if="!stages[1].done" class="muted">먼저 분석을 마치면 여기에 할 일이 나옵니다.</p>
-          <p v-else class="muted">지금 대응할 항목이 없어요.</p>
+          <p v-else-if="!stages[1].done" class="muted">분석을 마치면 할 일이 표시됩니다.</p>
+          <p v-else class="muted">현재 대응할 항목이 없습니다.</p>
           <div v-if="reportRunId" class="actions">
             <RouterLink class="btn" :to="{ name: 'analysis-detail', params: { analysisId: reportRunId } }">결과 보기</RouterLink>
           </div>

@@ -19,7 +19,7 @@ const emit = defineEmits(['created', 'timeout', 'cancel'])
 const form = reactive({ raw_text: props.packageName, purpose: '' })
 const isTimedOut = ref(false)
 let filledPurpose = ''
-const NO_PURPOSE = '이유를 적지 않았어요.'
+const NO_PURPOSE = '이유를 적지 않았습니다.'
 
 function pick(item) {
   form.raw_text = item.name

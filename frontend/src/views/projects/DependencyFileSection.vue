@@ -29,9 +29,6 @@ const removing = useSubmit(async (fileId) => {
 
 const file = ref(null)
 const isUploaded = ref(false)
-// 다른 형식에서 넣지 못한 항목과 requirements.txt에서 읽지 못한 줄
-const unread = computed(() => [...(props.latest?.unread ?? []), ...(props.latest?.unread_lines ?? [])])
-const unreadCount = computed(() => unreadPackages({ unread: unread.value }).length)
 
 function onRestored(data) {
   isUploaded.value = false
@@ -39,10 +36,13 @@ function onRestored(data) {
   emit('analyse')
 }
 // Dockerfile에는 3.12처럼 짧게 적기도 한다.
-const otherPython = computed(() => {
-  const written = props.latest?.python_version
+const otherPython = (item) => {
+  const written = item.python_version
   return written && !`${props.pythonVersion}.`.startsWith(`${written}.`) ? written : ''
-})
+}
+// 함께 분석하는 파일은 모두 보여 준다.
+const shown = computed(() => (props.files.length > 1 ? props.files : props.latest ? [props.latest] : []))
+const unreadOf = (item) => [...(item.unread ?? []), ...(item.unread_lines ?? [])]
 const replace = ref(null)
 const { isPending, message, fields, submit } = useSubmit(async () => {
   isUploaded.value = false
@@ -88,7 +88,7 @@ watch(file, (next) => {
     </div>
     <h3 v-if="!latest" class="make">쓰던 파일 올리기</h3>
     <p v-if="isUploaded" class="done" role="status">
-      <AppIcon name="check" />파일을 저장했어요.
+      <AppIcon name="check" />파일을 저장했습니다.
     </p>
     <div v-if="files.length > 1" class="stack">
       <p class="small"><strong>파일 {{ files.length }}개를 함께 분석합니다.</strong></p>
@@ -100,25 +100,29 @@ watch(file, (next) => {
       </ul>
       <ErrorText v-if="removing.message.value">{{ removing.message.value }}</ErrorText>
     </div>
-    <div v-if="latest" class="latest">
+    <div v-for="item in shown" :key="item.id" class="latest stack">
+      <h3 v-if="shown.length > 1" class="make wrap">{{ item.name }}</h3>
       <p class="info-tags">
-        <span class="info-tag"><AppIcon name="clock" :size="16" />{{ formatDateTime(latest.created_at) }}</span>
+        <span class="info-tag"><AppIcon name="clock" :size="16" />{{ formatDateTime(item.created_at) }}</span>
         <span class="info-tag">
-          <AppIcon :name="fileSource(latest.source).icon" :size="16" />{{ fileSource(latest.source).text }}
+          <AppIcon :name="fileSource(item.source).icon" :size="16" />{{ fileSource(item.source).text }}
         </span>
-        <span v-if="latest.format" class="info-tag"><AppIcon name="file" :size="16" />{{ latest.format }}에서 읽음</span>
+        <span v-if="item.format" class="info-tag"><AppIcon name="file" :size="16" />{{ item.format }}에서 읽음</span>
       </p>
-      <p v-if="otherPython" class="lines">
-        <span>{{ latest.format }}의 Python은 {{ otherPython }}이고 프로젝트 설정은 {{ pythonVersion }}입니다. </span>
+      <p v-if="otherPython(item)" class="lines">
+        <span>{{ item.format }}의 Python은 {{ otherPython(item) }}이고 프로젝트 설정은 {{ pythonVersion }}입니다. </span>
         <span>분석은 프로젝트 설정으로 합니다. </span>
       </p>
-      <template v-if="unread.length">
-        <p v-if="unreadCount"><strong>읽지 못한 패키지 {{ unreadCount }}개는 취약점을 확인할 수 없어요.</strong></p>
-        <UnreadItems :unread="unread" />
+      <template v-if="unreadOf(item).length">
+        <p v-if="unreadPackages({ unread: unreadOf(item) }).length"><strong>읽지 못한 패키지가 {{ unreadPackages({ unread: unreadOf(item) }).length }}개 있어 취약점을 확인할 수 없습니다.</strong></p>
+        <UnreadItems :unread="unreadOf(item)" />
       </template>
+      <CodeBlock
+        v-if="item.requirements_txt"
+        :code="item.requirements_txt.replace(/ 넣지 못한 항목: \d+개/, '')"
+        :filename="item.format ? `${item.name}에서 읽은 패키지 목록` : item.name || 'requirements.txt'"
+      />
     </div>
-    <CodeBlock v-if="latest?.requirements_txt" :code="latest.requirements_txt"
-      :filename="latest.format ? `${latest.name}에서 읽은 패키지 목록` : 'requirements.txt'" />
 
     <FileHistory v-if="latest" :project-id="projectId" :latest="latest" @restored="onRestored" />
 
