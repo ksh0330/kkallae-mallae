@@ -29,12 +29,10 @@ const HOW_STEPS = [
           <span>알려진 취약점이 있는지 확인합니다. </span>
         </p>
         <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
-        <div v-if="authStore.isAuthenticated" class="home-go">
-          <RouterLink class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
-        </div>
-        <div v-else class="home-go">
-          <RouterLink class="btn" :to="{ name: 'login' }">로그인</RouterLink>
-          <RouterLink class="btn hero__sub" :to="{ name: 'register' }">회원가입</RouterLink>
+        <!-- 로그인과 회원가입은 상단에만 둔다. -->
+        <div class="home-go">
+          <RouterLink v-if="authStore.isAuthenticated" class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
+          <RouterLink v-else class="btn" :to="{ name: 'package-list' }"><AppIcon name="search" />패키지 검색</RouterLink>
         </div>
       </div>
     </section>
@@ -74,11 +72,6 @@ const HOW_STEPS = [
           <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
         </li>
       </ul>
-      <div class="home-go">
-        <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink>
-        <RouterLink v-else class="btn btn--main" :to="{ name: 'login' }">로그인</RouterLink>
-        <RouterLink class="btn" :to="{ name: 'package-list' }">패키지 찾아보기</RouterLink>
-      </div>
     </section>
   </div>
 </template>
@@ -96,8 +89,6 @@ const HOW_STEPS = [
 /* 공식 주제명 */
 .hero__topic { font-size: var(--fs-small); font-weight: 600; }
 .hero .btn { border-color: var(--on-brand); }
-.hero .hero__sub { background: transparent; color: var(--on-brand); }
-.hero .hero__sub:hover { background: rgb(255 255 255 / 0.16); }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
 .say { max-width: 1400px; margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
