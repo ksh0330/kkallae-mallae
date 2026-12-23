@@ -189,7 +189,6 @@ watch(() => props.name, load, { immediate: true })
             </li>
           </ul>
           <h2 class="h2">같이 설치되는 패키지</h2>
-          <p class="small muted">이 패키지가 동작하는 데 필요한 패키지입니다.</p>
           <ul v-if="item.dependencies.length">
             <li v-for="dependency in item.dependencies" :key="dependency.requirement">
               <RouterLink

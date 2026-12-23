@@ -97,7 +97,7 @@ watch(() => props.postId, load, { immediate: true })
           v-model="form.body"
           label="내용"
           name="body"
-          hint="누구나 볼 수 있습니다. 비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
+          hint="비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
           rows="14"
           maxlength="10000"
           counter

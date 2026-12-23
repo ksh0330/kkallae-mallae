@@ -109,7 +109,6 @@ watch(() => props.postId, load, { immediate: true })
       </header>
 
       <p class="body">{{ post.body }}</p>
-      <p class="small muted">작성자의 경험이며 안전이나 호환성을 보장하지 않습니다.</p>
 
       <div class="tools">
         <button

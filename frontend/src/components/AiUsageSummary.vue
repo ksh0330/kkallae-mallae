@@ -14,7 +14,7 @@ const percent = computed(() =>
     <p class="ai__left">AI <strong>{{ aiUsage.remaining }}번</strong> 남음 <span class="muted">/ {{ aiUsage.limit }}번</span></p>
     <div class="ai__bar" aria-hidden="true"><span :style="{ width: `${percent}%` }" /></div>
     <p v-if="aiUsage.next_at" class="small muted">{{ formatDateTime(aiUsage.next_at) }}에 1번 다시 생깁니다.</p>
-    <p class="small muted">프로젝트 제안·추천, 패키지 추천, AI 쉬운 설명에 1번씩 씁니다.</p>
+    <p class="small muted">1번씩 쓰는 기능: 프로젝트 제안·추천, 패키지 추천, AI 쉬운 설명</p>
     <RouterLink class="ai__more" :to="{ name: 'ai-usage' }">자세히</RouterLink>
   </div>
 </template>
