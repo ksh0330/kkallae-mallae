@@ -50,7 +50,7 @@ onBeforeUnmount(() => observer.disconnect())
 
 <style scoped>
 .story { background: linear-gradient(#d6dcf3, #eef1ff); overflow: clip; }
-.story__in { max-width: 1400px; margin-inline: auto; padding: 56px var(--gutter); }
+.story__in { max-width: var(--frame); margin-inline: auto; padding: 56px var(--gutter); }
 .story ol { display: grid; gap: 40px; }
 .story h2 { margin-bottom: 8px; font-size: clamp(24px, 2.2vw, 38px); line-height: 1.3; font-weight: 800; letter-spacing: -0.035em; }
 .story p { color: var(--ink-2); font-size: var(--fs-lead); }

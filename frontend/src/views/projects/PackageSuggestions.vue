@@ -4,9 +4,9 @@ import { isExplanationEnabled, suggestPackages } from '@/api/ai'
 import { getStarters } from '@/api/projects'
 import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useSubmit } from '@/composables/useSubmit'
 
 // 패키지 이름을 모를 때 용도나 만들 기능으로 고른다. 다른 폼 안에서 쓰므로 form을 만들지 않는다.
@@ -76,11 +76,17 @@ onMounted(async () => {
         @keydown.enter="onEnter"
       />
       <button class="btn" type="button" :disabled="isPending || text.trim().length < 2" @click="ask()">
-        <AppIcon name="spark" />{{ isPending ? '찾는 중…' : '추천받기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '찾는 중' : '추천받기' }}
       </button>
     </div>
     <AiQuota v-if="isEnabled" :refresh-key="isPending" />
-    <ErrorText v-if="message && !fields.text">{{ message }}</ErrorText>
+    <TaskProgress
+      :pending="isPending"
+      title="AI가 패키지를 찾는 중"
+      :steps="['적은 기능에 맞는 패키지 고르기', '수집한 목록에 있는지 확인하기']"
+      :error="fields.text ? '' : message"
+      @retry="ask()"
+    />
     <div role="status">
       <p v-if="ideas && !purposeId" class="small muted">
         <SentenceLines

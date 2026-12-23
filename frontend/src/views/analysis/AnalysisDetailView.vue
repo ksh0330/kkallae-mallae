@@ -5,18 +5,22 @@ import apiClient from '@/api/client'
 import { getAnalysisReport } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import BackLink from '@/components/BackLink.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import NextSteps from '@/views/projects/NextSteps.vue'
 import StatusBar from '@/views/projects/StatusBar.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
+import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
-import { PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
+import { ANALYSIS_STEPS, PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
 import { resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
@@ -92,17 +96,19 @@ const report = useSubmit(async () => {
   const { id } = run.value
   const { data } = await getAnalysisReport(id)
   saveFile(data, `depverdict-analysis-${id}.md`, 'text/markdown')
+  showToast('보고서를 내려받았습니다.')
 })
 
 watch(() => props.analysisId, load, { immediate: true })
 </script>
 
 <template>
-  <p v-if="loading" class="state" role="status">분석 결과를 불러오는 중…</p>
+  <AppSkeleton v-if="loading" kind="analysis" />
 
   <div v-else-if="error" class="state state--error stack" role="alert">
     <p>{{ error.text }}</p>
     <p v-if="error.login"><RouterLink to="/login">로그인</RouterLink></p>
+    <p v-if="!error.login && !error.retry"><RouterLink class="btn" :to="{ name: 'project-list' }">내 프로젝트로 가기</RouterLink></p>
     <p v-if="error.retry"><button class="btn" type="button" @click="load">다시 시도</button></p>
   </div>
 
@@ -127,17 +133,24 @@ watch(() => props.analysisId, load, { immediate: true })
     </p>
     <div class="links">
       <button class="btn btn--main" type="button" :disabled="rerunning" @click="analyseAgain">
-        <AppIcon name="refresh" />{{ rerunning ? '분석하는 중…' : '최신 파일로 다시 분석' }}
+        <span v-if="rerunning" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ rerunning ? '분석하는 중' : '최신 파일로 다시 분석' }}
       </button>
       <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
-        <AppIcon name="download" />{{ report.isPending.value ? '받는 중…' : '보고서 내려받기' }}
+        <span v-if="report.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="download" />{{ report.isPending.value ? '받는 중' : '보고서 내려받기' }}
       </button>
       <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         이전 분석 보기
       </RouterLink>
     </div>
-    <ErrorText v-if="rerunError">{{ rerunError }}</ErrorText>
     <ErrorText v-if="report.message.value">보고서를 내려받지 못했습니다. 잠시 후 다시 시도하세요.</ErrorText>
+    <TaskProgress
+      :pending="rerunning"
+      title="최신 파일을 분석하는 중"
+      :steps="ANALYSIS_STEPS"
+      :error="rerunError"
+      @retry="analyseAgain"
+    />
+    <PinAdvice v-if="run.status !== 'failed'" :key="run.id" :run="run" />
     <NextSteps :steps="resultSteps(run)" />
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 

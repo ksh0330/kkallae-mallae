@@ -6,9 +6,10 @@ import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
-import ConfirmDelete from './ConfirmDelete.vue'
+import ConfirmDelete from '@/components/ConfirmDelete.vue'
 
 const props = defineProps({
   post: { type: Object, required: true },
@@ -22,10 +23,12 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   const { data } = await addComment(props.post.id, body.value)
   comments.value.push(data)
   body.value = ''
+  showToast('댓글을 등록했습니다.')
 })
 
 async function remove(id) {
   await deleteComment(props.post.id, id)
+  showToast('댓글을 삭제했습니다.')
   comments.value = comments.value.filter((comment) => comment.id !== id)
 }
 </script>
@@ -58,7 +61,7 @@ async function remove(id) {
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div class="actions actions--end">
         <button class="btn btn--main" type="submit" :disabled="isPending">
-          {{ isPending ? '등록 중…' : '댓글 등록' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '등록하는 중' : '댓글 등록' }}
         </button>
       </div>
     </form>

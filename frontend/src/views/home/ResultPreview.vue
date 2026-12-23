@@ -33,7 +33,7 @@
 </template>
 
 <style scoped>
-.preview { display: grid; gap: 40px; max-width: 1400px; margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter) 0; font-size: var(--fs-lead); }
+.preview { display: grid; gap: 40px; max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter) 0; font-size: var(--fs-lead); }
 .preview__text { display: grid; gap: 20px; }
 .preview__text p { color: var(--ink-2); }
 .preview__screens {

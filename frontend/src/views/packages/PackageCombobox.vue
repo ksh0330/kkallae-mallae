@@ -168,12 +168,4 @@ onBeforeUnmount(close)
 .option[aria-selected='true'] {
   background: var(--brand-tint);
 }
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 </style>

@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { parseApiError } from '@/api/errors'
 
 // 제출 중 상태와 오류를 관리하고, 끝나기 전의 중복 제출을 막는다.
@@ -9,6 +9,7 @@ export function useSubmit(action) {
 
   async function submit(...args) {
     if (isPending.value) return
+    const form = document.activeElement?.closest('form')
     isPending.value = true
     message.value = ''
     fields.value = {}
@@ -25,6 +26,9 @@ export function useSubmit(action) {
     } finally {
       isPending.value = false
     }
+    // 서버가 돌려준 오류가 있으면 표시된 첫 입력으로 옮긴다.
+    await nextTick()
+    if (Object.keys(fields.value).length) form?.querySelector('[aria-invalid="true"]')?.focus()
   }
 
   return { isPending, message, fields, submit }

@@ -1,25 +1,31 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { BRAND_NAME } from '@/brand'
+import AppToast from '@/components/AppToast.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
+import LoginDialog from '@/components/LoginDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const authStore = useAuthStore()
 const isLoggingOut = ref(false)
 
-const publicItems = [
+// 로그인하지 않아도 같은 메뉴를 보여준다. 로그인이 필요한 메뉴는 누르면 그 자리에서 안내한다.
+const navItems = [
+  { label: '홈', to: '/' },
   { label: '패키지 검색', to: '/packages' },
+  { label: '내 프로젝트', to: '/projects', needsLogin: true },
   { label: '커뮤니티', to: '/community' },
 ]
-// 프로젝트는 로그인해야 볼 수 있으므로 회원에게만 보인다.
-const navItems = computed(() =>
-  authStore.isAuthenticated
-    ? [{ label: '홈', to: '/' }, { label: '내 프로젝트', to: '/projects' }, ...publicItems]
-    : [{ label: '서비스 소개', to: '/' }, ...publicItems],
-)
+const loginDialog = ref(null)
+
+function guide(event, item) {
+  if (!item.needsLogin || authStore.isAuthenticated) return
+  event.preventDefault()
+  loginDialog.value.open()
+}
 
 function isCurrent(to) {
   if (route.path === to) return true
@@ -50,6 +56,7 @@ async function logout() {
             :key="item.to"
             :to="item.to"
             :aria-current="isCurrent(item.to) ? 'page' : undefined"
+            @click.capture="guide($event, item)"
           >
             {{ item.label }}
           </RouterLink>
@@ -80,7 +87,10 @@ async function logout() {
         <nav aria-label="하단 메뉴">
           <h2>메뉴</h2>
           <ul>
-            <li v-for="item in navItems" :key="item.to"><RouterLink :to="item.to">{{ item.label }}</RouterLink></li>
+            <li v-for="item in navItems" :key="item.to">
+              <RouterLink :to="item.to" @click.capture="guide($event, item)">{{ item.label }}</RouterLink>
+            </li>
+            <li><RouterLink to="/#how">사용 방법</RouterLink></li>
             <li v-if="authStore.isAuthenticated"><RouterLink to="/ai-usage">AI 사용 한도</RouterLink></li>
           </ul>
         </nav>
@@ -98,5 +108,7 @@ async function logout() {
         <p class="footer__copy"><span>만든 사람 하연주 · 김승현</span><span>© 2026 {{ BRAND_NAME }}. All rights reserved.</span></p>
       </div>
     </footer>
+    <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />
+    <AppToast />
   </div>
 </template>

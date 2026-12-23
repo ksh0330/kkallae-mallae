@@ -5,6 +5,7 @@ import { parseApiError } from '@/api/errors'
 import { listPackages } from '@/api/packages'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { formatDate, historyText, historyTone } from './labels'
 import { plainSummary } from './plainNames'
@@ -84,7 +85,7 @@ watch(
     </form>
 
     <section class="section stack" aria-label="패키지 목록">
-      <p v-if="isLoading && !result?.count" class="state" role="status">패키지를 불러오는 중…</p>
+      <AppSkeleton v-if="isLoading && !result?.count" kind="table" :rows="8" />
       <div v-else-if="errorMessage" class="state state--error stack" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
@@ -124,29 +125,39 @@ watch(
             </tr>
           </tbody>
         </table>
-        <details class="more small">
-          <summary>취약점 이력이 많으면 위험한가요?</summary>
-          <p class="lines muted">
-            <span>이력은 지난 버전까지 모두 합친 수입니다. </span>
-            <span>최신 버전에는 해당하지 않을 수 있으니 패키지 이름을 눌러 확인하세요. </span>
-          </p>
-        </details>
         <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
-        <details class="more small">
-          <summary>패키지가 뭔가요?</summary>
-          <p class="lines muted">
-            <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
-            <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
-          </p>
-        </details>
+        <div class="help">
+          <details class="more small">
+            <summary>취약점 이력이 많으면 위험한가요?</summary>
+            <p class="lines muted">
+              <span>이력은 지난 버전까지 모두 합친 수입니다. </span>
+              <span>최신 버전에는 해당하지 않을 수 있으니 패키지 이름을 눌러 확인하세요. </span>
+            </p>
+          </details>
+          <details class="more small">
+            <summary>패키지가 뭔가요?</summary>
+            <p class="lines muted">
+              <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
+              <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
+            </p>
+          </details>
+        </div>
       </template>
     </section>
   </section>
 </template>
 
 <style scoped>
-.search {
-  max-width: 640px;
+.help {
+  display: grid;
+  align-items: start;
+  gap: 4px 48px;
+}
+
+@media (min-width: 1012px) {
+  .help {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .packages .c-version {
@@ -183,10 +194,6 @@ watch(
 
 /* 발표 화면에서 검색창과 결과가 가장 먼저 보이게 한다. */
 @media (min-width: 1012px) {
-  .search {
-    max-width: 960px;
-  }
-
   .search .input,
   .search .btn {
     min-height: 68px;

@@ -1,5 +1,6 @@
 <script setup>
-import { reactive, ref, useId, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
+import ChoiceField from '@/components/ChoiceField.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
@@ -17,7 +18,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['cancel'])
 
-const platformErrorId = useId()
 const form = reactive({
   name: props.project?.name ?? '',
   description: props.project?.description ?? '',
@@ -94,18 +94,14 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       required
       :errors="fields.python_version"
     />
-    <fieldset class="field" :aria-describedby="fields.platforms ? platformErrorId : undefined">
-      <legend>팀원이 쓰는 운영체제 (모두 선택)</legend>
-      <div v-for="platform in PLATFORMS" :key="platform.value">
-        <label>
-          <input v-model="form.platforms" type="checkbox" name="platforms" :value="platform.value" />
-          {{ platform.label }}
-        </label>
-      </div>
-      <ErrorText v-if="fields.platforms" :id="platformErrorId" class="small">
-        {{ fields.platforms.join(' ') }}
-      </ErrorText>
-    </fieldset>
+    <ChoiceField
+      v-model="form.platforms"
+      label="팀원이 쓰는 운영체제 (모두 선택)"
+      name="platforms"
+      :options="PLATFORMS"
+      multiple
+      :errors="fields.platforms"
+    />
     <PackagePicker v-if="!project" v-model="packages" />
     <p v-if="packages.length" class="lines small muted">
       <span>프로젝트를 만들면 고른 패키지 {{ packages.length }}개를 추가 요청으로 올립니다. </span>
@@ -115,7 +111,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        {{ isPending ? '저장 중…' : submitLabel }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : submitLabel }}
       </button>
     </div>
   </form>

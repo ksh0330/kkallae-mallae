@@ -3,10 +3,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, getPost, updatePost } from '@/api/community'
 import { parseApiError } from '@/api/errors'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import ChoiceField from '@/components/ChoiceField.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
-import SelectField from '@/components/SelectField.vue'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { PLATFORMS } from '@/views/projects/platforms'
 import { OUTCOMES } from './outcomes'
@@ -23,6 +25,7 @@ const authStore = useAuthStore()
 const isNew = computed(() => !props.postId)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const NONE = { value: '', label: '선택 안 함' }
 const EMPTY = {
   title: '',
   body: '',
@@ -68,6 +71,7 @@ async function load() {
 const { isPending, message, fields, submit } = useSubmit(async () => {
   const from = route.fullPath
   const { data } = await (isNew.value ? createPost({ ...form }) : updatePost(props.postId, { ...form }))
+  showToast(isNew.value ? '글을 등록했습니다.' : '저장했습니다.')
   // 응답 전에 다른 화면으로 이동했으면 그대로 둔다.
   if (router.currentRoute.value.fullPath === from) {
     await router.replace({ name: 'community-post', params: { postId: data.id } })
@@ -81,86 +85,92 @@ watch(() => props.postId, load, { immediate: true })
   <section class="stack">
     <h1 class="h1">{{ isNew ? '글쓰기' : '글 수정' }}</h1>
 
-    <p v-if="isLoading" class="state" role="status">글을 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="article" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <RouterLink class="btn" :to="{ name: 'community-list' }">커뮤니티 목록</RouterLink>
     </div>
-    <form v-else class="stack form" @submit.prevent="submit()">
-      <FormField v-model="form.title" label="제목" name="title" maxlength="200" required :errors="fields.title" />
-      <FormField
-        v-model="form.body"
-        label="내용"
-        name="body"
-        hint="누구나 볼 수 있습니다. 비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
-        rows="8"
-        maxlength="10000"
-        multiline
-        required
-        :errors="fields.body"
-      />
-      <h2 class="h2">환경과 결과 (선택)</h2>
-      <SelectField v-model="form.outcome" label="결과" :options="OUTCOMES" :errors="fields.outcome" />
-      <FormField
-        v-model="form.package"
-        label="패키지"
-        name="package"
-        :check="checkPackage"
-        placeholder="requests"
-        maxlength="200"
-        autocapitalize="none"
-        spellcheck="false"
-        :errors="fields.package"
-      />
-      <FormField
-        v-model="form.package_version"
-        label="패키지 버전"
-        name="package_version"
-        :check="checkPackageVersion"
-        placeholder="2.32.0"
-        maxlength="100"
-        autocapitalize="none"
-        :errors="fields.package_version"
-      />
-      <FormField
-        v-model="form.vulnerability"
-        label="취약점 ID"
-        name="vulnerability"
-        placeholder="GHSA-9hjg-9r4m-mvj7"
-        :check="checkVulnerability"
-        maxlength="64"
-        autocapitalize="none"
-        spellcheck="false"
-        :errors="fields.vulnerability"
-      />
-      <SelectField v-model="form.platform" label="운영체제" :options="PLATFORMS" :errors="fields.platform" />
-      <FormField
-        v-model="form.python_version"
-        label="Python 버전"
-        name="python_version"
-        :check="checkPythonVersion"
-        placeholder="3.11.9"
-        maxlength="20"
-        :errors="fields.python_version"
-      />
-      <ErrorText v-if="message">{{ message }}</ErrorText>
-      <div class="actions actions--end">
-        <RouterLink
-          class="btn"
-          :to="isNew ? { name: 'community-list' } : { name: 'community-post', params: { postId } }"
-        >
-          취소
-        </RouterLink>
-        <button class="btn btn--main" type="submit" :disabled="isPending">
-          {{ isPending ? '저장 중…' : isNew ? '등록' : '저장' }}
-        </button>
+    <form v-else class="split" @submit.prevent="submit()">
+      <div class="stack">
+        <FormField v-model="form.title" label="제목" name="title" maxlength="200" required :errors="fields.title" />
+        <FormField
+          v-model="form.body"
+          label="내용"
+          name="body"
+          hint="누구나 볼 수 있습니다. 비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
+          rows="14"
+          maxlength="10000"
+          multiline
+          required
+          :errors="fields.body"
+        />
+      </div>
+      <div class="side stack">
+        <h2 class="h2">환경과 결과 (선택)</h2>
+        <ChoiceField v-model="form.outcome" label="결과" name="outcome" :options="[NONE, ...OUTCOMES]" :errors="fields.outcome" />
+        <FormField
+          v-model="form.package"
+          label="패키지"
+          name="package"
+          :check="checkPackage"
+          placeholder="requests"
+          maxlength="200"
+          autocapitalize="none"
+          spellcheck="false"
+          :errors="fields.package"
+        />
+        <FormField
+          v-model="form.package_version"
+          label="패키지 버전"
+          name="package_version"
+          :check="checkPackageVersion"
+          placeholder="2.32.0"
+          maxlength="100"
+          autocapitalize="none"
+          :errors="fields.package_version"
+        />
+        <FormField
+          v-model="form.vulnerability"
+          label="취약점 ID"
+          name="vulnerability"
+          placeholder="GHSA-9hjg-9r4m-mvj7"
+          :check="checkVulnerability"
+          maxlength="64"
+          autocapitalize="none"
+          spellcheck="false"
+          :errors="fields.vulnerability"
+        />
+        <ChoiceField v-model="form.platform" label="운영체제" name="platform" :options="[NONE, ...PLATFORMS]" :errors="fields.platform" />
+        <FormField
+          v-model="form.python_version"
+          label="Python 버전"
+          name="python_version"
+          :check="checkPythonVersion"
+          placeholder="3.11.9"
+          maxlength="20"
+          :errors="fields.python_version"
+        />
+      </div>
+      <div class="stack end">
+        <ErrorText v-if="message">{{ message }}</ErrorText>
+        <div class="actions actions--end">
+          <RouterLink
+            class="btn"
+            :to="isNew ? { name: 'community-list' } : { name: 'community-post', params: { postId } }"
+          >
+            취소
+          </RouterLink>
+          <button class="btn btn--main" type="submit" :disabled="isPending">
+            <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '저장하는 중' : isNew ? '등록' : '저장' }}
+          </button>
+        </div>
       </div>
     </form>
   </section>
 </template>
 
 <style scoped>
-.form {
-  max-width: 720px;
+.end {
+  margin-top: 16px;
 }
 </style>

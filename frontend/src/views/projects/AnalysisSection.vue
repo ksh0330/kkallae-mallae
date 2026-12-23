@@ -4,10 +4,11 @@ import { isTimeout, parseApiError } from '@/api/errors'
 import { listAnalyses, runAnalysis } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
-import ErrorText from '@/components/ErrorText.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { listStatus, runErrorMessage } from '@/views/analysis/labels'
+import { ANALYSIS_STEPS, listStatus, runErrorMessage } from '@/views/analysis/labels'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { formatDateTime } from './format'
 import { runSegments } from './nextSteps'
@@ -89,18 +90,21 @@ load()
       </p>
       <div class="actions">
         <button class="btn btn--main" type="button" :disabled="isPending" @click="submit()">
-          <AppIcon name="search" />{{ isPending ? '분석 중…' : '분석 실행' }}
+          <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="search" />{{ isPending ? '분석하는 중' : '분석 실행' }}
         </button>
       </div>
-      <p v-if="isPending" class="lines small muted" role="status">
-        <span>최신 의존성 파일을 분석하고 있습니다. </span>
-        <span>30초 이상 걸릴 수 있습니다. </span>
-      </p>
-      <p v-else-if="notice" role="status"><SentenceLines :text="notice" /></p>
-      <ErrorText v-if="message">{{ fields.dependency_file?.join(' ') || message }}</ErrorText>
+      <TaskProgress
+        :pending="isPending"
+        title="최신 파일을 분석하는 중"
+        :steps="ANALYSIS_STEPS"
+        :error="fields.dependency_file?.join(' ') || message"
+        :retryable="!fields.dependency_file"
+        @retry="submit()"
+      />
+      <p v-if="notice && !isPending" role="status"><SentenceLines :text="notice" /></p>
     </template>
 
-    <p v-if="isLoading" class="state" role="status">분석 결과를 불러오는 중…</p>
+    <AppSkeleton v-if="isLoading" kind="rows" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="retry">다시 시도</button>

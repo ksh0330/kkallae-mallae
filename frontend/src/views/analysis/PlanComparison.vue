@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
+import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
@@ -11,12 +12,39 @@ const props = defineProps({
   items: { type: Array, required: true },
 })
 
-const copyState = ref({})
-
 const unclearCount = (plan, name) =>
   plan.remaining
     .filter((entry) => entry.package === name && entry.judgement === 'unknown')
     .reduce((total, entry) => total + entry.evidence_ids.length, 0)
+
+// 보통은 버전 하나. 환경마다 다르면 버전별로 나누고, 바뀌지 않는 환경도 빠뜨리지 않고 적는다.
+function versionsOf(plan, changes, from) {
+  if (!changes.length) return [{ version: from, where: '' }]
+  const split = changes.filter((change) => change.environments)
+  if (!split.length) return [{ version: changes[0].to, where: '' }]
+  const key = (env) => `${env.platform} ${env.python_version}`
+  const covered = new Set(split.flatMap((change) => change.environments.map(key)))
+  const rest = plan.environments.filter((env) => !covered.has(key(env)))
+  const names = (environments) => {
+    const platforms = environments.map((env) => PLATFORM[env.platform] || env.platform)
+    return new Set(plan.environments.map((env) => env.python_version)).size > 1
+      ? environments.map((env, index) => `${platforms[index]}, Python ${env.python_version}`).join(' / ')
+      : platforms.join(', ')
+  }
+  return [
+    ...split.map((change) => ({ version: change.to, where: names(change.environments) })),
+    ...(rest.length ? [{ version: '그대로', where: names(rest) }] : []),
+  ]
+}
+
+// 환경마다 버전이 다르면 pip가 맞는 줄만 쓰도록 조건을 붙인다.
+const SYS_PLATFORM = { windows: 'win32', macos: 'darwin', linux: 'linux' }
+const pinLine = ({ package: name, to, environments }) => {
+  const marker = environments
+    ?.map((env) => `(sys_platform == "${SYS_PLATFORM[env.platform]}" and python_full_version == "${env.python_version}")`)
+    .join(' or ')
+  return `${name}==${to}${marker ? ` ; ${marker}` : ''}`
+}
 
 // 어느 안에서든 버전이 바뀌거나 취약점이 남는 패키지만 비교한다.
 const rows = computed(() => {
@@ -30,10 +58,13 @@ const rows = computed(() => {
   return [...names]
     .map((name) => {
       const item = current.get(name)
-      const changes = props.plans.map((plan) => plan.changes.find((change) => change.package === name))
+      const changes = props.plans.map((plan) => plan.changes.filter((change) => change.package === name))
       const kept = props.plans.map((plan) => plan.remaining.find((entry) => entry.package === name)?.version)
       const from =
-        changes.find(Boolean)?.from || item?.pinned_version || kept.find(Boolean) || ''
+        [...new Set(changes.flat().map((change) => change.from))].join(', ') ||
+        item?.pinned_version ||
+        kept.find(Boolean) ||
+        ''
       return {
         name,
         direct: Boolean(item),
@@ -41,9 +72,9 @@ const rows = computed(() => {
         current: currentAdvisories(item),
         cells: props.plans.map((plan, index) => ({
           strategy: plan.strategy,
-          version: changes[index]?.to || from,
-          changed: Boolean(changes[index]),
-          major: Boolean(changes[index]?.major),
+          versions: versionsOf(plan, changes[index], from),
+          changed: changes[index].length > 0,
+          major: changes[index].some((change) => change.major),
           count: planAdvisories(plan, name),
           unclear: unclearCount(plan, name),
           confirmed: plan.status === 'resolved',
@@ -56,12 +87,12 @@ const rows = computed(() => {
 const usable = (plan) => plan.environments.every((environment) => environment.status === 'resolved')
 
 async function copyChanges(plan) {
-  const text = plan.changes.map((change) => `${change.package}==${change.to}`).join('\n')
+  const text = plan.changes.map(pinLine).join('\n')
   try {
     await navigator.clipboard.writeText(text)
-    copyState.value = { [plan.strategy]: '복사했습니다' }
+    showToast('바뀐 버전을 복사했습니다.')
   } catch {
-    copyState.value = { [plan.strategy]: '복사하지 못했습니다' }
+    showToast('복사하지 못했습니다.', { failed: true })
   }
 }
 </script>
@@ -101,7 +132,10 @@ async function copyChanges(plan) {
               <span v-if="row.current" class="sub">{{ row.current }}</span>
             </td>
             <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed }">
-              <span class="version">{{ cell.version }}</span>
+              <template v-for="item in cell.versions" :key="item.version + item.where">
+                <span class="version">{{ item.version }}</span>
+                <span v-if="item.where" class="sub where">{{ item.where }}</span>
+              </template>
               <span v-if="cell.major" class="major">맨 앞 숫자 바뀜(주 버전)</span>
               <span v-if="cell.count" class="sub left">취약점 기록 {{ cell.count }}건 남음</span>
               <span v-else-if="cell.confirmed && !cell.unclear" class="sub clear">남은 취약점 기록 없음</span>
@@ -129,7 +163,6 @@ async function copyChanges(plan) {
               <button v-if="plan.changes.length && usable(plan)" class="btn" type="button" @click="copyChanges(plan)">
                 <AppIcon name="copy" />바뀐 버전 복사
               </button>
-              <span class="sub" role="status">{{ copyState[plan.strategy] }}</span>
             </td>
           </tr>
         </tfoot>
@@ -236,6 +269,10 @@ tfoot td {
 
 .left {
   color: var(--block);
+}
+
+.where {
+  margin-bottom: 6px;
 }
 
 .clear {

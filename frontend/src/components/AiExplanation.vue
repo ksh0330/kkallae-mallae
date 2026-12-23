@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { createExplanation, isExplanationEnabled } from '@/api/ai'
 import { useSubmit } from '@/composables/useSubmit'
-import ErrorText from './ErrorText.vue'
+import TaskProgress from './TaskProgress.vue'
 
 // 저장된 판정을 AI가 쉽게 풀어 쓴 글. 서버에서 기능을 켜지 않으면 아무것도 보이지 않는다.
 // 같은 자리에서 대상이 바뀌는 화면은 :key에 대상 id를 주어 이전 설명이 남지 않게 한다.
@@ -28,10 +28,16 @@ onMounted(async () => {
   <section v-if="isEnabled" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        {{ isPending ? '설명을 만드는 중…' : '쉬운 설명 보기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '설명을 만드는 중' : '쉬운 설명 보기' }}
       </button>
     </p>
-    <ErrorText v-if="message">{{ message }}</ErrorText>
+    <TaskProgress
+      :pending="isPending"
+      title="AI가 설명을 쓰는 중"
+      :steps="['저장된 판정과 이유 읽기', '쉬운 말로 풀어 쓰기']"
+      :error="message"
+      @retry="submit()"
+    />
     <div role="status">
       <div v-if="explanation" class="panel stack">
         <p class="lines small muted">
