@@ -1,31 +1,6 @@
 # 문서 안내
 
-요구사항·설계·결정·검증 기록의 **원본은 Google Drive**에 있습니다. GitLab에는 소스코드와 제출용 산출물을 둡니다.
-Drive 원본을 수정하면, 이 저장소에 같은 문서의 사본이 있을 경우 함께 갱신합니다.
-단, 2026-12-22 결정은 [`docs/team-plan.md`](team-plan.md)가 Google Drive보다 우선합니다.
-
-## 기준 문서 (Google Drive)
-
-| 문서 | 링크 |
-|---|---|
-| 공용 Drive 루트 | https://drive.google.com/drive/folders/1EAsXzkxAAFn--4OAJ1a_QOj7tsEkBj3x |
-| 공통 운영 지침 | https://docs.google.com/document/d/1I8zXaB4uhwnnQXpx1VUiPWNWvSg1zbza-K4F4kyLaS0/edit |
-| 역할 분담 · Git 브랜치 · 에이전트 운영 | https://docs.google.com/document/d/1GOuZliwYQQVzPgUURSRZEjptuV2Ar11tdBQPRC-ZsYI/edit |
-| MVP 요구사항 · 마일스톤 · 테스트 계획 | https://docs.google.com/document/d/1spZ-xM1XJnE3no-36mcTHxb14wCeqlcgb8q3kyge8tc/edit |
-| 기술 결정 · API 계약 · 변경 기록 | https://docs.google.com/document/d/1QAI2Q2UM7Rq_YcsWLrTddgrmHzVJr55wdEFd5a59kf4/edit |
-
-| Drive 폴더 | 링크 |
-|---|---|
-| 00 프로젝트관리 | https://drive.google.com/drive/folders/1vvJ953yGxXuYrc3dieBDtca7KRxz0Ds- |
-| 01 공식명세서 | https://drive.google.com/drive/folders/1QyiUUBuGNSundLku3RV0TrcouVQLilFe |
-| 02 서비스기획 | https://drive.google.com/drive/folders/19MdVbgSPBsj1jI6dya27pv39oKT8GlIH |
-| 03 기술조사_데이터 | https://drive.google.com/drive/folders/1xpbAoNIUQLPMHAJH_yJjmez72zDnjhiB |
-| 04 시스템설계 | https://drive.google.com/drive/folders/1iNI3AfCceqcv9RrFLkkXbvjsh34S-43k |
-| 05 개발및테스트 | https://drive.google.com/drive/folders/18vHGYAIQ5UVBwwJboVuvmi6B2ut12ryo |
-| 06 최종제출물 | https://drive.google.com/drive/folders/1fC3gan5_esSFAs48bPcsmVRudBkaX0Hx |
-| 07 발표및포트폴리오 | https://drive.google.com/drive/folders/1UnvtzsyP2V9KTKB0Lk-P-cfK0kOFxV_u |
-
-공식 명세서 PDF는 대외비이므로 저장소에 올리지 않고 Drive에서만 봅니다.
+설계, 결정, 검증 기록은 이 폴더에 있습니다. 팀 작업 기준과 모델, API 계약은 [`team-plan.md`](team-plan.md)를 따릅니다.
 
 ## 저장소 내 문서 폴더
 
