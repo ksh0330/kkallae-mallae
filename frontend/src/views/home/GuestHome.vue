@@ -1,6 +1,7 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
 import DependencyStory from './DependencyStory.vue'
+import HomeDependencyMap from './HomeDependencyMap.vue'
 import ScreenDemo from './ScreenDemo.vue'
 </script>
 
@@ -21,15 +22,18 @@ import ScreenDemo from './ScreenDemo.vue'
       </div>
     </section>
 
-    <section class="say">
-      <h2>
-        <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
-      </h2>
-      <p class="lines">
-        <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
-        <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
-        <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
-      </p>
+    <section class="say say--picture">
+      <div class="say__text">
+        <h2>
+          <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
+        </h2>
+        <p class="lines">
+          <span>패키지는 특정 기능을 다시 쓸 수 있게 묶어 배포한 코드입니다. </span>
+          <span>다른 패키지에 의존하는 경우가 많아, 하나만 설치해도 </span>
+          <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
+        </p>
+      </div>
+      <HomeDependencyMap />
     </section>
 
     <DependencyStory />
@@ -80,6 +84,11 @@ import ScreenDemo from './ScreenDemo.vue'
 .exports li { display: flex; gap: 14px; }
 .exports .app-icon, .exports strong { color: var(--brand); }
 .exports strong { display: block; }
+
+.say__text { display: grid; gap: 24px; }
+@media (min-width: 1012px) {
+  .say--picture { grid-template-columns: minmax(0, 1fr) min(46%, 640px); align-items: center; gap: 48px; }
+}
 
 @media (min-aspect-ratio: 1/1) {
   .hero__img { object-position: 72% 50%; }
