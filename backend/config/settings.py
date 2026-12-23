@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'vulnerabilities',
     'analysis',
     'recommendations',
+    'reports',
 ]
 
 MIDDLEWARE = [
