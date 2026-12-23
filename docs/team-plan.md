@@ -220,6 +220,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
+| POST | `/api/projects/{id}/recommendations/pins/` | 하연주 | 고정하지 않은 패키지의 고정 버전 추천. 본문 `dependency_file`(생략하면 최신 파일), `use_ai`(기본 `true`). 아래 참고 |
 | GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}` |
 | GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
@@ -252,6 +253,18 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
 - AI 설명, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+
+### 고정 버전 추천
+
+- 응답(200): `{dependency_file, recommendations[], combination, ai, requirements_txt, checked_at}`. 아무것도 저장하거나 바꾸지 않습니다. AI를 부르면 호출 기록만 남고 하루 한도를 함께 씁니다.
+- `recommendations[]`: `{line_number, package, specifier, status, version, source, reason, candidates[], environment_versions[]}`. `source`는 `ai` 또는 `rule`(규칙)입니다.
+- `status`: `recommended`, `differs_by_environment`(환경마다 버전이 달라 고정하지 않음), `not_installed`(환경 조건 때문에 팀 환경에 설치되지 않음), `skipped`(같은 패키지가 여러 줄에 있는 등), `conflict`, `unknown`. `recommended`가 아니면 `version`은 빈 문자열이고 그 줄은 바꾸지 않습니다.
+- `candidates[]`: 최대 3개 `{version, released_at, is_new, security_status, evidence_ids}`. `is_new`는 배포 후 7일 미만입니다.
+- `combination`: 추천을 모두 적용한 조합 `{status, environments[], remaining[]}`. 형식은 두 가지 안과 같습니다.
+- `ai`: `{used, code, message}`. AI가 꺼져 있거나 실패해도 200이고 규칙으로 고른 추천이 나옵니다. `code`는 AI 설명의 503 `code`와 `NOT_REQUESTED`, `NO_CANDIDATES`, `AI_PARTIAL`(일부만 AI), `AI_CONFLICT`(AI가 고른 버전들이 함께 맞지 않음)입니다.
+- `requirements_txt`: 추천한 줄만 `==`로 바꾼 파일 내용. 주석과 다른 줄은 그대로입니다.
+- 오류: 파일이 없거나 해석할 수 없으면 400, 팀원이 아니면 404.
+- 프롬프트와 실제 답: [`ai-pin-prompt.md`](ai-pin-prompt.md)
 
 ## 6. 조합 계산의 보안 규칙
 
