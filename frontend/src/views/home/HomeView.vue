@@ -12,7 +12,7 @@ const FEATURES = [
   { icon: 'upload', label: 'ANALYZE', to: '/projects', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
   { icon: 'refresh', label: 'UPGRADE', to: '/projects', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
   { icon: 'spark', label: 'AI GUIDE', to: '/projects', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
-  { icon: 'users', label: 'APPROVE', to: '/projects', title: '팀 승인', text: '새 패키지는 판정을 보고 함께 정합니다.' },
+  { icon: 'users', label: 'APPROVE', to: '/projects', title: '요청 승인', text: '새 패키지는 판정을 보고 함께 정합니다.' },
   { icon: 'file', label: 'EXPORT', to: '/projects', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
   { icon: 'check', label: 'GITIGNORE', to: '/gitignore', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
   { icon: 'comment', label: 'COMMUNITY', to: '/community', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
