@@ -47,6 +47,19 @@ const errorMessage = ref('')
 const text = ref('')
 let latestLoad = 0
 
+// 게시판처럼 오늘 글은 시각, 지난 글은 날짜만 보여 준다. 전체 시각은 마우스를 올리면 나온다.
+const two = (number) => String(number).padStart(2, '0')
+function shortDate(value) {
+  const date = new Date(value)
+  const now = new Date()
+  if (date.toDateString() === now.toDateString()) return `${two(date.getHours())}:${two(date.getMinutes())}`
+  const day = `${two(date.getMonth() + 1)}.${two(date.getDate())}`
+  return date.getFullYear() === now.getFullYear() ? day : `${date.getFullYear()}.${day}`
+}
+
+// 서버가 조회수를 보내지 않으면 열을 만들지 않는다.
+const hasViews = computed(() => posts.value.some((post) => post.view_count != null))
+
 const emptyMessage = computed(() => {
   if (query.value) return `'${query.value}'에 맞는 글이 없습니다. 단어를 줄이거나 다른 말로 찾아보세요.`
   if (packageName.value) return '이 패키지를 다룬 글이 없습니다. 이름이 정확한지 확인하세요.'
@@ -150,25 +163,34 @@ watch([query, packageName, sort, page], load, { immediate: true })
           </select>
         </label>
       </div>
-      <ul :aria-busy="isLoading">
-        <li v-for="post in posts" :key="post.id" class="reason post">
-          <RouterLink class="title" :to="{ name: 'community-post', params: { postId: post.id } }">
-            {{ post.title }}
-          </RouterLink>
-          <ul v-if="postTags(post).length" class="info-tags">
-            <li v-for="tag in postTags(post)" :key="tag.text" class="info-tag">
-              <AppIcon v-if="tag.icon" :name="tag.icon" :size="16" />{{ tag.text }}
-            </li>
-          </ul>
-          <span class="small muted meta">
-            <span>{{ post.author.username }} · {{ formatDateTime(post.created_at) }}</span>
-            <span class="counts">
-              <span class="count"><AppIcon name="comment" :size="16" label="댓글" />{{ post.comment_count }}</span>
-              <span class="count"><AppIcon name="heart" :size="16" label="좋아요" />{{ post.like_count }}</span>
+      <div class="board" :class="{ 'board--views': hasViews }" :aria-busy="isLoading">
+        <div class="board__head" aria-hidden="true">
+          <span>제목</span><span>글쓴이</span><span>날짜</span><span v-if="hasViews">조회</span><span>좋아요</span>
+        </div>
+        <ul>
+          <li v-for="post in posts" :key="post.id" class="row">
+            <div class="row__main">
+              <RouterLink class="row__title" :to="{ name: 'community-post', params: { postId: post.id } }">
+                {{ post.title }}
+              </RouterLink>
+              <span v-if="post.comment_count" class="row__comments">
+                <AppIcon name="comment" :size="16" label="댓글" />{{ post.comment_count }}
+              </span>
+              <ul v-if="postTags(post).length" class="info-tags row__tags">
+                <li v-for="tag in postTags(post)" :key="tag.text" class="info-tag">
+                  <AppIcon v-if="tag.icon" :name="tag.icon" :size="16" />{{ tag.text }}
+                </li>
+              </ul>
+            </div>
+            <span class="row__author">{{ post.author.username }}</span>
+            <time class="row__date" :datetime="post.created_at" :title="formatDateTime(post.created_at)">{{ shortDate(post.created_at) }}</time>
+            <span v-if="hasViews" class="row__num"><AppIcon name="eye" :size="16" label="조회" />{{ post.view_count }}</span>
+            <span class="row__num" :class="{ 'row__num--liked': post.like_count }">
+              <AppIcon name="heart" :size="16" label="좋아요" />{{ post.like_count }}
             </span>
-          </span>
-        </li>
-      </ul>
+          </li>
+        </ul>
+      </div>
       <AppPagination :page="page" :total-pages="totalPages" :to="(number) => pageLink(number)" label="글 목록 페이지" />
     </template>
   </section>
@@ -183,45 +205,28 @@ watch([query, packageName, sort, page], load, { immediate: true })
   white-space: nowrap;
 }
 
-.title {
-  font-size: max(var(--fs-body), var(--fs-lead) - 1px);
-  font-weight: 600;
-  padding-block: 8px;
-}
+.board { border-top: 2px solid var(--brand); font-size: var(--fs-small); color: var(--ink-2); }
+.board__head { display: none; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.row:hover { background: var(--brand-tint); }
+.row__main { flex-basis: 100%; min-width: 0; }
+.row__main > * + * { margin-left: 8px; }
+.page .board .row__title { padding-block: 4px; color: var(--ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
+.page .board .row__title:hover { color: var(--brand); text-decoration: underline; }
+.page .board .row__title:visited { color: var(--ink-2); }
+.row__comments, .row__num { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.row__comments { color: var(--brand); font-weight: 700; }
+.row__main .row__tags { margin: 6px 0 0; }
+.row__num--liked { color: var(--block); font-weight: 700; }
 
-.meta,
-.counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-/* 넓은 화면에서는 쓴 사람과 날짜를 오른쪽 끝에 두어 줄 전체를 쓴다. */
-@media (min-width: 1012px) {
-  .post {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 48px;
-  }
-
-  .post > :not(.meta) {
-    grid-column: 1;
-  }
-
-  .post > .title {
-    justify-self: start;
-  }
-
-  .post > .meta {
-    grid-area: 1 / 2 / span 2;
-    flex-direction: column;
-    align-items: flex-end;
-    align-self: center;
-  }
-}
-
-.count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* 넓은 화면은 열을 맞춘 게시판. 아이콘은 머리글이 대신한다(화면 낭독기 이름은 남는다). */
+@media (min-width: 768px) {
+  .board__head, .row { display: grid; grid-template-columns: minmax(0, 1fr) 11em 5.5em 4.5em; gap: 12px; padding-inline: 8px; }
+  .board--views .board__head, .board--views .row { grid-template-columns: minmax(0, 1fr) 11em 5.5em 4em 4.5em; }
+  .board__head { padding-block: 8px; border-bottom: 1px solid var(--line-strong); font-weight: 700; text-align: center; }
+  .row__author { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .row__date { text-align: center; }
+  .row__num { justify-content: center; }
+  .row__main .row__tags { display: inline-flex; margin: 0 0 0 8px; vertical-align: middle; }
 }
 </style>

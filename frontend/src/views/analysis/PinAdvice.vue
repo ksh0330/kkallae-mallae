@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { recommendPins } from '@/api/projects'
 import { isTimeout, parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
+import CodeBlock from '@/components/CodeBlock.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import { saveFile } from '@/composables/saveFile'
@@ -90,15 +91,6 @@ const environments = (item) =>
   item.environment_versions
     .filter(({ version }) => version)
     .map(({ platform, python_version: python, version }) => `${PLATFORM[platform] || platform}, Python ${python}: ${version}`)
-
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(result.value.requirements_txt)
-    showToast('복사했습니다.')
-  } catch {
-    showToast('복사하지 못했습니다. 내용을 직접 선택해서 복사하세요.', { failed: true })
-  }
-}
 
 // 서버가 만든 파일을 그대로 저장한다. 확인 창에는 바뀌는 줄만 보여준다.
 async function pinnedFile() {
@@ -194,10 +186,9 @@ function download() {
           <h3>버전을 고정한 requirements.txt</h3>
           <template v-if="picked.length && result.requirements_txt">
             <p v-if="skipped.length" class="small">{{ skipped.length }}개는 고정하지 못해 원래 내용 그대로입니다.</p>
-            <pre class="content" tabindex="0" aria-label="requirements.txt">{{ result.requirements_txt }}</pre>
+            <CodeBlock :code="result.requirements_txt" filename="requirements.txt" />
             <div class="actions">
               <ApplyChanges :run="run" label="이 버전으로 적용" :prepare="pinnedFile" />
-              <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
               <button class="btn" type="button" @click="download"><AppIcon name="download" />내려받기</button>
             </div>
           </template>
@@ -247,13 +238,5 @@ h3 {
 .pin__move strong {
   font-size: var(--fs-h2);
   font-weight: 800;
-}
-
-.content {
-  max-height: 280px;
-  margin: 0;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 </style>

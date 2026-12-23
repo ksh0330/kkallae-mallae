@@ -1,6 +1,7 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
 import StepFlow from '@/components/StepFlow.vue'
+import { vReveal } from '@/composables/reveal'
 import { useAuthStore } from '@/stores/auth'
 import DependencyStory from './DependencyStory.vue'
 import HomeDependencyMap from './HomeDependencyMap.vue'
@@ -38,7 +39,7 @@ const HOW_STEPS = [
     </section>
 
     <section class="say say--picture">
-      <div class="say__text">
+      <div v-reveal class="say__text">
         <h2>
           <span>하나만 설치했는데</span> <span>여러 개가 깔렸다면</span>
         </h2>
@@ -48,26 +49,26 @@ const HOW_STEPS = [
           <span>의존하는 패키지(의존성)까지 프로젝트에 같이 설치됩니다. </span>
         </p>
       </div>
-      <HomeDependencyMap />
+      <HomeDependencyMap v-reveal="150" />
     </section>
 
     <DependencyStory />
 
     <section id="how" class="say how">
-      <h2>사용 방법</h2>
-      <StepFlow :steps="HOW_STEPS" cards />
+      <h2 v-reveal>사용 방법</h2>
+      <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
     </section>
 
     <ResultPreview />
 
     <section class="say">
-      <h2><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
+      <h2 v-reveal><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
       <ul class="exports">
-        <li>
+        <li v-reveal="100">
           <AppIcon name="users" :size="28" />
           <span><strong>팀원에게는 constraints.txt</strong> 승인한 버전대로 설치하는 기준 파일입니다.</span>
         </li>
-        <li>
+        <li v-reveal="250">
           <AppIcon name="spark" :size="28" />
           <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
         </li>
@@ -84,6 +85,16 @@ const HOW_STEPS = [
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 /* 밝은 블록 위에서도 흰 글자가 읽히게 아래쪽을 어둡게 한다 */
 .hero picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgb(36 45 102 / 0.78) 62%); }
+/* 첫 화면은 열릴 때 글이 차례로 올라오고 그림이 천천히 제자리를 잡는다. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__text > * { animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .hero__text > :nth-child(2) { animation-delay: 0.15s; }
+  .hero__text > :nth-child(3) { animation-delay: 0.3s; }
+  .hero__text > :nth-child(4) { animation-delay: 0.45s; }
+  .hero__img { animation: hero-zoom 1.6s ease-out backwards; }
+}
+@keyframes hero-up { from { opacity: 0; transform: translateY(32px); } }
+@keyframes hero-zoom { from { transform: scale(1.08); } }
 .hero__text { position: relative; display: grid; gap: 22px; padding: clamp(24px, 5vw, 80px); font-size: var(--fs-lead); }
 .hero h1 { font-size: clamp(52px, 5.6vw, 84px); line-height: 1.08; font-weight: 800; letter-spacing: -0.05em; }
 /* 공식 주제명 */
