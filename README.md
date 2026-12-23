@@ -18,6 +18,10 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | AI를 어떻게 썼는지, 주요 프롬프트 | [생성형 AI 활용](#생성형-ai-활용) |
 | 실행 방법 | [시작하기](#시작하기), [시연 순서](docs/demo.md) |
 | 역할 분담 | [팀 구성 및 역할](#팀-구성-및-역할) |
+| 데이터와 외부 API | [데이터와 외부 API](#데이터와-외부-api) |
+| 추천 알고리즘 | [추천 알고리즘](#추천-알고리즘) |
+| REST API | [주요 API](#주요-api) |
+| 설계 문서와 ERD | [설계 문서](#설계-문서), [데이터 모델](#데이터-모델) |
 | 배운 점 | [학습 기록](#학습-기록) |
 
 ## 사용 흐름
@@ -63,7 +67,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | AI 사용 한도 | 계정마다 하루 50회, 매일 0시(한국 시간) 초기화(서버에서 확인). 남은 횟수와 안내 화면 | 구현 |
 | 본인 AI 키 | 내 정보에 넣은 자기 AI 키로 AI 기능 사용. 키는 브라우저 탭에만 두고 서버에 저장하지 않음([안내](docs/own-ai-key.md)) | 구현 |
 | AI 설명 | 분석 결과와 판정을 쉬운 말로 설명하고, 규칙으로 고른 안을 이유와 함께 추천(GMS). 기본은 꺼짐 | 구현 |
-| 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 적은 패키지만 비교 | 구현 |
+| 재분석 비교 | 이전 분석과 비교해 새로 생긴 취약점과 해결된 취약점 표시. 파일에 없지만 같이 설치되는 패키지의 취약점도 비교 | 구현 |
 | 분석 보고서 | 분석 결과를 Markdown 파일로 내려받기 | 구현 |
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
 | 배포 | 설정과 [안내 문서](docs/deploy.md) 준비. 실제 배포는 하지 않음 | 준비만 함 |
@@ -88,27 +92,21 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ### 화면 캡처
 
-아래 캡처는 지금 화면과 다른 부분이 있습니다. 2026-12-23에 `develop` 6a758c2를 시연용 계정과 프로젝트로 실행해 찍었습니다. 판정과 분석, AI의 제안은 PyPI, OSV, GMS에서 실제로 받은 결과입니다. 커뮤니티 글은 시연용으로 썼습니다. 나머지 화면은 [화면 설계](docs/design/screen-design.md)에서 볼 수 있습니다.
+화면을 확정한 뒤 넣습니다. 필요한 화면은 아래와 같습니다. 모두 시연용 계정과 프로젝트로 찍습니다.
 
-| 홈 | 새 프로젝트 |
-|---|---|
-| ![비회원 홈의 첫 화면. 파란 블록 이미지 위에 서비스 소개와 로그인, 회원가입 버튼이 있다](docs/images/screen-home.jpg) | ![만들고 싶은 서비스를 적고 받은 AI의 제안 3개와 패키지 목록](docs/images/screen-project-new.jpg) |
-| AI가 추천한 패키지를 확인하는 서비스라고 소개합니다. | 만들 서비스를 적으면 AI가 이름, 기능, 패키지를 제안합니다. |
-
-| 프로젝트 상세 | 추가 요청의 판정 |
-|---|---|
-| ![다음에 할 일, 추가 요청의 비율 막대, 승인을 기다리는 요청이 보이는 프로젝트 화면](docs/images/screen-project.jpg) | ![python-jose 요청이 확인 필요로 판정되고 이유로 취약점 기록이 나온 화면](docs/images/screen-request.jpg) |
-| 팀이 다음에 할 일과 기다리는 요청을 모아 보여줍니다. | 판정과 이유, 취약점 기록을 보고 팀원이 결정합니다. |
-
-| 두 가지 안 비교 | 이전 분석과 비교 |
-|---|---|
-| ![패키지별 현재 버전과 주 버전 유지 안, 취약점 최소화 안의 버전과 남은 취약점 기록을 비교한 표](docs/images/screen-analysis.jpg) | ![이전 분석과 비교해 새로 생김 0개, 해결됨 13개, 그대로 121개가 표시된 화면](docs/images/screen-compare.jpg) |
-| 함께 설치되는 버전 조합 두 가지를 나란히 보여줍니다. | 다시 분석하면 새로 생기거나 해결된 취약점을 알려 줍니다. |
-
-| 대체 패키지 후보 | 커뮤니티 |
-|---|---|
-| ![python-jose와 용도가 비슷한 pyjwt, joserfc, jwcrypto 후보](docs/images/screen-package.jpg) | ![설치 결과와 환경이 함께 표시된 커뮤니티 글 목록](docs/images/screen-community.jpg) |
-| 용도가 비슷하고 알려진 취약점을 찾지 못한 패키지를 보여줍니다. | 설치하고 취약점에 대응한 경험을 나눕니다. |
+| 번호 | 화면 | 찍을 곳 | 보여 줄 것 | 캡처 |
+|---|---|---|---|---|
+| 1 | 홈 | `/` (로그인 전) | 서비스 소개 | |
+| 2 | 새 프로젝트 | 내 프로젝트 → 새 프로젝트 | 만들 서비스를 적고 받은 AI의 제안 | |
+| 3 | 프로젝트 상세 | 독서 모임 서비스 | 지금 할 일과 진행 단계 | |
+| 4 | 추가 요청의 판정 | 독서 모임 서비스의 python-jose 요청 | 확인 필요와 그 이유 | |
+| 5 | 일괄 승인 | 독서 모임 서비스의 일괄 승인 창 | 통과한 요청 2개 | |
+| 6 | 버전 충돌 | 이미지 변환 서버의 분석 결과 | 파일마다 다른 버전 | |
+| 7 | 두 가지 방법 비교 | 오래된 Flask 서비스의 분석 결과 | 주 버전 유지와 취약점 최소화 | |
+| 8 | AI 쉬운 설명 | 오래된 Flask 서비스의 분석 결과 | 취약점의 문제, 조건, 영향 | |
+| 9 | 지난 분석과 비교 | 오래된 Flask 서비스를 고친 뒤의 분석 결과 | 해결된 취약점 수 | |
+| 10 | 대체 패키지 후보 | `/packages/python-jose` | 용도가 비슷한 패키지 | |
+| 11 | 커뮤니티 | `/community` | 말머리와 글 목록 | |
 
 ### 추가 요청의 판정
 
@@ -180,6 +178,18 @@ text의 기능을 만드는 데 필요한 패키지를 중요한 순서로 1~5�
 - current_packages는 이미 쓰는 패키지입니다. 다시 제안하지 말고, 함께 쓰기 좋은 것을 고르세요.
 ```
 
+## 데이터와 외부 API
+
+| 출처 | 쓰는 곳 | 저장한 자료 |
+|---|---|---|
+| PyPI JSON API | 패키지와 버전 확인, 설치 조건 | 패키지 1,213개, 버전 126,406개 |
+| OSV API | 알려진 취약점 조회 | 취약점 기록 6,172건 |
+| SSAFY GMS | AI 설명과 추천 | 받은 답(같은 내용이면 다시 씀) |
+
+- 저장한 자료는 2026-12-22에 PyPI와 OSV에서 실제로 모았고, 패키지 탐색과 추천에 씁니다. `loaddata catalog`로 넣습니다.
+- 분석과 추가 요청은 저장한 자료가 아니라 PyPI와 OSV를 그때 조회합니다. OSV에 연결하지 못하면 저장한 취약점 자료를 확인한 시각과 함께 보여줍니다.
+- 모은 방법, 이용 조건, 검증 결과는 [`data/README.md`](data/README.md)에 있습니다.
+
 ## 추천 알고리즘
 
 **대체 패키지** (`backend/recommendations/`)
@@ -209,6 +219,13 @@ AI를 켜면 AI가 후보 중에서 고르고 이유를 씁니다. 후보나 근
 Python 3.12와 Node.js 24에서 확인했습니다. 분석과 추가 요청은 PyPI와 OSV를 실시간으로 조회하므로 인터넷 연결이 필요합니다.
 
 Git, Python 3.12, Node.js 24를 설치한 뒤 순서대로 실행합니다. Windows에서는 메모장이 열리면 `GMS_API_KEY`만 넣고 저장합니다(비워 두면 AI 버튼만 나오지 않습니다).
+`정할_비밀번호`는 시연 계정에 쓸 8자 이상의 비밀번호로 바꿔서 실행합니다.
+
+| 자료를 넣는 명령 | 들어가는 것 |
+|---|---|
+| `loaddata catalog` | 패키지 1,213개와 버전, 의존성, 취약점. 빈 DB에만 실행 |
+| `seed_community` | 커뮤니티 글 50개와 댓글, 좋아요. 다시 실행해도 늘어나지 않음 |
+| `seed_demo` | 시연 계정 6개와 프로젝트 5개. 인터넷 필요 |
 
 **Windows (PowerShell)**
 
@@ -223,17 +240,17 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 cd backend
 ..\.venv\Scripts\python.exe manage.py migrate
-..\.venv\Scripts\python.exe manage.py loaddata catalog              # 패키지·취약점 자료. 빈 DB에만
-..\.venv\Scripts\python.exe manage.py seed_community                 # 커뮤니티 시연 글(다시 실행해도 안전)
-$env:SEED_DEMO_PASSWORD = '정할_비밀번호'                            # 8자 이상으로 직접 정함
-..\.venv\Scripts\python.exe manage.py seed_demo                      # 시연 계정과 프로젝트
+..\.venv\Scripts\python.exe manage.py loaddata catalog
+..\.venv\Scripts\python.exe manage.py seed_community
+$env:SEED_DEMO_PASSWORD = '정할_비밀번호'
+..\.venv\Scripts\python.exe manage.py seed_demo
 Start-Process powershell '-NoExit','-Command','..\.venv\Scripts\python.exe manage.py runserver 8000'
 cd ..\frontend
 npm ci
 npm run dev
 ```
 
-**macOS** (2026-12-23에 Apple Silicon 맥북에서 확인). `.env`를 열어 `GMS_API_KEY`를 넣은 뒤 이어서 실행합니다.
+**macOS** (2026-12-23에 Apple Silicon 맥북에서 새로 clone해 확인). `.env`를 열어 `GMS_API_KEY`를 넣은 뒤 이어서 실행합니다.
 
 ```bash
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
@@ -246,10 +263,10 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
 cd backend
 ../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py loaddata catalog              # 패키지·취약점 자료. 빈 DB에만
-../.venv/bin/python manage.py seed_community                 # 커뮤니티 시연 글(다시 실행해도 안전)
-export SEED_DEMO_PASSWORD='정할_비밀번호'                     # 8자 이상으로 직접 정함
-../.venv/bin/python manage.py seed_demo                      # 시연 계정과 프로젝트
+../.venv/bin/python manage.py loaddata catalog
+../.venv/bin/python manage.py seed_community
+export SEED_DEMO_PASSWORD='정할_비밀번호'
+../.venv/bin/python manage.py seed_demo
 ../.venv/bin/python manage.py runserver 8000
 ```
 
@@ -291,7 +308,7 @@ GMS_MODEL=gpt-6-sol
 - `loaddata catalog`는 패키지 1,213개와 버전, 의존성, 취약점을 넣습니다. **비어 있는 DB에만** 실행하세요. 번호(pk)를 그대로 복원하므로 이미 데이터가 있으면 덮어쓸 수 있습니다. 기존 DB를 갱신하는 방법은 [`data/README.md`](data/README.md)에 있습니다.
 - 커뮤니티 시연 글은 `python manage.py seed_community`로 넣습니다(선택). 로그인할 수 없는 예시 계정의 글과 댓글이 들어가며, 여러 번 실행해도 늘어나지 않고 직접 쓴 글은 건드리지 않습니다.
 - 시연용 계정 6개(팀장 하연주, 팀원 김승현과 가상의 4명), 프로젝트 5개(개인·6명 팀, 새·기존, 취약점, 버전 충돌, 승인 대기), 분석 결과, 추가 요청이 필요하면 환경변수 `SEED_DEMO_PASSWORD`에 비밀번호를 정하고 `python manage.py seed_demo`를 실행합니다(선택). PyPI와 OSV를 실제로 조회하므로 인터넷이 필요하고, 이미 있는 것은 건너뜁니다. `--reset`을 붙이면 `여행 일정 공유`를 뺀 4개를 지우고 처음 상태로 다시 만듭니다. 직접 만든 프로젝트는 그대로입니다.
-- 테스트: `python manage.py test` (697개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
+- 테스트: `python manage.py test` (700개. SQLite에서는 PostgreSQL 전용 1개를 건너뜀)
 - 이름이 비슷한 패키지 검사는 기본으로 카탈로그의 인기 패키지만 비교합니다. `python data/scripts/collect_targets.py`로 상위 15,000개 목록을 받으면, 그 목록에 있는 이름은 경고에서 빠집니다.
 - 헬스체크: `GET http://localhost:8000/api/health/`
 
@@ -347,14 +364,7 @@ GMS_MODEL=gpt-6-sol
 
 ### 각자 배운 점
 
-<!--
-기록으로 알 수 없어 비워 둔 자리다. 각자 두세 문장이면 충분하다.
-1. 가장 어려웠던 일은 무엇이고, 어떻게 풀었나?
-2. 이번에 새로 배운 것은 무엇인가?
-3. 다시 한다면 무엇을 다르게 하고 싶은가?
--->
-
-**하연주:** 작성 예정
+**하연주:** PyPI와 OSV에서 자료를 모으고 검증하는 부분을 맡았습니다. OSV는 PyPI에 없는 패키지를 물어도 빈 결과를 돌려줘서, 빈 결과를 "취약점 없음"으로 보면 안 된다는 것을 알게 되었습니다. 취약한 패키지를 하나씩 올리면 측정한 파일 60개 중 26개가 함께 설치되지 않아서, 같이 설치되는 버전 조합을 계산하도록 만들었습니다.
 
 **김승현:** 프로젝트를 하면서 실제 Python 패키지가 이렇게 많은 줄 처음 알았고, PyPI와 OSV 같은 사이트도 처음 알게 되었습니다. 앞으로 패키지를 고를 때는 알려진 취약점이 있는지도 고민하게 될 것 같습니다. 개발하면서 버전 충돌로 겪은 불편을 덜어 보려고 이 서비스를 만들었고, 사내 보안망처럼 AI를 자유롭게 쓰기 어려운 환경에서도 도움이 되는 웹 서비스를 생각했습니다.
 
@@ -395,6 +405,24 @@ final-pjt/
 | [Use Case Diagram](docs/design/use-case.md) | 사용자별 기능과 승인 규칙 |
 | [화면 설계](docs/design/screen-design.md) | 화면별 요소, API, 권한, 이동 동선 |
 | [WBS·Gantt Chart](docs/design/wbs-gantt.md) | 작업 분해, 담당, 실제 기록과 남은 일정 |
+| [ERD](docs/design/data-model-erd.md) | 모델의 관계와 컬럼 |
+| [버전 변경 방식 비교](docs/data-research/version-plan-benchmark.md) | 버전을 따로 올릴 때와 조합을 계산할 때의 측정 결과 |
+
+명세서의 요구사항 번호(F1201~F1212, NF1201~NF1202)별 위치는 [문서 안내](docs/README.md#공식-명세서-요구사항-매핑)에 있습니다.
+
+## 주요 API
+
+| 자원 | 주소 | 하는 일 |
+|---|---|---|
+| 계정 | `/api/accounts/` | 회원가입, 로그인, 로그아웃, 내 정보, 비밀번호 변경 |
+| 프로젝트 | `/api/projects/` | 프로젝트, 팀원, 의존성 파일, 추가 요청과 승인, 기준 내보내기 |
+| 분석 | `/api/projects/{id}/analyses/`, `/api/analyses/{id}/` | 분석 실행과 결과, 고른 방법 적용, 보고서 |
+| 패키지 | `/api/packages/` | 검색, 상세, 대체 패키지 후보 |
+| 커뮤니티 | `/api/community/posts/` | 글, 댓글, 좋아요 |
+| AI | `/api/ai/` | 쉬운 설명, 제안, 사용 한도 |
+| `.gitignore` | `/api/gitignore/` | 항목 목록, 만들기, 내려받기 |
+
+요청과 응답 형식, 권한, 오류 코드는 [`docs/team-plan.md`](docs/team-plan.md) 5절에 있습니다.
 
 ## 데이터 모델
 
