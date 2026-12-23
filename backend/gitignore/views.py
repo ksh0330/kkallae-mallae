@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from accounts.permissions import get_project_or_404
 
 from .env_example import FILENAME as ENV_FILENAME
-from .env_example import PACKAGES, build_env_example
+from .env_example import PACKAGES, SERVICES, build_env_example
 from .library import ALIASES, MAX_TEMPLATES, POPULAR, build, library, source
 from .suggestion import suggest
 
@@ -56,7 +56,7 @@ def _build(request):
         raise ValidationError({'templates': [f'항목은 {MAX_TEMPLATES}개까지 고를 수 있습니다.']})
     if any(key not in library() for key in keys):
         raise ValidationError({'templates': ['목록에 없는 항목이 있습니다.']})
-    if any(name not in PACKAGES for name in packages):
+    if any(name not in PACKAGES and name not in SERVICES for name in packages):
         raise ValidationError({'packages': ['환경 변수 이름을 알지 못하는 패키지가 있습니다.']})
     venv = request.query_params.get('venv', '').strip()
     if venv and not VENV_NAME.fullmatch(venv):
