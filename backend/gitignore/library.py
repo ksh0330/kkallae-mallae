@@ -11,7 +11,7 @@ DATA_FILE = Path(__file__).parent / 'data' / 'templates.json'
 MAX_TEMPLATES = 30
 
 # 화면과 결과 파일에 나오는 순서. 바탕이 되는 언어가 도구보다 먼저 나온다.
-CATEGORIES = ('os', 'editor', 'language', 'tool')
+CATEGORIES = ('os', 'editor', 'agent', 'language', 'tool')
 OS = {'windows', 'macos', 'linux'}
 EDITORS = {
     'anjuta', 'cloud9', 'cursor', 'darteditor', 'dreamweaver', 'eclipse', 'eiffelstudio', 'emacs', 'ensime', 'espresso',
@@ -19,6 +19,7 @@ EDITORS = {
     'netbeans', 'notepadpp', 'redcar', 'slickedit', 'stm32cubeide', 'sublimetext', 'textmate', 'vim', 'visualstudio',
     'visualstudiocode', 'xcode', 'zed',
 }
+AGENTS = {'agents', 'claude-code', 'gemini-cli', 'aider'}
 LANGUAGES = {
     'actionscript', 'ada', 'agda', 'al', 'ballerina', 'c', 'clojure', 'commonlisp', 'coq', 'cpp', 'cuda', 'd', 'dart',
     'delphi', 'dotnet', 'elisp', 'elixir', 'elm', 'erlang', 'fancy', 'fortran', 'gleam', 'go', 'haskell', 'haxe', 'idris',
@@ -37,11 +38,21 @@ EXTRA = {
         'name': 'Vite', 'base': 'node',
         'content': '# 빌드 결과와 개인 설정\ndist/\ndist-ssr/\n*.local',
     },
+    # AI 에이전트별 항목은 github/gitignore의 Agents 템플릿에서 주석이 아닌 규칙만 나눈 것이다.
+    'claude-code': {
+        'name': 'Claude Code',
+        'content': '# 개인 설정, 로그, 작업 트리\n.claude/*.local.json\n.claude/**/*.log\n.claude/worktrees/\nCLAUDE.local.md',
+    },
+    'gemini-cli': {'name': 'Gemini CLI', 'content': 'gemini-debug.log\n.gemini-clipboard/'},
+    'aider': {
+        'name': 'Aider',
+        'content': '.aider.input.history\n.aider.chat.history.md\n.aider.llm.history\n.aider.tags.cache.v*',
+    },
 }
 
 NAMES = {
     'node': 'Node.js', 'visualstudiocode': 'Visual Studio Code', 'visualstudio': 'Visual Studio', 'dotnet': '.NET',
-    'nextjs': 'Next.js', 'nestjs': 'NestJS', 'bun': 'Bun', 'agents': 'AI 코딩 도구', 'sublimetext': 'Sublime Text',
+    'nextjs': 'Next.js', 'nestjs': 'NestJS', 'bun': 'Bun', 'agents': 'AI 에이전트 공통', 'sublimetext': 'Sublime Text',
     'notepadpp': 'Notepad++', 'unrealengine': 'Unreal Engine', 'githubpages': 'GitHub Pages', 'microsoftoffice': 'Microsoft Office',
 }
 
@@ -56,7 +67,9 @@ ALIASES = {
     'swift': ['스위프트', 'iOS'], 'dart': ['다트'], 'flutter': ['플러터'], 'android': ['안드로이드'],
     'visualstudiocode': ['VS Code', 'vscode', '비주얼 스튜디오 코드'], 'visualstudio': ['비주얼 스튜디오', 'C#'],
     'jetbrains': ['PyCharm', 'IntelliJ', 'WebStorm', 'CLion', 'Android Studio', '파이참', '인텔리제이'], 'eclipse': ['이클립스'],
-    'agents': ['Claude Code', 'Aider', 'Gemini', 'Codex', 'Copilot', 'AI', '에이전트'], 'unity': ['유니티'],
+    'agents': ['AI', '에이전트', 'LLM', 'Codex', 'Copilot', 'ChatGPT', 'GPT'], 'unity': ['유니티'],
+    'claude-code': ['Claude', '클로드', 'AI', 'LLM'], 'gemini-cli': ['Gemini', '제미나이', 'AI', 'LLM'],
+    'aider': ['AI', 'LLM'],
     'unrealengine': ['언리얼'], 'laravel': ['PHP', '라라벨'], 'composer': ['PHP'], 'wordpress': ['PHP', '워드프레스'],
     'rails': ['레일즈'], 'terraform': ['테라폼'], 'vim': ['빔', 'Neovim'], 'tex': ['LaTeX', '라텍'],
 }
@@ -65,7 +78,7 @@ ALIASES = {
 POPULAR = (
     'windows', 'macos', 'linux', 'visualstudiocode', 'jetbrains', 'cursor', 'vim', 'eclipse', 'visualstudio',
     'python', 'node', 'java', 'kotlin', 'c', 'cpp', 'dotnet', 'go', 'rust',
-    'django', 'vite', 'nextjs', 'gradle', 'android', 'flutter', 'unity', 'agents',
+    'django', 'vite', 'nextjs', 'gradle', 'android', 'flutter', 'unity', 'claude-code', 'gemini-cli', 'aider', 'agents',
 )
 
 # Python 규칙의 lib/가 웹 화면의 소스 폴더까지 빼지 않게 한다.
@@ -97,6 +110,8 @@ def _category(key):
         return 'os'
     if key in EDITORS:
         return 'editor'
+    if key in AGENTS:
+        return 'agent'
     return 'language' if key in LANGUAGES else 'tool'
 
 
@@ -162,7 +177,9 @@ def build(keys, venv=''):
             parts.append(f'### {items[key]["name"]} ###\n{content}')
     if 'python' in chosen and chosen & WEB:
         parts.append(KEEP_SOURCE)
-    if venv and not {venv, f'{venv}/'} & seen:
-        parts.append(f'### 가상환경 폴더 ###\n{venv}/')
+    # .venv와 venv는 늘 넣고, 적은 이름이 있으면 더한다. 앞에서 이미 나온 것은 다시 적지 않는다.
+    folders = [name for name in dict.fromkeys(('.venv', 'venv', venv)) if name and not {name, f'{name}/'} & seen]
+    if folders:
+        parts.append('### 가상환경 폴더 ###\n' + '\n'.join(f'{name}/' for name in folders))
     parts.append(f'### 비밀 파일 ###\n{SECRETS}')
     return '\n\n'.join(parts) + '\n', included
