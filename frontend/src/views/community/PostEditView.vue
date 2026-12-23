@@ -88,7 +88,7 @@ watch(() => props.postId, load, { immediate: true })
     <AppSkeleton v-if="isLoading" kind="article" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
-      <RouterLink class="btn" :to="{ name: 'community-list' }">커뮤니티 목록</RouterLink>
+      <RouterLink class="btn btn--text" :to="{ name: 'community-list' }">커뮤니티 목록</RouterLink>
     </div>
     <form v-else class="split" @submit.prevent="submit()">
       <div class="stack">
@@ -156,7 +156,7 @@ watch(() => props.postId, load, { immediate: true })
         <ErrorText v-if="message">{{ message }}</ErrorText>
         <div class="actions actions--end">
           <RouterLink
-            class="btn"
+            class="btn btn--text"
             :to="isNew ? { name: 'community-list' } : { name: 'community-post', params: { postId } }"
           >
             취소

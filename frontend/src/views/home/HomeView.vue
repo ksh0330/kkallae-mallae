@@ -8,14 +8,14 @@ import HomeSection from './HomeSection.vue'
 
 // 기능마다 한 줄씩만 적는다.
 const FEATURES = [
-  { icon: 'search', label: 'SEARCH', to: '/packages', title: '패키지 검색', text: '이름이나 용도로 찾고 취약점 기록을 봅니다.' },
-  { icon: 'upload', label: 'ANALYZE', to: '/projects', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
-  { icon: 'refresh', label: 'UPGRADE', to: '/projects', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
-  { icon: 'spark', label: 'AI GUIDE', to: '/projects', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
-  { icon: 'users', label: 'APPROVE', to: '/projects', title: '요청 승인', text: '새 패키지는 요청하고 승인합니다.' },
-  { icon: 'file', label: 'EXPORT', to: '/projects', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
-  { icon: 'check', label: 'GITIGNORE', to: '/gitignore', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
-  { icon: 'comment', label: 'COMMUNITY', to: '/community', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
+  { icon: 'search', label: 'SEARCH', title: '패키지 검색', text: '이름이나 용도로 찾고 취약점 기록을 봅니다.' },
+  { icon: 'upload', label: 'ANALYZE', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
+  { icon: 'refresh', label: 'UPGRADE', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
+  { icon: 'spark', label: 'AI GUIDE', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
+  { icon: 'users', label: 'APPROVE', title: '요청 승인', text: '새 패키지는 요청하고 승인합니다.' },
+  { icon: 'file', label: 'EXPORT', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
+  { icon: 'check', label: 'GITIGNORE', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
+  { icon: 'comment', label: 'COMMUNITY', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
 ]
 const WAYS = [
   { image: 'solo', title: '혼자 쓸 때', steps: ['프로젝트를 만들고 파일을 올립니다.', '취약한 패키지를 확인합니다.', '바꿀 버전을 골라 적용합니다.'] },
@@ -48,12 +48,12 @@ const WAYS = [
     <HomeSection class="dark" title="깔래말래는 이런 일을 해요" lead="의존성 분석부터 취약점 대응까지">
       <ul class="features">
         <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
-          <RouterLink class="features__card" :to="feature.to">
+          <div class="features__card">
             <span class="features__icon"><AppIcon :name="feature.icon" :size="40" /></span>
             <p class="features__label">{{ feature.label }}</p>
             <h3>{{ feature.title }}</h3>
             <p>{{ feature.text }}</p>
-          </RouterLink>
+          </div>
         </li>
       </ul>
     </HomeSection>
@@ -115,13 +115,9 @@ const WAYS = [
 .features__card {
   display: grid; justify-items: start; align-content: start; gap: 8px; padding: 28px 24px; border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 16px; background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s;
 }
-.features__card { color: inherit; text-decoration: none; }
-.features__card:focus-visible { outline-color: #fff; }
-.features__card:hover { transform: translateY(-8px); border-color: var(--brand-soft); }
-.features__card:hover .features__icon { transform: scale(1.12) rotate(-6deg); }
-.features__icon { display: block; margin-bottom: 8px; color: #aab6f5; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.features__icon { transform: scale(1.12) rotate(-6deg); }
+.features__icon { display: block; margin-bottom: 8px; color: #aab6f5; }
 .features h3, .ways h3 { margin: 0; font-size: var(--fs-lead); }
 .features p { margin: 0; color: #c9d0f0; }
 .features .features__label { color: #aab6f5; font-size: var(--fs-tag); font-weight: 800; letter-spacing: 0.06em; }
