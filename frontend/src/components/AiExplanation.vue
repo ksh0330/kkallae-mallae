@@ -3,8 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { createExplanation, getSavedExplanation, isExplanationEnabled, refreshAiUsage } from '@/api/ai'
 import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
-import AiUse from '@/views/analysis/AiUse.vue'
 import { PLATFORM } from '@/views/analysis/labels'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from './AppIcon.vue'
 import ExternalLink from './ExternalLink.vue'
 import SentenceLines from './SentenceLines.vue'
@@ -37,7 +37,7 @@ const { isPending, message, submit } = useSubmit(async () => {
   try {
     explanation.value = (await createExplanation(props.target, props.targetId)).data
   } finally {
-    // 상단의 남은 횟수를 바로 바꾼다.
+    // 남은 횟수를 바로 바꾼다.
     refreshAiUsage()
   }
 })
@@ -76,9 +76,10 @@ onMounted(async () => {
   <section v-if="isReady && (isEnabled || explanation)" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}<AiUse v-if="!isPending" />
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}
       </button>
     </p>
+    <AiQuota v-if="!explanation" :refresh-key="isPending" />
     <TaskProgress
       :pending="isPending"
       title="AI가 설명을 쓰는 중"
@@ -168,7 +169,7 @@ onMounted(async () => {
           </ul>
         </section>
         <p v-if="isEnabled && explanation.is_old_format && !isPending">
-          <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />취약점 설명까지 다시 만들기<AiUse /></button>
+          <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />취약점 설명까지 다시 만들기</button>
         </p>
       </div>
 
@@ -184,7 +185,7 @@ onMounted(async () => {
           </ul>
         </template>
         <p v-if="isEnabled && explanation.is_old_format && !isPending">
-          <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />새 형식으로 다시 만들기<AiUse /></button>
+          <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />새 형식으로 다시 만들기</button>
         </p>
       </div>
     </div>

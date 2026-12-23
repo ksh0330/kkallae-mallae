@@ -66,7 +66,7 @@ async function load() {
   }
   isLoading.value = true
   try {
-    const { data } = await getPost(props.postId)
+    const { data } = await getPost(props.postId, { peek: true })
     if (current !== latestLoad) return
     if (authStore.user && data.author.id !== authStore.user.id) {
       errorMessage.value = '내가 쓴 글만 수정할 수 있습니다.'

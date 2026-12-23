@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { aiUsage, checkAiKey, refreshAiUsage, registerAiKey } from '@/api/ai'
+import AiQuota from '@/components/AiQuota.vue'
 import { AI_PROVIDERS, aiKey, removeAiKey, saveAiKey } from '@/api/aiKey'
 import { parseApiError } from '@/api/errors'
 import ChoiceField from '@/components/ChoiceField.vue'
@@ -115,6 +116,7 @@ async function test() {
       <span class="line">등록하면 AI 기능이 내 키를 쓰고, 하루 횟수는 줄지 않습니다. 요금은 내 계정에 청구됩니다.</span>
       <span class="line">키는 이 탭에만 두고 서버에 저장하지 않습니다. 탭을 닫거나 로그아웃하면 지워집니다.</span>
     </p>
+    <AiQuota />
 
     <template v-if="saved && !isEditing">
       <p class="panel saved">

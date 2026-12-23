@@ -170,7 +170,7 @@ watch(isCreating, focusForm, { flush: 'post' })
         <StepFlow :steps="START_STEPS" />
         <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>
       </div>
-      <ProjectSummaryList v-else :projects="projects" :overviews="overviews" @create="router.push({ name: 'project-list', query: { new: '1' } })" />
+      <ProjectSummaryList v-else :projects="projects" :overviews="overviews" />
     </section>
   </section>
 </template>

@@ -10,7 +10,6 @@ const props = defineProps({
   // useProjectOverviews의 결과. 아직 없거나 불러오지 못한 프로젝트는 기본 정보만 보여준다.
   overviews: { type: Object, default: () => ({}) },
 })
-const emit = defineEmits(['create'])
 
 const KINDS = { new: '새 프로젝트', existing: '기존 프로젝트' }
 
@@ -79,14 +78,12 @@ function card(id) {
         <p v-if="card(project.id).analysedAt" class="small muted">마지막 분석 {{ formatDateTime(card(project.id).analysedAt) }}</p>
       </template>
     </li>
-    <li class="card card--add">
-      <button type="button" @click="emit('create')"><AppIcon name="plus" :size="28" />프로젝트 만들기</button>
-    </li>
   </ul>
 </template>
 
 <style scoped>
-.cards { display: grid; gap: 16px; overflow-wrap: anywhere; }
+/* 카드가 하나면 한 줄을 다 쓴다. */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; overflow-wrap: anywhere; }
 .card {
   position: relative;
   display: grid;
@@ -114,9 +111,4 @@ function card(id) {
 .state dd { margin: 0; font-weight: 800; }
 .state .bad { color: var(--review); }
 .next { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--brand); }
-.card--add { padding: 0; border: 2px dashed var(--line-strong); }
-.card--add button { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 120px; border: 0; background: none; color: var(--brand); font: inherit; font-weight: 700; cursor: pointer; }
-@media (min-width: 768px) {
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 </style>

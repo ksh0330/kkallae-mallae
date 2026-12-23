@@ -4,6 +4,7 @@ import { refreshAiUsage } from '@/api/ai'
 import { getBaseline, recommendReplacement } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppDialog from '@/components/AppDialog.vue'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
@@ -98,6 +99,7 @@ onMounted(loadUsed)
         </button>
       </template>
       <p v-else class="small">{{ advice.message }}</p>
+      <AiQuota :refresh-key="asking.isPending.value" />
       <ErrorText v-if="asking.message.value || applying.message.value">{{ asking.message.value || applying.message.value }}</ErrorText>
     </div>
 

@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { refreshAiUsage } from '@/api/ai'
 import { recommendPins } from '@/api/projects'
 import { isTimeout, parseApiError } from '@/api/errors'
+import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
@@ -10,7 +11,6 @@ import { saveFile } from '@/composables/saveFile'
 import { useKept } from '@/composables/useKept'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
-import AiUse from './AiUse.vue'
 import ApplyChanges from './ApplyChanges.vue'
 import { planFile } from './applyChanges'
 import { PLAN_STATUS, PLATFORM, SECURITY_STATUS, countAdvisories, unpinnedLines } from './labels'
@@ -140,9 +140,10 @@ async function download() {
       </p>
       <p>
         <button class="btn" type="button" :disabled="pending" @click="ask">
-          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 정해 달라고 하기' }}<AiUse v-if="!pending" />
+          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 정해 달라고 하기' }}
         </button>
       </p>
+      <AiQuota :refresh-key="pending" />
       <TaskProgress
         :pending="pending"
         title="고정할 버전을 찾는 중"

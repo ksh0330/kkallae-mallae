@@ -5,7 +5,8 @@ const postUrl = (id) => `/community/posts/${encodeURIComponent(id)}/`
 export const listPosts = (params) => apiClient.get('/community/posts/', { params })
 export const searchVulnerabilities = (params) => apiClient.get('/community/vulnerabilities/', { params })
 export const createPost = (body) => apiClient.post('/community/posts/', body)
-export const getPost = (id) => apiClient.get(postUrl(id))
+// peek: 고치려고 불러올 때는 조회 수를 올리지 않는다.
+export const getPost = (id, { peek = false } = {}) => apiClient.get(postUrl(id), { params: peek ? { peek: 1 } : {} })
 export const updatePost = (id, body) => apiClient.patch(postUrl(id), body)
 export const deletePost = (id) => apiClient.delete(postUrl(id))
 
