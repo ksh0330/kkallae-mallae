@@ -146,8 +146,8 @@ article { width: 100%; max-width: 880px; margin-inline: auto; }
 .meta strong { color: var(--ink); }
 .body { min-height: 6em; padding-block: 8px; white-space: pre-wrap; }
 .tools { display: flex; align-items: center; gap: 4px; }
-.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-right: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--ground); color: var(--ink-2); font: 600 var(--fs-small) / 1 var(--font-sans); cursor: pointer; }
-.tool:hover { border-color: var(--line-strong); }
-.like[aria-pressed='true'] { border-color: var(--block); color: var(--block); }
+.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-right: auto; padding: 0 4px; border: 0; background: none; color: var(--ink-2); font: 600 var(--fs-small) / 1 var(--font-sans); cursor: pointer; }
+.tool:hover { color: var(--ink); }
+.like[aria-pressed='true'] { color: var(--block); }
 .edit { color: var(--ink-2); }
 </style>

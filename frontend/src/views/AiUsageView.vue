@@ -57,7 +57,7 @@ onMounted(load)
       <p>{{ errorMessage }}</p>
       <button class="btn" type="button" @click="load">다시 시도</button>
     </div>
-    <section v-else class="panel usage" aria-labelledby="usage-heading">
+    <section v-else class="usage" aria-labelledby="usage-heading">
       <h2 id="usage-heading" class="h2">최근 24시간 사용량</h2>
       <p v-if="aiKey">지금은 내 키를 쓰는 중이라 아래 횟수가 줄지 않습니다.</p>
       <p class="left"><strong>{{ usage.remaining }}번</strong> 남음</p>

@@ -176,7 +176,7 @@ onMounted(load)
       <div class="result stack">
         <div class="page-head">
           <h2 class="h2">고른 항목 {{ picked.length }}개</h2>
-          <button v-if="picked.length" class="btn btn--small" type="button" @click="clear">모두 지우기</button>
+          <button v-if="picked.length" class="btn btn--small btn--text" type="button" @click="clear">모두 지우기</button>
         </div>
         <p v-if="!picked.length" class="state">항목을 고르면 여기에 미리 보여 드립니다.</p>
         <template v-else>

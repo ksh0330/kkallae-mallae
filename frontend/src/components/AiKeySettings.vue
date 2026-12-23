@@ -95,8 +95,8 @@ async function test(value) {
         <button class="btn" type="button" :disabled="isChecking" @click="test(aiKey)">
           <span v-if="isChecking" class="spinner" aria-hidden="true" />{{ isChecking ? '확인하는 중' : '연결 확인' }}
         </button>
-        <button class="btn" type="button" @click="edit">바꾸기</button>
-        <button class="btn btn--danger" type="button" @click="remove">지우기</button>
+        <button class="btn btn--text" type="button" @click="edit">바꾸기</button>
+        <button class="btn btn--text" type="button" @click="remove">지우기</button>
       </div>
     </template>
 
@@ -108,7 +108,7 @@ async function test(value) {
         :check="checkKey" required
       />
       <div class="actions actions--end">
-        <button v-if="saved" class="btn" type="button" @click="isEditing = false">취소</button>
+        <button v-if="saved" class="btn btn--text" type="button" @click="isEditing = false">취소</button>
         <button class="btn" type="button" :disabled="isChecking" @click="test({ ...form, key: form.key.trim() })">
           <span v-if="isChecking" class="spinner" aria-hidden="true" />{{ isChecking ? '확인하는 중' : '연결 확인' }}
         </button>
