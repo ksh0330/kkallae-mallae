@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { getBaseline } from '@/api/projects'
+import { getBaseline, recommendReplacement } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -23,6 +23,8 @@ const props = defineProps({
   decide: { type: Function, required: true },
   reevaluate: { type: Function, required: true },
   cancel: { type: Function, required: true },
+  // 추천받은 버전으로 새 요청을 올린다.
+  useRecommendation: { type: Function, required: true },
 })
 const emit = defineEmits(['request'])
 
@@ -31,8 +33,20 @@ const cancelling = useSubmit(async () => {
   await props.cancel(props.request.id)
 })
 
+// 추천은 서버가 실제 버전을 검사해 통과한 것만 돌려준다.
+const advice = ref(null)
+const asking = useSubmit(async () => {
+  advice.value = (await recommendReplacement(props.project.id, props.request.id)).data
+})
+const applying = useSubmit(() => props.useRecommendation(props.request, advice.value.recommendation.requirement))
+const canRecommend = computed(() =>
+  props.request.status === 'rejected' || (props.request.status === 'pending' && props.request.verdict !== 'pass'),
+)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
+// 팀 환경 가운데 같이 설치되는 곳의 수
+const environments = computed(() => detail.value.environments ?? [])
+const installable = computed(() => environments.value.filter(({ status }) => status === 'resolved').length)
 const alternatives = computed(() => (detail.value.alternatives ?? []).map((item) => item.package))
 
 // 판정은 요청할 때의 파일과 팀 환경으로 계산한 것이다. 그 뒤에 바뀌었으면 다시 판정할 수 있다.
@@ -65,9 +79,29 @@ onMounted(loadUsed)
         </span>
       </p>
       <p class="small"><SentenceLines :text="verdict.summary" /></p>
+      <p v-if="environments.length" class="install">
+        <strong>같이 설치 가능: 팀 환경 {{ environments.length }}개 중 {{ installable }}개</strong>
+      </p>
+    </div>
+
+    <div v-if="canRecommend" class="stack outdated">
+      <button v-if="!advice" class="btn" type="button" :disabled="asking.isPending.value" @click="asking.submit()">
+        <span v-if="asking.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ asking.isPending.value ? '버전을 검사하는 중' : 'AI 추천 버전 확인' }}
+      </button>
+      <template v-else-if="advice.recommendation">
+        <p><strong>{{ advice.recommendation.requirement }}</strong> <span class="tag v-pass">통과</span></p>
+        <p class="small">{{ advice.recommendation.reason }}</p>
+        <button class="btn btn--main" type="button" :disabled="applying.isPending.value" @click="applying.submit()">
+          <span v-if="applying.isPending.value" class="spinner" aria-hidden="true" />이 버전으로 요청 올리기
+        </button>
+      </template>
+      <p v-else class="small">{{ advice.message }}</p>
+      <ErrorText v-if="asking.message.value || applying.message.value">{{ asking.message.value || applying.message.value }}</ErrorText>
     </div>
 
     <dl class="facts info">
+      <dt>요청 시각</dt>
+      <dd>{{ formatDateTime(request.created_at) }}</dd>
       <dt>요청 이유</dt>
       <dd class="purpose">{{ request.purpose }}</dd>
       <dt>요청자</dt>
@@ -83,7 +117,7 @@ onMounted(loadUsed)
         <dt>상태</dt>
         <dd class="environment">
           <StatusBadge :status="request.status" />
-          <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }}</template>
+          <template v-if="request.decided_at"> {{ request.decided_by?.username ?? '탈퇴한 사용자' }} · {{ formatDateTime(request.decided_at) }}</template>
         </dd>
       </template>
       <template v-if="request.decision_note">
@@ -141,7 +175,7 @@ onMounted(loadUsed)
       </ul>
     </details>
     <details class="more">
-      <summary>팀 환경별 결과와 판정 기록</summary>
+      <summary>환경별 설치 결과</summary>
       <ul>
         <li v-for="(environment, index) in detail.environments ?? []" :key="index" class="environment">
           <span>
@@ -153,20 +187,7 @@ onMounted(loadUsed)
           </StatusTag>
         </li>
       </ul>
-      <dl class="facts">
-        <dt>입력</dt>
-        <dd>{{ request.raw_text }}</dd>
-        <template v-if="detail.resolved_version">
-          <dt>확인한 버전</dt>
-          <dd>{{ detail.resolved_version }}</dd>
-        </template>
-        <dt>요청 시각</dt>
-        <dd>{{ formatDateTime(request.created_at) }}</dd>
-        <template v-if="request.decided_at">
-          <dt>결정 시각</dt>
-          <dd>{{ formatDateTime(request.decided_at) }}</dd>
-        </template>
-      </dl>
+      <p v-if="detail.resolved_version" class="small">확인한 버전: <strong>{{ detail.resolved_version }}</strong></p>
     </details>
 
     <RequestDecision v-if="request.status === 'pending'" class="decision" :request="request" :decide="decide">
@@ -267,6 +288,10 @@ onMounted(loadUsed)
 .outdated {
   gap: 8px;
   justify-items: start;
+}
+
+.install {
+  margin-top: 6px;
 }
 
 .decision {

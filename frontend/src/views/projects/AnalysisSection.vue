@@ -50,7 +50,9 @@ const isFileChanged = computed(
   () => runs.value.length > 0 && latestFileId.value && runs.value[0].dependency_file !== latestFileId.value,
 )
 const isOutdated = computed(
-  () => isFileChanged.value || (runs.value.length > 0 && !isSameEnvironment(props.project, runs.value[0])),
+  () => isFileChanged.value || (runs.value.length > 0 && (
+    // 함께 분석하는 파일에서 하나를 빼도 다시 분석해야 한다.
+    props.project.analysis_state?.status === 'not_analysed' || !isSameEnvironment(props.project, runs.value[0]))),
 )
 let latestLoad = 0
 
@@ -142,6 +144,10 @@ defineExpose({ run: () => !isRunning.value && submit() })
       <p v-if="notice && !isPending" role="status"><SentenceLines :text="notice" /></p>
     </template>
 
+    <div v-if="latestFileId && !isLoading && !errorMessage && !runs.length && !isRunning" class="actions">
+      <button class="btn btn--main" type="button" @click="submit()"><AppIcon name="search" />분석 시작</button>
+    </div>
+
     <AppSkeleton v-if="isLoading" kind="rows" />
     <div v-else-if="errorMessage" class="state state--error stack" role="alert">
       <p>{{ errorMessage }}</p>
@@ -159,7 +165,8 @@ defineExpose({ run: () => !isRunning.value && submit() })
           >
             {{ runs[0].status === 'failed' ? '이유 보기' : '결과 보기' }}
           </RouterLink>
-          <button v-if="!isOutdated" class="btn" type="button" :disabled="isRunning" @click="submit()">
+          <!-- 파일이나 환경이 그대로면 같은 결과라 다시 분석하지 않는다. -->
+          <button v-if="isOutdated || runs[0].status === 'failed'" class="btn btn--main" type="button" :disabled="isRunning" @click="submit()">
             <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ isPending ? '분석하는 중' : '다시 분석' }}
           </button>
         </div>

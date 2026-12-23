@@ -16,6 +16,12 @@ const props = defineProps({
   save: { type: Function, required: true },
   // 고른 AI의 제안. 바뀔 때마다 입력란을 채운다. 새 프로젝트에만 쓴다.
   idea: { type: Object, default: null },
+  // 올릴 파일에서 읽은 이름, 설명, Python 버전. 기존 프로젝트를 만들 때만 쓴다.
+  prefill: { type: Object, default: null },
+  // 저장하기 전에 먼저 해야 하는 일. 비어 있으면 저장할 수 있다.
+  blocked: { type: String, default: '' },
+  // 패키지를 고를 수 있는지. 새로 시작하는 프로젝트에만 켠다.
+  pickable: { type: Boolean, default: false },
 })
 const emit = defineEmits(['cancel'])
 
@@ -56,6 +62,15 @@ watch(() => props.idea, (idea) => {
   packages.value = idea.packages.map((item) => ({ requirement: item.name, purpose: item.reason }))
 })
 
+watch(() => props.prefill, (info) => {
+  if (!info) return
+  // 직접 적은 칸은 덮어쓰지 않는다.
+  for (const [key, value] of Object.entries(info)) {
+    if (value && (!form[key].trim() || form[key] === filled[key])) form[key] = filled[key] = value
+  }
+  if (!form.platforms.length) form.platforms = [currentPlatform()]
+})
+
 function undo() {
   restore(previous.value)
   previous.value = null
@@ -69,6 +84,11 @@ const platformError = ref('')
 watch(() => form.platforms, () => {
   platformError.value = ''
   delete fields.value.platforms
+})
+
+const blockedError = ref('')
+watch(() => props.blocked, (value) => {
+  if (!value) blockedError.value = ''
 })
 
 const platformErrors = computed(() => (platformError.value ? [platformError.value] : fields.value.platforms ?? []))
@@ -103,6 +123,8 @@ async function send() {
     platformError.value = '운영체제를 하나 이상 고르세요.'
     return
   }
+  blockedError.value = props.blocked
+  if (props.blocked) return
   isSaving = true
   await submit()
   isSaving = false
@@ -132,6 +154,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
       name="name"
       maxlength="100"
       autocomplete="off"
+      :placeholder="project ? undefined : '예: 동네 빵집 재고 관리'"
       required
       :errors="fields.name"
     />
@@ -142,6 +165,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
       :rows="idea ? 8 : 3"
       maxlength="1000"
       multiline
+      :placeholder="project ? undefined : '예: 누가 무엇을 하는 서비스인지 한두 문장. 빵집 사장이 재고를 적으면 내일 만들 양을 알려 줍니다.'"
       :errors="fields.description"
     />
     <FormField
@@ -171,9 +195,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
       </div>
       <ErrorText v-if="platformErrors.length" id="platforms-error" class="small">{{ platformErrors.join(' ') }}</ErrorText>
     </fieldset>
-    <PackagePicker v-if="!project" v-model="packages" />
-    <p v-if="packages.length" class="small muted">고른 패키지 {{ packages.length }}개는 만든 뒤 판정을 보고 승인하면 추가됩니다.</p>
-    <ErrorText v-if="message">{{ message }}</ErrorText>
+    <template v-if="pickable">
+      <PackagePicker v-model="packages" />
+      <p v-if="packages.length" class="small muted">고른 {{ packages.length }}개로 requirements.txt를 만들어 드려요.</p>
+    </template>
+    <ErrorText v-if="message || blockedError">{{ message || blockedError }}</ErrorText>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>
       <button class="btn btn--main" type="submit" :disabled="isPending">
