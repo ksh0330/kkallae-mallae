@@ -9,6 +9,10 @@ from projects.validators import validate_platforms, validate_python_version
 class Project(models.Model):
     """팀이 함께 쓰는 프로젝트. 생성은 projects.services.create_project()를 사용한다."""
 
+    class Kind(models.TextChoices):
+        NEW = 'new', '새 프로젝트'
+        EXISTING = 'existing', '기존 프로젝트'
+
     # 계정 삭제로 팀의 프로젝트와 이력이 함께 지워지지 않게 한다.
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='owned_projects',
@@ -21,6 +25,7 @@ class Project(models.Model):
     platforms = models.JSONField(
         validators=[validate_platforms], help_text='예: ["windows", "macos"]',
     )
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.EXISTING)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
