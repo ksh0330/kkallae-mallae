@@ -62,12 +62,14 @@ class PostListSerializer(serializers.ModelSerializer):
     vulnerability = VulnerabilityField(required=False, allow_null=True)
     comment_count = serializers.IntegerField(read_only=True)
     like_count = serializers.IntegerField(read_only=True)
+    view_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Post
         fields = [
             'id', 'author', 'title', 'package', 'vulnerability', 'package_version', 'python_version',
-            'platform', 'outcome', 'comment_count', 'like_count', 'created_at', 'updated_at',
+            'platform', 'outcome', 'comment_count', 'like_count', 'view_count', 'created_at',
+            'updated_at',
         ]
 
 

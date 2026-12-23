@@ -90,6 +90,7 @@
 
 | `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
 | `PostLike` | 김승현 | `post`, `user`, UNIQUE(`post`, `user`) |
+| `PostView` | 하연주 | `post`, `viewer_key`(해시), `created_at`, UNIQUE(`post`, `viewer_key`) |
 | `AIExplanation` | 김승현 | `explanations` 앱. `user`, `evidence_key`, `prompt_version`, `status`(`pending`/`succeeded`/`failed`), `error_code`, `content`(JSON), `created_at`. 분석 결과와 추가 요청을 모두 설명하므로 ERD와 달리 `finding` FK가 없음 |
 
 `AnalysisItem`과 `Finding`은 하연주의 ERD v2를 그대로 씁니다.
@@ -270,8 +271,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/gitignore/?templates=windows,django` | 하연주 | 로그인 없이 조회. 고른 항목(30개까지)을 합친 `{filename, templates[], content, env_example: {filename, content, names[]}}`. `packages=openai,boto3`(선택)를 주면 그 패키지가 읽는 환경 변수 이름을 `env_example`에 더함. 값은 항상 비어 있음. `templates[]`에는 함께 넣은 바탕 항목도 들어감(Django를 고르면 Python). 없는 항목은 400. 저장하지 않음 |
 | GET | `/api/gitignore/download/?templates=&packages=` | 하연주 | 로그인 없이 조회. 위와 같은 `.gitignore`와 `.env.example`을 묶은 zip |
 | GET | `/api/gitignore/projects/{id}/` | 하연주 | 프로젝트의 운영체제와 최신 의존성 파일에 맞는 항목 `{project, templates: [{key, name, reason}], packages[]}`. `packages[]`는 환경 변수 이름을 아는 패키지. AI를 쓰지 않음. 팀원이 아니면 404 |
-| GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}` |
-| GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
+| GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`, `views`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}`. 글마다 `comment_count`, `like_count`, `view_count` 포함 |
+| GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만. GET은 조회수를 사람마다 한 번만 올림 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
 | DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |

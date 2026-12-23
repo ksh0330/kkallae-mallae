@@ -56,7 +56,7 @@
 | `analysis` | AnalysisRun, AnalysisItem, Finding | 하연주 |
 | `accounts` | User | 김승현 |
 | `projects` | Project, ProjectMember, DependencyFile, PackageRequest | 김승현 |
-| `community` | Post, Comment, PostLike | 김승현 |
+| `community` | Post, Comment, PostLike, PostView | 김승현 (PostView는 하연주) |
 | `explanations` | AIExplanation | 김승현 |
 
 담당은 테이블을 만든 사람입니다. 2026-12-23부터 backend는 모두 하연주가 맡습니다.
@@ -92,6 +92,7 @@ erDiagram
     Post ||--o{ Comment : has
     User ||--o{ Comment : writes
     Post ||--o{ PostLike : has
+    Post ||--o{ PostView : has
     User ||--o{ PostLike : gives
 
     Package {
@@ -297,6 +298,12 @@ erDiagram
         bigint id PK
         bigint post_id FK
         bigint user_id FK "UK with post"
+    }
+    PostView {
+        bigint id PK
+        bigint post_id FK
+        string viewer_key "UK with post"
+        datetime created_at
     }
 ```
 
@@ -582,7 +589,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 
 승인하면 `source=request`인 DependencyFile을 새로 만듭니다. 두 테이블을 잇는 FK는 없습니다. 버전 없이 요청한 새 패키지는 판정에서 확인한 버전(`resolved_version`)을 `==`로 적습니다.
 
-### Post, Comment, PostLike — `community` 앱
+### Post, Comment, PostLike, PostView — `community` 앱
 
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
@@ -593,6 +600,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | | `created_at`, `updated_at` DateTime | |
 | Comment | `post` FK CASCADE, `author` FK CASCADE, `body` Text(2000), `created_at` | |
 | PostLike | `post` FK CASCADE, `user` FK CASCADE | UNIQUE(`post`, `user`) |
+| PostView | `post` FK CASCADE, `viewer_key` Char(64), `created_at` | UNIQUE(`post`, `viewer_key`). 조회수는 행의 수. `viewer_key`는 회원 ID 또는 비회원의 IP와 브라우저 정보를 서버의 비밀 키로 해시한 값이며 원래 값은 저장하지 않음 |
 
 ### AIExplanation — `explanations` 앱
 
