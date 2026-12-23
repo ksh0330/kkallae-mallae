@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'analysis',
     'recommendations',
     'reports',
+    'gitignore',
 ]
 
 MIDDLEWARE = [
