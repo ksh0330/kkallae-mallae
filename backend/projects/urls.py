@@ -6,6 +6,7 @@ from projects.views import (
     DependencyFileRestoreView,
     DependencyFileUploadView,
     MemberCandidateView,
+    PackageRequestCancelView,
     PackageRequestDetailView,
     PackageRequestListView,
     PackageRequestReevaluateView,
@@ -54,6 +55,11 @@ urlpatterns = [
         '<int:project_id>/package-requests/<int:request_id>/reevaluate/',
         PackageRequestReevaluateView.as_view(),
         name='project-package-request-reevaluate',
+    ),
+    path(
+        '<int:project_id>/package-requests/<int:request_id>/cancel/',
+        PackageRequestCancelView.as_view(),
+        name='project-package-request-cancel',
     ),
     path('<int:project_id>/baseline/', BaselineView.as_view(), name='project-baseline'),
     # 하연주 담당 프로젝트 하위 분석/추천 엔드포인트 연결

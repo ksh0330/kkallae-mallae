@@ -10,6 +10,8 @@ import { aiKey } from '@/api/aiKey'
 
 <style scoped>
 .ai-use {
+  flex: none;
+  white-space: nowrap;
   padding: 0 6px;
   border: 1px solid currentColor;
   border-radius: 99px;

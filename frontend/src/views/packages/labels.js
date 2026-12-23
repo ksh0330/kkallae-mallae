@@ -39,3 +39,6 @@ export function daysAgoIsOld(value) {
 
 // 패키지 목록의 마지막 검색어와 쪽
 export const LAST_QUERY = 'package-list-query'
+
+// 영어 이름 뒤의 '을/를'. 받침으로 읽는 끝소리(l, m, n, ng, 숫자)만 '을'을 붙인다.
+export const objectParticle = (name) => (/(?:[lmn013678]|ng)$/i.test(name) ? '을' : '를')

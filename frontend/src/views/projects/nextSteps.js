@@ -52,6 +52,11 @@ export function describePackages({ items, plans, unpinned, recommendation }) {
   const affected = items
     .filter((item) => itemStatus(item, unpinned) === 'affected')
     .sort((a, b) => rank(a) - rank(b))
+  if (picked?.changes.length) {
+    const changed = [...new Map(picked.changes.map((change) => [change.package, change])).values()]
+    const shown = changed.slice(0, VISIBLE_PACKAGES).map((change) => `${change.package} ${change.from} → ${change.to} 후보`)
+    return shown.join(', ') + (changed.length > shown.length ? ` 외 ${changed.length - shown.length}개` : '')
+  }
   const names = affected.slice(0, VISIBLE_PACKAGES).map((item) => {
     const change = changes.find(({ package: name }) => name === item.normalized_name)
     return [item.package_name, item.pinned_version || '버전 미고정', change && `→ ${change.to} 후보`].filter(Boolean).join(' ')
@@ -122,11 +127,11 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
           add(
             'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
             detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 바꿀 버전을 확인하세요.', '대응 방법 보기',
-            isOpenOnly ? { ...result, hash: '#ai' } : result,
+            isOpenOnly ? { ...result, hash: '#pins' } : result,
           )
         }
       } else if (!affected && unpinnedClear) {
-        add('unpinned', 'spark', '버전을 고정할 패키지 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#ai' })
+        add('unpinned', 'spark', '버전을 고정할 패키지 정하기', '버전을 정하지 않으면 설치하는 날마다 달라질 수 있습니다.', '추천받기', { ...result, hash: '#pins' })
       }
       if (unconfirmed) {
         add('unconfirmed', 'info', `${label} 항목 살펴보기`, '취약점이 있는지 확인하지 못한 항목이 있습니다.', '이유 보기', { ...result, hash: '#items' })

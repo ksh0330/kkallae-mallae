@@ -7,7 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { LAST_QUERY, formatDate, historyText, historyTone } from './labels'
+import { LAST_QUERY, formatDate, historyText, historyTone, objectParticle } from './labels'
 import { plainSummary } from './plainNames'
 import StatusTag from './StatusTag.vue'
 
@@ -90,13 +90,18 @@ watch(
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
-      <p v-else-if="!result?.count" class="state">
-        <SentenceLines
-          :text="query
-            ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
-            : '아직 수집한 패키지가 없습니다.'"
-        />
-      </p>
+      <div v-else-if="!result?.count" class="state stack">
+        <p v-if="result?.suggestion" class="suggestion">
+          혹시 <RouterLink :to="{ name: 'package-list', query: { q: result.suggestion } }">{{ result.suggestion }}</RouterLink>{{ objectParticle(result.suggestion) }} 찾으셨나요?
+        </p>
+        <p>
+          <SentenceLines
+            :text="query
+              ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
+              : '아직 수집한 패키지가 없습니다.'"
+          />
+        </p>
+      </div>
       <template v-else>
         <p class="small muted" role="status">
           {{ query ? `검색 결과 ${result.count}개, 관련도가 높은 순서` : `전체 ${result.count}개, 다운로드가 많은 순서` }}
@@ -176,6 +181,16 @@ watch(
   .packages .c-count {
     width: 16%;
   }
+}
+
+.suggestion {
+  color: var(--ink);
+  font-size: var(--fs-lead);
+}
+
+.suggestion a {
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 .summary {
