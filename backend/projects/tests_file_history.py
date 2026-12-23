@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from analysis.models import AnalysisRun
 from projects.services import add_dependency_file, create_project
 from projects.tests_api import ProjectAPITestCase
@@ -14,14 +16,15 @@ class DependencyFileHistoryTest(ProjectAPITestCase):
         return self.client.post(f'{self.files}{file.pk}/restore/')
 
     def test_member_sees_past_files_newest_first(self):
-        run = AnalysisRun.objects.create(project=self.project, dependency_file=self.old, status='completed')
+        run = AnalysisRun.objects.create(project=self.project, dependency_file=self.old, status='completed', completed_at=timezone.now())
         self.login(self.member)
         response = self.client.get(self.files)
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row['id'] for row in response.data], [self.new.pk, self.old.pk])
         self.assertEqual([row['is_latest'] for row in response.data], [True, False])
         self.assertEqual([row['package_count'] for row in response.data], [2, 1])
-        self.assertEqual([row['latest_analysis'] for row in response.data], [None, {'id': run.pk, 'status': 'completed'}])
+        self.assertEqual([row['latest_analysis'] for row in response.data], [
+            None, {'id': run.pk, 'status': 'completed', 'completed_at': run.completed_at}])
         self.assertNotIn('requirements_txt', response.data[0])
         detail = self.client.get(f'{self.files}{self.old.pk}/')
         self.assertEqual(detail.data['requirements_txt'], 'web==1\n# 메모\n')

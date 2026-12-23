@@ -21,15 +21,15 @@ def latest_run(files):
 
 
 def analysis_state(project, files):
-    """지금 파일 묶음(FileSet)과 환경의 분석 상태 {status, run_id, analysed_environment}. 파일이 없으면 files는 None이다.
+    """지금 파일 묶음(FileSet)과 환경의 분석 상태 {status, run_id, analysed_environment, analysed_at}. 파일이 없으면 files는 None이다.
 
     status는 no_file, not_analysed, environment_changed(환경이 바뀐 뒤 다시 분석하지 않음), up_to_date이다.
     """
     if files is None:
-        return {'status': 'no_file', 'run_id': None, 'analysed_environment': None}
+        return {'status': 'no_file', 'run_id': None, 'analysed_environment': None, 'analysed_at': None}
     run = latest_run(files)
     if run is None:
-        return {'status': 'not_analysed', 'run_id': None, 'analysed_environment': None}
+        return {'status': 'not_analysed', 'run_id': None, 'analysed_environment': None, 'analysed_at': None}
     return {
         'status': 'environment_changed' if is_environment_changed(run) else 'up_to_date',
-        'run_id': run.pk, 'analysed_environment': run.environment}
+        'run_id': run.pk, 'analysed_environment': run.environment, 'analysed_at': run.completed_at}
