@@ -8,8 +8,9 @@ import re
 
 from explanations.prompt import InvalidExplanation, _is_grounded, read_object
 from explanations.services import generate
+from vulnerabilities.grouping import count_vulnerabilities
 
-PROMPT_VERSION = 'pin-4'
+PROMPT_VERSION = 'pin-5'
 MAX_PACKAGES = 20
 MAX_REASON = 300
 # 지원 기간은 근거로 보내지 않으므로 AI가 말하면 확인할 수 없다.
@@ -22,7 +23,7 @@ SYSTEM_PROMPT = '''당신은 Python을 처음 배우는 팀에게 패키지 버�
 packages의 패키지마다 candidates 중 하나를 고르고 이유를 쓰세요. 후보는 모두 팀 환경에서 딸려 오는 패키지까지 함께 설치되는 버전입니다.
 
 고르는 순서
-1. known_record_count(알려진 취약점 기록 수)가 적은 후보를 고르세요.
+1. known_vulnerability_count(알려진 취약점 수)가 적은 후보를 고르세요.
 2. released_within_7_days가 true인 후보는 되도록 피하세요.
 3. specifier에 적힌 최소 버전과 맨 앞 숫자가 같은 후보가 있으면 그중에서 고르세요. 앞 숫자가 바뀌면 사용법이 달라질 수 있습니다.
 4. 그래도 여럿이면 가장 높은 버전을 고르세요.
@@ -32,8 +33,8 @@ packages의 패키지마다 candidates 중 하나를 고르고 이유를 쓰세�
 - 쉬운 한국어 존댓말로 두 문장 이내, 120자 이내로 쓰세요. 첫 문장은 고른 이유, 둘째 문장은 취약점 확인 결과입니다.
 - 첫 문장에는 실제로 선택을 가른 차이 하나만 쓰세요. 후보끼리 같은 점이나 이 규칙 자체는 설명하지 마세요. 예:
   "조건에 적은 2.0과 앞 숫자가 같아, 3.1.0보다 바뀐 점이 적을 수 있습니다.", "후보 중 가장 높은 버전입니다.", "비교할 다른 후보가 없어 이 버전을 골랐습니다."(후보가 하나일 때. 조건에 맞는 버전이 하나뿐이라는 뜻은 아닙니다)
-- 둘째 문장은 security_status에 따라 그대로 쓰세요. no_known_vulnerabilities: "알려진 취약점 기록을 찾지 못했습니다.",
-  affected: "알려진 취약점 기록이 있어 확인이 필요합니다.", unknown: "취약점을 모두 확인하지 못했습니다."
+- 둘째 문장은 security_status에 따라 그대로 쓰세요. no_known_vulnerabilities: "알려진 취약점을 찾지 못했습니다.",
+  affected: "알려진 취약점이 있어 확인이 필요합니다.", unknown: "취약점을 모두 확인하지 못했습니다."
 - 데이터에 있는 사실만 쓰세요. 장기 지원(LTS) 여부, 안정성, 새 기능, 성능은 데이터에 없으니 쓰지 마세요.
 - 취약점이 없다거나 안전하다거나 호환성이 보장된다고 쓰지 마세요. 영문 필드 이름과 상태 값, 링크, 마크다운도 쓰지 마세요.
 
@@ -56,7 +57,7 @@ def build_evidence(project, items):
                 'released_on': candidate['released_at'].date().isoformat() if candidate['released_at'] else None,
                 'released_within_7_days': candidate['is_new'],
                 'security_status': candidate['security_status'],
-                'known_record_count': len(candidate['evidence_ids']),
+                'known_vulnerability_count': count_vulnerabilities(candidate['evidence_ids']),
             } for candidate in item['candidates']],
         } for item in items[:MAX_PACKAGES]],
     }
