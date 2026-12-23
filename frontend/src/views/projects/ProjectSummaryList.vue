@@ -38,7 +38,7 @@ function card(id) {
     <li v-for="project in projects" :key="project.id" class="card">
       <div class="top">
         <RouterLink class="card__name" :to="{ name: 'project-detail', params: { projectId: project.id } }">
-          {{ project.name }}
+          <AppIcon class="card__icon" :name="project.icon" :size="24" />{{ project.name }}
         </RouterLink>
         <span v-if="KINDS[project.kind]" class="kind">{{ KINDS[project.kind] }}</span>
       </div>
@@ -98,6 +98,7 @@ function card(id) {
 .card:hover { border-color: var(--brand); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card__name { font-size: var(--fs-lead); font-weight: 800; }
+.card__icon { margin-right: 8px; vertical-align: -0.22em; color: var(--brand); }
 /* 카드 어디를 눌러도 프로젝트가 열린다. */
 .card__name::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
 .kind { flex: none; padding: 2px 10px; border-radius: 99px; background: var(--brand-tint); color: var(--brand); font-size: var(--fs-tag); font-weight: 700; }

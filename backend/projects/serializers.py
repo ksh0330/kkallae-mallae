@@ -90,7 +90,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = [
-            'id', 'name', 'description', 'python_version', 'platforms', 'owner', 'role', 'created_at', 'kind',
+            'id', 'name', 'description', 'python_version', 'platforms', 'owner', 'role', 'created_at', 'kind', 'icon',
         ]
         read_only_fields = ['id', 'created_at']
 
