@@ -3,6 +3,7 @@ from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from packaging.utils import canonicalize_name
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import DestroyAPIView, ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
@@ -24,6 +25,15 @@ def posts_for(user):
     ).order_by('-created_at', '-id')  # 집계하면 Meta.ordering이 적용되지 않는다
 
 
+# ?sort= 값. relevance는 검색어가 없으면 latest와 같다. 순위가 같으면 최신 글이 먼저이다.
+SORTS = {
+    'relevance': ['-relevance'],
+    'latest': [],
+    'likes': ['-like_count'],
+    'comments': ['-comment_count'],
+}
+
+
 def _labels(choices, word):
     return [value for value, label in choices if word in label.lower()]
 
@@ -40,12 +50,16 @@ def _conditions(word):
     ]
 
 
-def search_posts(posts, text):
-    """모든 단어가 제목, 패키지, 취약점 ID(CVE 등 별칭 포함), 내용, 결과, 운영체제 중 어딘가에 있는 글. 관련도, 최신 순서."""
+def list_posts(posts, text, sort):
+    """모든 단어가 제목, 패키지, 취약점 ID(CVE 등 별칭 포함), 내용, 결과, 운영체제 중 어딘가에 있는 글을 정렬한다."""
+    if sort not in SORTS:
+        raise ValidationError({'sort': [f'{", ".join(SORTS)} 중에서 고르세요.']})
     words = split_words(text)
-    if not words:
-        return posts
-    return filter_by_words(posts, words, _conditions).order_by('-relevance', '-created_at', '-id')
+    if words:
+        posts = filter_by_words(posts, words, _conditions)
+    elif sort == 'relevance':
+        sort = 'latest'
+    return posts.order_by(*SORTS[sort], '-created_at', '-id')
 
 
 def detail_data(user, post_id):
@@ -58,15 +72,16 @@ class PostPagination(PageNumberPagination):
 
 
 class PostListView(ListCreateAPIView):
-    """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름이다."""
+    """목록은 로그인 없이 볼 수 있다. ?q=는 키워드 검색, ?package=는 패키지 이름, ?sort=는 SORTS의 값이다."""
 
     permission_classes = [IsAuthenticatedOrReadOnly]
     pagination_class = PostPagination
     serializer_class = PostListSerializer
 
     def get_queryset(self):
-        posts = search_posts(posts_for(self.request.user), self.request.query_params.get('q', ''))
-        name = self.request.query_params.get('package', '').strip()
+        params = self.request.query_params
+        posts = list_posts(posts_for(self.request.user), params.get('q', ''), params.get('sort') or 'relevance')
+        name = params.get('package', '').strip()
         return posts.filter(package__normalized_name=canonicalize_name(name)) if name else posts
 
     def create(self, request, *args, **kwargs):
