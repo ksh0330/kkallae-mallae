@@ -125,6 +125,9 @@ class DependencyFileUploadSerializer(serializers.Serializer):
     """업로드 파일을 저장할 값 {content, format, unread, python_version}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
 
     file = serializers.FileField()
+    source = serializers.ChoiceField(
+        choices=[DependencyFile.Source.UPLOAD, DependencyFile.Source.VERSION], default=DependencyFile.Source.UPLOAD,
+        help_text='분석 결과의 버전을 적용해 만든 파일이면 version')
 
     def validate_file(self, file):
         limit = max_bytes(file.name)

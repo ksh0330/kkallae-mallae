@@ -276,6 +276,20 @@ class DependencyFileAPITest(ProjectAPITestCase):
         self.assertEqual(self.client.get(self.detail).data['latest_dependency_file']['unread_lines'], rows)
         self.assertEqual(self.upload(b'web==1.0\n').data['unread_lines'], [])
 
+    def test_version_change_is_recorded_separately_from_upload(self):
+        self.login(self.member)
+
+        def upload(**data):
+            file = SimpleUploadedFile('requirements.txt', b'web==2\n')
+            return self.client.post(self.files, {'file': file, **data}, format='multipart')
+        self.assertEqual(upload().data['source'], 'upload')
+        self.assertEqual(upload(source='version').data['source'], 'version')
+        self.assertEqual(self.client.get(self.files).data[0]['source'], 'version')
+        for source in ['request', 'restore', 'x']:
+            with self.subTest(source=source):
+                self.assert_error(upload(source=source), 400, 'VALIDATION_ERROR', 'source')
+        self.assertEqual(self.project.dependency_files.count(), 2)
+
     def test_rejects_missing_file_and_json_body(self):
         self.login(self.owner)
         response = self.client.post(self.files, {'file': 'text'}, format='multipart')
