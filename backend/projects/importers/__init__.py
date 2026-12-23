@@ -4,9 +4,12 @@
 바꾼 뒤에는 requirements.txt와 똑같이 저장하고 분석한다. 읽지 못한 항목은 버리지 않고 이유와 함께 남긴다.
 """
 
+import re
+
 from .common import Converted, UnreadableFile
 from .pipfile_lock import read_pipfile_lock
 from .poetry_lock import read_poetry_lock
+from .pylock import read_pylock
 from .pyproject import read_pyproject
 from .uv_lock import read_uv_lock
 
@@ -16,6 +19,7 @@ _FORMATS = [
     (lambda name: name == 'uv.lock', 'uv.lock', read_uv_lock),
     (lambda name: name == 'poetry.lock', 'poetry.lock', read_poetry_lock),
     (lambda name: name == 'pipfile.lock', 'Pipfile.lock', read_pipfile_lock),
+    (lambda name: re.fullmatch(r'pylock(\.[^.]+)?\.toml', name), 'pylock.toml', read_pylock),
 ]
 # 설정 파일이지만 지원하지 않는 형식. requirements 줄로 읽으면 엉뚱한 오류만 나온다.
 _OTHER_CONFIG = ('.toml', '.lock', '.json', '.yml', '.yaml')
