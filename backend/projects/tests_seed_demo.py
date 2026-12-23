@@ -155,6 +155,16 @@ class SeedDemoTests(TestCase):
         self.assertEqual(Project.objects.count(), 6)
         self.assertEqual(PackageRequest.objects.count(), 9)
 
+    def test_reset_removes_samples_made_under_old_names(self):
+        self.seed(password=PASSWORD)
+        leader = get_user_model().objects.get(email=LEADER[1])
+        make = dict(owner=leader, python_version='3.11.9', platforms=['linux'])
+        old = Project.objects.create(
+            name='이미지 변환 서버', description='requirements.txt와 Dockerfile을 함께 분석합니다.', **make)
+        own = Project.objects.create(name='오래된 Flask 서비스', **make)
+        self.seed(reset=True)
+        self.assertEqual(set(Project.objects.filter(pk__in=[old.pk, own.pk])), {own})
+
     def test_renames_projects_made_with_the_old_prefix(self):
         self.seed(password=PASSWORD)
         for project in Project.objects.all():
