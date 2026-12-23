@@ -7,7 +7,6 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import BackLink from '@/components/BackLink.vue'
 import { showToast } from '@/composables/useToast'
-import { countSummary } from '@/views/analysis/labels'
 import AnalysisSection from './AnalysisSection.vue'
 import DependencyFileSection from './DependencyFileSection.vue'
 import FileDownloads from './FileDownloads.vue'
@@ -42,12 +41,8 @@ const analysisSection = useTemplateRef('analysisSection')
 const isAnalysing = ref(false)
 const isOwner = computed(() => project.value?.role === 'owner')
 
-// 최신 분석에서 취약점이 나왔으면 패키지 이름과 바꿀 버전까지 알려 준다.
+// 버전 충돌, 취약한 패키지 이름, 바꿀 버전은 분석 상세에만 있다.
 const analysis = ref(null)
-const affectedRunId = computed(() => {
-  const run = project.value && findCurrentRun(project.value, runs.value)
-  return run && countSummary(run.summary).affected ? run.id : null
-})
 const reportRunId = computed(() => {
   const run = project.value && findCurrentRun(project.value, runs.value)
   return run && run.status !== 'failed' ? run.id : null
@@ -117,7 +112,7 @@ const position = computed(() => sequence.value.findIndex(({ id }) => id === step
 const previousItem = computed(() => (position.value > 0 ? sequence.value[position.value - 1] : null))
 const nextItem = computed(() => (position.value < 0 ? null : sequence.value[position.value + 1]))
 const todoSteps = computed(() =>
-  nextSteps.value.filter(({ kind }) => ['vulnerable', 'unpinned', 'unconfirmed', 'failed'].includes(kind)),
+  nextSteps.value.filter(({ kind }) => ['conflict', 'vulnerable', 'unpinned', 'unconfirmed', 'failed'].includes(kind)),
 )
 
 // 앞 단계를 끝낸 자리에서 바로 분석을 시작하고, 진행 상황이 보이는 단계로 옮긴다.
@@ -127,14 +122,14 @@ async function analyse() {
   analysisSection.value.run()
 }
 
-watch(affectedRunId, async (id) => {
+watch(reportRunId, async (id) => {
   analysis.value = null
   if (!id) return
   try {
     const { data } = await getAnalysis(id)
-    if (id === affectedRunId.value) analysis.value = data
+    if (id === reportRunId.value) analysis.value = data
   } catch {
-    // 이름을 알 수 없으면 개수만 보여준다.
+    // 상세를 못 읽으면 요약으로 아는 것만 보여준다.
   }
 })
 
@@ -247,6 +242,8 @@ watch(() => props.projectId, load, { immediate: true })
         </div>
       </header>
 
+      <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
+
       <div class="layout">
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
       <ProjectOutline v-if="isReady" class="layout__outline" :items="outline" :selected="step" @go="go" />
@@ -279,7 +276,9 @@ watch(() => props.projectId, load, { immediate: true })
         />
         <section v-show="step === 'todo'" id="todo" class="section stack">
           <h2 class="h2">취약점 대응</h2>
-          <NextSteps v-if="todoSteps.length" :steps="todoSteps" />
+          <ul v-if="todoSteps.length" class="stack">
+            <li v-for="item in todoSteps" :key="item.key"><strong>{{ item.title }}</strong><br><span class="muted">{{ item.text }}</span></li>
+          </ul>
           <p v-else-if="!stages[1].done" class="muted">먼저 분석을 마치면 여기에 할 일이 나옵니다.</p>
           <p v-else class="muted">지금 대응할 항목이 없어요.</p>
           <div v-if="reportRunId" class="actions">
