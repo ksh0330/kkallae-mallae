@@ -311,7 +311,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
 | GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, resets_at, next_at, is_service_full, own_key}`. 매일 0시(Asia/Seoul)에 한도 전체를 초기화하고 `resets_at`은 다음 초기화 시각. `next_at`은 쓴 횟수가 있을 때만 같은 시각. `own_key`는 본인 키 기록 `{requests_today, tokens_today, days: [{date, provider, model, requests, tokens}]}`이고 `days`는 최근 7일. 토큰 수를 알 수 없으면 `null` |
 
-승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
+승인 규칙: 팀원이면 본인이 올린 요청도 승인할 수 있습니다. 누가 언제 승인했는지 기록하고, 요청한 사람과 승인한 사람이 같으면 화면에 "본인 승인"으로 보입니다. 다른 팀원의 확인은 권장 사항입니다. `block`은 승인할 수 없습니다.
 
 승인할 때 버전: 버전과 환경 조건 없이 요청했고 파일에도 없는 패키지는 `이름==resolved_version`으로 적습니다. 요청한 뒤에 파일이나 팀 환경이 바뀌었으면 승인할 때 다시 판정해 그 버전을 씁니다. 확인한 버전이 없거나 다시 판정해서 새로운 이유가 나오면 버전을 적지 않고, 분석에서는 미확인으로 남습니다. 사용자가 적은 조건과 이미 파일에 있는 줄은 바꾸지 않습니다.
 

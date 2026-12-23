@@ -150,7 +150,7 @@ class PackageRequestAPITest(ProjectAPITestCase):
                 self.assertEqual((data['verdict'], data['status']), (verdict, 'pending'))
                 self.assertEqual(data['verdict_detail']['verdict'], verdict)
                 self.assertEqual(data['requester'], {'id': self.member.pk, 'username': 'member'})
-                self.assertFalse(data['can_approve'])
+                self.assertEqual(data['can_approve'], verdict != 'block')
         project, files, requirement = self.evaluate.call_args.args
         self.assertEqual((project, files.files, requirement), (self.project, [latest], 'requests==2.32.0'))
         self.login(self.owner)
@@ -279,15 +279,13 @@ class PackageRequestAPITest(ProjectAPITestCase):
         self.assertEqual(self.decide(request_id).status_code, 200)
         self.assertEqual(self.project.dependency_files.first().raw_content, 'b==1\nrequests\n')
 
-    def test_requester_cannot_approve_own_request_in_a_team(self):
+    def test_requester_can_approve_own_request_and_it_is_recorded(self):
         request_id = self.create()['id']
-        self.assert_error(self.decide(request_id, user=self.member), 403, 'SELF_APPROVAL_NOT_ALLOWED')
-        self.assertEqual(PackageRequest.objects.get().status, 'pending')
-        self.assertFalse(self.project.dependency_files.exists())
-        ProjectMember.objects.filter(user=self.member).delete()
-        solo = self.create(user=self.owner)
-        self.assertTrue(solo['can_approve'])
-        self.assertEqual(self.decide(solo['id']).status_code, 200)
+        response = self.decide(request_id, user=self.member)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['decided_by'], response.data['requester'])
+        self.assertIsNotNone(response.data['decided_at'])
+        self.assertTrue(self.project.dependency_files.exists())
 
     def test_blocked_request_can_only_be_rejected(self):
         request_id = self.create('block')['id']

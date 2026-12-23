@@ -48,7 +48,7 @@ SAMPLES = (
         'python_version': '3.12.10', 'kind': 'new', 'team': True,
         'files': {'requirements.txt': 'python-dotenv==1.2.4\n'},
         # (요청자 순번, 패키지, 이유, 처리). 순번 0이 팀장이고, 처리가 없으면 승인 대기로 둔다.
-        # 여러 팀원이 나눠 승인하고 거절한다. 자기 요청은 승인할 수 없다.
+        # 여러 팀원이 나눠 승인하고 거절한다. 여기서는 요청한 사람과 다른 사람이 처리한다.
         'requests': (
             (3, 'openpyxl', '모임 기록을 엑셀로 내려받습니다.', (1, 'approved', '')),
             (4, 'qrcode', '모임 초대 QR 코드를 만듭니다.', (0, 'approved', '')),

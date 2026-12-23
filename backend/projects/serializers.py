@@ -240,9 +240,7 @@ class PackageRequestSerializer(serializers.ModelSerializer):
             package_request, self.context['project'], self.context['latest_file'])
 
     def get_can_approve(self, package_request):
-        return package_request.status == PackageRequest.Status.PENDING and can_approve(
-            package_request, self.context['request'].user, self.context['member_count'],
-        )
+        return package_request.status == PackageRequest.Status.PENDING and can_approve(package_request)
 
     def get_can_cancel(self, package_request):
         return package_request.status == PackageRequest.Status.PENDING and can_cancel(

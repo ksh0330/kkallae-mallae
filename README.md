@@ -359,7 +359,7 @@ GMS_MODEL=gpt-6-sol
 | 모든 API를 기본으로 로그인 필요로 두고 공개 API만 따로 지정 | 새 API에서 권한 설정을 빠뜨리는 사고를 막음 | [개발 기록](docs/dev-log-ksh.md) 2절, [!3](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/3) |
 | 두 사람의 라우터와 URL 파일을 나눔 | 동시에 개발할 때 공통 파일의 충돌을 줄임 | [개발 기록](docs/dev-log-ksh.md) 2절 |
 | 취약점 조회에서 함께 설치되는 버전 조합 계산까지 넓힘 | 조회와 설명만으로는 기존 도구와 거의 같음 | [팀 결정 D1](docs/team-plan.md), [!12](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/12) |
-| 프로젝트 접근을 소유자에서 팀원까지 넓힘 | 다른 팀원이 승인하려면 프로젝트를 볼 수 있어야 함 | [팀 결정 D3](docs/team-plan.md), [!9](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/9) |
+| 프로젝트 접근을 소유자에서 팀원까지 넓힘 | 팀원이 승인하려면 프로젝트를 볼 수 있어야 함 | [팀 결정 D3](docs/team-plan.md), [!9](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/9) |
 | 프로젝트 예시 목록을 없애고 맞춤 추천을 넣음 | 고정된 예시 대신 내 프로젝트나 관심 분야에 맞춰 추천 | [!53](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/53), [!62](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/62), [!64](https://lab.ssafy.com/yeondyu0219/final-pjt/-/merge_requests/64) |
 
 ### 각자 배운 점
