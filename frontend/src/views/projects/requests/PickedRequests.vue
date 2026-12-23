@@ -3,9 +3,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { createPackageRequest } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
-import { loadPicked, packageKey, savePicked } from '../pickedPackages'
+import { isRequested, loadPicked, savePicked } from '../pickedPackages'
 
-// 프로젝트를 만들 때 고른 패키지를 하나씩 추가 요청으로 올린다. 승인은 요청 목록에서 사람이 한다.
+// 프로젝트를 만들 때 고른 패키지나 분석 결과에서 고른 버전을 하나씩 추가 요청으로 올린다. 승인은 요청 목록에서 사람이 한다.
 const props = defineProps({
   projectId: { type: String, required: true },
   // 이미 올라간 요청. 새로고침한 뒤 같은 패키지를 두 번 올리지 않는다.
@@ -59,7 +59,7 @@ async function run() {
   if (!isGone && items.value.some(({ isSent }) => isSent)) emit('timeout')
 }
 
-const isListed = (item) => props.requests.some((request) => packageKey(request.requirement) === packageKey(item.requirement))
+const isListed = (item) => isRequested(item.requirement, props.requests)
 
 watch(() => props.requests, () => {
   const listed = items.value.filter((item) => item.state === 'failed' && item.isSent && isListed(item))

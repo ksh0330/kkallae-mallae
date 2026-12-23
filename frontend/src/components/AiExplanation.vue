@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { createExplanation, isExplanationEnabled } from '@/api/ai'
 import { useSubmit } from '@/composables/useSubmit'
+import AppIcon from './AppIcon.vue'
 import TaskProgress from './TaskProgress.vue'
 
 // 저장된 판정을 AI가 쉽게 풀어 쓴 글. 서버에서 기능을 켜지 않으면 아무것도 보이지 않는다.
@@ -28,7 +29,7 @@ onMounted(async () => {
   <section v-if="isEnabled" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '설명을 만드는 중' : '쉬운 설명 보기' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 설명 보기' }}
       </button>
     </p>
     <TaskProgress

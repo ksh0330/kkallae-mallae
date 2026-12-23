@@ -8,6 +8,7 @@ import TaskProgress from '@/components/TaskProgress.vue'
 import { saveFile } from '@/composables/saveFile'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import ApplyChanges from './ApplyChanges.vue'
 import { PLAN_STATUS, PLATFORM, SECURITY_STATUS, unpinnedLines } from './labels'
 
 // 버전을 고정하지 않은 패키지에 고정할 버전을 추천한다. 후보와 검사는 서버가 하고 AI는 후보 중에서 고른다.
@@ -99,6 +100,19 @@ async function copy() {
   }
 }
 
+// 서버가 만든 파일을 그대로 저장한다. 확인 창에는 바뀌는 줄만 보여준다.
+async function pinnedFile() {
+  const content = result.value.requirements_txt
+  const after = content.split(/\r\n|\r|\n/)
+  return {
+    content,
+    lines: picked.value.map(({ line_number: number }) => ({
+      before: props.run.items.find((item) => item.line_number === number)?.raw_line.trim() ?? '',
+      after: after[number - 1]?.trim() ?? '',
+    })),
+  }
+}
+
 function download() {
   saveFile(result.value.requirements_txt, 'requirements.txt')
   showToast('requirements.txt를 내려받았습니다.')
@@ -107,14 +121,14 @@ function download() {
 
 <template>
   <section v-if="count" class="section stack" aria-labelledby="pin-title">
-    <h2 id="pin-title" ref="title" class="h2" tabindex="-1">고정할 버전 추천</h2>
+    <h3 id="pin-title" ref="title" class="h2" tabindex="-1">고정할 버전 추천</h3>
     <template v-if="!result">
       <p class="lines">
         <span>버전을 고정하지 않은 패키지가 {{ count }}개 있습니다. </span>
         <span>설치하는 날에 따라 다른 버전이 깔릴 수 있습니다. </span>
       </p>
       <p>
-        <button class="btn btn--main" type="button" :disabled="pending" @click="ask">
+        <button class="btn" type="button" :disabled="pending" @click="ask">
           <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : '고정할 버전 추천받기' }}
         </button>
       </p>
@@ -182,12 +196,10 @@ function download() {
             <p v-if="skipped.length" class="small">{{ skipped.length }}개는 고정하지 못해 원래 내용 그대로입니다.</p>
             <pre class="content" tabindex="0" aria-label="requirements.txt">{{ result.requirements_txt }}</pre>
             <div class="actions">
+              <ApplyChanges :run="run" label="이 버전으로 적용" :prepare="pinnedFile" />
               <button class="btn" type="button" @click="copy"><AppIcon name="copy" />복사</button>
               <button class="btn" type="button" @click="download"><AppIcon name="download" />내려받기</button>
             </div>
-            <p class="small">
-              <RouterLink :to="{ name: 'project-detail', params: { projectId: run.project.id }, hash: '#files' }">프로젝트에 이 파일 올리기</RouterLink>
-            </p>
           </template>
           <p v-else class="muted">고정한 버전이 없어 바뀐 파일이 없습니다.</p>
         </div>

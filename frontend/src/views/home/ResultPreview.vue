@@ -3,7 +3,7 @@
     <div class="preview__text">
       <h2 class="home-title">취약점이 있는 패키지를 찾고, 바꿀 버전을 비교합니다</h2>
       <p class="lines">
-        <span>의존성 파일(requirements.txt)을 올리면 알려진 취약점이 있는 패키지를 찾습니다. </span>
+        <span>의존성 파일(requirements.txt 등)을 올리면 알려진 취약점이 있는 패키지를 찾습니다. </span>
         <span>팀이 쓰는 환경에서 같이 설치되는 버전도 계산해 보여 줍니다. </span>
       </p>
     </div>

@@ -11,7 +11,7 @@ defineProps({
 </script>
 
 <template>
-  <ol class="flow" :class="{ 'flow--cards': cards }">
+  <ol class="flow" :class="{ 'flow--cards': cards }" :style="{ '--count': steps.length }">
     <li v-for="(step, index) in steps" :key="step.title">
       <span class="flow__icon"><AppIcon :name="step.icon" :size="cards ? 34 : 20" /></span>
       <span>
@@ -30,12 +30,15 @@ defineProps({
   border-radius: 50%; background: var(--brand-tint); color: var(--brand);
 }
 .flow__text, .flow__text > span { display: block; }
-.flow--cards { gap: 28px; }
-.flow--cards li { flex-direction: column; gap: 24px; padding: 32px; border-radius: 16px; background: var(--brand-tint); }
+.flow--cards { gap: 24px; }
+.flow--cards li { flex-direction: column; gap: 20px; padding: 28px; border-radius: 16px; background: var(--brand-tint); }
 .flow--cards .flow__icon { width: 72px; height: 72px; background: var(--ground); }
 .flow--cards strong { font-size: 28px; line-height: 1.35; }
 .flow--cards .flow__text { margin-top: 8px; font-size: var(--fs-body); }
 @media (min-width: 768px) {
-  .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1012px) {
+  .flow { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 }
 </style>

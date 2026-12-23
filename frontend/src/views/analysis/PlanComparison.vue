@@ -1,16 +1,21 @@
 <script setup>
 import { computed } from 'vue'
-import AppIcon from '@/components/AppIcon.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import { unreadPackages } from '@/views/projects/dependencyFile'
 import { plainSummary } from '@/views/packages/plainNames'
 import { PLAN_STATUS, PLATFORM, STRATEGY, currentAdvisories, planAdvisories } from './labels'
+import PlanActions from './PlanActions.vue'
 
 const props = defineProps({
   plans: { type: Array, required: true },
   items: { type: Array, required: true },
+  run: { type: Object, required: true },
 })
+
+// 서버가 규칙으로 고른 안. 응답에 없거나 null이면 추천 표시 없이 두 안을 똑같이 보여준다.
+const recommendation = computed(() => props.run.recommendation ?? null)
+const recommended = computed(() => props.plans.find(({ strategy }) => strategy === recommendation.value?.strategy))
 
 const unclearCount = (plan, name) =>
   plan.remaining
@@ -35,15 +40,6 @@ function versionsOf(plan, changes, from) {
     ...split.map((change) => ({ version: change.to, where: names(change.environments) })),
     ...(rest.length ? [{ version: '그대로', where: names(rest) }] : []),
   ]
-}
-
-// 환경마다 버전이 다르면 pip가 맞는 줄만 쓰도록 조건을 붙인다.
-const SYS_PLATFORM = { windows: 'win32', macos: 'darwin', linux: 'linux' }
-const pinLine = ({ package: name, to, environments }) => {
-  const marker = environments
-    ?.map((env) => `(sys_platform == "${SYS_PLATFORM[env.platform]}" and python_full_version == "${env.python_version}")`)
-    .join(' or ')
-  return `${name}==${to}${marker ? ` ; ${marker}` : ''}`
 }
 
 // 어느 안에서든 버전이 바뀌거나 취약점이 남는 패키지만 비교한다.
@@ -86,24 +82,27 @@ const rows = computed(() => {
 
 const usable = (plan) => plan.environments.every((environment) => environment.status === 'resolved')
 
-async function copyChanges(plan) {
-  const text = plan.changes.map(pinLine).join('\n')
-  try {
-    await navigator.clipboard.writeText(text)
-    showToast('바뀐 버전을 복사했습니다.')
-  } catch {
-    showToast('복사하지 못했습니다.', { failed: true })
-  }
-}
 </script>
 
 <template>
   <section id="plans" class="section stack" aria-labelledby="plans-title">
-    <h2 id="plans-title" class="h2">버전 변경 두 가지 안</h2>
+    <h3 id="plans-title" class="h2">버전 변경 두 가지 안</h3>
     <p class="lines small muted">
-      <span>취약점을 줄이려면 버전을 어떻게 바꿀지 계산한 두 가지 후보입니다. </span>
-      <span>실제로 설치해 본 결과는 아닙니다. </span>
-      <span>코드가 그대로 동작하는지는 테스트로 확인하세요. </span>
+      <span>취약점을 줄이도록 계산한 후보입니다. 실제로 설치해 본 결과는 아닙니다. </span>
+    </p>
+    <div v-if="recommended" class="pick">
+      <p class="pick__title">
+        <span class="badge">규칙으로 고른 추천</span>
+        <strong>{{ STRATEGY[recommended.strategy].title }}</strong>
+      </p>
+      <ul class="pick__reasons">
+        <li v-for="reason in recommendation.reasons" :key="reason">{{ reason }}</li>
+      </ul>
+      <PlanActions v-if="usable(recommended)" :run="run" :plan="recommended" main />
+    </div>
+    <p v-else-if="unreadPackages(run.source_file).length" class="lines">
+      <span>파일에서 읽지 못한 패키지가 있어 어느 안이 나은지 추천하지 않습니다. </span>
+      <span>아래 표는 읽은 패키지만 계산한 결과입니다. </span>
     </p>
     <p class="swipe small muted">표를 옆으로 밀면 두 가지 안을 모두 볼 수 있습니다.</p>
 
@@ -113,8 +112,8 @@ async function copyChanges(plan) {
           <tr>
             <th scope="col">패키지</th>
             <th scope="col">현재</th>
-            <th v-for="plan in plans" :key="plan.strategy" scope="col">
-              <span class="plan-name">{{ STRATEGY[plan.strategy].title }}</span>
+            <th v-for="plan in plans" :key="plan.strategy" scope="col" :class="{ picked: plan === recommended }">
+              <span class="plan-name">{{ STRATEGY[plan.strategy].title }} <span v-if="plan === recommended" class="badge">추천</span></span>
               <span class="plan-hint"><SentenceLines :text="STRATEGY[plan.strategy].hint" /></span>
               <StatusTag :tone="PLAN_STATUS[plan.status].tone">{{ PLAN_STATUS[plan.status].text }}</StatusTag>
             </th>
@@ -131,7 +130,7 @@ async function copyChanges(plan) {
               <span class="version">{{ row.from }}</span>
               <span v-if="row.current" class="sub">{{ row.current }}</span>
             </td>
-            <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed }">
+            <td v-for="cell in row.cells" :key="cell.strategy" :class="{ changed: cell.changed, picked: cell.strategy === recommended?.strategy }">
               <template v-for="item in cell.versions" :key="item.version + item.where">
                 <span class="version">{{ item.version }}</span>
                 <span v-if="item.where" class="sub where">{{ item.where }}</span>
@@ -153,16 +152,14 @@ async function copyChanges(plan) {
         <tfoot>
           <tr>
             <th scope="row" colspan="2">운영체제와 Python별 결과</th>
-            <td v-for="plan in plans" :key="plan.strategy">
+            <td v-for="plan in plans" :key="plan.strategy" :class="{ picked: plan === recommended }">
               <ul class="environments">
                 <li v-for="env in plan.environments" :key="env.platform + env.python_version">
                   {{ PLATFORM[env.platform] || env.platform }}, Python {{ env.python_version }}:
                   {{ PLAN_STATUS[env.status].text }}
                 </li>
               </ul>
-              <button v-if="plan.changes.length && usable(plan)" class="btn" type="button" @click="copyChanges(plan)">
-                <AppIcon name="copy" />바뀐 버전 복사
-              </button>
+              <PlanActions v-if="plan !== recommended && plan.changes.length && usable(plan)" :run="run" :plan="plan" />
             </td>
           </tr>
         </tfoot>
@@ -286,6 +283,52 @@ tfoot td {
 
 .environments {
   margin-bottom: 10px;
+}
+
+.pick {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 1.8vw, 28px);
+  border: 2px solid var(--brand);
+  border-radius: 12px;
+  background: var(--brand-tint);
+}
+
+.pick__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: var(--fs-lead);
+}
+
+.pick__reasons {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--fs-tag);
+  font-weight: 700;
+}
+
+.picked {
+  border-inline: 2px solid var(--brand);
+}
+
+thead .picked {
+  border-top: 2px solid var(--brand);
+}
+
+tfoot .picked {
+  border-bottom: 2px solid var(--brand);
 }
 
 @media (min-width: 768px) {
