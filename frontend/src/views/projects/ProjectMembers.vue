@@ -6,6 +6,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
+import { showToast } from '@/composables/useToast'
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -21,7 +22,6 @@ const query = ref('')
 // 아직 찾지 않았으면 null
 const candidates = ref(null)
 const searchError = ref('')
-const addedName = ref('')
 let timer
 let latestSearch = 0
 
@@ -48,7 +48,6 @@ async function search() {
 
 watch(query, (value) => {
   clearTimeout(timer)
-  if (value) addedName.value = ''
   timer = setTimeout(search, SEARCH_DELAY)
 })
 onBeforeUnmount(() => clearTimeout(timer))
@@ -57,7 +56,7 @@ const { isPending, message, submit } = useSubmit(async (username) => {
   const { data } = await addMember(props.projectId, username)
   query.value = ''
   candidates.value = null
-  addedName.value = data.user.username
+  showToast(`${data.user.username} 님을 초대했습니다.`)
   emit('added', data)
 })
 </script>
@@ -74,21 +73,23 @@ const { isPending, message, submit } = useSubmit(async (username) => {
     </ul>
 
     <form v-if="canAdd" class="stack" role="search" @submit.prevent="search">
-      <FormField
-        v-model="query"
-        label="팀원 초대"
-        name="member"
-        placeholder="사용자명 또는 이메일"
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        maxlength="254"
-        :check="checkQuery"
-      />
+      <div class="invite">
+        <FormField
+          v-model="query"
+          label="팀원 초대"
+          name="member"
+          placeholder="사용자명 또는 이메일"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          maxlength="254"
+          :check="checkQuery"
+        />
+        <button class="btn" type="submit"><AppIcon name="search" />찾기</button>
+      </div>
       <ErrorText v-if="searchError">{{ searchError }}</ErrorText>
       <div role="status">
-        <p v-if="addedName">{{ addedName }} 님을 추가했습니다.</p>
-        <p v-else-if="candidates && !candidates.length" class="lines small">
+        <p v-if="candidates && !candidates.length" class="lines small">
           <span>추가할 수 있는 사용자가 없습니다. </span>
           <span>이미 팀원인지 확인하세요. </span>
           <span>이메일은 전체 주소를 입력해야 합니다. </span>
@@ -100,11 +101,11 @@ const { isPending, message, submit } = useSubmit(async (username) => {
           <button
             class="btn btn--small"
             type="button"
-            :aria-label="`${candidate.username} 추가`"
+            :aria-label="`${candidate.username} 초대`"
             :disabled="isPending"
             @click="submit(candidate.username)"
           >
-            <AppIcon name="plus" :size="18" />추가
+            <AppIcon name="plus" :size="18" />초대
           </button>
         </li>
       </ul>
@@ -127,6 +128,25 @@ const { isPending, message, submit } = useSubmit(async (username) => {
 
 .member .app-icon {
   color: var(--ink-2);
+}
+
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+/* 입력칸 이름과 틈만큼 내려 입력칸과 윗선을 맞춘다. */
+.invite > .btn {
+  align-self: start;
+  min-height: var(--control);
+  margin-top: calc(var(--fs-label) * 1.6 + 6px);
+}
+
+@media (min-width: 1012px) {
+  .invite > .btn {
+    margin-top: calc(var(--fs-label) * 1.6 + 8px);
+  }
 }
 
 .candidate {

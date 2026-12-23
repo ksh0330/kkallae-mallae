@@ -87,9 +87,7 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
 <template>
   <section id="plans" class="section stack" aria-labelledby="plans-title">
     <h3 id="plans-title" class="h2">버전 바꾸기: 두 가지 방법</h3>
-    <p class="lines small muted">
-      <span>취약점을 줄이도록 계산한 후보입니다. 실제로 설치해 본 결과는 아닙니다. </span>
-    </p>
+    <p class="small muted">계산한 후보이며 설치해 본 결과는 아닙니다.</p>
     <div v-if="recommended" class="pick">
       <p class="pick__title">
         <span class="badge">규칙으로 고른 추천</span>

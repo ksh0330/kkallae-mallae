@@ -11,6 +11,7 @@ import { saveFile } from '@/composables/saveFile'
 import { useKept } from '@/composables/useKept'
 import { showToast } from '@/composables/useToast'
 import StatusTag from '@/views/packages/StatusTag.vue'
+import AiUse from './AiUse.vue'
 import ApplyChanges from './ApplyChanges.vue'
 import { PLAN_STATUS, PLATFORM, SECURITY_STATUS, unpinnedLines } from './labels'
 
@@ -124,7 +125,7 @@ function download() {
       </p>
       <p>
         <button class="btn" type="button" :disabled="pending" @click="ask">
-          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 추천받기' }}
+          <span v-if="pending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ pending ? '추천을 받는 중' : 'AI에게 버전 추천받기' }}<AiUse v-if="!pending" />
         </button>
       </p>
       <TaskProgress

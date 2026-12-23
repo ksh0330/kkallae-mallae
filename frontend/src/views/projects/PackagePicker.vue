@@ -99,7 +99,14 @@ const describe = (item) => item.purpose || plainSummary(packageKey(item.requirem
 
 .line > .btn {
   align-self: start;
-  margin-top: 30px;
+  min-height: var(--control);
+  margin-top: calc(var(--fs-label) * 1.6 + 6px);
+}
+
+@media (min-width: 1012px) {
+  .line > .btn {
+    margin-top: calc(var(--fs-label) * 1.6 + 8px);
+  }
 }
 
 .picked li {

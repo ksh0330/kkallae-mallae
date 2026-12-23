@@ -103,10 +103,7 @@ const { isPending, message, fields, submit } = useSubmit(() =>
       :errors="fields.platforms"
     />
     <PackagePicker v-if="!project" v-model="packages" />
-    <p v-if="packages.length" class="lines small muted">
-      <span>프로젝트를 만들면 고른 패키지 {{ packages.length }}개를 추가 요청으로 올립니다. </span>
-      <span>판정을 보고 승인해야 추가됩니다. </span>
-    </p>
+    <p v-if="packages.length" class="small muted">고른 패키지 {{ packages.length }}개는 만든 뒤 판정을 보고 승인하면 추가됩니다.</p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">
       <button class="btn" type="button" :disabled="isPending" @click="emit('cancel')">취소</button>

@@ -1,10 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { getPersonalBasis, isExplanationEnabled, suggestPersonalProjects, suggestProjects } from '@/api/ai'
-import AiQuota from '@/components/AiQuota.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormField from '@/components/FormField.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
+import AiUse from '@/views/analysis/AiUse.vue'
 import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
 
@@ -57,7 +57,6 @@ onMounted(async () => {
 
 <template>
   <div v-if="isEnabled" class="stack ideas">
-    <p class="muted">AI의 제안으로 시작하거나, 아래에 직접 입력하세요.</p>
     <form class="ask" @submit.prevent="submit(false)">
       <FormField
         v-model="text"
@@ -71,13 +70,13 @@ onMounted(async () => {
         :errors="fields.text"
       />
       <button class="btn btn--main" type="submit" :disabled="isPending">
-        <span v-if="isPending && !isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && !isPersonal ? '제안을 만드는 중' : '제안받기' }}
+        <span v-if="isPending && !isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && !isPersonal ? '제안을 만드는 중' : '제안받기' }}<AiUse v-if="!isPending" />
       </button>
     </form>
     <div v-if="basis" class="stack">
       <template v-if="basis.projects.length">
         <button class="btn" type="button" :disabled="isPending || answeredKey !== null" @click="submit(true)">
-          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞춰 5개 추천받기' }}
+          <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '내 프로젝트에 맞춰 5개 추천받기' }}<AiUse v-if="!isPending" />
         </button>
         <details class="more small">
           <summary>AI에 보내는 정보</summary>
@@ -108,12 +107,11 @@ onMounted(async () => {
             :disabled="isPending || !interests.length || answeredKey === interestKey"
             @click="submit(true)"
           >
-            <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '추천받기' }}
+            <span v-if="isPending && isPersonal" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending && isPersonal ? '추천을 만드는 중' : '추천받기' }}<AiUse v-if="!isPending" />
           </button>
         </div>
       </details>
     </div>
-    <AiQuota :refresh-key="isPending" />
     <TaskProgress
       :pending="isPending"
       :title="isPersonal ? 'AI가 맞춤 추천을 만드는 중' : 'AI가 제안을 만드는 중'"
@@ -210,7 +208,14 @@ summary {
 
   .ask .btn {
     align-self: start;
-    margin-top: 30px;
+    min-height: var(--control);
+    margin-top: calc(var(--fs-label) * 1.6 + 6px);
+  }
+}
+
+@media (min-width: 1012px) {
+  .ask .btn {
+    margin-top: calc(var(--fs-label) * 1.6 + 8px);
   }
 }
 </style>

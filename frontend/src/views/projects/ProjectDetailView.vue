@@ -167,17 +167,14 @@ watch(() => props.projectId, load, { immediate: true })
         <span class="info-tag">Python {{ project.python_version }}</span>
         <span class="info-tag">{{ platformLabels(project.platforms) }}</span>
         <span class="info-tag">팀원 {{ members.length }}명</span>
-        <button class="settings-link small" type="button" @click="openSettings">설정</button>
+        <button class="btn btn--small" type="button" @click="openSettings"><AppIcon name="edit" :size="16" />설정</button>
       </div>
 
       <!-- 요청과 분석을 다 불러온 뒤 한 번에 보여줘 아래 내용이 여러 번 밀리지 않게 한다. -->
       <template v-if="isReady">
         <ProjectProgress :stages="stages" />
         <NextSteps v-if="nextSteps.length" :steps="nextSteps" can-analyse @analyse="analyse" />
-        <p v-else-if="requests && runs" class="panel lines">
-          <span>지금 할 일이 없습니다. </span>
-          <span>패키지를 추가하거나 버전을 바꿀 때 아래 팀 결정에서 요청하세요. </span>
-        </p>
+        <p v-else-if="requests && runs" class="panel">지금 할 일이 없습니다.</p>
       </template>
 
       <div class="sections">
@@ -218,7 +215,6 @@ watch(() => props.projectId, load, { immediate: true })
         <details ref="settings" class="section">
           <summary>
             <span class="h2">프로젝트 설정</span>
-            <span class="small muted">{{ isOwner ? '정보 수정, 팀원, 삭제' : '정보, 팀원' }}</span>
           </summary>
           <section class="section stack">
             <h2 class="h2">프로젝트 정보</h2>
@@ -272,25 +268,9 @@ watch(() => props.projectId, load, { immediate: true })
   align-items: center;
 }
 
-.settings-link {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-family: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
 summary {
   min-height: 44px;
   font-size: var(--fs-h2);
-}
-
-summary .small {
-  display: block;
 }
 
 details {

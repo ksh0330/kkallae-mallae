@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { createExplanation, isExplanationEnabled } from '@/api/ai'
 import { useKept } from '@/composables/useKept'
 import { useSubmit } from '@/composables/useSubmit'
+import AiUse from '@/views/analysis/AiUse.vue'
 import AppIcon from './AppIcon.vue'
 import TaskProgress from './TaskProgress.vue'
 
@@ -30,7 +31,7 @@ onMounted(async () => {
   <section v-if="isEnabled" class="stack" aria-label="AI 설명">
     <p v-if="!explanation">
       <button class="btn" type="button" :disabled="isPending" @click="submit()">
-        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}
+        <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ isPending ? '설명을 만드는 중' : 'AI 쉬운 설명' }}<AiUse v-if="!isPending" />
       </button>
     </p>
     <TaskProgress
@@ -42,11 +43,7 @@ onMounted(async () => {
     />
     <div role="status">
       <div v-if="explanation" class="panel stack">
-        <p class="lines small muted">
-          <span>AI가 쓴 설명입니다. </span>
-          <span>판정 근거가 아니며 틀릴 수 있습니다. </span>
-          <span>결정할 때는 판정과 이유를 확인하세요. </span>
-        </p>
+        <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다. 결정은 판정과 이유로 하세요.</p>
         <p>{{ explanation.summary }}</p>
         <ul v-if="explanation.points.length" class="list">
           <li v-for="(point, index) in explanation.points" :key="index">{{ point }}</li>
