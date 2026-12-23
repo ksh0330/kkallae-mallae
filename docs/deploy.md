@@ -96,6 +96,23 @@ Remove-Item Env:DATABASE_URL
 - 로컬 SQLite의 계정과 프로젝트는 옮기지 않습니다. 배포한 곳에서 새로 가입합니다.
 - Neon 무료는 최근 6시간까지만 되돌릴 수 있습니다. 중요한 데이터는 따로 백업하세요.
 
+## 취약점 자료 하루 한 번 새로 받기
+
+```powershell
+python manage.py refresh_security_data
+```
+
+- 프로젝트에서 쓰는 패키지를 먼저, 이어서 목록의 패키지를 OSV에서 다시 조회하고 확인 시각을 남깁니다. 패키지의 최신 버전(PyPI)은 바꾸지 않습니다.
+- 일부가 실패해도 이어서 하고 마지막에 실패한 패키지를 보여 줍니다. 실패한 패키지는 이전 자료와 이전 확인 시각이 그대로 남습니다. 모두 실패하면 오류로 끝납니다.
+- `--package requests`처럼 고른 패키지만 조회할 수 있습니다.
+
+매일 새벽 4시(한국 시각)에 실행하는 방법은 두 가지입니다. 아직 예약하지는 않았습니다.
+
+| 방법 | 설정 | 비용과 주의 |
+|---|---|---|
+| Render Cron Job | New → Cron Job. 저장소와 빌드 명령은 API와 같게, 명령은 `cd backend && python manage.py refresh_security_data`, 일정은 `0 19 * * *`(UTC). API와 같은 `DATABASE_URL`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False` 입력 | 서비스마다 월 최소 1달러 |
+| 내 PC의 작업 스케줄러 | "직접 해야 할 일"처럼 `DATABASE_URL`을 넣고 명령을 실행하는 스크립트를 매일 실행 | 무료. PC가 켜져 있어야 하고, 연결 주소가 든 스크립트는 저장소에 올리지 않음 |
+
 ## 확인한 것과 하지 않은 것
 
 - 확인: PostgreSQL 16에서 백엔드 테스트 통과, 빈 DB 적재와 정합성 검사, 리눅스에서 `gunicorn`으로 가입부터 분석까지 실행, HTTPS 이동, 허용하지 않은 주소 거부, 관리자 화면 CSS.
@@ -104,4 +121,4 @@ Remove-Item Env:DATABASE_URL
 
 ## 출처
 
-[Render 무료](https://render.com/docs/free) · [Render Blueprint](https://render.com/docs/blueprint-spec) · [Neon 플랜](https://neon.com/docs/introduction/plans) · [Neon 지역](https://neon.com/docs/introduction/regions) · [Netlify 크레딧](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) · [Netlify 프록시](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) · [Netlify 자체 호스팅 Git](https://docs.netlify.com/build/git-workflows/self-hosted-git/)
+[Render 무료](https://render.com/docs/free) · [Render Cron Job](https://render.com/docs/cronjobs) · [Render Blueprint](https://render.com/docs/blueprint-spec) · [Neon 플랜](https://neon.com/docs/introduction/plans) · [Neon 지역](https://neon.com/docs/introduction/regions) · [Netlify 크레딧](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) · [Netlify 프록시](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/) · [Netlify 자체 호스팅 Git](https://docs.netlify.com/build/git-workflows/self-hosted-git/)

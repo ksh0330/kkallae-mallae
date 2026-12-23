@@ -2,7 +2,9 @@ import json
 import tempfile
 from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 
@@ -11,6 +13,7 @@ from django.utils.dateparse import parse_datetime
 
 from packages.models import Package, PackageDependency, PackageVersion
 from packages.testing import fake_api, response
+from projects.services import create_project
 
 from .grouping import count_vulnerabilities, group_ids
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, fixed_versions, judge
@@ -543,3 +546,58 @@ class StoreCheckedTests(TestCase):
             self.run_source(api)
             self.assertEqual(
                 (self.package.osv_status, self.package.osv_checked_at), ('no_known_vulnerabilities', checked))
+
+
+class RefreshCommandTests(TestCase):
+    def setUp(self):
+        for name in ('demo', 'other'):
+            Package.objects.create(
+                name=name, normalized_name=name, source_url='https://pypi.org/', collected_at=timezone.now())
+
+    def run_command(self, api, *args):
+        out = StringIO()
+        with fake_api(api):
+            call_command('refresh_security_data', *args, stdout=out)
+        return out.getvalue()
+
+    def checked(self):
+        return set(Package.objects.exclude(osv_checked_at=None).values_list('normalized_name', flat=True))
+
+    def test_project_and_catalog_packages_are_checked(self):
+        user = get_user_model().objects.create_user(username='owner', email='owner@example.com')
+        project = create_project(user, name='p', python_version='3.11.9', platforms=['windows'])
+        project.dependency_files.create(raw_content='outside==1.0\ndemo==1.0\n')
+        self.assertIn('확인한 패키지 3개', self.run_command(FakeOsv()))
+        self.assertEqual(self.checked(), {'demo', 'other'})
+        self.assertEqual(Package.objects.count(), 2)
+
+    def test_one_failure_does_not_stop_the_rest(self):
+        api = FakeOsv()
+        api.broken = lambda url, query: bool(query and query['package']['name'] == 'demo')
+        with patch('vulnerabilities.management.commands.refresh_security_data.BATCH', 1):
+            output = self.run_command(api)
+        self.assertIn('실패: demo', output)
+        self.assertEqual(self.checked(), {'other'})
+
+    def test_unexpected_error_does_not_stop_the_rest(self):
+        command = 'vulnerabilities.management.commands.refresh_security_data'
+        with (
+            patch(f'{command}.BATCH', 1), patch(f'{command}.store_checked', side_effect=[ValueError, set()]),
+            self.assertLogs(command, 'ERROR'),
+        ):
+            self.assertIn('실패 1개', self.run_command(FakeOsv()))
+
+    def test_everything_failing_is_an_error(self):
+        api = FakeOsv()
+        api.broken = lambda url, query: True
+        with self.assertRaises(CommandError):
+            self.run_command(api)
+        self.assertEqual(self.checked(), set())
+
+    def test_record_withdrawn_later_is_updated(self):
+        record = osv_record('GHSA-1', OLD)
+        self.run_command(FakeOsv(['GHSA-1'], [], [record]), '--package', 'demo')
+        self.assertIsNone(Vulnerability.objects.get().withdrawn_at)
+        self.run_command(FakeOsv([], [], [{**record, 'withdrawn': MODIFIED}]), '--package', 'Demo')
+        self.assertIsNotNone(Vulnerability.objects.get().withdrawn_at)
+        self.assertEqual(Package.objects.get(name='demo').osv_status, 'no_known_vulnerabilities')
