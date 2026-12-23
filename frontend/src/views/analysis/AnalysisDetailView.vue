@@ -18,6 +18,7 @@ import NextSteps from '@/views/projects/NextSteps.vue'
 import StatusBar from '@/views/projects/StatusBar.vue'
 import AnalysisComparison from './AnalysisComparison.vue'
 import AnalysisItemList from './AnalysisItemList.vue'
+import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
 import { ANALYSIS_STEPS, PLATFORM, formatTime, runErrorMessage, runHeadline } from './labels'
 import { resultSegments, resultStatus, resultSteps } from './resultSteps'
@@ -149,6 +150,7 @@ watch(() => props.analysisId, load, { immediate: true })
       :error="rerunError"
       @retry="analyseAgain"
     />
+    <PinAdvice v-if="run.status !== 'failed'" :key="run.id" :run="run" />
     <NextSteps :steps="resultSteps(run)" />
     <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
 
