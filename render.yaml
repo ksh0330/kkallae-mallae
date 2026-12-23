@@ -3,7 +3,7 @@ services:
   - type: web
     name: depverdict-api
     runtime: python
-    plan: free # 발표할 때는 더 큰 플랜을 권한다. docs/deploy.md의 "무료 플랜의 한계"
+    plan: free # 요금이 나오지 않게 무료만 쓴다. docs/deploy.md의 "무료 플랜의 한계"
     region: singapore # DB도 같은 지역에 만든다.
     # 무료 플랜에는 배포 전 명령과 셸이 없어 DB 준비를 빌드에서 한다. 여러 번 실행해도 된다.
     buildCommand: >-
@@ -27,11 +27,6 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         sync: false
-      - key: GMS_API_KEY
-        sync: false
-      - key: GMS_MODEL
-        sync: false
-      - key: GMS_API_BASE_URL
-        value: https://gms.ssafy.io/gmsapi/api.openai.com/v1
+      # 배포한 곳에는 GMS 키를 넣지 않는다. True는 본인 AI 키를 등록한 사람만 AI를 쓴다는 뜻이다.
       - key: AI_EXPLANATION_ENABLED
-        value: "False"
+        value: "True"

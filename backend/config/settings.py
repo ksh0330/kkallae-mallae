@@ -177,7 +177,19 @@ EXTERNAL_CACHE_SECONDS = int(os.getenv('EXTERNAL_CACHE_SECONDS') or (0 if sys.ar
 CACHES = {'default': {
     'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
     'OPTIONS': {'MAX_ENTRIES': 100},
+}, 'limits': {
+    # 요청 횟수는 따로 센다. 위 저장소에 두면 큰 응답에 밀려 지워진다.
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'limits',
+    'OPTIONS': {'MAX_ENTRIES': 10000},
 }}
+
+# 요청 횟수 제한(config/throttles.py). 로컬 개발과 테스트에서는 끈다.
+REQUEST_LIMITS_ENABLED = _get_bool('REQUEST_LIMITS_ENABLED', default=not DEBUG)
+REST_FRAMEWORK['DEFAULT_THROTTLE_CLASSES'] = ['config.throttles.RequestLimitThrottle']
+# 앞단 프록시 수. 정하면 접속 주소를 꾸며 제한을 피할 수 없다.
+if os.getenv('DJANGO_NUM_PROXIES'):
+    REST_FRAMEWORK['NUM_PROXIES'] = int(os.getenv('DJANGO_NUM_PROXIES'))
 
 GMS_API_KEY = os.getenv('GMS_API_KEY', '')
 GMS_API_BASE_URL = os.getenv('GMS_API_BASE_URL', '')

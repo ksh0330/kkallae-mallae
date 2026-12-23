@@ -24,7 +24,7 @@
 3. **Render.** New → Blueprint에서 저장소를 고르면 `render.yaml`을 읽습니다. 물어보는 값을 입력합니다.
    - `DATABASE_URL`: 2번의 주소
    - `CORS_ALLOWED_ORIGINS`: 화면 주소. 아직 모르면 `https://example.com`을 넣고 5번에서 바꿉니다.
-   - `GMS_API_KEY`, `GMS_MODEL`: AI 설명을 쓸 때만. 안 쓰면 `unused`를 넣고 `AI_EXPLANATION_ENABLED`는 `False`로 둡니다.
+   - GMS 키는 넣지 않습니다. `AI_EXPLANATION_ENABLED=True`라서 본인 AI 키를 등록한 사람만 AI를 씁니다.
    - 첫 빌드가 테이블을 만들고 카탈로그를 넣습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
 4. **Netlify.** 같은 저장소를 연결하고 환경 변수 `VITE_API_BASE_URL`에 `https://<API 주소>/api`를 넣어 배포합니다. 빠뜨리면 빌드가 멈춥니다.
 5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
@@ -62,7 +62,20 @@ Remove-Item Env:DATABASE_URL
 - 각각 한 번씩 잰 값입니다. 실제 서버는 CPU 성능과 DB까지의 거리가 달라 더 느릴 수 있습니다.
 - 패키지가 많으면 조회 30초, 조합 계산 45초 제한에 걸려 일부가 "미확인"으로 나올 수 있습니다.
 - `uv`는 pip로 함께 설치되므로 따로 준비할 것이 없습니다.
-- 발표에서 배포 주소를 쓴다면 그 기간만 Render를 쉬지 않는 유료 플랜으로 올리는 편이 안전합니다. 금액은 결제 전에 요금 페이지에서 확인하세요.
+- 어느 서비스에도 결제 수단을 등록하지 않습니다. 등록하지 않으면 무료 한도를 넘어도 청구되지 않고 그달 말까지 멈춥니다.
+
+## 요청 횟수 제한
+
+`DJANGO_DEBUG=False`일 때만 셉니다(`backend/config/throttles.py`). 넘으면 429 `RATE_LIMITED`로 답합니다.
+
+| 요청 | 제한 |
+|---|---|
+| 회원가입 | 접속 주소마다 1시간 10번, 전체 하루 200번 |
+| 로그인 | 1분 20번. 비밀번호를 10번 틀리면 5분 멈춤 |
+| 분석, 버전 추천, 패키지 추가 요청 | 1분 10번, 하루 100번 |
+| 파일 올리기 | 1분 20번, 하루 100번 |
+| 커뮤니티 글쓰기, 프로젝트 만들기 | 1분 10번, 하루 200번 |
+| 그 밖의 모든 요청 | 1분 180번 |
 
 ## 환경 변수
 
@@ -76,7 +89,8 @@ Remove-Item Env:DATABASE_URL
 | `DJANGO_ALLOWED_HOSTS` | Render 주소는 자동으로 추가됨. 다른 도메인을 쓸 때만 입력 |
 | `CORS_ALLOWED_ORIGINS` | 화면 주소 |
 | `DJANGO_BEHIND_PROXY` | 기본값 `True`. 호스팅의 프록시가 알려 주는 HTTPS 표시를 믿음. 틀리면 본인 AI 키를 `AI_KEY_HTTPS`로 거절함 |
-| `GMS_API_KEY`, `GMS_MODEL`, `AI_EXPLANATION_ENABLED` | AI 설명을 쓸 때만 |
+| `AI_EXPLANATION_ENABLED` | `True`. GMS 키를 넣지 않아 본인 AI 키를 등록한 사람만 씀 |
+| `DJANGO_NUM_PROXIES` | 앞단 프록시 수. 배포한 뒤 확인해 넣음 |
 | `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
 
 나머지는 `.env.example`에 있습니다. 비밀값은 저장소가 아니라 각 서비스의 환경 변수 화면에만 넣습니다.
