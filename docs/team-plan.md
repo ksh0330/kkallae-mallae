@@ -290,6 +290,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로. 결과가 없으면 `suggestion`에 철자가 비슷한 실제 패키지 이름(없으면 `null`) |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
 | POST | `/api/projects/{id}/recommendations/pins/` | 하연주 | 고정하지 않은 패키지의 고정 버전 추천. 본문 `dependency_file`(생략하면 최신 파일), `use_ai`(기본 `true`). 아래 참고 |
+| POST | `/api/projects/{id}/package-requests/{rid}/recommendation/` | 하연주 | 추가 요청 대신 쓸 다른 버전이나 대체 패키지 하나를 AI로 추천. 본문 없음. 통과한 요청이면(거절된 것은 제외) 409 `NOT_NEEDED`. 아래 참고 |
 | GET | `/api/gitignore/templates/` | 하연주 | 로그인 없이 조회. 고를 수 있는 항목 `{source, max_templates, templates[]}`. `templates[]`는 `{key, name, category, aliases[], is_popular}`이고 `category`는 `os`, `editor`, `language`, `tool` |
 | GET | `/api/gitignore/?templates=windows,django` | 하연주 | 로그인 없이 조회. 고른 항목(30개까지)을 합친 `{filename, templates[], content, env_example: {filename, content, names[]}}`. `packages=openai,boto3`(선택)를 주면 그 패키지가 읽는 환경 변수 이름을 `env_example`에 더함. 값은 항상 비어 있음. `templates[]`에는 함께 넣은 바탕 항목도 들어감(Django를 고르면 Python). 없는 항목은 400. 저장하지 않음 |
 | GET | `/api/gitignore/download/?templates=&packages=` | 하연주 | 로그인 없이 조회. 위와 같은 `.gitignore`와 `.env.example`을 묶은 zip |
@@ -331,7 +332,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
-- AI 설명, 고정 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 50회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 500회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+- AI 설명, 고정 버전 추천, 다른 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 50회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 500회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ### 고정 버전 추천
 
@@ -345,6 +346,16 @@ def evaluate_request(project, dependency_file, requirement): ...
 - `requirements_txt`: 추천한 줄만 `==`로 바꾼 파일 내용. 주석과 다른 줄은 그대로입니다.
 - 오류: 파일이 없거나 해석할 수 없으면 400, 팀원이 아니면 404.
 - 프롬프트와 실제 답: [`ai-pin-prompt.md`](ai-pin-prompt.md)
+
+### 추가 요청 대신 쓸 버전 추천
+
+- 응답(200): `{package_request, recommendation, message, checked[], ai, checked_at}`. 아무것도 저장하거나 바꾸지 않습니다. 추천을 쓰려면 `recommendation.requirement`를 `raw_text`로 새 추가 요청을 올립니다.
+- `recommendation`: `{type, package, version, requirement, reason, source, verdict, verdict_detail}`. `type`은 `version`(같은 패키지의 다른 버전)이나 `package`(대체 패키지), `source`는 `ai`나 `rule`, `verdict`는 항상 `pass`입니다. `verdict_detail`은 추가 요청의 판정 JSON과 같습니다.
+- 추천할 것이 없으면 `recommendation`이 `null`이고 `message`에 이유가 있습니다. 찾지 못한 것과 조회에 실패해 확인하지 못한 것을 다른 문구로 알립니다.
+- `checked[]`: 추천 순서대로 실제로 검사한 것 `{type, package, version, requirement, verdict, reasons[]}`. 통과하지 못한 것도 남습니다.
+- 버전 후보는 서버가 PyPI의 실제 버전에서 만듭니다. AI는 순서와 이유만 정하고, 후보에 없는 버전은 버립니다. AI가 더한 패키지는 수집해 둔 패키지일 때만 쓰고 버전은 서버가 정합니다. 고른 것은 추가 요청과 같은 판정을 다시 받습니다.
+- `ai`: `{used, code, message}`. AI를 쓸 수 없으면 규칙의 순서로 검사하고 `source`가 `rule`입니다.
+- AI에는 요청한 패키지와 문제의 코드, 용도, 거절 사유, 쓰고 있는 패키지 이름, 후보를 보냅니다. 파일 원문과 사람 이름은 보내지 않습니다.
 
 ## 6. 조합 계산의 보안 규칙
 

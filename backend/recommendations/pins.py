@@ -63,6 +63,21 @@ class _Option:
     tier: tuple
 
 
+def is_new_release(released_at):
+    return bool(released_at and released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS))
+
+
+def installable_releases(found, environments):
+    """설치 파일이 있고 팀의 Python에서 쓸 수 있는 정식 버전. [(해석한 버전, Release)]"""
+    gone = (PackageVersion.YankedStatus.ALL, PackageVersion.YankedStatus.NO_FILES)
+    pythons = {python for python, _ in environments}
+    return [
+        (parsed, release) for release in found.releases.values()
+        if (parsed := parse_version(release.version)) is not None and not parsed.is_prerelease and release.has_wheel
+        and release.yanked_status not in gone and _supports(release, pythons)
+    ]
+
+
 def _resolved(solutions):
     return all(solution.status == RESOLVED for solution in solutions)
 
@@ -104,8 +119,7 @@ class _Pinner:
 
     def _tier(self, name, version, released_at=None):
         affected, unclear = self.source.advisories([name])[name].judge(version)
-        is_new = bool(released_at and released_at > timezone.now() - timedelta(days=NEW_RELEASE_DAYS))
-        return count_vulnerabilities(affected), len(affected), len(unclear), is_new
+        return count_vulnerabilities(affected), len(affected), len(unclear), is_new_release(released_at)
 
     def _load_options(self):
         """PyPI에서 줄의 조건에 맞고 설치 파일이 있는 정식 버전."""
@@ -114,17 +128,14 @@ class _Pinner:
         projects = fetch_all(lambda name: fetch_project(name, self.deadline), names)
         self.source.advisories(names)
         self.source.deadline = self.deadline
-        gone = (PackageVersion.YankedStatus.ALL, PackageVersion.YankedStatus.NO_FILES)
-        pythons = {python for python, _ in self.environments}
         for line in self.targets:
             name, allowed = line.normalized_name, SpecifierSet(line.specifier)
             found = projects[name]
-            releases = [] if found is None or isinstance(found, ExternalAPIError) else found.releases.values()
+            releases = [] if found is None or isinstance(found, ExternalAPIError) else (
+                installable_releases(found, self.environments))
             self.options[name] = [
                 _Option(r.version, parsed, r.released_at, self._tier(name, r.version, r.released_at))
-                for r in releases
-                if (parsed := parse_version(r.version)) is not None and not parsed.is_prerelease and r.has_wheel
-                and r.yanked_status not in gone and allowed.contains(parsed) and _supports(r, pythons)
+                for parsed, r in releases if allowed.contains(parsed)
             ]
 
     def _option(self, name, version):
