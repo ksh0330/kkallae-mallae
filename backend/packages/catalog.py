@@ -5,7 +5,7 @@ from packaging.utils import canonicalize_name
 
 from config.search import filter_by_words, split_words
 from vulnerabilities.catalog import catalog_links, version_status
-from vulnerabilities.judgement import AFFECTED
+from vulnerabilities.judgement import AFFECTED, UNKNOWN
 
 from .models import Package, PackageVersion
 from .purposes import described_in_korean, drop_generic, english_terms
@@ -69,6 +69,15 @@ def search(text):
 
 def _groups(links):
     return len({link.vulnerability.alias_group_id for link in links})
+
+
+def attach_latest_counts(packages):
+    """목록의 패키지마다 최신 버전에 해당하는 취약점 수를 붙인다. 확인하지 못했으면 0이 아니라 None이다."""
+    links = catalog_links(packages)
+    for package in packages:
+        status, current = version_status(package, package.latest_version, links[package.pk])
+        package.latest_vulnerability_count = None if status == UNKNOWN else _groups(current)
+    return packages
 
 
 def describe(package):

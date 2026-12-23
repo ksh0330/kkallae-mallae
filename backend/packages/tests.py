@@ -240,7 +240,7 @@ class PackageApiTests(APITestCase):
         self.assertEqual([item['normalized_name'] for item in body['results']], ['alpha', 'beta', 'unranked'])
         self.assertEqual(set(body['results'][0]), {
             'name', 'normalized_name', 'summary', 'latest_version', 'latest_released_at', 'download_rank',
-            'osv_status', 'vulnerability_count'})
+            'osv_status', 'vulnerability_count', 'latest_vulnerability_count'})
 
     def test_search_puts_name_matches_first(self):
         self.add('requests', download_rank=9)
@@ -264,6 +264,38 @@ class PackageApiTests(APITestCase):
         self.add_vulnerability(package, 'PYSEC-1', 'g1', '1.5')
         self.add_vulnerability(package, 'GHSA-2', 'g2', '3.0', withdrawn_at=timezone.now())
         self.assertEqual(self.client.get('/api/packages/').json()['results'][0]['vulnerability_count'], 1)
+
+    def test_latest_count_covers_only_the_latest_version(self):
+        package = self.add('web', osv_status='vulnerabilities_found')  # 최신 버전은 2.0
+        self.add_vulnerability(package, 'GHSA-1', 'g1', '3.0')
+        self.add_vulnerability(package, 'PYSEC-1', 'g1', '3.0')
+        self.add_vulnerability(package, 'GHSA-2', 'g2', '1.5')
+        self.add_vulnerability(package, 'GHSA-3', 'g3', '3.0', withdrawn_at=timezone.now())
+        fixed = self.add('fixed', osv_status='vulnerabilities_found')
+        self.add_vulnerability(fixed, 'GHSA-4', 'g4', '1.5')
+        self.add('clean')
+        for query in ({}, {'q': 'web'}):
+            body = self.client.get('/api/packages/', query).json()['results']
+            web = next(item for item in body if item['name'] == 'web')
+            self.assertEqual((web['vulnerability_count'], web['latest_vulnerability_count']), (2, 1))
+        counts = {item['name']: item['latest_vulnerability_count'] for item in self.client.get('/api/packages/').json()['results']}
+        self.assertEqual(counts, {'web': 1, 'fixed': 0, 'clean': 0})
+
+    def test_latest_count_is_null_when_unconfirmed(self):
+        self.add('failed', osv_status='query_failed')
+        self.add('waiting', osv_status='not_queried')
+        self.add('no-version', latest_version='')
+        unclear = self.add('unclear', osv_status='vulnerabilities_found')
+        self.add_vulnerability(unclear, 'GHSA-1', 'g1', 'not a version')
+        body = self.client.get('/api/packages/').json()['results']
+        self.assertEqual({item['name']: item['latest_vulnerability_count'] for item in body}, dict.fromkeys(
+            ['failed', 'waiting', 'no-version', 'unclear']))
+
+    def test_latest_count_does_not_query_for_each_package(self):
+        for index in range(3):
+            self.add_vulnerability(self.add(f'p{index}'), f'GHSA-{index}', f'g{index}', '3.0')
+        with self.assertNumQueries(3):  # 전체 개수, 목록, 취약점 연결
+            self.client.get('/api/packages/')
 
     def test_detail(self):
         package = self.add('Web', osv_status='vulnerabilities_found', project_urls={
