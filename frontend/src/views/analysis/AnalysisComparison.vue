@@ -49,7 +49,7 @@ function byPackage(entries) {
         {{ formatTime(comparison.created_at) }} 분석</RouterLink>과 비교했습니다.
     </p>
     <p v-if="!found.length" class="lines muted">
-      <span>두 분석에서 비교할 취약점 기록이 없습니다. </span>
+      <span>두 분석에서 비교할 취약점이 없습니다. </span>
       <span>확인하지 못한 패키지는 패키지별 결과에서 볼 수 있습니다. </span>
     </p>
     <details class="more" v-for="group in found" :key="group.key" :open="group.key === 'new'">
