@@ -8,11 +8,12 @@ import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { resolveRedirect } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
+import { checkEmail } from './signupRules'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const form = reactive({ username: '', password: '' })
+const form = reactive({ email: '', password: '' })
 
 const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.login({ ...form })
@@ -34,14 +35,15 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
 
       <form class="auth__form" @submit.prevent="submit()">
         <FormField
-          v-model="form.username"
-          label="사용자명"
-          name="username"
+          v-model="form.email"
+          label="이메일"
+          name="email"
+          type="email"
+          maxlength="254"
+          :check="checkEmail"
           autocomplete="username"
-          autocapitalize="none"
-          maxlength="150"
           required
-          :errors="fields.username"
+          :errors="fields.email"
         />
         <FormField
           v-model="form.password"
