@@ -6,6 +6,7 @@
 from collections import Counter
 
 from analysis.recommendation import recommend_plan
+from analysis.services import existing_lines
 
 MAX_IDS = 5
 MAX_ROWS = 20
@@ -33,6 +34,11 @@ def _reasons(rows):
 
 def package_request_evidence(package_request):
     detail = package_request.verdict_detail
+    names = [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS]
+    # 판정한 뒤에 파일이 바뀔 수 있으므로 지금의 최신 파일로 확인한다.
+    lines, _ = existing_lines(package_request.project.dependency_files.first(), '') if names else ([], False)
+    installed = {line.normalized_name for line in lines}
+    in_use = [name for name in names if name in installed]
     return {
         'type': 'package_request',
         'requirement': package_request.requirement,
@@ -40,7 +46,8 @@ def package_request_evidence(package_request):
         'reasons': _reasons(detail.get('reasons')),
         'existing_reasons': _reasons(detail.get('existing_reasons')),
         'environments': _environments(detail.get('environments')),
-        'alternatives': [item.get('package') for item in detail.get('alternatives') or []][:MAX_IDS],
+        'alternatives': [name for name in names if name not in installed],
+        **({'alternatives_in_use': in_use} if in_use else {}),
     }
 
 
