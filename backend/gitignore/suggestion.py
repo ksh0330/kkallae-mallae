@@ -37,7 +37,6 @@ def suggest(project):
         found = next((names[name] for name in packages if name in names), None)
         if found:
             reasons[key] = f'등록한 패키지 {found}'
-    reasons['agents'] = '개인 설정과 대화 기록'
     templates = [
         {'key': key, 'name': item['name'], 'reason': reasons[key]}
         for key, item in library().items() if key in reasons

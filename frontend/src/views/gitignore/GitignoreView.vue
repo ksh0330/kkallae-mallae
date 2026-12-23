@@ -4,17 +4,25 @@ import { parseApiError } from '@/api/errors'
 import { buildGitignore, downloadGitignore, listTemplates } from '@/api/gitignore'
 import AppIcon from '@/components/AppIcon.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
-import CommandBlock from '@/components/CommandBlock.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
 import { showToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import HomeFaq from '@/views/home/HomeFaq.vue'
 import ProjectMatch from './ProjectMatch.vue'
 import { readPicks, savePicks } from './savedPicks'
 import { CATEGORIES, searchTemplates } from './templates'
 
+// 홈과 같은 모양의 FAQ
+const QUESTIONS = [
+  ['.env.example은 무엇인가요?', '프로젝트에 필요한 환경 변수의 이름만 적은 예시 파일입니다. 값은 비어 있어 Git에 올려 팀원과 함께 봅니다. 복사해 .env를 만들고 실제 값은 .env에만 적으세요.'],
+  ['어디에 저장하나요?', 'gitignore.zip의 압축을 풀고 두 파일을 프로젝트 맨 위 폴더에 넣으세요. 이미 .gitignore가 있으면 덮어쓰지 말고 필요한 내용을 합치세요. 점으로 시작하는 파일은 Mac에서 Command+Shift+.을 눌러야 보입니다.'],
+  ['가상환경 폴더 이름은 왜 적나요?', '.venv와 venv는 Python 규칙에 이미 들어 있습니다. 다른 이름을 쓴다면 적어야 Git에 올라가지 않습니다. 팀이 한 이름으로 맞추면 편합니다.'],
+  ['이미 Git에 올린 파일도 빠지나요?', '아니요. git rm --cached 파일이름 명령을 실행하고 커밋해야 다음부터 빠집니다. 이전 커밋에는 남으므로, 올린 적이 있는 키나 비밀번호는 새로 발급받으세요.'],
+]
 const authStore = useAuthStore()
 const library = ref(null)
 const loadError = ref('')
@@ -26,6 +34,8 @@ const picked = ref([])
 const reasons = ref({})
 // 프로젝트에서 쓰는, 환경 변수 이름이 정해진 패키지
 const packages = ref([])
+// 가상환경 폴더 이름
+const venv = ref('')
 const result = ref(null)
 const isEnvShown = ref(false)
 const isBuilding = ref(false)
@@ -66,6 +76,7 @@ function restore() {
   projectId.value = saved.projectId
   reasons.value = saved.reasons
   packages.value = saved.packages
+  venv.value = saved.venv
   picked.value = saved.picked.filter((key) => byKey.value[key])
 }
 
@@ -95,6 +106,7 @@ function clear() {
   projectId.value = ''
   reasons.value = {}
   packages.value = []
+  venv.value = ''
   picked.value = []
 }
 
@@ -108,14 +120,14 @@ async function build() {
   }
   isBuilding.value = true
   try {
-    const { data } = await buildGitignore(picked.value, packages.value)
+    const { data } = await buildGitignore(picked.value, packages.value, venv.value.trim())
     if (current === latest) result.value = data
   } catch (error) {
     if (current !== latest) return
     // 고른 항목과 다른 내용을 복사하지 않게 지운다.
     result.value = null
     const parsed = parseApiError(error)
-    buildError.value = parsed.fields.templates?.join(' ') || parsed.message
+    buildError.value = parsed.fields.venv?.join(' ') || parsed.fields.templates?.join(' ') || parsed.message
   } finally {
     if (current === latest) isBuilding.value = false
   }
@@ -123,14 +135,14 @@ async function build() {
 
 // 따로 내려받으면 브라우저가 이름 앞의 점을 빼므로 zip 하나로 받는다.
 const { isPending: isSaving, message: saveError, submit: save } = useSubmit(async () => {
-  saveFile((await downloadGitignore(picked.value, packages.value)).data, 'gitignore.zip', 'application/zip')
+  saveFile((await downloadGitignore(picked.value, packages.value, venv.value.trim())).data, 'gitignore.zip', 'application/zip')
 })
 
-watch(picked, build)
-watch([projectId, picked, reasons, packages], () => {
+watch([picked, venv], build)
+watch([projectId, picked, reasons, packages, venv], () => {
   if (!library.value || !isOwnerKnown.value) return
   savePicks(userId.value, {
-    projectId: projectId.value, picked: picked.value, reasons: reasons.value, packages: packages.value,
+    projectId: projectId.value, picked: picked.value, reasons: reasons.value, packages: packages.value, venv: venv.value,
   })
 })
 // 로그아웃하거나 다른 계정으로 바뀌면 앞사람이 고른 것을 지운다.
@@ -144,7 +156,22 @@ onMounted(load)
   <section class="stack">
     <div class="head">
       <h1 class="h1">.gitignore 만들기</h1>
-      <p class="muted">Git에 올리지 않을 파일 목록을 만들어요</p>
+      <p>프로젝트에 맞는 .gitignore를 만드세요. 운영체제, 언어, 편집기를 고르면 바로 만들어집니다.</p>
+      <form class="head__search" role="search" @submit.prevent="pickOnly">
+        <label class="sr-only" for="gitignore-search">항목 검색</label>
+        <AppIcon name="search" />
+        <input
+          id="gitignore-search"
+          v-model="text"
+          class="input"
+          type="search"
+          maxlength="50"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="운영체제, 언어, 편집기 검색 (예: React, 파이참)"
+        />
+      </form>
     </div>
 
     <AppSkeleton v-if="!library && !loadError" kind="rows" />
@@ -155,20 +182,30 @@ onMounted(load)
     <div v-else class="maker">
       <div class="choose stack">
         <ProjectMatch v-if="authStore.isAuthenticated" v-model="projectId" @suggest="applySuggestion" />
-        <form class="field" role="search" @submit.prevent="pickOnly">
-          <label for="gitignore-search">직접 고르기</label>
+        <div class="toggles" role="group" aria-label="AI 코딩 도구">
+          <button
+            v-if="byKey.agents"
+            class="toggle"
+            type="button"
+            :aria-pressed="picked.includes('agents')"
+            @click="toggle('agents')"
+          >
+            AI 코딩 도구를 써요
+          </button>
+        </div>
+        <div class="field">
+          <label for="gitignore-venv">가상환경 폴더 이름</label>
           <input
-            id="gitignore-search"
-            v-model="text"
-            class="input"
-            type="search"
+            id="gitignore-venv"
+            v-model.lazy.trim="venv"
+            class="input venv"
             maxlength="50"
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
-            placeholder="예: React, 파이참, Unity"
+            placeholder="예: .venv, myenv"
           />
-        </form>
+        </div>
 
         <div v-if="text.trim()" class="stack">
           <p class="small muted" role="status">
@@ -242,47 +279,59 @@ onMounted(load)
                 {{ file.filename }}
               </button>
             </div>
+            <p v-if="isEnvShown" class="small muted">
+              <SentenceLines text="필요한 환경 변수 이름만 적고 값은 비운 예시 파일입니다. 팀원이 복사해 .env를 만듭니다." />
+            </p>
             <CodeBlock :code="shown.content" :filename="shown.filename" :aria-busy="isBuilding" />
           </template>
           <p v-else-if="isBuilding" class="muted" role="status">만드는 중</p>
         </template>
-        <div>
-          <details class="more small">
-            <summary>어디에 저장하나요?</summary>
-            <p class="lines muted">
-              <span>gitignore.zip의 압축을 풀고 두 파일을 프로젝트 맨 위 폴더에 넣으세요. </span>
-              <span>이미 .gitignore가 있으면 덮어쓰지 말고 필요한 내용을 합치세요. </span>
-              <span>이름이 점으로 시작하는 파일은 Mac에서 숨겨지니 Command+Shift+.을 눌러 확인하세요. </span>
-            </p>
-          </details>
-          <details class="more small">
-            <summary>이미 Git에 올린 파일도 빠지나요?</summary>
-            <p class="lines muted">
-              <span>아니요. 아래 명령을 실행하고 커밋해야 다음부터 빠집니다. 내 컴퓨터의 파일은 지워지지 않습니다. </span>
-            </p>
-            <CommandBlock command="git rm --cached .env" />
-            <p class="lines muted">
-              <span>이전 커밋에는 그대로 남으므로, 올린 적이 있는 키나 비밀번호는 새로 발급받으세요. </span>
-            </p>
-          </details>
-          <details class="more small">
-            <summary>.env는 어떻게 되나요?</summary>
-            <p class="lines muted">
-              <span>무엇을 고르든 .env와 개인 키 파일은 항상 올리지 않게 합니다. </span>
-              <span>.env.example에는 필요한 이름만 있고 값은 비어 있어 팀원과 함께 볼 수 있습니다. </span>
-              <span>복사해서 .env를 만들고 실제 값은 .env에만 적으세요. </span>
-            </p>
-          </details>
-        </div>
       </div>
     </div>
+    <section v-if="library" class="faq stack" aria-labelledby="gitignore-faq">
+      <h2 id="gitignore-faq" class="h2">자주 묻는 질문</h2>
+      <HomeFaq :questions="QUESTIONS" />
+    </section>
   </section>
 </template>
 
 <style scoped>
 .head {
   display: grid;
-  gap: 6px;
+  justify-items: center;
+  gap: 16px;
+  padding: clamp(24px, 4vw, 48px) 16px;
+  border-radius: 16px;
+  background: var(--brand-tint);
+  text-align: center;
+}
+
+.head__search {
+  position: relative;
+  width: min(100%, 640px);
+}
+
+.head__search .app-icon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  color: var(--ink-2);
+  transform: translateY(-50%);
+}
+
+.head__search .input {
+  width: 100%;
+  padding-left: 46px;
+  background: var(--ground);
+}
+
+.venv {
+  max-width: 280px;
+}
+
+.faq {
+  margin-top: 40px;
+  text-align: center;
 }
 
 .maker {

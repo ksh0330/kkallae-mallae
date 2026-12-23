@@ -149,8 +149,8 @@ def _without_repeats(content, seen):
     return '\n\n'.join(blocks)
 
 
-def build(keys):
-    """고른 항목을 합친 내용과, 바탕까지 포함해 실제로 넣은 키."""
+def build(keys, venv=''):
+    """고른 항목을 합친 내용과, 바탕까지 포함해 실제로 넣은 키. venv는 가상환경 폴더 이름."""
     items = library()
     chosen = set(keys) | {items[key]['base'] for key in keys if items[key]['base']}
     included = [key for key in items if key in chosen]
@@ -162,5 +162,7 @@ def build(keys):
             parts.append(f'### {items[key]["name"]} ###\n{content}')
     if 'python' in chosen and chosen & WEB:
         parts.append(KEEP_SOURCE)
+    if venv and not {venv, f'{venv}/'} & seen:
+        parts.append(f'### 가상환경 폴더 ###\n{venv}/')
     parts.append(f'### 비밀 파일 ###\n{SECRETS}')
     return '\n\n'.join(parts) + '\n', included
