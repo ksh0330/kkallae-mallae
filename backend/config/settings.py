@@ -33,10 +33,10 @@ def _get_list(name: str, default: str = '') -> list[str]:
 
 DEBUG = _get_bool('DJANGO_DEBUG', default=True)
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not DEBUG and SECRET_KEY in ('', 'change-me'):
+    # 저장소에 공개된 값(.env.example의 예시 포함)으로 배포되지 않게 한다.
+    raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 직접 만든 값으로 설정해야 합니다.')
 if not SECRET_KEY:
-    if not DEBUG:
-        # 저장소에 공개된 개발용 값으로 배포되지 않게 한다.
-        raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 설정해야 합니다.')
     SECRET_KEY = 'django-insecure-dev-only-change-before-production'
 ALLOWED_HOSTS = _get_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 # Render가 서비스마다 자동으로 넣어 주는 주소

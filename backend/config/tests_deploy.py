@@ -57,10 +57,12 @@ class DeploySettingsTests(SimpleTestCase):
         self.assertNotIn('whitenoise.middleware.WhiteNoiseMiddleware', values['MIDDLEWARE'])
         self.assertEqual(values['ENGINE'], 'django.db.backends.sqlite3')
 
-    def test_deploy_mode_refuses_to_start_without_a_secret_key(self):
-        done = load_settings(DJANGO_SECRET_KEY='')
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn('DJANGO_SECRET_KEY', done.stderr)
+    def test_deploy_mode_refuses_a_missing_or_published_secret_key(self):
+        for key in ['', 'change-me']:
+            with self.subTest(key=key):
+                done = load_settings(DJANGO_SECRET_KEY=key)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn('DJANGO_SECRET_KEY', done.stderr)
 
 
 class NulCharacterTests(APITestCase):
