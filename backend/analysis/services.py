@@ -119,11 +119,14 @@ def run_analysis(project, dependency_file):
         source = Source(time.monotonic() + LOOKUP_SECONDS)
         checked = check_lines(lines, source)
         source.deadline = time.monotonic() + PLAN_SECONDS
-        run.plans = make_plans(lines, project_environments(project), source, source.deadline)
+        run.plans = make_plans(
+            lines, project_environments(project), source, source.deadline,
+            incomplete_input=dependency_file.has_unread_packages)
         run.unpinned = check_unpinned(lines, project_environments(project), source, source.deadline)
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
-            AnalysisRun.Status.PARTIAL if any(item.security_status in unconfirmed for item in checked)
+            AnalysisRun.Status.PARTIAL
+            if dependency_file.has_unread_packages or any(item.security_status in unconfirmed for item in checked)
             else AnalysisRun.Status.COMPLETED
         )
     run.completed_at = timezone.now()
@@ -151,7 +154,8 @@ def existing_lines(dependency_file, name):
     except RequirementsFileError:
         return [], True
     usable = usable_lines(lines)
-    return [line for line in usable if line.normalized_name != name], len(usable) != len(lines)
+    unread = len(usable) != len(lines) or bool(dependency_file and dependency_file.has_unread_packages)
+    return [line for line in usable if line.normalized_name != name], unread
 
 
 def _conflicts_before(dependency_file, environments, deadline):

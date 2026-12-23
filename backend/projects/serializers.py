@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from projects.importers import UnreadableFile, convert
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve
 from projects.requirements_text import InvalidRequestText, parse_request_text
@@ -20,9 +21,11 @@ class MemberUserSerializer(serializers.ModelSerializer):
 
 
 class DependencyFileSerializer(serializers.ModelSerializer):
+    requirements_txt = serializers.CharField(source='raw_content', help_text='저장한 requirements.txt 내용')
+
     class Meta:
         model = DependencyFile
-        fields = ['id', 'source', 'content_sha256', 'created_at']
+        fields = ['id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt']
         read_only_fields = fields
 
 
@@ -82,7 +85,7 @@ class MemberSearchSerializer(serializers.Serializer):
 
 
 class DependencyFileUploadSerializer(serializers.Serializer):
-    """업로드 파일을 텍스트로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
+    """업로드 파일을 저장할 값 {content, format, unread, python_version}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
 
     file = serializers.FileField()
 
@@ -97,10 +100,21 @@ class DependencyFileUploadSerializer(serializers.Serializer):
             ) from exc
         # 인증 정보를 가리면 길어질 수 있으므로 저장할 내용으로 검사한다.
         content = mask_url_credentials(content)
-        problem = find_content_problem(content)
+        values = {'content': content}
+        if content.strip() and '\x00' not in content:
+            try:
+                converted = convert(file.name, content)
+            except UnreadableFile as exc:
+                raise serializers.ValidationError(str(exc), code=exc.code) from exc
+            if converted:
+                values = {
+                    'content': converted.requirements_txt, 'format': converted.label, 'unread': converted.unread,
+                    'python_version': converted.python_version}
+        # 줄 수는 바꾼 뒤의 내용으로 센다. 원래 파일의 크기는 위에서 확인했다.
+        problem = find_content_problem(values['content'])
         if problem:
             raise serializers.ValidationError(*problem)
-        return content
+        return values
 
 
 class PackageRequestSerializer(serializers.ModelSerializer):

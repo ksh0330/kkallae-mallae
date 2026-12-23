@@ -128,7 +128,7 @@ class DependencyFileUploadView(APIView):
         project = get_project_or_404(request.user, project_id)
         serializer = DependencyFileUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dependency_file = add_dependency_file(project, serializer.validated_data['file'])
+        dependency_file = add_dependency_file(project, **serializer.validated_data['file'])
         return Response(
             DependencyFileSerializer(dependency_file).data, status=status.HTTP_201_CREATED,
         )

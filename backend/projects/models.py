@@ -54,7 +54,10 @@ class ProjectMember(models.Model):
 
 
 class DependencyFile(models.Model):
-    """requirements 원문. 수정하지 않고 바뀔 때마다 새 행으로 추가한다."""
+    """requirements 내용. 수정하지 않고 바뀔 때마다 새 행으로 추가한다.
+
+    다른 형식의 파일은 requirements 줄로 바꿔 raw_content에 저장한다(projects.importers).
+    """
 
     class Source(models.TextChoices):
         UPLOAD = 'upload', '업로드'
@@ -67,6 +70,11 @@ class DependencyFile(models.Model):
         help_text='raw_content(UTF-8)의 해시. 같은 내용을 다시 올릴 수 있어 UNIQUE가 아니다.',
     )
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.UPLOAD)
+    format = models.CharField(max_length=30, blank=True, help_text='바꾸기 전 형식. requirements.txt이면 빈 값')
+    python_version = models.CharField(
+        max_length=20, blank=True, help_text='Dockerfile에 적힌 Python 버전. 분석은 프로젝트의 버전으로 한다')
+    unread = models.JSONField(
+        default=list, blank=True, help_text='읽지 못한 항목 [{line_number, text, reason, is_package}]')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -74,6 +82,11 @@ class DependencyFile(models.Model):
 
     def __str__(self):
         return f'{self.project_id}:{self.content_sha256[:12]}'
+
+    @property
+    def has_unread_packages(self):
+        """설치되는 패키지 가운데 확인하지 못한 것이 있는지."""
+        return any(entry['is_package'] for entry in self.unread)
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
