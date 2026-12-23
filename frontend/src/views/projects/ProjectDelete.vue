@@ -25,7 +25,7 @@ async function remove() {
   <section class="section stack">
     <h2 class="h2">프로젝트 삭제</h2>
     <div class="actions">
-      <ConfirmDelete target="프로젝트" :remove="remove">
+      <ConfirmDelete target="프로젝트" :remove="remove" :phrase="project.name">
         <span>‘{{ project.name }}’ 프로젝트를 삭제할까요? </span>
         <span>팀원 목록과 등록한 파일도 함께 지워집니다. </span>
       </ConfirmDelete>

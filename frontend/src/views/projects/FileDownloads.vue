@@ -41,6 +41,18 @@ async function baseline(type, name, hint) {
   }
 }
 
+// 분석 전이거나 바꿀 버전이 없어도 지금 파일은 받을 수 있다.
+async function currentFile(hint) {
+  try {
+    const { data } = await getBaseline(props.projectId, 'requirements')
+    const content = data.content
+    if (content) return file('fixed', 'requirements.txt', hint, content)
+  } catch {
+    // 아래에서 만들지 못했다고 알린다.
+  }
+  return file('fixed', 'requirements.txt', hint, null, FAILED)
+}
+
 async function analysisFiles() {
   const reportHint = '분석 결과 보고서'
   const fixedHint = '추천한 방법으로 버전을 고친 파일'
@@ -48,7 +60,7 @@ async function analysisFiles() {
   if (!props.runId) {
     return [
       file('report', '분석 보고서', reportHint, null, NO_RUN),
-      file('fixed', 'requirements.txt', fixedHint, null, NO_RUN),
+      await currentFile('지금 쓰는 파일'),
     ]
   }
   const [detail, report] = await Promise.allSettled([getAnalysis(props.runId), getAnalysisReport(props.runId)])
@@ -61,7 +73,9 @@ async function analysisFiles() {
     report.value
       ? file('report', reportName(date), reportHint, report.value.data)
       : file('report', '분석 보고서', reportHint, null, FAILED),
-    file('fixed', 'requirements.txt', fixedHint, fixed ?? null, fixed ? '' : run ? '바꿀 버전이 없어요.' : FAILED),
+    fixed
+      ? file('fixed', 'requirements.txt', fixedHint, fixed)
+      : await currentFile(run ? '바꿀 버전이 없어 지금 파일 그대로예요.' : '지금 쓰는 파일'),
   ]
 }
 

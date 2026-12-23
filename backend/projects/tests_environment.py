@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
+from django.utils import timezone
 
 from analysis.models import AnalysisRun
 from projects.models import DependencyFile
@@ -44,12 +45,13 @@ class EnvironmentAPITest(ProjectAPITestCase):
         self.assertEqual(self.state()['status'], 'not_analysed')
         before = {'python_version': '3.11.9', 'platforms': ['macos', 'windows']}
         run = AnalysisRun.objects.create(
-            project=self.project, dependency_file=file, status='completed', environment=before)
-        self.assertEqual(self.state(), {'status': 'up_to_date', 'run_id': run.pk, 'analysed_environment': before})
+            project=self.project, dependency_file=file, status='completed', environment=before,
+            completed_at=timezone.now())
+        analysed = {'run_id': run.pk, 'analysed_environment': before, 'analysed_at': run.completed_at}
+        self.assertEqual(self.state(), {'status': 'up_to_date', **analysed})
 
         changed = self.patch(python_version='3.12.9')
-        self.assertEqual(changed.data['analysis_state'], {
-            'status': 'environment_changed', 'run_id': run.pk, 'analysed_environment': before})
+        self.assertEqual(changed.data['analysis_state'], {'status': 'environment_changed', **analysed})
         self.assertTrue(self.client.get(f'{self.detail}analyses/').data[0]['is_environment_changed'])
         self.assertTrue(self.client.get(f'/api/analyses/{run.pk}/').data['is_environment_changed'])
         warnings = self.client.get(f'{self.detail}baseline/', {'type': 'agents'}).data['warnings']

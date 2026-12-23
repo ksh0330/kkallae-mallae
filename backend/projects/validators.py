@@ -10,7 +10,7 @@ MAX_FILE_LINES = 100
 SUPPORTED_PLATFORMS = ('windows', 'macos', 'linux')
 _PYTHON_VERSION = re.compile(r'(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}')
 # python.org에 올라온 정식 버전. 새 Python이 나오면 python_versions.json의 숫자를 올린다.
-_LAST_PATCH = json.loads(
+LAST_PATCH = json.loads(
     Path(__file__).with_name('python_versions.json').read_text(encoding='utf-8'))['last_patch']
 
 
@@ -21,11 +21,11 @@ def validate_python_version(value):
             'Python 버전은 3.11.9처럼 세 자리로 입력하세요.', code='invalid_python_version',
         )
     minor, _, patch = value.rpartition('.')
-    if minor not in _LAST_PATCH:
+    if minor not in LAST_PATCH:
         raise ValidationError(f'Python {value}은 없는 버전입니다.', code='unknown_python_version')
-    if len(patch) > 3 or int(patch) > _LAST_PATCH[minor]:
+    if len(patch) > 3 or int(patch) > LAST_PATCH[minor]:
         raise ValidationError(
-            f'Python {value}은 없는 버전입니다. {minor}의 마지막 버전은 {minor}.{_LAST_PATCH[minor]}입니다.',
+            f'Python {value}은 없는 버전입니다. {minor}의 마지막 버전은 {minor}.{LAST_PATCH[minor]}입니다.',
             code='unknown_python_version')
 
 

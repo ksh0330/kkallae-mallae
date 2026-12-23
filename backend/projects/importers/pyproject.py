@@ -6,6 +6,8 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
+from projects.validators import LAST_PATCH
+
 from .common import GROUP_REASON, OTHER_INDEX_REASON, SYNTAX_REASON, URL_REASON, load_toml, requirement_name, table
 
 _ELSEWHERE = ('git', 'path', 'url', 'file', 'workspace')
@@ -98,6 +100,39 @@ def _read_poetry(dependencies, result):
                 result.skip(name if reason == GROUP_REASON else shown, reason, is_package=is_package, line_number=number)
             else:
                 result.add(line, shown=shown)
+
+
+def _python_version(text):
+    """조건에 맞는 가장 낮은 Python의 마지막 버전. ">=3.11"이면 3.11의 마지막 버전이다. 정하지 못하면 빈 문자열."""
+    try:
+        allowed = SpecifierSet(poetry_specifier(text)) if text.strip() else None
+    except (ValueError, InvalidSpecifier):
+        return ''
+    if not allowed or allowed.contains(f'3.0.{LAST_PATCH["3.0"]}'):  # 최소 버전을 정하지 않은 것과 같다
+        return ''
+    for minor, last in LAST_PATCH.items():  # 낮은 버전부터
+        for patch in range(last, -1, -1):
+            if allowed.contains(f'{minor}.{patch}'):
+                return f'{minor}.{patch}'
+    return ''
+
+
+def read_project_info(content):
+    """프로젝트를 만들 때 채울 {name, description, python_version, requires_python}. 적혀 있지 않으면 빈 문자열이다."""
+    data = load_toml(content, 'pyproject.toml')
+    project, poetry = table(data, 'project'), table(data, 'tool', 'poetry')
+    python = table(poetry, 'dependencies').get('python')
+
+    def text(*values):
+        found = next((value for value in values if isinstance(value, str) and value.strip()), '')
+        return ' '.join(found.replace('\x00', '').split())
+
+    requires_python = text(project.get('requires-python'), python)
+    return {
+        'name': text(project.get('name'), poetry.get('name'))[:100],
+        'description': text(project.get('description'), poetry.get('description'))[:1000],
+        'python_version': _python_version(requires_python), 'requires_python': requires_python[:100],
+    }
 
 
 def read_pyproject(content, result):

@@ -6,6 +6,7 @@ from rest_framework import serializers
 from analysis.environment import analysis_state
 from projects.files import current_file_set
 from projects.importers import UnreadableFile, convert, max_bytes
+from projects.importers.pyproject import read_project_info
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve, can_cancel, is_current
 from projects.requirements_text import InvalidRequestText, count_packages, find_existing, parse_request_text, unread_lines
@@ -70,7 +71,7 @@ class DependencyFileHistorySerializer(serializers.ModelSerializer):
 
     def get_latest_analysis(self, dependency_file):
         run = next(iter(dependency_file.analysis_runs.all()), None)
-        return {'id': run.pk, 'status': run.status} if run else None
+        return {'id': run.pk, 'status': run.status, 'completed_at': run.completed_at} if run else None
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -80,7 +81,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = [
-            'id', 'name', 'description', 'python_version', 'platforms', 'owner', 'role', 'created_at',
+            'id', 'name', 'description', 'python_version', 'platforms', 'owner', 'role', 'created_at', 'kind',
         ]
         read_only_fields = ['id', 'created_at']
 
@@ -135,6 +136,24 @@ class ProjectMemberCreateSerializer(serializers.Serializer):
 
 class MemberSearchSerializer(serializers.Serializer):
     q = serializers.CharField(min_length=2, max_length=254)
+
+
+class ProjectInfoSerializer(serializers.Serializer):
+    """pyproject.toml에서 프로젝트를 만들 때 채울 값을 읽는다. 저장하지 않는다."""
+
+    file = serializers.FileField()
+
+    def validate_file(self, file):
+        if basename(file.name or '').strip().lower() != 'pyproject.toml':
+            raise serializers.ValidationError('pyproject.toml 파일을 올려 주세요.', code='unsupported_format')
+        if file.size > MAX_FILE_BYTES:
+            raise serializers.ValidationError('파일은 100KB 이하여야 합니다.', code='file_too_large')
+        try:
+            return read_project_info(file.read().decode('utf-8-sig'))
+        except UnicodeDecodeError as exc:
+            raise serializers.ValidationError('UTF-8 텍스트 파일만 올릴 수 있습니다.', code='invalid_encoding') from exc
+        except UnreadableFile as exc:
+            raise serializers.ValidationError(str(exc), code=exc.code) from exc
 
 
 class DependencyFileUploadSerializer(serializers.Serializer):

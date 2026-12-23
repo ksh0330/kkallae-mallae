@@ -184,6 +184,22 @@ def pin_requirement(requirement, version):
     return _format(new.name, new.extras, f'=={version}', '')
 
 
+def build_requirements(files):
+    """지금 파일을 합친 requirements.txt 내용. 파일이 하나면 그대로이고, 여럿이면 패키지 줄만 모은다."""
+    if len(files.files) == 1:
+        return files.raw_content
+    named, specifiers = _named(files.parse()), {}
+    for line in named:
+        if line.specifier:
+            specifiers.setdefault((line.normalized_name, line.environment_marker), set()).add(line.specifier)
+    different = sorted({name for (name, _), values in specifiers.items() if len(values) > 1})
+    header = [f'# {", ".join(file.display_name for file in files.files)}을 합친 내용입니다.']
+    if different:
+        header.append(f'# 파일마다 버전 조건이 다른 패키지: {", ".join(different)}')
+    rows = [_format(line.package_name, line.extras, line.specifier, line.environment_marker) for line in named]
+    return '\n'.join([*header, *dict.fromkeys(rows)]) + '\n'
+
+
 def build_constraints(lines):
     """constraints.txt 내용. lines는 parse_requirements()의 결과이다. 허용되지 않는 extras, 옵션, URL을 빼고 버전 조건은 바꾸지 않는다."""
     named = _named(lines)
@@ -194,7 +210,7 @@ def build_constraints(lines):
     open_names = sorted({line.normalized_name for line in named if not line.specifier})
     excluded = [line.line_number for line in lines if not line.normalized_name]
 
-    header = ['# 팀의 의존성 기준. 안전이나 호환성을 보장하지 않습니다.']
+    header = ['# 팀의 의존성 기준']
     if open_names:
         header.append(f'# 버전 조건이 없는 패키지: {", ".join(open_names)}')
     if excluded:
@@ -236,7 +252,6 @@ def build_agents(lines, python_version, platforms, security=None, *, still_affec
         *([
             '- 이 목록은 바뀐 뒤에 아직 분석하지 않았다. 취약점 표시는 지난 분석의 결과이다.' if has_affected
             else '- 이 목록의 취약점은 아직 확인하지 않았다.'] if security is None else []),
-        '- 이 목록은 안전이나 호환성을 보장하지 않는다.',
         '',
         '### 패키지',
         '',
