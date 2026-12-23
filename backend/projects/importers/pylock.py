@@ -4,8 +4,9 @@ import re
 from itertools import product
 
 from packaging.markers import InvalidMarker, Marker, UndefinedComparison, UndefinedEnvironmentName
+from packaging.version import InvalidVersion
 
-from .common import GROUP_REASON, OTHER_INDEX_REASON, SYNTAX_REASON, URL_REASON, load_toml, rows
+from .common import GROUP_REASON, OTHER_INDEX_REASON, SYNTAX_REASON, URL_REASON, check_count, load_toml, rows
 
 _PYPI = 'https://pypi.org/simple'
 _ELSEWHERE = ('vcs', 'directory', 'archive')
@@ -28,12 +29,13 @@ def _default_marker(marker, groups):
 def _is_never(marker):
     """어느 운영체제와 Python에서도 설치되지 않는지."""
     try:
+        condition = Marker(marker)
         return not any(
-            Marker(marker).evaluate({
+            condition.evaluate({
                 'sys_platform': system, 'os_name': name, 'platform_system': platform,
                 'python_version': python, 'python_full_version': f'{python}.0'})
             for (system, name, platform), python in product(_PLATFORMS, _PYTHONS))
-    except (InvalidMarker, UndefinedComparison, UndefinedEnvironmentName, RecursionError):
+    except (InvalidMarker, UndefinedComparison, UndefinedEnvironmentName, InvalidVersion, RecursionError):
         return False
 
 
@@ -42,7 +44,7 @@ def read_pylock(content, result):
     defaults = data.get('default-groups')
     defaults = defaults if isinstance(defaults, list) else []
     left_out = []
-    for package in rows(data.get('packages')):
+    for package in check_count(rows(data.get('packages'))):
         name, version = package.get('name'), package.get('version')
         if not isinstance(name, str):
             continue

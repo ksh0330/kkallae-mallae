@@ -2,7 +2,9 @@
 
 import json
 
-from .common import GROUP_REASON, OTHER_INDEX_REASON, SYNTAX_REASON, URL_REASON, UnreadableFile, rows, table
+from .common import (
+    GROUP_REASON, OTHER_INDEX_REASON, SYNTAX_REASON, URL_REASON, UnreadableFile, check_count, rows, table,
+)
 
 _PYPI = ('https://pypi.org/simple', 'https://pypi.python.org/simple')
 _ELSEWHERE = ('git', 'path', 'file', 'hg', 'svn', 'bzr')
@@ -18,7 +20,7 @@ def read_pipfile_lock(content, result):
     pypi = {source.get('name') for source in sources if str(source.get('url')).rstrip('/') in _PYPI}
     # index가 없는 패키지는 첫 번째 저장소에서 받는다.
     default = sources[0].get('name') if sources else None
-    for name, value in table(data, 'default').items():
+    for name, value in check_count(table(data, 'default')).items():
         version = value.get('version') if isinstance(value, dict) else None
         shown = f'{name} {version}' if isinstance(version, str) else name
         if not isinstance(value, dict):

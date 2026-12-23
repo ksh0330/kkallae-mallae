@@ -6,6 +6,8 @@
 
 import re
 
+from projects.validators import MAX_FILE_BYTES, MAX_LOCK_BYTES
+
 from .common import Converted, UnreadableFile
 from .conda import read_conda
 from .dockerfile import read_dockerfile
@@ -30,7 +32,14 @@ _FORMATS = [
 # 설정 파일이지만 지원하지 않는 형식. requirements 줄로 읽으면 엉뚱한 오류만 나온다.
 _OTHER_CONFIG = ('.toml', '.lock', '.json', '.yml', '.yaml')
 
-__all__ = ['Converted', 'UnreadableFile', 'convert']
+__all__ = ['Converted', 'UnreadableFile', 'convert', 'max_bytes']
+
+
+def max_bytes(filename):
+    """올릴 수 있는 크기. 바꾼 뒤의 내용은 어느 형식이든 MAX_FILE_BYTES까지이다."""
+    name = (filename or '').lower()
+    is_lock = any('lock' in label and matches(name) for matches, label, _ in _FORMATS)
+    return MAX_LOCK_BYTES if is_lock else MAX_FILE_BYTES
 
 
 def convert(filename, content):

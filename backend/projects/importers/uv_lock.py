@@ -2,7 +2,7 @@
 
 from packaging.utils import canonicalize_name
 
-from .common import GROUP_REASON, OTHER_INDEX_REASON, URL_REASON, load_toml, rows, table
+from .common import GROUP_REASON, OTHER_INDEX_REASON, URL_REASON, check_count, load_toml, rows, table
 from .graph import install_markers
 
 _PYPI = 'https://pypi.org/simple'
@@ -14,7 +14,8 @@ def _text(value):
 
 
 def read_uv_lock(content, result):
-    packages = [row for row in rows(load_toml(content, result.label).get('package')) if _text(row.get('name'))]
+    packages = [
+        row for row in check_count(rows(load_toml(content, result.label).get('package'))) if _text(row.get('name'))]
     by_name = {}
     for index, package in enumerate(packages):
         by_name.setdefault(package['name'], []).append(index)
