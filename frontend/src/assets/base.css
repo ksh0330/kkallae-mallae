@@ -19,6 +19,9 @@
   --review: #7f4b00;   --review-bg: #ffedc7;
   --unknown: #46505b;  --unknown-bg: #e4e9ed;
   --pass: #2a661c;     --pass-bg: #dff0d6;
+  --pending: #5b3aa6;  --pending-bg: #efeafc;   /* 요청 상태: 대기, 승인, 거절 */
+  --approved: #0b626b; --approved-bg: #def3f5;
+  --rejected: #96295c; --rejected-bg: #fbe7f0;
 
   --radius: 6px;          /* 입력창 */
   --radius-btn: 10px;
@@ -175,31 +178,50 @@ textarea.input { height: auto; min-height: var(--control); resize: vertical; }
 .state.stack > .btn { align-self: center; }
 
 /* 여러 개 중에서 고르는 단추 */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* 여러 개를 켜고 끄는 버튼(aria-pressed). .chip은 예전 이름이며 같은 모양이다. */
+.toggles, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 개수가 많아 열을 맞춰야 할 때 */
+.toggles--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); }
+.toggle, .chip {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--ground);
+  color: var(--ink); font: 500 var(--fs-label)/1.2 var(--font-sans); cursor: pointer;
 }
+.toggle:hover, .chip:hover { border-color: var(--brand); }
+.toggle[aria-pressed='true'], .chip[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); font-weight: 700; box-shadow: inset 0 0 0 1px var(--brand); }
 
-.chip {
-  min-height: max(44px, var(--control-small));
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 24px;
-  background: var(--ground);
-  color: var(--ink);
-  font: 500 var(--fs-label)/1.2 var(--font-sans);
-  cursor: pointer;
+/* 하나만 고르는 탭: 글자와 밑줄. 버튼에 aria-pressed나 aria-selected를 둔다. */
+.tabs { display: flex; max-width: 100%; gap: 18px; overflow-x: auto; }
+.tabs > button { flex: none; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: 500 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.tabs > button:hover { color: var(--brand); }
+.tabs > button:is([aria-pressed='true'], [aria-selected='true']) { border-bottom-color: var(--brand); color: var(--ink); font-weight: 800; }
+.tabs > button:focus-visible { outline-offset: -2px; }
+
+/* 팀 요청의 처리 상태. 판정 색과 겹치지 않는다. */
+.status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; font-size: var(--fs-tag); line-height: 1.5; font-weight: 700; white-space: nowrap; }
+.status--pending { background: var(--pending-bg); color: var(--pending); }
+.status--approved { background: var(--approved-bg); color: var(--approved); }
+.status--rejected { background: var(--rejected-bg); color: var(--rejected); }
+
+/* 열 수가 정해진 격자. 좁아져도 한 줄씩 흘러넘치지 않고 정해 둔 열로만 바뀐다. */
+.cols-2, .cols-3, .cols-4 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 600px) { .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1012px) { .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 버튼 묶음: 좁으면 두 칸씩 같은 너비, 홀수의 마지막은 한 줄 전체 */
+@media (max-width: 599px) {
+  .actions--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions--grid > .btn { min-width: 0; }
+  .actions--grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-
-.chip:hover {
-  border-color: var(--ink);
-}
-
-.chip[aria-pressed='true'] {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--on-brand);
+/* 좁은 화면에서 표의 한 줄을 카드 하나로. td에 data-label을 적는다. */
+@media (max-width: 767px) {
+  .table--cards, .table--cards tbody, .table--cards tr, .table--cards td { display: block; width: auto; }
+  .table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table--cards tr { padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .table.table--cards td { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 8px; padding: 3px 0; border: 0; }
+  .table--cards td::before { content: attr(data-label); color: var(--ink-2); font-size: var(--fs-small); }
+  .table.table--cards td:not([data-label]) { display: block; }
 }
 
 /* 판정: 색 + 모양 + 글자를 항상 함께 */
@@ -366,4 +388,16 @@ html { scroll-padding-top: calc(var(--topbar) + 12px); }
   .reqs .name { font-size: var(--fs-lead); }
   .account__item { min-height: 48px; }
   .auth__body { max-width: 520px; }
+}
+
+/* "쓸 / 수"처럼 끝에 한 낱말만 남는 줄바꿈을 줄인다. */
+.app :is(p, li) { text-wrap: pretty; }
+.app :is(h1, h2, h3) { text-wrap: balance; }
+/* 넓은 화면에서도 "내 프로젝트" 밑줄은 다른 메뉴와 같은 높이 */
+.account .account__item.account__projects { min-height: var(--topbar); }
+.account__ai { margin-right: 8px; }
+.account__ai-long { display: none; }
+@media (min-width: 1012px) {
+  .account__ai-long { display: inline; }
+  .account__ai-short { display: none; }
 }

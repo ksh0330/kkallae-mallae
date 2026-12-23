@@ -73,6 +73,11 @@ img {
   transition: opacity 0.4s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 img.shown { opacity: 1; transform: none; }
+/* 휴대폰에서는 화면 속 글자가 읽히게 크게 두고 옆으로 밀어 본다. */
+@media (max-width: 599px) {
+  .flow3__panel { overflow: auto hidden; padding: 12px; }
+  img { width: 480px; max-width: none; justify-self: start; }
+}
 @media (min-width: 900px) {
   .flow3 { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 48px; }
 }
