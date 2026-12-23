@@ -200,6 +200,14 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 같은 취약점이 여러 ID로 등록돼 있으면 한 항목입니다.
 - 한쪽에서 확인하지 못한 것은 `unconfirmed`입니다. `removed`는 파일에서 뺀 패키지입니다(간접 의존성으로는 남아 있을 수 있음).
 
+### 추천하는 안 (분석 상세 응답의 `recommendation`)
+
+두 가지 안 중 하나를 규칙으로 고른 것입니다. AI를 쓰지 않습니다. 조합을 확인한 안이 없거나 바꿀 버전이 없으면 `null`입니다.
+
+```json
+{"strategy": "resolve_all", "title": "취약점 최소화", "remaining_records": 1, "unclear_records": 0, "major_changes": 1, "changes": 4, "reasons": ["남는 취약점 기록이 1건으로, 주 버전 유지 안의 20건보다 적습니다.", "패키지 1개는 주 버전이 바뀌어 코드를 고쳐야 할 수 있습니다."]}
+```
+
 ### API
 
 | Method | URL | 담당 | 비고 |

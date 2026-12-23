@@ -7,6 +7,7 @@ from vulnerabilities.grouping import group_ids
 
 from .comparison import compare
 from .models import AnalysisItem, AnalysisRun, Finding
+from .recommendation import recommend_plan
 
 
 class AnalysisCreateSerializer(serializers.Serializer):
@@ -106,12 +107,16 @@ class AnalysisDetailSerializer(AnalysisListSerializer):
     project = serializers.SerializerMethodField()
     items = AnalysisItemSerializer(many=True)
     comparison = serializers.SerializerMethodField()
+    recommendation = serializers.SerializerMethodField()
 
     class Meta(AnalysisListSerializer.Meta):
-        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison']
+        fields = [*AnalysisListSerializer.Meta.fields, 'project', 'judgement_version', 'plans', 'unpinned', 'items', 'comparison', 'recommendation']
 
     def get_comparison(self, run):
         return compare(run)
+
+    def get_recommendation(self, run):
+        return recommend_plan(run.plans)
 
     def get_project(self, run):
         return {'id': run.project_id, 'name': run.project.name}

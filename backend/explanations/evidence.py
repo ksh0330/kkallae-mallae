@@ -5,6 +5,8 @@
 
 from collections import Counter
 
+from analysis.recommendation import recommend_plan
+
 MAX_IDS = 5
 MAX_ROWS = 20
 
@@ -73,8 +75,18 @@ def _plan(plan):
     }
 
 
+def _unpinned(entry):
+    """버전을 고정하지 않은 줄을 지금 설치되는 버전으로 확인한 결과."""
+    return {
+        **{key: entry.get(key) for key in ('package', 'version', 'security_status')},
+        **_ids(entry.get('evidence_ids')),
+    }
+
+
 def analysis_evidence(run):
-    items = list(run.items.prefetch_related('findings'))
+    # 버전을 고정하지 않은 줄은 항목에는 '평가 안 함'이므로, 설치 예정 버전의 결과로 바꿔 보낸다.
+    installed = {entry['line_number'] for entry in run.unpinned}
+    items = [item for item in run.items.prefetch_related('findings') if item.line_number not in installed]
     # 취약점이 있거나 확인하지 못한 줄만 보내고 나머지는 개수로 알린다.
     notable = [item for item in items if item.security_status != 'no_known_vulnerabilities']
     notable.sort(key=lambda item: (item.security_status != 'affected', item.line_number))
@@ -85,5 +97,8 @@ def analysis_evidence(run):
         'environment': {key: run.environment.get(key) for key in ('python_version', 'platforms')},
         'security_status_counts': dict(sorted(Counter(item.security_status for item in items).items())),
         'items': _rows([_item(item) for item in notable]),
+        'unpinned': _rows(sorted(
+            [_unpinned(entry) for entry in run.unpinned], key=lambda entry: entry['security_status'] != 'affected')),
         'plans': [_plan(plan) for plan in run.plans or []],
+        'recommendation': recommend_plan(run.plans or []),
     }
