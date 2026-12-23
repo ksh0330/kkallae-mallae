@@ -174,6 +174,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 - `line_number`는 찾지 못하면 `null`입니다.
 - `is_package`가 `true`이면 실제로 설치되는 패키지를 확인하지 못한 것이라 분석은 `partial`, 두 가지 안은 `unknown`입니다. `false`는 개발용 묶음처럼 기본 설치에 들어가지 않는 항목입니다.
+- `-r requirements.txt`가 가리키는 파일을 같은 프로젝트에 올렸으면 그 줄은 `unread[]`와 `unread_lines[]`에 넣지 않습니다.
 - 크기는 원래 파일이 100KB(lock 파일은 2MB) 이하, 줄 수는 바꾼 내용이 100줄 이하여야 합니다. 읽을 수 없으면 400입니다.
 - 분석 상세의 `source_file`(`{format, unread[]}`)에 같은 내용이 있습니다. 파일을 지웠으면 `null`입니다.
 

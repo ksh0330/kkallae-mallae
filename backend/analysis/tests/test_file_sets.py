@@ -94,6 +94,33 @@ class FileSetTests(TestCase):
         self.assertEqual([item['osv_ids'] for item in fixed['comparison']['resolved']], [['GHSA-1']])
         self.assertEqual(self.apply(run, strategy='resolve_all').json()['error']['code'], 'FILES_CHANGED')
 
+    def test_included_file_is_not_unread_once_it_is_uploaded(self):
+        def unread(file):
+            return [entry['text'] for entry in [*file['unread'], *file['unread_lines']]]
+
+        def current():
+            detail = self.client.get(self.url).json()
+            self.assertEqual(detail['latest_dependency_file'], detail['dependency_files'][0])
+            return {file['name']: unread(file) for file in detail['dependency_files']}
+
+        docker = 'FROM python:3.11\nRUN pip install -r requirements.txt server==1.0\n'
+        include = 'pip install -r requirements.txt'
+        self.assertEqual(unread(self.upload(docker, 'Dockerfile')), [include])
+        self.assertEqual(current(), {'Dockerfile': [include]})
+        first = self.upload('-r dev.txt\nserver==1.0\n')
+        self.assertEqual(unread(first), ['-r dev.txt'])
+        self.assertEqual(current(), {'requirements.txt': ['-r dev.txt'], 'Dockerfile': []})
+        self.upload('db==1.0\n', 'dev.txt')
+        self.assertEqual(set(map(tuple, current().values())), {()})
+        # 같은 Dockerfile을 다시 올리거나 버전을 적용해도 응답이 같다.
+        self.assertEqual(unread(self.upload(docker, 'Dockerfile')), [])
+        response = self.apply(self.analyse(), strategy='resolve_all')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual({tuple(unread(file)) for file in response.json()['files']}, {()})
+        # 가리키던 파일을 빼면 다시 읽지 못한 항목이다.
+        self.client.delete(f'{self.url}dependency-files/{current_file_set(self.project).files_with("db")[0].pk}/')
+        self.assertEqual(current()['requirements.txt'], ['-r dev.txt'])
+
     def test_versions_that_cannot_be_installed_together_are_reported(self):
         self.upload('core==2.0\n', 'dev.txt')
         self.upload('web==1.0\ndb==1.0\n')

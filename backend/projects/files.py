@@ -56,11 +56,15 @@ class FileSet:
         several = len(self.files) > 1
         return [
             {**entry, 'file': file.display_name} if several else entry
-            for file in self.files for entry in file.unread if not self._is_included(entry['text'])]
+            for file in self.files for entry in self.without_included(file.unread)]
 
     @property
     def has_unread_packages(self):
         return any(entry['is_package'] for entry in self.unread)
+
+    def without_included(self, entries):
+        """읽지 못한 항목 가운데 묶음에 있는 파일을 가리키는 -r을 뺀 것"""
+        return [entry for entry in entries if not self._is_included(entry['text'])]
 
     def _is_included(self, text):
         return _included_name(text) in self._names
