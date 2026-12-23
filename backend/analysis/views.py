@@ -48,4 +48,4 @@ class AnalysisApplyView(APIView):
         values = serializer.validated_data
         files = apply_to_files(run, values.get('versions') or plan_versions(run, values['strategy']))
         return Response(
-            {'files': DependencyFileSerializer(files.files, many=True).data}, status=status.HTTP_201_CREATED)
+            {'files': DependencyFileSerializer(files.files, many=True, context={'files': files}).data}, status=status.HTTP_201_CREATED)

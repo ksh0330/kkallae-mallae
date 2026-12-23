@@ -149,7 +149,8 @@ class DependencyFileUploadView(APIView):
         dependency_file = upload_dependency_file(
             project, source=serializer.validated_data['source'], **serializer.validated_data['file'])
         return Response(
-            DependencyFileSerializer(dependency_file).data, status=status.HTTP_201_CREATED,
+            DependencyFileSerializer(dependency_file, context={'files': current_file_set(project)}).data,
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -171,8 +172,9 @@ class DependencyFileRestoreView(APIView):
     def post(self, request, project_id, file_id):
         project = get_project_or_404(request.user, project_id)
         dependency_file = get_object_or_404(project.dependency_files, pk=file_id)
+        restored = restore_dependency_file(project, dependency_file)
         return Response(
-            DependencyFileSerializer(restore_dependency_file(project, dependency_file)).data,
+            DependencyFileSerializer(restored, context={'files': current_file_set(project)}).data,
             status=status.HTTP_201_CREATED,
         )
 

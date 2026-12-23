@@ -27,6 +27,8 @@ class MemberUserSerializer(serializers.ModelSerializer):
 
 
 class DependencyFileSerializer(serializers.ModelSerializer):
+    """context의 files(함께 쓰는 FileSet)를 주면 그 안의 파일을 가리키는 -r을 읽지 못한 항목에서 뺀다."""
+
     name = serializers.CharField(source='display_name', help_text='파일 이름')
     requirements_txt = serializers.CharField(source='raw_content', help_text='저장한 requirements.txt 내용')
     unread_lines = serializers.SerializerMethodField(help_text='requirements.txt에서 패키지로 읽지 못한 줄')
@@ -41,6 +43,13 @@ class DependencyFileSerializer(serializers.ModelSerializer):
 
     def get_unread_lines(self, dependency_file):
         return unread_lines(dependency_file.raw_content)
+
+    def to_representation(self, dependency_file):
+        data = super().to_representation(dependency_file)
+        if files := self.context.get('files'):
+            for key in ('unread', 'unread_lines'):
+                data[key] = files.without_included(data[key])
+        return data
 
 
 class DependencyFileHistorySerializer(serializers.ModelSerializer):
@@ -100,11 +109,11 @@ class ProjectDetailSerializer(ProjectSerializer):
 
     def get_latest_dependency_file(self, project):
         latest = current_file_set(project)
-        return DependencyFileSerializer(latest.primary).data if latest else None
+        return DependencyFileSerializer(latest.primary, context={'files': latest}).data if latest else None
 
     def get_dependency_files(self, project):
         latest = current_file_set(project)
-        return DependencyFileSerializer(latest.files, many=True).data if latest else []
+        return DependencyFileSerializer(latest.files, many=True, context={'files': latest}).data if latest else []
 
     def get_analysis_state(self, project):
         return analysis_state(project, current_file_set(project))
