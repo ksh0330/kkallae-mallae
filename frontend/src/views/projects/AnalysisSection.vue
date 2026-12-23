@@ -50,7 +50,9 @@ const isFileChanged = computed(
   () => runs.value.length > 0 && latestFileId.value && runs.value[0].dependency_file !== latestFileId.value,
 )
 const isOutdated = computed(
-  () => isFileChanged.value || (runs.value.length > 0 && !isSameEnvironment(props.project, runs.value[0])),
+  () => isFileChanged.value || (runs.value.length > 0 && (
+    // 함께 분석하는 파일에서 하나를 빼도 다시 분석해야 한다.
+    props.project.analysis_state?.status === 'not_analysed' || !isSameEnvironment(props.project, runs.value[0]))),
 )
 let latestLoad = 0
 

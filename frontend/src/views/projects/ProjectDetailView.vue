@@ -196,6 +196,11 @@ async function save(values) {
   isEditing.value = false
 }
 
+function onUploaded(file) {
+  project.value.latest_dependency_file = file
+  refreshLatestFile()
+}
+
 // 승인으로 생긴 새 의존성 파일을 보여준다. 실패해도 승인 결과는 이미 화면에 있다.
 async function refreshLatestFile() {
   const current = latestLoad
@@ -203,6 +208,8 @@ async function refreshLatestFile() {
     const { data } = await getProject(props.projectId)
     if (current === latestLoad && project.value) {
       project.value.latest_dependency_file = data.latest_dependency_file
+      project.value.dependency_files = data.dependency_files
+      project.value.analysis_state = data.analysis_state
     }
   } catch {
     // 다음에 화면을 열 때 다시 불러온다.
@@ -252,7 +259,9 @@ watch(() => props.projectId, load, { immediate: true })
           :project-id="projectId"
           :latest="project.latest_dependency_file"
           :python-version="project.python_version"
-          @uploaded="project.latest_dependency_file = $event"
+          :files="project.dependency_files"
+          @uploaded="onUploaded"
+          @removed="refreshLatestFile"
           @analyse="analyse"
         />
         <AnalysisSection

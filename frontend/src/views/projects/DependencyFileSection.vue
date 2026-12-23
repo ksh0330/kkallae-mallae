@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { uploadDependencyFile } from '@/api/projects'
+import { removeDependencyFile, uploadDependencyFile } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
@@ -17,8 +17,15 @@ const props = defineProps({
   latest: { type: Object, default: null },
   // 분석에 쓰는 프로젝트의 Python 버전
   pythonVersion: { type: String, required: true },
+  // 지금 함께 분석하는 파일
+  files: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['uploaded', 'analyse'])
+const emit = defineEmits(['uploaded', 'analyse', 'removed'])
+
+const removing = useSubmit(async (fileId) => {
+  await removeDependencyFile(props.projectId, fileId)
+  emit('removed')
+})
 
 const file = ref(null)
 const isUploaded = ref(false)
@@ -83,6 +90,16 @@ watch(file, (next) => {
     <p v-if="isUploaded" class="done" role="status">
       <AppIcon name="check" />파일을 저장했어요.
     </p>
+    <div v-if="files.length > 1" class="stack">
+      <p class="small"><strong>파일 {{ files.length }}개를 함께 분석합니다.</strong></p>
+      <ul class="set">
+        <li v-for="item in files" :key="item.id">
+          <span><AppIcon name="file" :size="16" /> {{ item.name }}</span>
+          <button class="btn btn--small btn--text" type="button" :disabled="removing.isPending.value" @click="removing.submit(item.id)">빼기</button>
+        </li>
+      </ul>
+      <ErrorText v-if="removing.message.value">{{ removing.message.value }}</ErrorText>
+    </div>
     <div v-if="latest" class="latest">
       <p class="info-tags">
         <span class="info-tag"><AppIcon name="clock" :size="16" />{{ formatDateTime(latest.created_at) }}</span>
@@ -105,7 +122,7 @@ watch(file, (next) => {
     <FileHistory v-if="latest" :project-id="projectId" :latest="latest" @restored="onRestored" />
 
     <component :is="latest ? 'details' : 'div'" ref="replace" :class="{ more: latest }">
-    <summary v-if="latest">새 파일 올리기</summary>
+    <summary v-if="latest">파일 추가하거나 바꾸기</summary>
     <form class="stack" @submit.prevent="submit()">
       <FileDropZone
         v-model="file"
@@ -139,6 +156,7 @@ watch(file, (next) => {
 </template>
 
 <style scoped>
+.set li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .make { margin: 0; font-size: var(--fs-body); }
 .formats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; margin: 0; }
 .formats dt { font-weight: 700; }

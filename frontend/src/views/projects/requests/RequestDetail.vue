@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { getBaseline } from '@/api/projects'
+import { getBaseline, recommendReplacement } from '@/api/projects'
 import AiExplanation from '@/components/AiExplanation.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -23,8 +23,8 @@ const props = defineProps({
   decide: { type: Function, required: true },
   reevaluate: { type: Function, required: true },
   cancel: { type: Function, required: true },
-  // 다른 버전으로 다시 판정한다.
-  retry: { type: Function, required: true },
+  // 추천받은 버전으로 새 요청을 올린다.
+  useRecommendation: { type: Function, required: true },
 })
 const emit = defineEmits(['request'])
 
@@ -33,7 +33,15 @@ const cancelling = useSubmit(async () => {
   await props.cancel(props.request.id)
 })
 
-const retrying = useSubmit(() => props.retry(props.request))
+// 추천은 서버가 실제 버전을 검사해 통과한 것만 돌려준다.
+const advice = ref(null)
+const asking = useSubmit(async () => {
+  advice.value = (await recommendReplacement(props.project.id, props.request.id)).data
+})
+const applying = useSubmit(() => props.useRecommendation(props.request, advice.value.recommendation.requirement))
+const canRecommend = computed(() =>
+  props.request.status === 'rejected' || (props.request.status === 'pending' && props.request.verdict !== 'pass'),
+)
 const verdict = computed(() => findVerdict(props.request.verdict))
 const detail = computed(() => props.request.verdict_detail ?? {})
 // 팀 환경 가운데 같이 설치되는 곳의 수
@@ -76,11 +84,19 @@ onMounted(loadUsed)
       </p>
     </div>
 
-    <div v-if="['review', 'block'].includes(request.verdict) && request.status !== 'approved'" class="stack outdated">
-      <button class="btn" type="button" :disabled="retrying.isPending.value" @click="retrying.submit()">
-        <span v-if="retrying.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="refresh" />{{ retrying.isPending.value ? '판정하는 중' : '다른 버전으로 다시 확인' }}
+    <div v-if="canRecommend" class="stack outdated">
+      <button v-if="!advice" class="btn" type="button" :disabled="asking.isPending.value" @click="asking.submit()">
+        <span v-if="asking.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="spark" />{{ asking.isPending.value ? '버전을 검사하는 중' : 'AI 추천 버전 확인' }}
       </button>
-      <ErrorText v-if="retrying.message.value">{{ retrying.message.value }}</ErrorText>
+      <template v-else-if="advice.recommendation">
+        <p><strong>{{ advice.recommendation.requirement }}</strong> <span class="tag v-pass">통과</span></p>
+        <p class="small">{{ advice.recommendation.reason }}</p>
+        <button class="btn btn--main" type="button" :disabled="applying.isPending.value" @click="applying.submit()">
+          <span v-if="applying.isPending.value" class="spinner" aria-hidden="true" />이 버전으로 요청 올리기
+        </button>
+      </template>
+      <p v-else class="small">{{ advice.message }}</p>
+      <ErrorText v-if="asking.message.value || applying.message.value">{{ asking.message.value || applying.message.value }}</ErrorText>
     </div>
 
     <dl class="facts info">

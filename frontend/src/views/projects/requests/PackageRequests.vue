@@ -159,18 +159,12 @@ async function approveAll(items) {
   showToast(skipped.length ? `${approved}개 승인. 남긴 요청: ${skipped.join(', ')}` : `${approved}개를 승인했어요.`)
 }
 
-// 다른 버전으로 새 요청을 올려 실제로 다시 판정한다. 통과 표시는 판정 결과로만 정한다.
-async function retryVersion(request) {
-  const name = request.requirement.match(/^[A-Za-z0-9._-]+(\[[^\]]*\])?/)[0]
-  const resolved = request.verdict_detail?.resolved_version
-  const raw = name === request.requirement.trim() && resolved ? `${name}!=${resolved}` : name
-  const { data } = await createPackageRequest(props.projectId, {
-    raw_text: raw,
-    purpose: request.purpose,
-  })
+// AI가 추천한 버전으로 새 요청을 올려 판정한다. 통과 표시는 판정 결과로만 정한다.
+async function useRecommendation(request, requirement) {
+  const { data } = await createPackageRequest(props.projectId, { raw_text: requirement, purpose: request.purpose })
   addRequest(data)
   selectedId.value = data.id
-  showToast(data.verdict === 'pass' ? '다른 버전이 통과했어요.' : '다시 판정했어요. 결과를 확인하세요.')
+  showToast(data.verdict === 'pass' ? '추천 버전이 통과했어요.' : '판정했어요. 결과를 확인하세요.')
 }
 
 async function cancel(id) {
@@ -322,7 +316,7 @@ watch(
               :decide="decide"
               :reevaluate="reevaluate"
               :cancel="cancel"
-              :retry="retryVersion"
+              :use-recommendation="useRecommendation"
               @request="requestAlternative"
             />
           </td>
