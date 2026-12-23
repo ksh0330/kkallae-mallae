@@ -69,6 +69,19 @@ class AnalysisItemSerializer(serializers.ModelSerializer):
         return FindingSerializer(findings, many=True, context={'groups': groups}).data
 
 
+def unpinned_counts(run):
+    """버전을 고정하지 않은 줄의 결과별 개수. 환경마다 버전이 달라 결과가 여럿이면 가장 주의할 것 하나로 센다.
+
+    이 줄들은 summary의 not_evaluated에도 들어 있다.
+    """
+    lines = {}
+    for entry in run.unpinned:
+        lines.setdefault(entry['line_number'], set()).add(entry['security_status'])
+    order = ('affected', 'unknown', 'no_known_vulnerabilities')
+    counts = Counter(next(status for status in order if status in found) for found in lines.values())
+    return {status: counts[status] for status in order}
+
+
 class AnalysisListSerializer(serializers.ModelSerializer):
     summary = serializers.SerializerMethodField()
 
@@ -85,6 +98,7 @@ class AnalysisListSerializer(serializers.ModelSerializer):
             'items': sum(counts.values()),
             **{status: counts[status] for status in (
                 'affected', 'unknown', 'not_evaluated', 'no_known_vulnerabilities')},
+            'unpinned': unpinned_counts(run),
         }
 
 
