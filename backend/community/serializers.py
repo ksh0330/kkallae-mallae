@@ -58,6 +58,18 @@ class VulnerabilityField(serializers.Field):
         )
 
 
+class PlatformsField(serializers.Field):
+    """운영체제 여러 개를 목록으로 주고받는다. 저장은 쉼표로 이은 문자열이다."""
+
+    def to_representation(self, value):
+        return value.split(',') if value else []
+
+    def to_internal_value(self, data):
+        if not isinstance(data, list) or any(item not in Post.Platform.values for item in data):
+            raise serializers.ValidationError(f'{", ".join(Post.Platform.values)} 중에서 고른 목록이어야 합니다.')
+        return ','.join(value for value in Post.Platform.values if value in data)
+
+
 class CommentSerializer(serializers.ModelSerializer):
     """댓글 수정에는 이 serializer를 쓴다. 답글의 위치(parent)는 처음 쓸 때만 정한다."""
 
@@ -88,7 +100,7 @@ class CommentCreateSerializer(CommentSerializer):
 
     parent = serializers.PrimaryKeyRelatedField(
         queryset=Comment.objects.none(), required=False, allow_null=True,
-        error_messages={'does_not_exist': '답글을 달 댓글이 없습니다.'},
+        error_messages={'does_not_exist': '대댓글을 달 댓글이 없습니다.'},
     )
 
     class Meta(CommentSerializer.Meta):
@@ -101,9 +113,9 @@ class CommentCreateSerializer(CommentSerializer):
 
     def validate_parent(self, parent):
         if parent is not None and parent.deleted_at is not None:
-            raise serializers.ValidationError('삭제된 댓글에는 답글을 달 수 없습니다.')
+            raise serializers.ValidationError('삭제된 댓글에는 대댓글을 달 수 없습니다.')
         if parent is not None and parent.parent_id is not None:
-            raise serializers.ValidationError('답글에는 다시 답글을 달 수 없습니다.')
+            raise serializers.ValidationError('대댓글에는 다시 대댓글을 달 수 없습니다.')
         return parent
 
 
@@ -111,6 +123,7 @@ class PostListSerializer(serializers.ModelSerializer):
     author = MemberUserSerializer(read_only=True)
     package = PackageField(required=False, allow_null=True)
     vulnerability = VulnerabilityField(required=False, allow_null=True)
+    platforms = PlatformsField(source='platform', required=False)
     comment_count = serializers.IntegerField(read_only=True)
     like_count = serializers.IntegerField(read_only=True)
     view_count = serializers.IntegerField(read_only=True)
@@ -119,7 +132,7 @@ class PostListSerializer(serializers.ModelSerializer):
         model = Post
         fields = [
             'id', 'author', 'title', 'package', 'vulnerability', 'package_version', 'python_version',
-            'platform', 'outcome', 'comment_count', 'like_count', 'view_count', 'created_at',
+            'platforms', 'outcome', 'comment_count', 'like_count', 'view_count', 'created_at',
             'updated_at',
         ]
 
