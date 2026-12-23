@@ -1,28 +1,28 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as accountsApi from '@/api/accounts'
-import { aiKey, removeAiKey, saveAiKey } from '@/api/aiKey'
-import { AUTH_TOKEN_STORAGE_KEY, onUnauthorized } from '@/api/client'
+import { dropForeignAiKey, removeAiKey } from '@/api/aiKey'
+import { onUnauthorized } from '@/api/client'
+import { AUTH_TOKEN_STORAGE_KEY, clearSession, currentToken, currentUserId, rememberUser, saveSession } from '@/api/session'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || '')
+  const token = ref(currentToken())
   const user = ref(null)
   const isExpired = ref(false)
   const isAuthenticated = computed(() => Boolean(token.value))
   let restoring = null
 
   function setAuth(nextToken, nextUser = null) {
-    // 로그아웃하면 AI 키를 지운다. 비밀번호를 바꿔 토큰만 새로 받으면 키는 남긴다.
-    if (!nextToken) removeAiKey()
-    else if (aiKey.value && aiKey.value.owner === token.value) saveAiKey({ ...aiKey.value, owner: nextToken })
     token.value = nextToken || ''
     user.value = nextUser
     isExpired.value = false
     if (token.value) {
-      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token.value)
+      saveSession(token.value, nextUser?.id)
     } else {
-      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY)
+      clearSession()
     }
+    // 로그아웃하면 AI 키가 지워지고, 비밀번호를 바꿔 토큰만 새로 받으면 남는다.
+    dropForeignAiKey()
   }
 
   function setUser(nextUser) {
@@ -63,7 +63,10 @@ export const useAuthStore = defineStore('auth', () => {
     restoring ??= accountsApi
       .fetchMe()
       .then(({ data }) => {
-        if (token.value === requested) user.value = data
+        if (token.value !== requested) return
+        user.value = data
+        if (currentToken() === requested) rememberUser(requested, data.id)
+        dropForeignAiKey()
       })
       // 401은 onUnauthorized가 처리한다. 연결 실패라면 토큰을 유지하고 다음 이동 때 다시 시도한다.
       .catch(() => {})
@@ -72,6 +75,28 @@ export const useAuthStore = defineStore('auth', () => {
       })
     return restoring
   }
+
+  // 다른 탭에서 로그아웃하거나 비밀번호나 계정을 바꾸면 이 탭도 맞춘다.
+  function followOtherTab() {
+    const next = currentToken()
+    if (next === token.value) return
+    dropForeignAiKey()
+    if (user.value && next && currentUserId() !== user.value.id) {
+      // 앞사람의 화면과 메모리에 남은 내용을 함께 비운다.
+      window.location.reload()
+      return
+    }
+    token.value = next
+    isExpired.value = false
+    if (!next) user.value = null
+    else if (!user.value) restore()
+  }
+  window.addEventListener('storage', (event) => {
+    // key가 null이면 저장소를 통째로 비운 것이다.
+    if (event.key === AUTH_TOKEN_STORAGE_KEY || event.key === null) followOtherTab()
+  })
+  // 멈춰 있던 탭은 위의 알림을 놓칠 수 있다.
+  document.addEventListener('visibilitychange', () => document.hidden || followOtherTab())
 
   onUnauthorized(() => {
     clearAuth()

@@ -91,6 +91,7 @@ erDiagram
     Vulnerability |o--o{ Post : tagged_in
     Post ||--o{ Comment : has
     User ||--o{ Comment : writes
+    Comment ||--o{ Comment : replies
     Post ||--o{ PostLike : has
     Post ||--o{ PostView : has
     User ||--o{ PostLike : gives
@@ -291,8 +292,11 @@ erDiagram
         bigint id PK
         bigint post_id FK
         bigint author_id FK
+        bigint parent_id FK "nullable, 답글"
         text body
         datetime created_at
+        datetime edited_at "nullable"
+        datetime deleted_at "nullable"
     }
     PostLike {
         bigint id PK
@@ -598,7 +602,7 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | | `package_version` Char(100), `python_version` Char(20) | 작성자가 적은 값. 빈 값 허용 |
 | | `platform` Char(10), `outcome` Char(10) | `windows` / `macos` / `linux`, `installed` / `failed` / `workaround`. 빈 값 허용 |
 | | `created_at`, `updated_at` DateTime | |
-| Comment | `post` FK CASCADE, `author` FK CASCADE, `body` Text(2000), `created_at` | |
+| Comment | `post` FK CASCADE, `author` FK CASCADE, `parent` FK self SET_NULL null, `body` Text(2000), `created_at`, `edited_at` null, `deleted_at` null | 답글은 한 단계만. 답글이 있는 댓글을 지우면 `body`를 비우고 `deleted_at`만 남긴다 |
 | PostLike | `post` FK CASCADE, `user` FK CASCADE | UNIQUE(`post`, `user`) |
 | PostView | `post` FK CASCADE, `viewer_key` Char(64), `created_at` | UNIQUE(`post`, `viewer_key`). 조회수는 행의 수. `viewer_key`는 회원 ID 또는 비회원의 IP와 브라우저 정보를 서버의 비밀 키로 해시한 값이며 원래 값은 저장하지 않음 |
 

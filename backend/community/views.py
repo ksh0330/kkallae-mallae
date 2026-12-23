@@ -1,13 +1,16 @@
 # 김승현 담당 — 커뮤니티 게시글/댓글/좋아요
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from packaging.utils import canonicalize_name
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated, ValidationError
 from rest_framework.generics import DestroyAPIView, ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.mixins import UpdateModelMixin
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
@@ -15,7 +18,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsOwner, IsOwnerOrReadOnly
 from community.models import Comment, Post, PostLike, PostView
-from community.serializers import CommentSerializer, PostDetailSerializer, PostListSerializer
+from community.serializers import CommentCreateSerializer, CommentSerializer, PostDetailSerializer, PostListSerializer
 from config.search import filter_by_words, split_words
 from vulnerabilities.models import VulnerabilityAlias
 
@@ -24,7 +27,7 @@ def posts_for(user):
     # 댓글, 좋아요와 함께 조인하면 행이 곱해지므로 따로 센다.
     views = PostView.objects.filter(post=OuterRef('pk')).order_by().values('post').annotate(n=Count('pk')).values('n')
     return Post.objects.select_related('author', 'package').annotate(
-        comment_count=Count('comments', distinct=True),
+        comment_count=Count('comments', distinct=True, filter=Q(comments__deleted_at=None)),
         like_count=Count('likes', distinct=True),
         view_count=Coalesce(Subquery(views, output_field=IntegerField()), 0),
         is_liked=Exists(PostLike.objects.filter(post=OuterRef('pk'), user_id=user.pk)),
@@ -144,18 +147,43 @@ class CommentCreateView(APIView):
 
     def post(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
-        serializer = CommentSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save(post=post, author=request.user)
+        serializer = CommentCreateSerializer(data=request.data, context={'post': post})
+        with transaction.atomic():
+            serializer.is_valid(raise_exception=True)
+            serializer.save(post=post, author=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-class CommentDetailView(DestroyAPIView):
+class CommentDetailView(UpdateModelMixin, DestroyAPIView):
+    """댓글 수정과 삭제. 답글이 있는 댓글을 지우면 내용만 비우고 자리를 남긴다."""
+
     permission_classes = [IsAuthenticated, IsOwner]
+    serializer_class = CommentSerializer
     lookup_url_kwarg = 'comment_id'
 
     def get_queryset(self):
-        return Comment.objects.filter(post_id=self.kwargs['post_id'])
+        return Comment.objects.filter(post_id=self.kwargs['post_id'], deleted_at=None)
+
+    def patch(self, request, *args, **kwargs):
+        return self.partial_update(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        comment = serializer.instance
+        body = serializer.validated_data.get('body', comment.body)
+        if body != comment.body:
+            serializer.save(edited_at=timezone.now())
+
+    @transaction.atomic
+    def perform_destroy(self, comment):
+        # 답글을 다는 요청, 다른 답글을 지우는 요청과 순서를 정한다. 맨 위 댓글을 먼저 잠근다.
+        root = Comment.objects.select_for_update().filter(pk=comment.parent_id or comment.pk).first()
+        if comment.parent_id is None and comment.replies.exists():
+            Comment.objects.filter(pk=comment.pk).update(body='', deleted_at=timezone.now())
+            return
+        comment.delete()
+        # 자리만 남은 댓글은 마지막 답글이 지워지면 함께 없앤다.
+        if root and root.deleted_at and not root.replies.exists():
+            root.delete()
 
 
 class PostLikeView(APIView):
