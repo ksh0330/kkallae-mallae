@@ -78,8 +78,6 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 | 취약점 대응 상태 | 대응 중, 조치함 등으로 바꾸기. 저장할 컬럼만 있음 | 미구현 |
 | 배포 | Netlify, Render, Neon으로 배포([배포 구성](#배포-구성)) | 배포 |
 
-남은 일은 [`docs/analysis-requests.md`](docs/analysis-requests.md)에 있습니다.
-
 ### 화면
 
 | 화면 | 주소 | 접근 |
@@ -545,8 +543,3 @@ chore: set up development environment
 | 비밀값을 커밋하지 않기 | 로컬 `.env`의 Django 키와 GMS 키를 이력 전체에서 찾았고 나오지 않음(2026-12-22) |
 
 병합하기 전에 상대방이 리뷰했는지는 Git 기록만으로 알 수 없어 점검에 넣지 않았습니다.
-
-## 기준 문서
-
-- 공용 Google Drive: https://drive.google.com/drive/folders/1EAsXzkxAAFn--4OAJ1a_QOj7tsEkBj3x
-- 세부 링크와 명세서 요구사항 매핑: [`docs/README.md`](docs/README.md)

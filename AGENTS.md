@@ -1,6 +1,6 @@
 # DepVerdict — 공통 에이전트 지침
 
-모든 Codex/Claude Code 세션은 작업 전 이 파일과 Google Drive의 기준 문서를 읽는다.
+모든 Codex/Claude Code 세션은 작업 전 이 파일과 `docs/team-plan.md`를 읽는다.
 이 파일이 모든 에이전트 공통 지침의 원본이다. Claude Code는 `CLAUDE.md`를 통해 이 파일을 불러온다. 규칙 변경은 이 파일에서만 한다.
 
 ## 팀 작업 기준 (작업 전 필독)
@@ -17,13 +17,9 @@
 Python 프로젝트 의존성을 등록·분석하고 PyPI/OSV 실제 데이터로 패키지 및 알려진 취약점을 검증한다. 대응 후보와 근거를 제시하고 사용자 판단 후 재검증 및 이력을 남긴다. AI는 정형 검증을 대체하지 않고 결과 설명과 검토 가이드를 담당한다.
 
 ## 공용 기준
-- Google Drive: https://drive.google.com/drive/folders/1EAsXzkxAAFn--4OAJ1a_QOj7tsEkBj3x
 - GitLab: https://lab.ssafy.com/yeondyu0219/final-pjt
-- 공식 명세서(대외비, Drive에서만 열람): https://drive.google.com/drive/folders/1QyiUUBuGNSundLku3RV0TrcouVQLilFe
-- 공통 운영 지침: https://docs.google.com/document/d/1I8zXaB4uhwnnQXpx1VUiPWNWvSg1zbza-K4F4kyLaS0/edit
-- 역할 분담: https://docs.google.com/document/d/1GOuZliwYQQVzPgUURSRZEjptuV2Ar11tdBQPRC-ZsYI/edit
-- MVP/마일스톤: https://docs.google.com/document/d/1spZ-xM1XJnE3no-36mcTHxb14wCeqlcgb8q3kyge8tc/edit
-- API/기술 결정: https://docs.google.com/document/d/1QAI2Q2UM7Rq_YcsWLrTddgrmHzVJr55wdEFd5a59kf4/edit
+- 팀 작업 기준, 모델과 API 계약: `docs/team-plan.md`
+- 문서 안내: `docs/README.md`
 
 ## 기술 제약
 - Backend: Django + Django REST Framework
@@ -71,7 +67,7 @@ Python 프로젝트 의존성을 등록·분석하고 PyPI/OSV 실제 데이터�
 
 에이전트 종류와 관계없이 다음 규칙을 동일하게 적용한다.
 1. 작업 전 저장소 루트 AGENTS.md 확인
-2. Google Drive 공통 문서 확인
+2. `docs/team-plan.md` 확인
 3. 담당 영역과 브랜치 준수
 4. 공통 파일 수정 전 협의
 5. 구현 후 테스트 및 코드 리뷰
