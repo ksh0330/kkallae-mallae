@@ -257,7 +257,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET, POST | `/api/projects/{id}/members/` | 김승현 | 추가는 소유자만, 본문 `username`. 이미 있으면 409 |
 | GET | `/api/projects/{id}/member-candidates/?q=` | 김승현 | 소유자만. 팀원으로 추가할 사용자 최대 8명 `[{id, username}]`. `q`는 2자 이상, 사용자명은 일부 일치, 이메일은 전체 일치. 이메일은 응답에 넣지 않음 |
 | GET | `/api/projects/starters/` | 김승현 | 용도별 패키지 `purposes[]`(`id`, `label`, `packages[]`). 카탈로그에 있는 패키지만 넣음. AI를 쓰지 않음 |
-| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고. 패키지로 읽을 수 있는 줄이 하나도 없으면 400이고 저장하지 않음. 일부만 못 읽으면 저장하고 `unread_lines[]`(`line_number`, `text`, `reason`, `is_package`)에 담음 |
+| POST | `/api/projects/{id}/dependency-files/` | 김승현 | 201, 파일 오류는 400. 올릴 수 있는 파일과 응답은 위의 "다른 설치 파일 읽기" 참고. 패키지로 읽을 수 있는 줄이 하나도 없으면 400이고 저장하지 않음. 일부만 못 읽으면 저장하고 `unread_lines[]`(`line_number`, `text`, `reason`, `is_package`)에 담음. 분석 결과의 버전을 적용한 파일이면 본문에 `source=version`을 함께 보냄(생략하면 `upload`) |
 | GET | `/api/projects/{id}/dependency-files/` | 하연주 | 지난 파일 목록(최신순) `[{id, source, format, content_sha256, created_at, is_latest, package_count, latest_analysis}]`. `latest_analysis`는 `{id, status}`나 `null` |
 | GET | `/api/projects/{id}/dependency-files/{fid}/` | 하연주 | 지난 파일 하나. 업로드 응답과 같은 형식(`requirements_txt` 포함) |
 | POST | `/api/projects/{id}/dependency-files/{fid}/restore/` | 하연주 | 201. 그 내용을 새 파일(`source`는 `restore`)로 저장. 지난 기록은 그대로. 지금 파일과 내용이 같으면 409 `SAME_AS_LATEST`, 읽을 수 있는 패키지가 없으면 409 `DEPENDENCY_FILE_INVALID` |
@@ -267,7 +267,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`, `ENVIRONMENT_CHANGED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
 | GET | `/api/analyses/{id}/` | 하연주 | 항목, 취약점, `plans`, `plan_files`, `recommendation`, `unpinned`, `comparison`, `source_file` 포함 |
-| GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 팀원이 아니면 404 |
+| GET | `/api/analyses/{id}/report/` | 하연주 | 저장된 분석 결과를 Markdown 첨부 파일로 내려받음. 다시 분석하지 않음. 파일 이름은 `kkallae-프로젝트이름-분석한 날짜.md`. 팀원이 아니면 404 |
 | GET | `/api/packages/?q=&page=`, `/api/packages/{name}/` | 하연주 | 로그인 없이 조회. `q`의 모든 단어가 이름·키워드·설명에 있는 패키지를 관련도 순으로 |
 | GET | `/api/packages/{name}/alternatives/?project={id}` | 하연주 | 추천 |
 | POST | `/api/projects/{id}/recommendations/pins/` | 하연주 | 고정하지 않은 패키지의 고정 버전 추천. 본문 `dependency_file`(생략하면 최신 파일), `use_ai`(기본 `true`). 아래 참고 |

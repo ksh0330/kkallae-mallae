@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -50,14 +51,23 @@ class ReportAccessTests(ReportTestCase):
         self.assertEqual((response.status_code, response.json()['error']['code']), (status, code))
 
     def test_report_is_downloaded_as_a_markdown_file(self):
-        run = self.run_with()
+        run = self.run_with(completed_at=datetime(2026, 12, 22, 23, 30, tzinfo=UTC))
         for accept in ('*/*', 'text/markdown'):
             with self.subTest(accept=accept):
                 response = self.client.get(self.url(run), HTTP_ACCEPT=accept)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response['Content-Type'], 'text/markdown; charset=utf-8')
                 self.assertEqual(
-                    response['Content-Disposition'], f'attachment; filename="depverdict-analysis-{run.pk}.md"')
+                    response['Content-Disposition'], 'attachment; filename="kkallae-demo-2026-12-23.md"')
+
+    def test_file_name_keeps_korean_and_drops_unusable_characters(self):
+        run = self.run_with(completed_at=datetime(2026, 12, 23, tzinfo=UTC))
+        for name, expected in [('여행 일정: 공유/1', '여행-일정-공유-1'), ('a"\r\nX: y', 'a-X-y'), ('///', 'project')]:
+            with self.subTest(name=name):
+                self.project.name = name
+                self.project.save()
+                header = self.client.get(self.url(run))['Content-Disposition']
+                self.assertIn(quote(f'kkallae-{expected}-2026-12-23.md'), header)
 
     def test_only_members_can_download(self):
         run = self.run_with()
