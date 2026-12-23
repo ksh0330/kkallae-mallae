@@ -187,8 +187,7 @@ watch(() => props.postId, load, { immediate: true })
 
 /* 응답을 기다리는 짧은 동안 색이 바뀌어 깜빡이지 않게 한다. */
 .like:disabled {
-  border-color: var(--line-strong);
-  background: var(--ground);
-  color: var(--ink);
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 </style>

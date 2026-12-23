@@ -4,6 +4,7 @@ import { parseApiError } from '@/api/errors'
 import { buildGitignore, downloadGitignore, listTemplates } from '@/api/gitignore'
 import AppIcon from '@/components/AppIcon.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
+import CommandBlock from '@/components/CommandBlock.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
@@ -195,7 +196,7 @@ onMounted(load)
           <button v-if="buildError" class="btn" type="button" @click="build">다시 시도</button>
           <template v-if="result">
             <div class="actions">
-              <button class="btn btn--main" type="button" :disabled="isBuilding || isSaving" @click="save">
+              <button class="btn btn--main btn--cta" type="button" :disabled="isBuilding || isSaving" @click="save">
                 <AppIcon name="download" />두 파일 저장
               </button>
             </div>
@@ -229,7 +230,9 @@ onMounted(load)
             <summary>이미 Git에 올린 파일도 빠지나요?</summary>
             <p class="lines muted">
               <span>아니요. 아래 명령을 실행하고 커밋해야 다음부터 빠집니다. 내 컴퓨터의 파일은 지워지지 않습니다. </span>
-              <span><code>git rm --cached .env</code></span>
+            </p>
+            <CommandBlock command="git rm --cached .env" />
+            <p class="lines muted">
               <span>이전 커밋에는 그대로 남으므로, 올린 적이 있는 키나 비밀번호는 새로 발급받으세요. </span>
             </p>
           </details>

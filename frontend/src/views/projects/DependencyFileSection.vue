@@ -95,7 +95,7 @@ watch(file, (next) => {
       </details>
       <ErrorText v-if="message && !fields.file">{{ message }}</ErrorText>
       <div class="actions">
-        <button class="btn btn--main" type="submit" :disabled="isPending || !file">
+        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending || !file">
           <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="upload" />{{ isPending ? '올리는 중' : '올리고 분석하기' }}
         </button>
       </div>

@@ -11,7 +11,7 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/views/projects/format'
-import { postTags } from './outcomes'
+import { outcomeLabel, postTags } from './outcomes'
 
 const SORTS = [
   { value: 'relevance', label: '관련도 높은 순' },
@@ -59,6 +59,8 @@ function shortDate(value) {
 
 // 서버가 조회수를 보내지 않으면 열을 만들지 않는다.
 const hasViews = computed(() => posts.value.some((post) => post.view_count != null))
+
+const titleTags = (post) => postTags({ ...post, outcome: '' })
 
 const emptyMessage = computed(() => {
   if (query.value) return `'${query.value}'에 맞는 글이 없습니다. 단어를 줄이거나 다른 말로 찾아보세요.`
@@ -114,10 +116,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
   <section class="stack">
     <div class="page-head">
       <h1 class="h1">커뮤니티</h1>
-      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main" :to="writeLink">
+      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main btn--cta" :to="writeLink">
         <AppIcon name="edit" />글쓰기
       </RouterLink>
-      <button v-else class="btn btn--main" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
+      <button v-else class="btn btn--main btn--cta" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
     </div>
     <LoginDialog ref="loginDialog" text="글은 로그인하면 쓸 수 있습니다." :to="router.resolve(writeLink).fullPath" />
     <p class="lines muted">
@@ -165,10 +167,11 @@ watch([query, packageName, sort, page], load, { immediate: true })
       </div>
       <div class="board" :class="{ 'board--views': hasViews }" :aria-busy="isLoading">
         <div class="board__head" aria-hidden="true">
-          <span>제목</span><span>글쓴이</span><span>날짜</span><span v-if="hasViews">조회</span><span>좋아요</span>
+          <span>말머리</span><span>제목</span><span>작성자</span><span>작성일</span><span v-if="hasViews">조회</span><span>좋아요</span>
         </div>
         <ul>
           <li v-for="post in posts" :key="post.id" class="row">
+            <span class="row__category">{{ outcomeLabel(post.outcome) || '일반' }}</span>
             <div class="row__main">
               <RouterLink class="row__title" :to="{ name: 'community-post', params: { postId: post.id } }">
                 {{ post.title }}
@@ -176,8 +179,8 @@ watch([query, packageName, sort, page], load, { immediate: true })
               <span v-if="post.comment_count" class="row__comments">
                 <AppIcon name="comment" :size="16" label="댓글" />{{ post.comment_count }}
               </span>
-              <ul v-if="postTags(post).length" class="info-tags row__tags">
-                <li v-for="tag in postTags(post)" :key="tag.text" class="info-tag">
+              <ul v-if="titleTags(post).length" class="info-tags row__tags">
+                <li v-for="tag in titleTags(post)" :key="tag.text" class="info-tag">
                   <AppIcon v-if="tag.icon" :name="tag.icon" :size="16" />{{ tag.text }}
                 </li>
               </ul>
@@ -207,9 +210,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
 
 .board { border-top: 2px solid var(--brand); font-size: var(--fs-small); color: var(--ink-2); }
 .board__head { display: none; }
+.row__category { color: var(--brand); font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
 .row:hover { background: var(--brand-tint); }
-.row__main { flex-basis: 100%; min-width: 0; }
+.row__main { order: -1; flex-basis: 100%; min-width: 0; }
 .row__main > * + * { margin-left: 8px; }
 .page .board .row__title { padding-block: 4px; color: var(--ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
 .page .board .row__title:hover { color: var(--brand); text-decoration: underline; }
@@ -221,9 +225,11 @@ watch([query, packageName, sort, page], load, { immediate: true })
 
 /* 넓은 화면은 열을 맞춘 게시판. 아이콘은 머리글이 대신한다(화면 낭독기 이름은 남는다). */
 @media (min-width: 768px) {
-  .board__head, .row { display: grid; grid-template-columns: minmax(0, 1fr) 11em 5.5em 4.5em; gap: 12px; padding-inline: 8px; }
-  .board--views .board__head, .board--views .row { grid-template-columns: minmax(0, 1fr) 11em 5.5em 4em 4.5em; }
-  .board__head { padding-block: 8px; border-bottom: 1px solid var(--line-strong); font-weight: 700; text-align: center; }
+  .board__head, .row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 10em 5em 4em; gap: 8px; padding: 10px 6px; }
+  .board--views .board__head, .board--views .row { grid-template-columns: 5.5em minmax(0, 1fr) 10em 5em 3.5em 4em; }
+  .board__head { border-bottom: 1px solid var(--line); background: #f6f7fa; font-weight: 700; text-align: center; }
+  .row__main { order: 0; }
+  .row__category { text-align: center; }
   .row__author { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
   .row__date { text-align: center; }
   .row__num { justify-content: center; }

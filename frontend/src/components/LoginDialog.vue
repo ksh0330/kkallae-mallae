@@ -17,7 +17,7 @@ defineExpose({ open: () => dialog.value.open() })
 </script>
 
 <template>
-  <AppDialog ref="dialog" title="로그인이 필요합니다">
+  <AppDialog ref="dialog" title="로그인이 필요합니다" kind="info">
     <p>{{ text }}</p>
     <div class="actions actions--end">
       <RouterLink class="btn" :to="link('register')">회원가입</RouterLink>

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { getBaseline } from '@/api/projects'
 import AppIcon from '@/components/AppIcon.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
+import CommandBlock from '@/components/CommandBlock.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { saveFile } from '@/composables/saveFile'
 import { useSubmit } from '@/composables/useSubmit'
@@ -43,8 +44,8 @@ const { isPending, message, submit } = useSubmit(async (type) => {
       <p v-else class="lines">
         <span>설치할 버전의 범위를 정하는 파일입니다. </span>
         <span>requirements.txt와 같은 폴더에 넣고 아래 명령으로 설치하세요. </span>
-        <span><code>pip install -r requirements.txt -c constraints.txt</code></span>
       </p>
+      <CommandBlock v-if="baseline.type === 'constraints'" command="pip install -r requirements.txt -c constraints.txt" />
       <CodeBlock :code="baseline.content" :filename="baseline.filename" />
       <div v-if="baseline.type === 'constraints'" class="actions">
         <button class="btn" type="button" @click="saveFile(baseline.content, baseline.filename)">

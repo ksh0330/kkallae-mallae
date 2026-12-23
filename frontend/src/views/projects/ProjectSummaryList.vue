@@ -53,9 +53,10 @@ function latestSummary(id) {
   display: grid;
   align-content: start;
   gap: 12px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--brand-tint);
 }
 
 .card:hover {
@@ -73,7 +74,7 @@ function latestSummary(id) {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 @media (min-width: 768px) {
