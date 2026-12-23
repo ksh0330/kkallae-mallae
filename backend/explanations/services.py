@@ -68,7 +68,7 @@ def _finish(row, new_status, *, error_code='', content=None):
 
 
 def usage(user):
-    """최근 24시간 동안 이 계정이 AI를 부른 횟수. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않는다."""
+    """최근 24시간 동안 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
     since, limit = timezone.now() - LIMIT_WINDOW, settings.AI_EXPLANATION_USER_DAILY_LIMIT
     recent = AIExplanation.objects.filter(created_at__gt=since)
     times = list(recent.filter(user=user).order_by('created_at').values_list('created_at', flat=True))
@@ -80,6 +80,14 @@ def usage(user):
         'enabled': is_available(), 'limit': limit, 'used': len(times), 'remaining': max(0, limit - len(times)),
         'next_at': next_at, 'is_service_full': recent.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
     }
+
+
+def _ask(messages, parse):
+    """검사를 통과한 답. 통과하지 못하면 한 번만 다시 묻는다. 호출이 실패하면 다시 묻지 않는다."""
+    try:
+        return parse(gms.complete(messages))
+    except InvalidExplanation:
+        return parse(gms.complete(messages))
 
 
 def generate(user, evidence, *, version, messages, parse, subject, fallback):
@@ -104,7 +112,7 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback):
             return saved
         raise _unavailable('AI_IN_PROGRESS', f'{subject}을 만드는 중입니다. 잠시 후 다시 눌러 주세요.')
     try:
-        content = parse(gms.complete(messages))
+        content = _ask(messages, parse)
     except gms.GMSError as exc:
         _finish(row, Status.FAILED, error_code=exc.code)
         if exc.code == 'timeout':
