@@ -32,7 +32,6 @@ function move(offset) {
         :tabindex="current === index ? 0 : -1"
         @click="current = index"
       >
-        <span class="flow3__no">{{ index + 1 }}</span>
         <strong>{{ step.title }}</strong>
         <span class="flow3__text">{{ step.text }}</span>
       </button>
@@ -63,8 +62,6 @@ button {
 }
 button:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgb(70 83 155 / 0.18); }
 button[aria-selected='true'] { border-color: var(--brand); background: var(--brand-tint); box-shadow: inset 0 -4px 0 var(--brand); }
-.flow3__no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-weight: 800; }
-[aria-selected='true'] .flow3__no { background: var(--brand); color: var(--on-brand); }
 strong { font-size: var(--fs-lead); }
 .flow3__text { color: var(--ink-2); font-size: var(--fs-small); text-wrap: balance; }
 .flow3__panel { display: grid; padding: clamp(12px, 4vw, 40px); border-radius: 16px; background: var(--brand-tint); }

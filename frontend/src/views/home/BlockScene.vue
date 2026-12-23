@@ -35,8 +35,8 @@ const blocks = ['shadow', 'charset-normalizer', 'idna', 'certifi', 'urllib3', 'u
 .scene--2 .block-certifi { transition-delay: 0.1s; }
 .scene--2 .block-idna { transition-delay: 0.2s; }
 .scene--2 .block-charset-normalizer { transition-delay: 0.3s; }
-.scene--1 :is(.block-charset-normalizer, .block-certifi), .scene--0 :is(.block-charset-normalizer, .block-certifi) { transform: translate(24%, -30%); }
-.scene--1 :is(.block-idna, .block-urllib3, .block-urllib3-alert), .scene--0 :is(.block-idna, .block-urllib3, .block-urllib3-alert) { transform: translate(-24%, -24%); }
+.scene--1 :is(.block-charset-normalizer, .block-certifi), .scene--0 :is(.block-charset-normalizer, .block-certifi) { transform: translate(20%, -24%); }
+.scene--1 :is(.block-idna, .block-urllib3, .block-urllib3-alert), .scene--0 :is(.block-idna, .block-urllib3, .block-urllib3-alert) { transform: translate(-10%, -26%); }
 /* 아래 블록의 이름을 가리지 않게 줄을 따라 왼쪽으로만 뺀다. */
 .scene--3 :is(.block-urllib3, .block-urllib3-alert) { transform: translate(-13%, 2%); }
 .scene--3 .block-urllib3-alert { opacity: 1; }

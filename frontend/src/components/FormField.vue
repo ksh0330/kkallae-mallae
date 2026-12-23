@@ -18,6 +18,8 @@ const props = defineProps({
   required: { type: Boolean, default: false },
   type: { type: String, default: 'text' },
   multiline: { type: Boolean, default: false },
+  // maxlength와 함께 쓰면 "12/500"처럼 글자 수를 보여준다.
+  counter: { type: Boolean, default: false },
 })
 const model = defineModel({ type: String, required: true })
 
@@ -35,6 +37,8 @@ const isRevealed = ref(false)
 const isPasswordShown = ref(false)
 const isPassword = computed(() => props.type === 'password')
 const inputType = computed(() => (isPassword.value && isPasswordShown.value ? 'text' : props.type))
+
+const count = computed(() => [...model.value.trim()].length)
 
 const problem = computed(() => {
   const value = isPassword.value ? model.value : model.value.trim()
@@ -118,12 +122,15 @@ const describedBy = computed(() => {
         <AppIcon :name="isPasswordShown ? 'eye-off' : 'eye'" />
       </button>
     </div>
+    <span v-if="counter && attrs.maxlength" class="count small" :class="{ 'count--over': count > Number(attrs.maxlength) }">{{ count }}/{{ attrs.maxlength }}</span>
     <p v-if="hint" :id="`${id}-hint`" class="small muted"><SentenceLines :text="hint" /></p>
     <ErrorText v-if="shownError" :id="`${id}-error`" class="small"><SentenceLines :text="shownError" /></ErrorText>
   </div>
 </template>
 
 <style scoped>
+.count { align-self: flex-end; margin-top: -2px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.count--over { color: var(--block); font-weight: 700; }
 .control {
   position: relative;
   display: flex;
