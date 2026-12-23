@@ -43,7 +43,22 @@ const groups = computed(() => {
   ]
 })
 const pick = ({ severity, summary, fixedVersions }) => ({ severity, summary, fixedVersions })
-const shownGroups = computed(() => (showAll.value ? groups.value : groups.value.slice(0, FIRST)))
+// 최신 버전에 해당하는 것과 지난 버전의 기록을 나눈다. 확인하지 못했으면 지난 기록이라고 단정하지 않는다.
+const parts = computed(() => {
+  const isUnknown = item.value.security_status === 'unknown'
+  const shown = showAll.value ? groups.value : groups.value.slice(0, FIRST)
+  const part = (affected, title, note) => ({
+    title,
+    note,
+    count: groups.value.filter((group) => group.affected === affected).length,
+    shown: shown.filter((group) => group.affected === affected),
+  })
+  const latest = part(true, `최신 버전 ${item.value.latest_version}`, '')
+  if (latest.count) latest.title += '에 해당'
+  else latest.note = isUnknown ? '해당하는 취약점이 있는지 확인하지 못했습니다.' : '해당하는 취약점은 찾지 못했습니다.'
+  const past = part(false, isUnknown ? '등록된 기록' : '과거 기록', isUnknown ? '최신 버전에 해당하는지는 확인하지 못했습니다.' : '')
+  return [latest, past].filter((each) => each.count || each.note)
+})
 
 const headline = computed(() => {
   const { security_status: status, latest_version: version, latest_vulnerability_count: count } = item.value
@@ -130,8 +145,6 @@ watch(() => props.name, load, { immediate: true })
           <p v-else class="state">수집한 버전 정보가 없습니다.</p>
         </section>
 
-        <AlternativeSection :name="item.normalized_name" />
-
         <section class="section stack" aria-labelledby="vulnerabilities-title">
           <h2 id="vulnerabilities-title" class="h2">취약점 {{ groups.length || '' }}</h2>
           <p v-if="!groups.length" class="state">
@@ -141,35 +154,42 @@ watch(() => props.name, load, { immediate: true })
                 : '취약점 정보를 조회하지 못했습니다.'"
             />
           </p>
-          <ul v-else>
-            <li v-for="group in shownGroups" :key="group.id" class="reason">
-              <p class="line">
-                <StatusTag v-if="SEVERITY[group.severity]" :tone="SEVERITY[group.severity].tone">
-                  {{ SEVERITY[group.severity].text }}
-                </StatusTag>
-                <StatusTag v-else tone="unknown">심각도 정보 없음</StatusTag>
-                <strong v-if="group.affected">최신 버전에 해당</strong>
-              </p>
-              <p>{{ group.summary || '요약이 제공되지 않은 취약점입니다.' }}</p>
-              <p class="small muted">
-                {{ group.fixedVersions.length
-                  ? `이 취약점을 고친 버전: ${group.fixedVersions.join(', ')}`
-                  : '고친 버전이 등록되지 않음' }}
-              </p>
-              <p class="line small muted">
-                <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
-                <ExternalLink
-                  v-for="record in group.records"
-                  :key="record.osv_id"
-                  :href="`https://osv.dev/vulnerability/${encodeURIComponent(record.osv_id)}`"
-                >{{ record.osv_id }}</ExternalLink>
-              </p>
-            </li>
-          </ul>
+          <template v-else>
+            <section v-for="part in parts" :key="part.title" class="stack part" :aria-label="part.title">
+              <h3 class="part__title">{{ part.title }} <span v-if="part.count">{{ part.count }}개</span></h3>
+              <p v-if="part.note" class="muted">{{ part.note }}</p>
+              <ul v-if="part.shown.length">
+                <li v-for="group in part.shown" :key="group.id" class="reason">
+                  <p class="line">
+                    <StatusTag v-if="SEVERITY[group.severity]" :tone="SEVERITY[group.severity].tone">
+                      {{ SEVERITY[group.severity].text }}
+                    </StatusTag>
+                    <StatusTag v-else tone="unknown">심각도 정보 없음</StatusTag>
+                  </p>
+                  <p>{{ group.summary || '요약이 제공되지 않은 취약점입니다.' }}</p>
+                  <p class="small muted">
+                    {{ group.fixedVersions.length
+                      ? `이 취약점을 고친 버전: ${group.fixedVersions.join(', ')}`
+                      : '고친 버전이 등록되지 않음' }}
+                  </p>
+                  <p class="line small muted">
+                    <span v-if="group.cves.length">{{ group.cves.join(', ') }}</span>
+                    <ExternalLink
+                      v-for="record in group.records"
+                      :key="record.osv_id"
+                      :href="`https://osv.dev/vulnerability/${encodeURIComponent(record.osv_id)}`"
+                    >{{ record.osv_id }}</ExternalLink>
+                  </p>
+                </li>
+              </ul>
+            </section>
+          </template>
           <div v-if="groups.length > FIRST && !showAll">
             <button class="btn btn--text" type="button" @click="showAll = true">취약점 {{ groups.length }}개 모두 보기</button>
           </div>
         </section>
+
+        <AlternativeSection :name="item.normalized_name" />
 
         <aside class="section side stack">
           <h2 class="h2">패키지 정보</h2>
@@ -218,6 +238,16 @@ watch(() => props.name, load, { immediate: true })
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+
+.part + .part {
+  margin-top: 16px;
+}
+
+.part__title {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: 700;
 }
 
 .versions th:nth-child(1) {

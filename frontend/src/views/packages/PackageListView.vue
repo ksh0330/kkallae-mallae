@@ -6,7 +6,7 @@ import { listPackages } from '@/api/packages'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import SentenceLines from '@/components/SentenceLines.vue'
-import { LAST_QUERY, formatDate, historyText, historyTone, objectParticle } from './labels'
+import { LAST_QUERY, formatDate, latestVulnerabilities, objectParticle } from './labels'
 import { plainSummary } from './plainNames'
 import PackagePagination from './PackagePagination.vue'
 import { saveList, savedList } from './remember'
@@ -122,7 +122,7 @@ onMounted(() => {
             <tr>
               <th scope="col" class="c-name">패키지</th>
               <th scope="col" class="c-version">최신 버전</th>
-              <th scope="col" class="c-count">지금까지 나온 취약점</th>
+              <th scope="col" class="c-count">최신 버전 취약점</th>
             </tr>
           </thead>
           <tbody>
@@ -137,17 +137,21 @@ onMounted(() => {
                 <span class="version">{{ item.latest_version }}</span>
                 <span class="date small muted">{{ formatDate(item.latest_released_at) }} 배포</span>
               </td>
-              <td class="pkg"><StatusTag :tone="historyTone(item)">{{ historyText(item) }}</StatusTag></td>
+              <td class="pkg">
+                <StatusTag :tone="latestVulnerabilities(item).tone">{{ latestVulnerabilities(item).text }}</StatusTag>
+                <span v-if="item.vulnerability_count" class="record small muted">전체 기록 {{ item.vulnerability_count }}개</span>
+              </td>
             </tr>
           </tbody>
         </table>
         <PackagePagination :page="page" :total-pages="pageCount" :to="pageLink" />
         <div class="help">
           <details class="more small">
-            <summary>취약점 이력이 많으면 위험한가요?</summary>
+            <summary>전체 기록이 많으면 위험한가요?</summary>
             <p class="lines muted">
-              <span>이력은 지난 버전까지 모두 합친 수입니다. </span>
-              <span>최신 버전에는 해당하지 않을 수 있으니 패키지 이름을 눌러 확인하세요. </span>
+              <span>전체 기록은 지난 버전까지 모두 합친 수라서, 최신 버전에는 해당하지 않을 수 있습니다. </span>
+              <span>미발견은 공개 취약점 목록(OSV)에서 찾지 못했다는 뜻이며 안전을 보장하지 않습니다. </span>
+              <span>미확인은 해당하는지 확인하지 못했다는 뜻입니다. </span>
             </p>
           </details>
           <details class="more small">
@@ -206,6 +210,12 @@ onMounted(() => {
 
 .summary {
   font-size: var(--fs-small);
+}
+
+/* 좁은 칸에서는 '전체 기록'과 수를 두 줄로 나눈다. */
+.record {
+  display: block;
+  margin-top: 4px;
 }
 
 .date {
