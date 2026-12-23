@@ -35,6 +35,17 @@ defineProps({
 .flow--cards .flow__icon { width: 72px; height: 72px; background: var(--ground); }
 .flow--cards strong { font-size: clamp(20px, calc(20px + (100vw - 768px) * 0.0096), 28px); line-height: 1.35; }
 .flow--cards .flow__text { margin-top: 8px; font-size: var(--fs-body); }
+/* 홈처럼 reveal로 감싼 카드는 하나씩 올라오고, 마우스를 올리면 살짝 뜬다. */
+.flow--cards li { transition: transform 0.2s, box-shadow 0.2s; }
+.flow--cards li:hover { transform: translateY(-6px); box-shadow: 0 12px 28px rgb(70 83 155 / 0.18); }
+@media (prefers-reduced-motion: no-preference) {
+  .flow--cards.reveal--in li { animation: card-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .flow--cards.reveal--in li:nth-child(2) { animation-delay: 0.12s; }
+  .flow--cards.reveal--in li:nth-child(3) { animation-delay: 0.24s; }
+  .flow--cards.reveal--in li:nth-child(4) { animation-delay: 0.36s; }
+  .flow--cards.reveal--in li:nth-child(5) { animation-delay: 0.48s; }
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(48px); } }
 @media (min-width: 768px) {
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
