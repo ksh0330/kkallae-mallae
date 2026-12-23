@@ -1,4 +1,5 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue'
 import { computed } from 'vue'
 import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
@@ -20,6 +21,15 @@ const isResolved = computed(() => props.plans.every((plan) => plan.status === 'r
 
 // 서버가 규칙으로 고른 안. 응답에 없거나 null이면 추천 표시 없이 두 안을 똑같이 보여준다.
 const recommendation = computed(() => props.run.recommendation ?? null)
+// 추천 이유를 아이콘과 수로 보여준다.
+const facts = computed(() => {
+  const { remaining_vulnerabilities: left, major_changes: major, unclear_vulnerabilities: unclear } = recommendation.value
+  return [
+    left ? { tone: 'review', icon: 'alert', text: `남는 취약점 ${left}개` } : { tone: 'pass', icon: 'check', text: '남는 취약점 없음' },
+    major ? { tone: 'review', icon: 'refresh', text: `주 버전 바뀜 ${major}개` } : { tone: 'pass', icon: 'check', text: '주 버전 유지' },
+    ...(unclear ? [{ tone: 'unknown', icon: 'info', text: `판정 못 함 ${unclear}개` }] : []),
+  ]
+})
 const recommended = computed(() => props.plans.find(({ strategy }) => strategy === recommendation.value?.strategy))
 
 const remainingCount = (plan, item, name, judgement) =>
@@ -106,8 +116,10 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
         <span class="badge">추천</span>
         <strong>{{ STRATEGY[recommended.strategy].title }}</strong>
       </p>
-      <ul class="pick__reasons">
-        <li v-for="reason in recommendation.reasons" :key="reason">{{ reason }}</li>
+      <ul class="pick__facts">
+        <li v-for="fact in facts" :key="fact.text" :class="`v-${fact.tone}`">
+          <AppIcon :name="fact.icon" :size="18" />{{ fact.text }}
+        </li>
       </ul>
       <PlanActions v-if="!readonly && usable(recommended)" :run="run" :plan="recommended" main />
     </div>
@@ -296,11 +308,24 @@ tfoot td {
   font-size: var(--fs-lead);
 }
 
-.pick__reasons {
-  display: grid;
-  gap: 4px;
-  padding-left: 1.2em;
-  list-style: disc;
+.pick__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--v-bg);
+  color: var(--v);
+  font-weight: 700;
 }
 
 .badge {

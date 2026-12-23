@@ -169,10 +169,12 @@ onMounted(loadUsed)
       </dl>
     </details>
 
-    <RequestDecision v-if="request.status === 'pending'" class="decision" :request="request" :decide="decide" />
+    <RequestDecision v-if="request.status === 'pending'" class="decision" :request="request" :decide="decide">
+      <button v-if="request.can_cancel" class="btn btn--text" type="button" :disabled="cancelling.isPending.value" @click="confirm.open()">요청 취소</button>
+    </RequestDecision>
 
     <template v-if="request.can_cancel">
-      <p>
+      <p v-if="request.status !== 'pending'">
         <button class="btn btn--text" type="button" :disabled="cancelling.isPending.value" @click="confirm.open()">요청 취소</button>
       </p>
       <ErrorText v-if="cancelling.message.value">{{ cancelling.message.value }}</ErrorText>

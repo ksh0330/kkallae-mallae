@@ -112,6 +112,7 @@ function toggle(number) {
 const applyLabel = computed(() =>
   chosen.value.length && chosen.value.every(hasNoFix) ? '현재 버전으로 고정' : `고른 ${chosen.value.length}개 적용`,
 )
+const showPlans = () => document.getElementById('plans')?.scrollIntoView()
 const written = (item) =>
   props.run.items.find((row) => row.line_number === item.line_number)?.raw_line.trim() ?? item.package
 
@@ -168,40 +169,47 @@ async function download() {
         <p><SentenceLines :text="aiMessage" /></p>
         <button v-if="canRetryAi" class="btn" type="button" @click="ask"><AppIcon name="refresh" />다시 시도</button>
       </div>
-      <ul class="cards">
-        <li v-for="item in picked" :key="item.line_number" class="card" :class="{ 'card--off': off.has(item.line_number) }">
-          <div class="card__body">
-            <p class="pin__move">
-              <code class="muted">{{ written(item) }}</code>
-              <span aria-hidden="true">→</span>
-              <span class="sr-only">정한 버전</span>
-              <strong>{{ item.version }}</strong>
-            </p>
-            <p class="pin__tags">
-              <StatusTag v-if="check(item)" :tone="check(item).tone">{{ check(item).text }}</StatusTag>
-              <span class="info-tag">{{ item.source === 'ai' ? 'AI가 고름' : '규칙으로 고름' }}</span>
-            </p>
-            <p v-if="hasNoFix(item)" class="nofix"><strong>{{ item.specifier ? '적힌 범위 안에는 고친 버전이 없어요.' : '고친 버전이 아직 없어요.' }}</strong></p>
-            <p class="small why">{{ item.reason }}</p>
-          </div>
-          <button
-            class="btn toggle"
-            type="button"
-            :aria-pressed="!off.has(item.line_number)"
-            :aria-label="`${item.package} 적용`"
-            @click="toggle(item.line_number)"
-          >
-            <AppIcon :name="off.has(item.line_number) ? 'plus' : 'check'" :size="18" />{{ off.has(item.line_number) ? '뺌' : '적용' }}
-          </button>
-        </li>
-        <li v-for="item in skipped" :key="item.line_number" class="card">
-          <div class="card__body">
-            <p class="pin__move"><code>{{ written(item) }}</code><span class="muted">정하지 못함</span></p>
-            <p class="small">{{ item.reason }}</p>
-            <p v-if="environments(item).length" class="small muted">{{ environments(item).join(' / ') }}</p>
-          </div>
-        </li>
-      </ul>
+      <table class="table table--cards pins">
+        <thead>
+          <tr>
+            <th scope="col">패키지</th><th scope="col">현재</th><th scope="col">AI 선택</th>
+            <th scope="col">취약점</th><th scope="col" class="why">이유</th><th scope="col" class="col-use">사용</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in picked" :key="item.line_number" :class="{ off: off.has(item.line_number) }">
+            <td data-label="패키지"><strong>{{ item.package }}</strong></td>
+            <td data-label="현재"><code class="muted">{{ written(item) }}</code></td>
+            <td data-label="AI 선택">
+              <span><strong>{{ item.version }}</strong><span v-if="item.source !== 'ai'" class="small muted block">규칙으로 고름</span></span>
+            </td>
+            <td data-label="취약점"><span><StatusTag v-if="check(item)" :tone="check(item).tone">{{ check(item).text }}</StatusTag></span></td>
+            <td data-label="이유">
+              <span><strong v-if="hasNoFix(item)" class="nofix block">{{ item.specifier ? '범위 안에 고친 버전 없음' : '고친 버전 없음' }}</strong>{{ item.reason }}</span>
+            </td>
+            <td data-label="사용">
+              <button
+                class="switch"
+                type="button"
+                role="switch"
+                :aria-checked="!off.has(item.line_number)"
+                :aria-label="`${item.package} 사용`"
+                @click="toggle(item.line_number)"
+              ><span /></button>
+            </td>
+          </tr>
+          <tr v-for="item in skipped" :key="item.line_number">
+            <td data-label="패키지"><strong>{{ item.package }}</strong></td>
+            <td data-label="현재"><code class="muted">{{ written(item) }}</code></td>
+            <td data-label="AI 선택" class="muted">정하지 못함</td>
+            <td data-label="취약점">-</td>
+            <td data-label="이유">
+              <span>{{ item.reason }}<span v-if="environments(item).length" class="small muted block">{{ environments(item).join(' / ') }}</span></span>
+            </td>
+            <td data-label="사용">-</td>
+          </tr>
+        </tbody>
+      </table>
 
       <template v-if="picked.length && result.requirements_txt">
         <p class="pin__summary">
@@ -210,7 +218,10 @@ async function download() {
           </StatusTag>
           <span v-if="checked.all" class="small">딸려 오는 것까지 {{ checked.all }}개 확인</span>
           <span v-if="checked.unknown" class="small">· {{ checked.unknown }}개는 미확인</span>
-          <span v-if="remaining" class="small">· 취약점 {{ remaining }}개 남음</span>
+          <span v-if="remaining" class="small">· 프로젝트 전체에 남는 취약점 {{ remaining }}개</span>
+          <button v-if="remaining && run.plans.length" class="btn btn--text" type="button" @click="showPlans">
+            두 가지 방법 비교<AppIcon name="chevron-right" :size="16" />
+          </button>
         </p>
         <p v-if="chosen.length < picked.length" class="small muted">일부만 고르면 조합이 달라질 수 있어요. 적용한 뒤 다시 분석해 확인해요.</p>
         <p class="small muted">설치해 본 결과는 아니니 테스트로 확인해 주세요.</p>
@@ -237,39 +248,6 @@ async function download() {
   gap: 12px;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: 12px;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
-  border: 2px solid var(--brand);
-  border-radius: 12px;
-  overflow-wrap: anywhere;
-}
-
-.card--off {
-  border-color: var(--line);
-}
-
-.card--off strong {
-  color: var(--ink-2);
-}
-
-.card__body {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-
-.pin__move,
-.pin__tags,
 .pin__summary {
   display: flex;
   flex-wrap: wrap;
@@ -277,21 +255,67 @@ async function download() {
   gap: 4px 10px;
 }
 
-.pin__move strong {
-  font-size: var(--fs-h2);
-  font-weight: 800;
+.pins td {
+  overflow-wrap: anywhere;
+}
+
+.pins .why {
+  width: 36%;
+}
+
+.col-use {
+  width: 5em;
+}
+
+.block {
+  display: block;
+}
+
+.off strong {
+  color: var(--ink-2);
 }
 
 .nofix {
   color: var(--block);
 }
 
-.toggle {
-  align-self: stretch;
+.switch {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.toggle[aria-pressed='true'] {
+.switch span {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--line-strong);
+}
+
+.switch span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch[aria-checked='true'] span {
   background: var(--brand);
-  color: var(--on-brand);
+}
+
+.switch[aria-checked='true'] span::after {
+  transform: translateX(22px);
 }
 </style>

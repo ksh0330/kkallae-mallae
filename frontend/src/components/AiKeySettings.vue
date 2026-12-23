@@ -135,7 +135,7 @@ async function test() {
       <ChoiceField v-model="form.provider" label="회사" name="ai_provider" :options="AI_PROVIDERS" />
       <ChoiceField v-model="form.model" label="모델" name="ai_model" :options="provider.models" />
       <FormField
-        v-model="form.key" label="API 키" name="ai_key" type="password" autocomplete="off" spellcheck="false"
+        v-model="form.key" label="API 키" name="ai_key" secret autocomplete="off" spellcheck="false"
         :check="checkKey" required
       />
       <div class="actions actions--end">

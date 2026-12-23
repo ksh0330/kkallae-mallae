@@ -38,12 +38,11 @@ onBeforeUnmount(() => clearInterval(timer))
       <span class="muted" aria-hidden="true">{{ seconds }}초 지남</span>
     </p>
     <div class="task__bar" aria-hidden="true"><span /></div>
-    <template v-if="steps.length">
-      <p class="small muted">이 작업이 하는 일</p>
-      <ul class="task__steps small">
-        <li v-for="step in steps" :key="step">{{ step }}</li>
-      </ul>
-    </template>
+    <ol v-if="steps.length" class="task__steps small" aria-label="이 작업이 하는 일">
+      <li v-for="(step, index) in steps" :key="step">
+        <AppIcon v-if="index" name="chevron-right" :size="16" /><span>{{ step }}</span>
+      </li>
+    </ol>
     <slot />
   </div>
   <div v-else-if="error" class="task task--error" role="alert">
@@ -57,7 +56,9 @@ onBeforeUnmount(() => clearInterval(timer))
 .task__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .task__bar { height: 8px; overflow: hidden; border-radius: 4px; background: #d6dcf3; }
 .task__bar span { display: block; width: 30%; height: 100%; border-radius: 4px; background: var(--brand); animation: slide 1.8s ease-in-out infinite; }
-.task__steps { display: grid; gap: 4px; padding-left: 1.2em; list-style: disc; }
+.task__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.task__steps li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-2); }
+.task__steps span { padding: 4px 10px; border-radius: 6px; background: #fff; }
 .task--error { justify-items: start; background: var(--block-bg); color: var(--block); }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
 @media (prefers-reduced-motion: reduce) { .task__bar { display: none; } }

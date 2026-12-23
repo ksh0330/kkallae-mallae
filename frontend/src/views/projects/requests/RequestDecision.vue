@@ -44,6 +44,7 @@ const { isPending, message, fields, submit } = useSubmit((status) => {
     </p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">
+      <span class="extra"><slot /></span>
       <button class="btn btn--danger" type="submit" value="rejected" :disabled="isPending">
         <span v-if="sending === 'rejected'" class="spinner" aria-hidden="true" /><AppIcon v-else name="close" />거절
       </button>
@@ -59,3 +60,7 @@ const { isPending, message, fields, submit } = useSubmit((status) => {
     </div>
   </form>
 </template>
+
+<style scoped>
+.extra { margin-right: auto; }
+</style>
