@@ -20,7 +20,10 @@ class AnalysisRun(models.Model):
         'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='next_runs',
         help_text='재분석 비교 기준. 같은 프로젝트의 분석이어야 한다.',
     )
-    snapshot_content = models.TextField(blank=True)
+    snapshot_content = models.TextField(blank=True, help_text='여러 파일이면 files의 순서대로 이어 붙인 내용')
+    files = models.JSONField(
+        default=list, blank=True, help_text='함께 분석한 파일 [{dependency_file, name, format, first_line}]')
+    conflicts = models.JSONField(default=list, blank=True, help_text='버전이 다르거나 함께 설치할 수 없는 패키지')
     environment = models.JSONField(default=dict, blank=True, help_text='분석 당시 Python 버전과 플랫폼')
     plans = models.JSONField(default=list, blank=True, help_text='두 가지 안. docs/team-plan.md 5절')
     unpinned = models.JSONField(
@@ -36,6 +39,11 @@ class AnalysisRun(models.Model):
 
     def __str__(self):
         return f'{self.project_id}:{self.pk} ({self.status})'
+
+    @property
+    def file_ids(self):
+        """함께 분석한 파일. 파일 목록을 기록하기 전의 분석은 dependency_file 하나이다."""
+        return [file['dependency_file'] for file in self.files] or [self.dependency_file_id]
 
 
 class AnalysisItem(models.Model):
@@ -60,7 +68,7 @@ class AnalysisItem(models.Model):
         NO_KNOWN = 'no_known_vulnerabilities', '알려진 취약점 미발견'
 
     analysis_run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name='items')
-    line_number = models.PositiveIntegerField()
+    line_number = models.PositiveIntegerField(help_text='snapshot_content의 줄 번호')
     raw_line = models.TextField(help_text='URL의 인증 정보는 가린 뒤 저장한다.')
     package_name = models.CharField(max_length=200, blank=True)
     normalized_name = models.CharField(max_length=200, blank=True)

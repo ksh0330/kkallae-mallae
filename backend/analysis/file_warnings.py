@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from packages.external import ExternalAPIError, fetch_all
 from packages.pypi import fetch_project
 
+from .environment import latest_run
 from .models import AnalysisItem, AnalysisRun
-from .requirements_parser import VALID, RequirementsFileError, parse_requirements
+from .requirements_parser import VALID, RequirementsFileError
 
 LOOKUP_SECONDS = 5
 RECENT_RUNS = 10  # 지난 결과를 찾아볼 분석 수
@@ -50,16 +51,16 @@ def _line_results(run):
     ]
 
 
-def current_results(dependency_file):
-    """이 파일을 마지막으로 분석한 결과 {줄 번호: LineResult}. 분석한 적이 없으면 None."""
-    run = _done(dependency_file.analysis_runs).first()
+def current_results(files):
+    """이 묶음을 마지막으로 분석한 결과 {줄 번호: LineResult}. 분석한 적이 없으면 None."""
+    run = latest_run(files)
     return None if run is None else {item.line_number: result for item, result in _line_results(run)}
 
 
-def carried_results(dependency_file, lines):
+def carried_results(files, lines):
     """아직 분석하지 않은 파일에서, 내용이 같은 줄의 가장 최근 결과 {줄 번호: LineResult}. 문제가 있던 줄만 담는다."""
     past = {}
-    for run in _done(dependency_file.project.analysis_runs)[:RECENT_RUNS]:
+    for run in _done(files.primary.project.analysis_runs)[:RECENT_RUNS]:
         for item, result in _line_results(run):
             if item.normalized_name:
                 past.setdefault(_key(item), result)
@@ -83,27 +84,28 @@ def _find_missing(lines):
     return missing
 
 
-def check_file(dependency_file):
-    """(이 파일을 분석했는지, {줄 번호: LineResult}). 분석하지 않았으면 문제가 있는 줄만 담는다."""
-    current = current_results(dependency_file)
+def check_file(files):
+    """(이 파일 묶음을 분석했는지, {줄 번호: LineResult}). 분석하지 않았으면 문제가 있는 줄만 담는다."""
+    current = current_results(files)
     if current is not None:
         return True, current
     try:
-        lines = parse_requirements(dependency_file.raw_content)
+        lines = files.parse()
     except RequirementsFileError:
         return False, {}
-    results = carried_results(dependency_file, lines)
+    results = carried_results(files, lines)
     unchecked = [line for line in lines if line.input_status == VALID and line.line_number not in results]
     return False, {**_find_missing(unchecked), **results}
 
 
-def build_warnings(dependency_file, is_analysed, results, *, is_environment_changed=False):
-    """[{code, line_number, package, version, message, evidence_ids}]. 파일 전체의 경고는 line_number가 null이다."""
+def build_warnings(files, is_analysed, results, *, is_environment_changed=False):
+    """[{code, line_number, file, package, version, message, evidence_ids}]. line_number는 그 파일의 줄 번호이고, 파일 전체의 경고는 line_number가 null이다."""
     warnings = []
 
     def add(code, message, line=None, result=None):
+        file, number = files.source_of(line.line_number) if line else (None, None)
         warnings.append({
-            'code': code, 'line_number': line and line.line_number, 'package': line.normalized_name if line else '',
+            'code': code, 'line_number': number, 'file': file.display_name if file else '', 'package': line.normalized_name if line else '',
             'version': result.version if result else '', 'message': message,
             'evidence_ids': list(result.evidence_ids) if result else []})
 
@@ -112,7 +114,7 @@ def build_warnings(dependency_file, is_analysed, results, *, is_environment_chan
     elif is_environment_changed:
         add('ENVIRONMENT_CHANGED', '분석한 뒤에 Python 버전이나 운영체제가 바뀌었습니다. 다시 분석해야 지금 환경의 결과를 알 수 있습니다.')
     try:
-        lines = [line for line in parse_requirements(dependency_file.raw_content) if line.normalized_name]
+        lines = [line for line in files.parse() if line.normalized_name]
     except RequirementsFileError:
         lines = []
     when = '' if is_analysed else '지난 분석에서 '

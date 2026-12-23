@@ -60,7 +60,11 @@ def parse_request_text(raw_text):
 
 
 def _named_lines(content):
-    return [line for line in parse_requirements(content) if line.normalized_name]
+    return _named(parse_requirements(content))
+
+
+def _named(lines):
+    return [line for line in lines if line.normalized_name]
 
 
 def count_packages(content):
@@ -167,12 +171,12 @@ def find_existing(content, requirement):
     }
 
 
-def can_pin(content, requirement):
+def can_pin(lines, requirement):
     """버전과 환경 조건 없이 요청했고 파일에도 없는 패키지인지. 사용자가 적은 조건은 바꾸지 않는다."""
     new = Requirement(requirement)
     name = canonicalize_name(new.name)
     return not (new.specifier or new.marker or any(
-        line.normalized_name == name for line in _named_lines(content)))
+        line.normalized_name == name for line in lines))
 
 
 def pin_requirement(requirement, version):
@@ -180,10 +184,9 @@ def pin_requirement(requirement, version):
     return _format(new.name, new.extras, f'=={version}', '')
 
 
-def build_constraints(content):
-    """constraints.txt 내용. 허용되지 않는 extras, 옵션, URL을 빼고 버전 조건은 바꾸지 않는다."""
-    lines = parse_requirements(content)
-    named = [line for line in lines if line.normalized_name]
+def build_constraints(lines):
+    """constraints.txt 내용. lines는 parse_requirements()의 결과이다. 허용되지 않는 extras, 옵션, URL을 빼고 버전 조건은 바꾸지 않는다."""
+    named = _named(lines)
     constraints = [
         _format(line.package_name, (), line.specifier, line.environment_marker)
         for line in named if line.specifier
@@ -199,7 +202,7 @@ def build_constraints(content):
     return '\n'.join([*header, *dict.fromkeys(constraints)]) + '\n'
 
 
-def build_agents(content, python_version, platforms, security=None, *, still_affected=(), missing=()):
+def build_agents(lines, python_version, platforms, security=None, *, still_affected=(), missing=()):
     """AGENTS.md에 붙일 문구. security는 이 내용을 분석한 결과 {줄 번호: security_status}이고, 분석한 적이 없으면 None이다.
     still_affected는 지난 분석에서 취약점이 나왔고 그대로 남은 줄, missing은 PyPI에 없는 버전을 적은 줄의 번호이다.
 
@@ -207,7 +210,7 @@ def build_agents(content, python_version, platforms, security=None, *, still_aff
     문자열)은 넣지 않고, 형식이 정해진 패키지 이름과 버전 조건만 넣는다.
     """
     packages, has_affected = [], False
-    for line in _named_lines(content):
+    for line in _named(lines):
         # ===은 임의의 문자열을 허용한다.
         specifier = '' if '===' in line.specifier else line.specifier
         note = ' (일부 환경에만 적용)' if line.environment_marker else ''

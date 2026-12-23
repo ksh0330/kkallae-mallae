@@ -1,5 +1,7 @@
 from django.test import SimpleTestCase
 
+from projects.models import DependencyFile
+
 from ..plan_file import plan_files
 
 
@@ -10,7 +12,11 @@ def plan(*changes, statuses=('resolved',), strategy='keep_major'):
 
 class PlanFileTests(SimpleTestCase):
     def files(self, content, *plans):
-        return plan_files(content, list(plans))
+        results = plan_files([DependencyFile(raw_content=content)], list(plans))
+        for result in results:
+            [file] = result.pop('files')
+            self.assertEqual(file['requirements_txt'], result['requirements_txt'])
+        return results
 
     def test_direct_changes_are_applied_and_other_lines_kept(self):
         content = '# memo\nWeb[x]==1.0 ; python_version > "3"  # why\nother==1.0\nopen>=1\n'

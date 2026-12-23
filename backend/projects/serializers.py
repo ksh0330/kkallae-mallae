@@ -1,7 +1,10 @@
+from os.path import basename
+
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from analysis.environment import analysis_state
+from projects.files import current_file_set
 from projects.importers import UnreadableFile, convert, max_bytes
 from projects.models import DependencyFile, PackageRequest, Project, ProjectMember
 from projects.package_requests import can_approve, can_cancel, is_current
@@ -10,6 +13,7 @@ from projects.services import mask_url_credentials
 from projects.validators import MAX_FILE_BYTES, find_content_problem
 
 User = get_user_model()
+MAX_NAME = DependencyFile._meta.get_field('name').max_length
 
 
 class MemberUserSerializer(serializers.ModelSerializer):
@@ -22,6 +26,7 @@ class MemberUserSerializer(serializers.ModelSerializer):
 
 
 class DependencyFileSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source='display_name', help_text='파일 이름')
     requirements_txt = serializers.CharField(source='raw_content', help_text='저장한 requirements.txt 내용')
     unread_lines = serializers.SerializerMethodField(help_text='requirements.txt에서 패키지로 읽지 못한 줄')
 
@@ -29,7 +34,7 @@ class DependencyFileSerializer(serializers.ModelSerializer):
         model = DependencyFile
         fields = [
             'id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt',
-            'unread_lines',
+            'unread_lines', 'name',
         ]
         read_only_fields = fields
 
@@ -40,7 +45,9 @@ class DependencyFileSerializer(serializers.ModelSerializer):
 class DependencyFileHistorySerializer(serializers.ModelSerializer):
     """지난 파일 목록의 한 줄. 원문은 상세에서만 보낸다."""
 
+    name = serializers.CharField(source='display_name')
     is_latest = serializers.SerializerMethodField()
+    is_current = serializers.SerializerMethodField(help_text='지금 함께 분석하는 파일인지. 이름마다 최신 하나이다')
     package_count = serializers.SerializerMethodField(help_text='패키지로 읽을 수 있는 줄 수')
     latest_analysis = serializers.SerializerMethodField(help_text='이 파일을 마지막으로 분석한 결과. 없으면 null')
 
@@ -48,11 +55,15 @@ class DependencyFileHistorySerializer(serializers.ModelSerializer):
         model = DependencyFile
         fields = [
             'id', 'source', 'format', 'content_sha256', 'created_at', 'is_latest', 'package_count', 'latest_analysis',
+            'name', 'is_current',
         ]
         read_only_fields = fields
 
     def get_is_latest(self, dependency_file):
         return dependency_file.pk == self.context['latest_id']
+
+    def get_is_current(self, dependency_file):
+        return dependency_file.pk in self.context['current_ids']
 
     def get_package_count(self, dependency_file):
         return count_packages(dependency_file.raw_content)
@@ -80,17 +91,22 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class ProjectDetailSerializer(ProjectSerializer):
     latest_dependency_file = serializers.SerializerMethodField()
+    dependency_files = serializers.SerializerMethodField(help_text='지금 함께 분석하는 파일. 첫 항목은 latest_dependency_file과 같다')
     analysis_state = serializers.SerializerMethodField(help_text='지금 파일과 환경을 분석했는지')
 
     class Meta(ProjectSerializer.Meta):
-        fields = [*ProjectSerializer.Meta.fields, 'latest_dependency_file', 'analysis_state']
+        fields = [*ProjectSerializer.Meta.fields, 'latest_dependency_file', 'analysis_state', 'dependency_files']
 
     def get_latest_dependency_file(self, project):
-        latest = project.dependency_files.first()
-        return DependencyFileSerializer(latest).data if latest else None
+        latest = current_file_set(project)
+        return DependencyFileSerializer(latest.primary).data if latest else None
+
+    def get_dependency_files(self, project):
+        latest = current_file_set(project)
+        return DependencyFileSerializer(latest.files, many=True).data if latest else []
 
     def get_analysis_state(self, project):
-        return analysis_state(project, project.dependency_files.first())
+        return analysis_state(project, current_file_set(project))
 
 
 class ProjectMemberSerializer(serializers.ModelSerializer):
@@ -122,7 +138,7 @@ class MemberSearchSerializer(serializers.Serializer):
 
 
 class DependencyFileUploadSerializer(serializers.Serializer):
-    """업로드 파일을 저장할 값 {content, format, unread, python_version}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
+    """업로드 파일을 저장할 값 {name, content, format, unread, python_version}로 바꾼다. requirements 문법은 분석 단계에서 해석한다."""
 
     file = serializers.FileField()
     source = serializers.ChoiceField(
@@ -142,7 +158,7 @@ class DependencyFileUploadSerializer(serializers.Serializer):
             ) from exc
         # 인증 정보를 가리면 길어질 수 있으므로 저장할 내용으로 검사한다.
         content = mask_url_credentials(content)
-        values = {'content': content}
+        values = {'content': content, 'name': basename(file.name or '').strip()[-MAX_NAME:]}
         if content.strip() and '\x00' not in content:
             try:
                 converted = convert(file.name, content)
@@ -150,7 +166,7 @@ class DependencyFileUploadSerializer(serializers.Serializer):
                 raise serializers.ValidationError(str(exc), code=exc.code) from exc
             if converted:
                 values = {
-                    'content': converted.requirements_txt, 'format': converted.label, 'unread': converted.unread,
+                    **values, 'content': converted.requirements_txt, 'format': converted.label, 'unread': converted.unread,
                     'python_version': converted.python_version}
         # 줄 수는 바꾼 뒤의 내용으로 센다. 원래 파일의 크기는 위에서 확인했다.
         problem = find_content_problem(values['content'])
@@ -185,7 +201,11 @@ class PackageRequestSerializer(serializers.ModelSerializer):
         latest = self.context['latest_file']
         if package_request.status != PackageRequest.Status.PENDING or latest is None:
             return None
-        return find_existing(latest.raw_content, package_request.requirement)
+        for file in latest.files:
+            existing = find_existing(file.raw_content, package_request.requirement)
+            if existing:
+                return {**existing, 'file': file.display_name}
+        return None
 
     def get_is_outdated(self, package_request):
         return package_request.status == PackageRequest.Status.PENDING and not is_current(

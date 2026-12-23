@@ -58,8 +58,8 @@ class AnalysisApiTests(APITestCase):
 
     def test_latest_file_is_used_unless_one_is_chosen(self):
         first, latest = self.add_file('a==1'), self.add_file('b==1')
-        with patch('analysis.views.run_analysis', side_effect=lambda project, file: AnalysisRun.objects.create(
-                project=project, dependency_file=file)):
+        with patch('analysis.views.run_analysis', side_effect=lambda project, files: AnalysisRun.objects.create(
+                project=project, dependency_file=files.primary)):
             self.assertEqual(self.client.post(self.url).json()['dependency_file'], latest.pk)
             chosen = self.client.post(self.url, {'dependency_file': first.pk}, format='json')
         self.assertEqual(chosen.json()['dependency_file'], first.pk)

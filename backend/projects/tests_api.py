@@ -240,7 +240,7 @@ class DependencyFileAPITest(ProjectAPITestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(set(response.data), {
             'id', 'source', 'content_sha256', 'created_at', 'format', 'python_version', 'unread', 'requirements_txt',
-            'unread_lines'})
+            'unread_lines', 'name'})
         self.assertEqual(response.data['source'], 'upload')
         self.assertEqual(response.data['content_sha256'], hashlib.sha256(content.encode()).hexdigest())
         self.assertEqual(DependencyFile.objects.get(pk=response.data['id']).raw_content, content)

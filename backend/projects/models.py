@@ -77,6 +77,9 @@ class DependencyFile(models.Model):
         max_length=20, blank=True, help_text='Dockerfile에 적힌 Python 버전. 분석은 프로젝트의 버전으로 한다')
     unread = models.JSONField(
         default=list, blank=True, help_text='읽지 못한 항목 [{line_number, text, reason, is_package}]')
+    name = models.CharField(
+        max_length=100, blank=True, help_text='올린 파일 이름. 같은 이름은 최신 것만 쓴다. 이름을 기록하기 전의 파일은 빈 값')
+    removed_at = models.DateTimeField(null=True, blank=True, help_text='팀이 이 파일을 쓰지 않기로 한 시각')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -84,6 +87,10 @@ class DependencyFile(models.Model):
 
     def __str__(self):
         return f'{self.project_id}:{self.content_sha256[:12]}'
+
+    @property
+    def display_name(self):
+        return self.name or self.format or 'requirements.txt'
 
     @property
     def has_unread_packages(self):
