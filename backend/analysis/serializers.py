@@ -71,7 +71,7 @@ class AnalysisItemSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'line_number', 'raw_line', 'package_name', 'normalized_name', 'specifier',
             'environment_marker', 'pinned_version', 'input_status', 'query_status', 'security_status',
-            'error_code', 'checked_at', 'findings',
+            'error_code', 'checked_at', 'stored_checked_at', 'findings',
         ]
 
     def get_findings(self, item):

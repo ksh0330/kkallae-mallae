@@ -2,7 +2,8 @@
 
 버전 지정 조회만 쓰면 판정할 수 없는 취약점이 빠지므로 패키지 단위 조회를 함께 보낸다.
 조회에 실패하면 status가 success가 되지 않는다. 호출하는 쪽은 success가 아닌 빈 결과를
-'취약점 없음'으로 표시하면 안 된다.
+'취약점 없음'으로 표시하면 안 된다. 패키지 단위 조회에 실패하면 저장된 자료로 판정하고 그 자료를 확인한
+시각을 stored_checked_at에 담는다. 이때도 status는 success가 되지 않는다.
 """
 
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ from django.utils.dateparse import parse_datetime
 from packaging.utils import canonicalize_name
 
 from packages.external import FAILED, TIMEOUT, ExternalAPIError, fetch_all, request_json
+from packages.models import Package
 
 from .judgement import AFFECTED, NOT_AFFECTED, UNKNOWN, Judgement, fixed_versions, judge
 from .models import PackageVulnerability, Vulnerability
@@ -52,6 +54,7 @@ class OsvResult:
     error_code: str
     findings: list
     checked_at: datetime
+    stored_checked_at: datetime | None = None  # 저장된 자료를 대신 썼으면 그 자료를 확인한 시각
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,15 @@ def _query(targets, deadline):
     return found, errors
 
 
+def _record_from(link):
+    vulnerability = link.vulnerability
+    return _Record(
+        summary=vulnerability.summary, severity=vulnerability.severity,
+        aliases=sorted(item.alias for item in vulnerability.aliases.all()),
+        withdrawn=vulnerability.withdrawn_at is not None, affected=link.affected, raw=None,
+    )
+
+
 def _stored_records(wanted, modified):
     """수정 시각이 API와 같은 DB 레코드. wanted: {(이름, osv_id)}"""
     links = PackageVulnerability.objects.filter(
@@ -128,11 +140,7 @@ def _stored_records(wanted, modified):
         # 적재한 데이터는 초 단위로 저장되어 있어 소수점 아래는 비교하지 않는다.
         same = vulnerability.modified_at.replace(microsecond=0) == modified[key[1]].replace(microsecond=0)
         if key in wanted and same:
-            records[key] = _Record(
-                summary=vulnerability.summary, severity=vulnerability.severity,
-                aliases=sorted(item.alias for item in vulnerability.aliases.all()),
-                withdrawn=vulnerability.withdrawn_at is not None, affected=link.affected, raw=None,
-            )
+            records[key] = _record_from(link)
     return records
 
 
@@ -196,6 +204,7 @@ class Advisories:
 
     complete: bool  # False이면 빠진 권고가 있을 수 있다
     records: dict  # {osv_id: _Record 또는 받지 못한 상세는 None}
+    stored_checked_at: datetime | None = None  # 저장된 자료를 대신 썼으면 그 자료를 확인한 시각
 
     def judge(self, version):
         """(영향이 있는 osv_id 목록, 판정할 수 없는 osv_id 목록)"""
@@ -219,6 +228,7 @@ class Source:
         self._found, self._errors = {}, {}  # 대상(이름, 버전 또는 None) 기준
         self._modified, self._details = {}, {}  # osv_id 기준
         self._records = {}  # (이름, osv_id) 기준. 받지 못했으면 None
+        self._stored = {}  # {이름: 저장된 자료를 확인한 시각}. 조회하지 못해 대신 쓴 패키지만
 
     def _load(self, targets):
         targets = [target for target in dict.fromkeys(targets) if target not in self._found]
@@ -227,6 +237,7 @@ class Source:
         found, errors = _query(targets, self.deadline)
         self._found.update(found)
         self._errors.update(errors)
+        self._use_stored([name for name, version in errors if version is None])
         wanted = set()
         for (name, _), ids in found.items():
             self._modified.update(ids)
@@ -249,6 +260,23 @@ class Source:
                     self._details[osv_id] = ExternalAPIError(FAILED, 'unexpected response')
             self._records[(name, osv_id)] = record
 
+    def _use_stored(self, names):
+        """조회하지 못한 패키지는 저장된 자료로 채운다. 실패 기록은 그대로 두어 '취약점 없음'이 되지 않게 한다."""
+        if not names:
+            return
+        self._stored.update(Package.objects.filter(
+            normalized_name__in=names, osv_checked_at__isnull=False,
+            osv_status__in=[Package.OsvStatus.FOUND, Package.OsvStatus.NONE_KNOWN],
+        ).values_list('normalized_name', 'osv_checked_at'))
+        for link in PackageVulnerability.objects.filter(
+            package__normalized_name__in=[name for name in names if name in self._stored],
+            vulnerability__withdrawn_at=None,
+        ).select_related('package', 'vulnerability').prefetch_related('vulnerability__aliases'):
+            name, osv_id = link.package.normalized_name, link.vulnerability_id
+            if osv_id not in self._found[(name, None)]:  # 앞쪽 페이지에서 받은 것은 새 자료를 쓴다
+                self._found[(name, None)][osv_id] = link.vulnerability.modified_at
+                self._records[(name, osv_id)] = _record_from(link)
+
     def advisories(self, names):
         """{이름: Advisories}"""
         self._load([(name, None) for name in names])
@@ -256,8 +284,23 @@ class Source:
         for name in names:
             records = {osv_id: self._records[(name, osv_id)] for osv_id in sorted(self._found[(name, None)])}
             complete = (name, None) not in self._errors and None not in records.values()
-            result[name] = Advisories(complete, records)
+            result[name] = Advisories(complete, records, self._stored.get(name))
         return result
+
+    def load_details(self, osv_ids):
+        """목록 조회에 나오지 않은 레코드의 원문도 받는다(철회됐는지 확인할 때)."""
+        self._details.update(fetch_all(
+            lambda osv_id: _fetch_detail(osv_id, self.deadline), sorted(set(osv_ids) - self._details.keys())))
+
+    def checked_packages(self):
+        """{이름: Advisories}. 이번에 등록된 권고를 빠짐없이 확인한 패키지만."""
+        names = [name for name, version in self._found if version is None]
+        return {name: found for name, found in self.advisories(names).items() if found.complete}
+
+    def raw_records(self):
+        """{osv_id: 이번에 새로 받은 OSV 원문}"""
+        return {
+            osv_id: raw for osv_id, raw in self._details.items() if not isinstance(raw, ExternalAPIError)}
 
     def lookup(self, pins):
         """{(정규화 이름, 버전): OsvResult}. 버전은 정확히 고정된 유효한 값이어야 한다."""
@@ -285,6 +328,7 @@ class Source:
             status=status,
             error_code='' if not reasons else 'osv_timeout' if TIMEOUT in reasons else 'osv_failed',
             findings=[finding for finding in findings if finding], checked_at=checked_at,
+            stored_checked_at=self._stored.get(name),
         )
 
 

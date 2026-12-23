@@ -34,6 +34,7 @@ class CheckedLine:
     project: PypiProject | None = None
     release: Release | None = None
     checked_at: datetime | None = None
+    stored_checked_at: datetime | None = None  # OSV에 연결하지 못해 저장된 자료를 썼으면 그 자료를 확인한 시각
 
 
 def _check(line, project, result):
@@ -64,6 +65,7 @@ def _check(line, project, result):
         line=line, query_status=query_status, security_status=security_status,
         error_code=pypi_error if missing else result.error_code or pypi_error,
         findings=result.findings, project=project, release=release, checked_at=result.checked_at,
+        stored_checked_at=result.stored_checked_at,
     )
 
 

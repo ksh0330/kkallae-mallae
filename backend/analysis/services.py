@@ -16,8 +16,8 @@ from packages.versions import parse_version
 from recommendations.similarity import suggest
 from vulnerabilities.judgement import JUDGEMENT_VERSION
 from vulnerabilities.models import Vulnerability
-from vulnerabilities.osv import Source
-from vulnerabilities.store import store_findings
+from vulnerabilities.osv import VERSION_QUERY, Source
+from vulnerabilities.store import store_checked, store_findings
 
 from .lookup import LOOKUP_SECONDS, check_lines
 from .models import AnalysisItem, AnalysisRun, Finding
@@ -68,6 +68,13 @@ def _evidence(finding, version, checked_at, references):
     }
 
 
+def _queried_at(finding, item):
+    """이 근거를 OSV에서 확인한 시각. 저장된 자료를 썼으면 그 자료의 시각이다."""
+    if item.stored_checked_at and VERSION_QUERY not in finding.matched_by:
+        return item.stored_checked_at
+    return item.checked_at
+
+
 def _save_items(run, checked):
     packages = dict(Package.objects.filter(
         normalized_name__in={item.line.normalized_name for item in checked},
@@ -80,6 +87,7 @@ def _save_items(run, checked):
             environment_marker=item.line.environment_marker, pinned_version=item.line.pinned_version,
             input_status=item.line.input_status, query_status=item.query_status,
             security_status=item.security_status, error_code=item.error_code, checked_at=item.checked_at,
+            stored_checked_at=item.stored_checked_at,
         ) for item in checked
     ])
     references = dict(Vulnerability.objects.filter(
@@ -89,7 +97,7 @@ def _save_items(run, checked):
         Finding(
             analysis_item=row, vulnerability_id=finding.osv_id, judgement=finding.judgement,
             severity=finding.severity, evidence=_evidence(
-                finding, item.line.pinned_version, item.checked_at, references[finding.osv_id]),
+                finding, item.line.pinned_version, _queried_at(finding, item), references[finding.osv_id]),
         ) for row, item in zip(items, checked) for finding in item.findings
     ])
 
@@ -108,7 +116,7 @@ def run_analysis(project, dependency_file):
             project=project, status__in=[AnalysisRun.Status.COMPLETED, AnalysisRun.Status.PARTIAL],
         ).first(),
     )
-    checked = []
+    checked, source = [], None
     try:
         lines = parse_requirements(dependency_file.raw_content)
         if not lines:
@@ -126,12 +134,15 @@ def run_analysis(project, dependency_file):
         unconfirmed = {AnalysisItem.SecurityStatus.UNKNOWN, AnalysisItem.SecurityStatus.NOT_EVALUATED}
         run.status = (
             AnalysisRun.Status.PARTIAL
-            if dependency_file.has_unread_packages or any(item.security_status in unconfirmed for item in checked)
+            if dependency_file.has_unread_packages or any(
+                item.security_status in unconfirmed or item.stored_checked_at for item in checked)
             else AnalysisRun.Status.COMPLETED
         )
     run.completed_at = timezone.now()
     with transaction.atomic():
-        store_findings([finding for item in checked for finding in item.findings])
+        saved = store_checked(source) if source else set()
+        store_findings([
+            finding for item in checked for finding in item.findings if finding.osv_id not in saved])
         run.save()
         _save_items(run, checked)
     return run
@@ -286,7 +297,9 @@ def evaluate_request(project, dependency_file, requirement):
         if ids:
             add('LOOKUP_FAILED', package, '이 버전에 해당하는지 판정하지 못한 취약점이 있습니다.', sorted(ids))
     if not all(item.complete for item in advisories.values()):
-        add('LOOKUP_FAILED', name, '취약점 조회에 실패한 패키지가 있습니다.')
+        times = [item.stored_checked_at for item in advisories.values() if item.stored_checked_at]
+        add('LOOKUP_FAILED', name, '취약점 조회에 실패한 패키지가 있습니다.' + (
+            f' {timezone.localtime(min(times)):%Y-%m-%d %H:%M}에 확인한 저장된 자료를 대신 썼습니다.' if times else ''))
     similar = similar_popular_name(name)
     if similar:
         add('SIMILAR_NAME', name, f'인기 패키지 {similar}와 이름이 비슷합니다. 오타가 아닌지 확인하세요.')

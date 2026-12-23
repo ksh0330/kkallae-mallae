@@ -79,6 +79,26 @@ class RunAnalysisTests(TestCase):
         self.assertEqual((run.status, run.items.get().security_status), ('partial', 'unknown'))
         self.assertEqual(run.plans[0]['status'], 'unknown')
 
+    def test_stored_data_and_its_time_are_reported_when_osv_is_down(self):
+        Package.objects.create(
+            name='web', normalized_name='web', source_url='https://pypi.org/', collected_at=timezone.now())
+        world = World({'web': {'1.0': [], '1.1': []}}, [FIXABLE])
+        self.assertIsNone(self.analyse(world).items.get().stored_checked_at)
+        checked = timezone.now() - timedelta(days=3)
+        self.assertIsNotNone(Package.objects.get().osv_checked_at)  # 분석하면 확인 시각도 새로워진다
+        Package.objects.update(osv_checked_at=checked)
+        world.osv_down = True
+        run = self.analyse(world)
+        item = run.items.get()
+        self.assertEqual((run.status, item.query_status, item.security_status), ('partial', 'partial', 'affected'))
+        self.assertEqual((item.stored_checked_at, item.error_code), (checked, 'osv_failed'))
+        self.assertEqual(item.findings.get().evidence['queried_at'], checked.isoformat())
+        fixed = self.analyse(world, 'web==1.1').items.get()
+        self.assertEqual((fixed.security_status, fixed.stored_checked_at), ('unknown', checked))
+        with world.running():
+            verdict = evaluate_request(self.project, self.file, 'web==1.0')
+        self.assertIn('저장된 자료를 대신 썼습니다', verdict['reasons'][-1]['message'])
+
     def test_previous_run_is_the_last_finished_run_of_the_same_project(self):
         world, other = World({'web': {'1.0': []}}), make_project('other')
         with world.running():

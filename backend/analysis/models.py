@@ -79,6 +79,8 @@ class AnalysisItem(models.Model):
     )
     error_code = models.CharField(max_length=50, blank=True)
     checked_at = models.DateTimeField(null=True, blank=True)
+    stored_checked_at = models.DateTimeField(
+        null=True, blank=True, help_text='OSV에 연결하지 못해 저장된 자료로 판정했으면 그 자료를 확인한 시각')
 
     class Meta:
         ordering = ['line_number']

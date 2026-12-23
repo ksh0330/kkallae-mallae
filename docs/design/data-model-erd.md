@@ -487,6 +487,7 @@ erDiagram
 | `security_status` | Char(30) | `not_evaluated` / `affected` / `unknown` / `no_known_vulnerabilities` |
 | `error_code` | Char(50) | `package_not_found`, `version_not_found`, `pypi_check_failed`, `osv_timeout` 등 |
 | `checked_at` | DateTime null | |
+| `stored_checked_at` | DateTime null | OSV에 연결하지 못해 저장된 자료로 판정했으면 그 자료를 확인한 시각. 이때 `query_status`는 `success`가 아님 |
 
 허용하는 상태 조합입니다. 나머지는 DB `CheckConstraint`로 막습니다.
 
