@@ -84,7 +84,7 @@
 | `Project` | 김승현 | `owner`, `name`, `description`, `python_version`(예: `3.11.9`), `platforms`(JSON, 예: `["windows","macos"]`), `created_at` |
 | `ProjectMember` | 김승현 | `project`, `user`, `role`(`owner`/`member`), UNIQUE(`project`, `user`) |
 | `DependencyFile` | 김승현 | `project`, `raw_content`, `content_sha256`(UNIQUE 없음), `source`(`upload`/`request`), `format`, `python_version`, `unread`(JSON), `created_at`. 수정하지 않고 새로 추가 |
-| `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
+| `PackageRequest` | 김승현 | `project`, `requester`, `raw_text`, `requirement`, `purpose`, `verdict`, `verdict_detail`(JSON), `status`(`pending`/`approved`/`rejected`/`cancelled`), `decided_by`, `decision_note`, `created_at`, `decided_at` |
 | `AnalysisRun` | 하연주 | 기존 ERD에 `environment`(JSON), `plans`(JSON), `unpinned`(JSON) 추가 |
 | `Post` | 김승현 | 기존 ERD에 `package_version`, `python_version`, `platform`, `outcome`(`installed`/`failed`/`workaround`) 추가. 모두 빈 값 허용 |
 
@@ -264,6 +264,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/projects/{id}/dependency-files/{fid}/restore/` | 하연주 | 201. 그 내용을 새 파일(`source`는 `restore`)로 저장. 지난 기록은 그대로. 지금 파일과 내용이 같으면 409 `SAME_AS_LATEST`, 읽을 수 있는 패키지가 없으면 409 `DEPENDENCY_FILE_INVALID` |
 | GET, POST | `/api/projects/{id}/package-requests/` | 김승현 | 본문 `raw_text`, `purpose`. 생성할 때 `evaluate_request()` 호출 |
 | POST | `/api/projects/{id}/package-requests/{rid}/reevaluate/` | 하연주 | 대기 중인 요청을 지금 파일과 팀 환경으로 다시 판정. 응답은 추가 요청 하나. 이미 처리됐으면 409 `ALREADY_DECIDED`. 추가 요청 응답의 `is_outdated`는 판정한 뒤에 파일이나 환경이 바뀌었는지, `already_in_file`은 지금 파일에 이미 있는 같은 패키지 `{line_number, requirement, is_same}`(없거나 처리한 요청이면 `null`, `is_same`은 요청해도 파일이 바뀌지 않는지) |
+| POST | `/api/projects/{id}/package-requests/{rid}/cancel/` | 하연주 | 대기 중인 요청을 취소. 요청한 사람과 프로젝트 소유자만 가능하고 다른 팀원은 403 `CANCEL_NOT_ALLOWED`. 응답은 추가 요청 하나(`status`는 `cancelled`, `decided_by`와 `decided_at`은 취소한 사람과 시각). 이미 처리됐거나 취소됐으면 409 `ALREADY_DECIDED`. 취소한 요청은 목록에 남고 승인, 거절, 다시 판정을 할 수 없음. 같은 패키지를 다시 요청할 수 있음. 추가 요청 응답의 `can_cancel`은 지금 취소할 수 있는지 |
 | PATCH | `/api/projects/{id}/package-requests/{rid}/` | 김승현 | 본문 `status`(`approved`/`rejected`), `decision_note`(거절할 때 필수). 이미 처리됐으면 409 |
 | GET | `/api/projects/{id}/baseline/?type=constraints` | 김승현 | `type`은 `constraints`, `agents`. DRF 예약어인 `format`은 쓰지 않음. 응답의 `is_analysed`는 지금 파일을 분석했는지, `warnings[]`는 `{code, line_number, package, version, message, evidence_ids}`이고 `code`는 `NOT_ANALYSED`, `VULNERABLE`, `NOT_FOUND`(PyPI에 없음), `UNCONFIRMED`, `ENVIRONMENT_CHANGED`. 분석하지 않은 파일이어도 바뀌지 않은 줄은 지난 분석의 `VULNERABLE`, `NOT_FOUND`를 이어서 알림 |
 | GET, POST | `/api/projects/{id}/analyses/` | 하연주 | 동기 실행, 201 |
