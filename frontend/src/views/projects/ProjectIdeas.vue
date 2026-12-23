@@ -129,12 +129,20 @@ onMounted(async () => {
           <strong>{{ idea.name }}</strong>
           <p v-if="idea.why" class="small why">{{ idea.why }}</p>
           <p class="small">{{ idea.description }}</p>
-          <ul class="small muted features">
-            <li v-for="feature in idea.features" :key="feature">{{ feature }}</li>
-          </ul>
-          <ul v-if="idea.packages.length" class="info-tags" aria-label="패키지">
-            <li v-for="item in idea.packages" :key="item.name" class="info-tag">{{ item.name }}</li>
-          </ul>
+          <template v-if="idea.features.length">
+            <p class="small part">주요 기능</p>
+            <ol class="small features">
+              <li v-for="(feature, order) in idea.features" :key="feature">
+                <span class="features__order" aria-hidden="true">{{ order + 1 }}</span>{{ feature }}
+              </li>
+            </ol>
+          </template>
+          <template v-if="idea.packages.length">
+            <p class="small part">쓸 패키지</p>
+            <ul class="info-tags">
+              <li v-for="item in idea.packages" :key="item.name" class="info-tag">{{ item.name }}</li>
+            </ul>
+          </template>
           <button class="btn" type="button" :aria-label="`${idea.name} 제안으로 채우기`" @click="emit('choose', idea)">
             이 제안 사용하기
           </button>
@@ -187,9 +195,31 @@ summary {
   cursor: pointer;
 }
 
+.part {
+  margin-bottom: -6px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
 .features {
-  padding-left: 1.2em;
-  list-style: disc;
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--brand-tint);
+}
+
+.features__order {
+  flex: none;
+  color: var(--brand);
+  font-weight: 800;
 }
 
 @media (min-width: 768px) {
