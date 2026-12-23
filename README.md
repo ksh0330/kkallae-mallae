@@ -50,7 +50,7 @@ PyPI와 OSV의 실제 공개 데이터로 확인하며, AI 도구로 함께 개�
 
 ## 핵심 기능과 구현 상태
 
-`develop` 기준입니다(2026-12-23).
+`main` 기준입니다(2026-12-24).
 
 | 기능 | 내용 | 상태 |
 |---|---|---|
@@ -234,7 +234,7 @@ Git, Python 3.11 또는 3.12, Node.js 24를 설치한 뒤 순서대로 실행합
 ```powershell
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
 cd final-pjt
-git switch develop
+git switch main
 Copy-Item .env.example .env
 Copy-Item frontend\.env.example frontend\.env
 notepad .env
@@ -257,7 +257,7 @@ npm run dev
 ```bash
 git clone https://lab.ssafy.com/yeondyu0219/final-pjt.git
 cd final-pjt
-git switch develop
+git switch main
 cp .env.example .env
 cp frontend/.env.example frontend/.env
 open -e .env
@@ -321,10 +321,10 @@ GMS_MODEL=gpt-6-sol
 
 | 이름 | 역할 | 담당 영역 |
 |---|---|---|
-| 하연주 | 팀장, 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 발표 자료 |
-| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인, 프로젝트, 분석 결과, 커뮤니티 화면 |
+| 하연주 | 팀장, 데이터 수집 및 검증 엔진 | packages, vulnerabilities, analysis, recommendations, PyPI/OSV 연동, Evidence, 다른 형식의 설치 파일 읽기, `.gitignore` 만들기, 문서와 시연 영상 |
+| 김승현 | 서비스 기반 및 사용자 기능 | accounts, projects, community의 기반, 인증/권한, AI 설명(GMS), 공통 레이아웃, 로그인, 프로젝트, 분석 결과, 커뮤니티 화면, 발표 자료 |
 
-2026-12-23부터 하연주가 backend 전체와 문서, 발표 자료를, 김승현이 frontend를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델과 API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
+2026-12-23부터 하연주가 backend 전체와 문서, 시연 영상을, 김승현이 frontend와 발표 자료를 맡습니다. 작업별로 누가 했는지는 [WBS](docs/design/wbs-gantt.md)에, 모델과 API 계약은 [`docs/team-plan.md`](docs/team-plan.md)에 있습니다.
 
 ## 학습 기록
 
