@@ -90,6 +90,7 @@
 
 | `Comment` | 김승현 | `post`, `author`, `body`(2000자), `created_at` |
 | `PostLike` | 김승현 | `post`, `user`, UNIQUE(`post`, `user`) |
+| `PostView` | 하연주 | `post`, `viewer_key`(해시), `created_at`, UNIQUE(`post`, `viewer_key`) |
 | `AIExplanation` | 김승현 | `explanations` 앱. `user`, `evidence_key`, `prompt_version`, `status`(`pending`/`succeeded`/`failed`), `error_code`, `content`(JSON), `created_at`. 분석 결과와 추가 요청을 모두 설명하므로 ERD와 달리 `finding` FK가 없음 |
 
 `AnalysisItem`과 `Finding`은 하연주의 ERD v2를 그대로 씁니다.
@@ -249,7 +250,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 
 | Method | URL | 담당 | 비고 |
 |---|---|---|---|
-| POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음 |
+| POST | `/api/accounts/register/`, `login/`, `logout/` | 김승현 | 201, 200, 204. 가입할 때 사용자명은 2~30자, 비밀번호는 4자 이상이고 영문·숫자·특수문자 중 2가지 이상. 값은 `backend/accounts/signup_rules.json`에서만 바꾸고 화면도 같은 파일을 읽음. 로그인 본문은 `email`, `password`이고 이메일은 대소문자를 구분하지 않음. 화면이 바뀔 때까지 `email` 대신 `username`도 받음. 틀리면 가입 여부와 관계없이 같은 401 `INVALID_CREDENTIALS` |
 | GET | `/api/accounts/me/` | 김승현 | |
 | GET, POST | `/api/projects/` | 김승현 | 내가 속한 프로젝트. 응답에 내 역할 `role`(`owner`/`member`) 포함 |
 | GET, PATCH, DELETE | `/api/projects/{id}/` | 김승현 | 수정·삭제는 소유자만. 응답에 `role`과 `latest_dependency_file`(`id`, `source`, `content_sha256`, `created_at`, `format`, `python_version`, `unread[]`, `requirements_txt`. 파일이 없으면 `null`) 포함 |
@@ -270,8 +271,8 @@ def evaluate_request(project, dependency_file, requirement): ...
 | GET | `/api/gitignore/?templates=windows,django` | 하연주 | 로그인 없이 조회. 고른 항목(30개까지)을 합친 `{filename, templates[], content, env_example: {filename, content, names[]}}`. `packages=openai,boto3`(선택)를 주면 그 패키지가 읽는 환경 변수 이름을 `env_example`에 더함. 값은 항상 비어 있음. `templates[]`에는 함께 넣은 바탕 항목도 들어감(Django를 고르면 Python). 없는 항목은 400. 저장하지 않음 |
 | GET | `/api/gitignore/download/?templates=&packages=` | 하연주 | 로그인 없이 조회. 위와 같은 `.gitignore`와 `.env.example`을 묶은 zip |
 | GET | `/api/gitignore/projects/{id}/` | 하연주 | 프로젝트의 운영체제와 최신 의존성 파일에 맞는 항목 `{project, templates: [{key, name, reason}], packages[]}`. `packages[]`는 환경 변수 이름을 아는 패키지. AI를 쓰지 않음. 팀원이 아니면 404 |
-| GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}` |
-| GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만 |
+| GET, POST | `/api/community/posts/` | 김승현 | `?q=`(키워드), `?package=`, `?sort=`(`relevance` 기본값, `latest`, `likes`, `comments`, `views`. 다른 값은 400), `?page=`. 검색어가 없으면 `relevance`는 최신순. 20개씩 `{count, next, previous, results}`. 글마다 `comment_count`, `like_count`, `view_count` 포함 |
+| GET, PATCH, DELETE | `/api/community/posts/{id}/` | 김승현 | 수정·삭제는 작성자만. GET은 조회수를 사람마다 한 번만 올림 |
 | POST | `/api/community/posts/{id}/comments/` | 김승현 | |
 | DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만, 204 |
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
@@ -302,7 +303,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 - 제안은 입력란만 채웁니다. 고른 패키지는 다른 패키지처럼 추가 요청을 올려 판정과 승인을 거칩니다.
 - 맞춤 추천에는 내가 지금 속한 최근 프로젝트 5개의 이름, 설명, 패키지 이름을 보냅니다. 프로젝트가 없으면 고른 관심 분야만 보내며, 관심 분야는 계정에 저장하지 않습니다.
 - 실패하면 AI 설명과 같은 503 `code`를 돌려주고, 화면은 용도별 패키지 선택과 직접 입력으로 계속할 수 있습니다.
-- AI 설명, 고정 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 20회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 200회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
+- AI 설명, 고정 버전 추천, 제안, 맞춤 추천은 `AI_EXPLANATION_USER_DAILY_LIMIT`(기본 50회)과 `AI_EXPLANATION_DAILY_LIMIT`(전체 500회)을 함께 씁니다. 실패한 호출도 세고, 저장된 답을 다시 볼 때는 세지 않습니다.
 
 ### 고정 버전 추천
 

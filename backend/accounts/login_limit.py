@@ -16,9 +16,9 @@ MAX_FAILURES = 10
 WINDOW_SECONDS = 300
 
 
-def _key(request, username):
-    # 같은 접속 주소와 사용자명끼리만 센다. 다른 곳에서 틀린 횟수로 계정 주인이 막히지 않게 한다.
-    raw = f'{BaseThrottle().get_ident(request)}\n{username.lower()}'
+def _key(request, login_id):
+    # 같은 접속 주소와 로그인 값(이메일 또는 사용자명)끼리만 센다. 다른 곳에서 틀린 횟수로 계정 주인이 막히지 않게 한다.
+    raw = f'{BaseThrottle().get_ident(request)}\n{login_id.lower()}'
     return 'login-failures:' + hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -27,18 +27,18 @@ def _recent(key):
     return [at for at in cache.get(key, []) if now - at < WINDOW_SECONDS]
 
 
-def check(request, username):
-    if len(_recent(_key(request, username))) >= MAX_FAILURES:
+def check(request, login_id):
+    if len(_recent(_key(request, login_id))) >= MAX_FAILURES:
         raise AppAPIException(
             '로그인에 여러 번 실패했습니다. 5분 뒤에 다시 시도해 주세요.',
             code='RATE_LIMITED', status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
 
-def record_failure(request, username):
-    key = _key(request, username)
+def record_failure(request, login_id):
+    key = _key(request, login_id)
     cache.set(key, [*_recent(key), time.time()], WINDOW_SECONDS)
 
 
-def reset(request, username):
-    cache.delete(_key(request, username))
+def reset(request, login_id):
+    cache.delete(_key(request, login_id))

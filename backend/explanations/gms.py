@@ -20,11 +20,14 @@ def is_configured():
 
 
 def complete(messages):
+    body = {'model': settings.GMS_MODEL.strip(), 'messages': messages}
+    if settings.GMS_REASONING_EFFORT.strip():
+        body['reasoning_effort'] = settings.GMS_REASONING_EFFORT.strip()
     try:
         response = requests.post(
             f'{settings.GMS_API_BASE_URL.strip().rstrip("/")}/chat/completions',
             headers={'Authorization': f'Bearer {settings.GMS_API_KEY.strip()}'},
-            json={'model': settings.GMS_MODEL.strip(), 'messages': messages},
+            json=body,
             timeout=settings.AI_EXPLANATION_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
