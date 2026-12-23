@@ -74,7 +74,7 @@ SAMPLES = (
         ),
     },
     {
-        'name': '이미지 변환 서버', 'icon': 'image', 'description': 'requirements.txt와 Dockerfile에 적힌 버전이 서로 다릅니다.',
+        'name': '이미지 변환 서버', 'icon': 'image', 'description': 'requirements.txt와 Dockerfile을 함께 분석합니다.',
         'python_version': '3.11.9', 'kind': 'existing', 'team': False,
         'files': {
             'requirements.txt': 'flask==3.1.3\ngunicorn==22.0.0\nwerkzeug==3.1.9\n',

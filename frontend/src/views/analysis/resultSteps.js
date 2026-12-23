@@ -84,10 +84,10 @@ export function resultSteps(run) {
       && plan.strategy === run.recommendation?.strategy)
       ?? run.plans.find((plan) => plan.status === 'resolved' && plan.changes.length)
     if (fix) {
-      add('conflict', 'alert', '버전 충돌 풀기', `'${STRATEGY[fix.strategy].title}' 방법으로 변경하면 충돌이 해결됩니다.`,
+      add('conflict', 'alert', `버전 충돌 ${run.conflicts.length}건 풀기`, `'${STRATEGY[fix.strategy].title}' 방법으로 변경하면 충돌이 해결됩니다.`,
         '변경 가능한 버전 보기', { hash: '#plans' })
     } else {
-      add('conflict', 'alert', '버전 충돌 확인하기', '함께 설치할 수 있는 조합이 없습니다. 충돌하는 패키지의 버전을 확인하세요.',
+      add('conflict', 'alert', `버전 충돌 ${run.conflicts.length}건 풀기`, '함께 설치할 수 있는 조합이 없습니다. 충돌하는 패키지의 버전을 확인하세요.',
         '충돌 보기', { hash: '#conflicts' })
     }
   }
@@ -118,8 +118,11 @@ export function resultSteps(run) {
     const names = checked.slice(0, VISIBLE_PACKAGES).map((entries) =>
       `${entries[0].package} ${entries.map(({ version }) => version).join(' 또는 ')}`)
     const rest = checked.length - names.length
-    add('unpinned', 'spark', 'AI로 버전 정하기 (권장)',
-      `버전을 지정하지 않아 현재 설치되는 버전은 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''}입니다.`, '정하러 가기', { hash: '#pins' })
+    const text = checked.length === 1
+      ? `${checked[0][0].package}의 버전을 지정하지 않아 지금은 ${checked[0].map(({ version }) => version).join(' 또는 ')} 버전이 설치됩니다.`
+      : `버전을 지정하지 않아 지금은 ${names.join(', ')}${rest ? ` 외 ${rest}개` : ''} 버전이 설치됩니다.`
+    add('unpinned', 'spark', 'AI로 버전 정하기', text, '정하러 가기', { hash: '#pins' })
+    steps.at(-1).isOptional = true
   }
   return steps
 }

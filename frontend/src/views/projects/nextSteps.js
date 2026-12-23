@@ -134,23 +134,26 @@ export function findNextSteps({ project, requests, runs, analysis = null }) {
       if (affected && !(detail && isHandled(detail, requests))) {
         const { transitive } = countSummary(run.summary)
         const found = detail && affected === transitive ? transitiveAffected(detail) : []
-        if (found.length) {
+        // 결과 화면의 제목과 같게 정한다. 변경할 버전을 찾은 안이 있으면 버전 변경이 할 일이다.
+        const hasChanges = detail?.plans?.some((plan) => plan.changes.length)
+        if (found.length && !hasChanges) {
           // 파일에 적은 패키지는 문제가 없고 함께 설치되는 패키지에만 있다.
           const names = found.slice(0, VISIBLE_PACKAGES).map((entry) => entry.package).join(', ')
           const isUnfixed = found.every((entry) => entry.findings.every((finding) => !finding.fixed_versions.length))
           add(
-            'vulnerable', 'alert', isUnfixed ? '수정된 버전이 아직 없어요' : '함께 설치되는 패키지의 취약점 확인하기',
+            'vulnerable', 'alert', isUnfixed ? '수정된 버전이 아직 없습니다' : '함께 설치되는 패키지 확인하기',
             `함께 설치되는 ${names}에서 취약점이 발견되었습니다.`, '취약점 보기', { ...result, hash: '#items' },
           )
           // 바꿀 버전이 없으므로 알리기만 하고 단계는 끝난 것으로 본다.
           if (isUnfixed) steps.at(-1).isBlocked = true
-        } else if (detail && isUnfixable(detail)) {
-          add('vulnerable', 'alert', '수정된 버전이 아직 없어요', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
+        } else if (detail && !hasChanges && isUnfixable(detail)) {
+          add('vulnerable', 'alert', '수정된 버전이 아직 없습니다', describePackages(detail), '취약점 보기', { ...result, hash: '#items' })
           steps.at(-1).isBlocked = true
         } else {
           isOpenOnly = !run.summary.affected && !transitive
           add(
-            'vulnerable', 'alert', '취약점이 발견된 패키지 대응하기',
+            'vulnerable', 'alert',
+            hasChanges || !detail ? '취약한 패키지의 버전 변경' : isOpenOnly ? 'AI로 버전 정하기' : '취약점이 발견된 패키지 확인하기',
             detail ? describePackages(detail) : '분석에서 알려진 취약점을 찾았습니다. 변경할 버전을 확인하세요.', '대응 방법 보기',
             isOpenOnly ? { ...result, hash: '#pins' } : result,
           )
