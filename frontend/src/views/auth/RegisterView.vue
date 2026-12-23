@@ -8,7 +8,7 @@ import FormField from '@/components/FormField.vue'
 import { useSubmit } from '@/composables/useSubmit'
 import { resolveRedirect } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
-import { checkEmail, checkPassword, checkUsername, PASSWORD_MAX, USERNAME_MAX } from './signupRules'
+import { checkEmail, checkPassword, checkUsername, PASSWORD_HINT, PASSWORD_MAX, USERNAME_MAX } from './signupRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,6 +19,11 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   await authStore.register({ ...form })
   await router.replace(resolveRedirect(router, route.query.redirect))
 })
+// 입력이 틀려 제출이 막히면 submit이 실행되지 않으므로, 누를 때 이전 오류를 먼저 지운다.
+function clearErrors() {
+  message.value = ''
+  fields.value = {}
+}
 const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가 일치하지 않습니다.')
 </script>
 
@@ -61,6 +66,7 @@ const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가
           autocomplete="new-password"
           :maxlength="PASSWORD_MAX"
           :check="checkPassword"
+          :hint="PASSWORD_HINT"
           required
           :errors="fields.password"
         />
@@ -75,7 +81,7 @@ const checkConfirm = (value) => (value === form.password ? '' : '비밀번호가
           :errors="fields.password_confirm"
         />
         <ErrorText v-if="message">{{ message }}</ErrorText>
-        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending">
+        <button class="btn btn--main btn--cta" type="submit" :disabled="isPending" @click="clearErrors">
           <span v-if="isPending" class="spinner" aria-hidden="true" />{{ isPending ? '가입하는 중' : '가입하기' }}
         </button>
       </form>
