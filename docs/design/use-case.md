@@ -99,7 +99,7 @@ flowchart LR
 
     pypi["PyPI"]
     osv["OSV"]
-    gms["SSAFY GMS"]
+    gms["GMS"]
 
     user --- create
     user --- purpose
@@ -139,7 +139,7 @@ flowchart LR
 
 회원이 프로젝트를 만들면 그 프로젝트의 소유자가 됩니다. 용도별 목록이나 AI의 제안에서 고른 패키지는 바로 추가되지 않고 추가 요청으로 올라갑니다. 팀원이 아닌 회원이 프로젝트에 접근하면 404가 나옵니다.
 
-- 의존성 파일은 `requirements.txt`와 다른 형식 8가지를 읽습니다. 목록은 [팀 작업 기준](../team-plan.md) 5절에 있습니다.
+- 의존성 파일은 `requirements.txt`와 다른 형식 8가지를 읽습니다. 목록은 [API 계약](../team-plan.md) 5절에 있습니다.
 - 두 가지 안을 적용하면 바뀐 내용을 새 의존성 파일로 저장하고 다시 분석합니다. 팀원 누구나 할 수 있고, 추가 요청과 달리 승인을 거치지 않습니다. 이전 파일은 그대로 남습니다.
 - 고정 버전 추천을 받는 것만으로는 파일이 바뀌지 않습니다. 적용하면 위와 같이 새 파일로 저장합니다.
 
@@ -164,5 +164,5 @@ flowchart LR
 
 - 권한: `backend/accounts/permissions.py`, 앱별 `views.py`, `backend/projects/package_requests.py`
 - 관리자 페이지: `backend/accounts/admin.py`, `backend/projects/admin.py`
-- API와 승인 규칙: [팀 작업 기준](../team-plan.md) 5절
+- API와 승인 규칙: [API 계약](../team-plan.md) 5절
 - 화면별 권한: [화면 설계](screen-design.md)

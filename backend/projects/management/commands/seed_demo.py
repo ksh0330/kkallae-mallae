@@ -28,7 +28,7 @@ PROJECT = {
     'name': '여행 일정 공유', 'description': '팀원과 여행 일정을 함께 짜는 서비스입니다.',
     'python_version': '3.12.9', 'platforms': ['windows', 'macos'], 'icon': 'plane',
 }
-# 알려진 취약점이 있고 두 가지 안의 결과가 서로 다른 버전이다(docs/presentation-evidence.md 3절).
+# 알려진 취약점이 있고 두 가지 안의 결과가 서로 다른 버전이다.
 REQUIREMENTS = 'djangorestframework==3.16.1\nrequests==2.32.3\nurllib3==1.26.5\n'
 REQUEST = {
     'raw_text': 'pip install python-jose', 'requirement': 'python-jose', 'purpose': '로그인 토큰(JWT)을 만들고 확인하려고 합니다.',

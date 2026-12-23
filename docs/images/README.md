@@ -1,19 +1,9 @@
 # 문서에 넣는 이미지
 
-## GitLab 화면
-
-2026-12-23 9시 20분쯤 찍었습니다. `docs/collaboration.md`에서 씁니다.
-
-| 파일 | 내용 |
-|---|---|
-| `gitlab-commits.jpg` | 커밋 목록(`develop` e54e11e 시점) |
-| `gitlab-merge-requests.jpg` | 병합한 MR 목록 |
-| `gitlab-merge-request-31.jpg` | MR !31의 상세 화면 |
-
 ## 서비스 화면
 
-2026-12-24에 `develop` 9abb833을 너비 1440px, 높이 900px로 찍었습니다(그림은 1.5배 크기). 시연용 계정과 데이터만 썼습니다.
-`screen-login.jpg`와 `screen-ai-usage.jpg`는 푸터가 바뀐 뒤 `develop` 6084e0b로 다시 찍었습니다.
+2026-12-24에 화면을 너비 1440px, 높이 900px로 찍었습니다(그림은 1.5배 크기). 시연용 계정과 데이터만 썼습니다.
+`screen-login.jpg`와 `screen-ai-usage.jpg`는 푸터가 바뀐 뒤 화면으로 다시 찍었습니다.
 
 | 파일 | 화면 | 주소 | 로그인 |
 |---|---|---|---|

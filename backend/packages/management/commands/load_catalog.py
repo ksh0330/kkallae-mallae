@@ -15,7 +15,7 @@ BATCH = 1000
 
 class Command(BaseCommand):
     help = (
-        '비어 있는 DB에 제출용 카탈로그(catalog.json.gz)를 넣는다. 결과는 loaddata catalog와 같지만 여러 행을 '
+        '비어 있는 DB에 저장소의 카탈로그(catalog.json.gz)를 넣는다. 결과는 loaddata catalog와 같지만 여러 행을 '
         '한 번에 보내므로 원격 DB에도 쓸 수 있다. 이미 패키지가 있으면 아무것도 바꾸지 않는다.'
     )
 

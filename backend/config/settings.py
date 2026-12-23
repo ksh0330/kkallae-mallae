@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent
 
-# 루트 .env 우선 로드, 없을 경우 backend/.env 보조 로드 (NF1202)
+# 루트 .env 우선 로드, 없을 경우 backend/.env 보조 로드
 if (REPO_ROOT / '.env').exists():
     load_dotenv(REPO_ROOT / '.env')
 elif (BASE_DIR / '.env').exists():

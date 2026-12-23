@@ -48,16 +48,17 @@ logs/
 Thumbs.db
 desktop.ini
 
-# ===== 에이전트 개인 설정 (공용 지침은 AGENTS.md / CLAUDE.md만 커밋) =====
+# ===== 에이전트 개인 설정 (개인 설정은 커밋하지 않음) =====
 .claude/settings.local.json
 CLAUDE.local.md
 
-# 참고: 수집 데이터 fixture(명세서 F1204)는 커밋 대상이다.
+# 참고: 수집 데이터 fixture는 커밋 대상이다.
 # 원본 응답 캐시 등 대용량 파일의 제외 경로는 데이터 수집 구조 확정 후 추가한다.
 
 googleDrive/
 
-# ===== 커밋 금지 자료 (대외비 명세서, 원본 데이터) =====
+# ===== 커밋하지 않는 자료 =====
+# 참고 문서(PDF)와 원본 데이터
 /*.pdf
 depverdict-data.zip
 data/processed/

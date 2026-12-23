@@ -1,4 +1,4 @@
-# 최종 컬럼 및 ERD 확정안 (F1205)
+# 최종 컬럼 및 ERD 확정안
 
 - 상태: **v3 (2026-12-22).** 모든 테이블이 구현됨. 3절과 7절의 컬럼은 `develop`의 `models.py`와 마이그레이션에 맞춤. 1절의 "합의 대상"과 10절은 설계 당시의 기록
 - 2026-12-23: DependencyFile에 `format`, `python_version`, `unread` 추가(!100, !107)
@@ -18,7 +18,7 @@
 | 6 | 분석 항목 상태 | `input_status` / `query_status` / `security_status` 3개로 분리 | API 응답이므로 김승현 |
 | 7 | 대응 상태 | `open` / `in_progress` / `action_taken` / `ignored`. 재분석 때 자동 승계하지 않음 | 김승현 |
 | 8 | 커뮤니티 연결 | `Post`에 `package`, `vulnerability`를 nullable FK로 | 김승현 |
-| 9 | 적재 방식 | 관리 명령으로 적재하고, 제출용 fixture는 적재된 DB에서 생성 | - |
+| 9 | 적재 방식 | 관리 명령으로 적재하고, 저장소의 fixture는 적재된 DB에서 생성 | - |
 
 ## 2. 실측이 바꾼 설계
 
