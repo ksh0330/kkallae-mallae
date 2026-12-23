@@ -1,6 +1,6 @@
-// 새로고침해도 고른 항목을 이어서 보여 준다. 이 탭의 sessionStorage에만 두고 항목, 프로젝트 번호, 패키지 이름만 적는다.
+// 새로고침해도 고른 항목을 이어서 보여 준다. 이 탭의 sessionStorage에만 두고 항목, 프로젝트 번호, 패키지 이름, 가상환경 폴더 이름만 적는다.
 const KEY = 'gitignore:picks'
-const EMPTY = { projectId: '', picked: [], reasons: {}, packages: [] }
+const EMPTY = { projectId: '', picked: [], reasons: {}, packages: [], venv: '' }
 
 function clearPicks() {
   try {
@@ -27,7 +27,7 @@ export function readPicks(owner) {
 }
 
 export function savePicks(owner, picks) {
-  if (!picks.picked.length && !picks.projectId) {
+  if (!picks.picked.length && !picks.projectId && !picks.venv) {
     clearPicks()
     return
   }

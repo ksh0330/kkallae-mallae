@@ -3,13 +3,21 @@ import { ref, useTemplateRef } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 
 // 세 단계의 화면은 실제 화면을 줄여 코드로 그린 것이다. 같은 데모 프로젝트라 버전과 개수가 서로 맞아야 한다.
+// count가 0이면 OSV에서 찾지 못한 버전이다.
+const FILES = [
+  { name: 'requirements.txt', lines: ['djangorestframework==3.16.1', 'requests==2.32.3'] },
+  { name: 'pyproject.toml', lines: ['"numpy==2.3.5",', '"pandas==2.3.3",'] },
+]
 const PACKAGES = [
   { name: 'djangorestframework', from: '3.16.1', to: '3.18.2', count: 5 },
   { name: 'requests', from: '2.32.3', to: '2.33.0', count: 2 },
+  { name: 'numpy', from: '2.3.5', count: 0 },
+  { name: 'pandas', from: '2.3.3', count: 0 },
 ]
+const CHANGES = PACKAGES.filter((pkg) => pkg.to)
 const STEPS = [
-  { key: 'upload', icon: 'upload', title: '올리기', text: '의존성 파일을 올립니다.', label: 'requirements.txt에 djangorestframework 3.16.1과 requests 2.32.3이 적혀 있는 화면' },
-  { key: 'check', icon: 'search', title: '분석하기', text: '취약한 패키지를 찾습니다.', label: 'djangorestframework에서 취약점 5개, requests에서 2개를 찾은 화면' },
+  { key: 'upload', icon: 'upload', title: '올리기', text: '의존성 파일을 올립니다.', label: 'requirements.txt와 pyproject.toml에 패키지 4개가 적혀 있는 화면' },
+  { key: 'check', icon: 'search', title: '분석하기', text: '취약한 패키지를 찾습니다.', label: 'djangorestframework에서 취약점 5개, requests에서 2개를 찾고 numpy와 pandas에서는 찾지 못한 화면' },
   { key: 'fix', icon: 'refresh', title: '고치기', text: '바뀌는 줄을 보고 적용합니다.', label: 'djangorestframework는 3.18.2로, requests는 2.33.0으로 바꾸는 화면' },
 ]
 const current = ref(0)
@@ -49,21 +57,23 @@ function move(offset) {
           <div class="mock">
             <template v-if="step.key === 'upload'">
               <p class="mock__title">의존성 파일</p>
-              <div class="mock__file">
-                <p class="mock__name"><AppIcon name="file" :size="16" />requirements.txt <span>2줄</span></p>
-                <p v-for="(pkg, line) in PACKAGES" :key="pkg.name" class="mock__line"><span>{{ line + 1 }}</span><code>{{ pkg.name }}=={{ pkg.from }}</code></p>
+              <div v-for="file in FILES" :key="file.name" class="mock__file">
+                <p class="mock__name"><AppIcon name="file" :size="16" />{{ file.name }}</p>
+                <p v-for="line in file.lines" :key="line" class="mock__line"><code>{{ line }}</code></p>
               </div>
             </template>
             <template v-else-if="step.key === 'check'">
               <p class="mock__title">패키지별 결과</p>
               <div v-for="pkg in PACKAGES" :key="pkg.name" class="mock__row">
-                <p><strong>{{ pkg.name }}</strong><span>{{ pkg.from }}</span><span class="tag v-block"><AppIcon name="alert" />취약점 발견</span></p>
-                <p class="mock__count">취약점 {{ pkg.count }}개</p>
+                <p>
+                  <strong>{{ pkg.name }}</strong><span>{{ pkg.from }}</span>
+                  <span v-if="pkg.count" class="tag v-block"><AppIcon name="alert" />취약점 {{ pkg.count }}개</span>
+                  <span v-else class="tag v-pass"><AppIcon name="check" />알려진 취약점 미발견</span>
+                </p>
               </div>
             </template>
             <template v-else>
-              <p class="mock__title">2줄이 바뀝니다</p>
-              <div v-for="pkg in PACKAGES" :key="pkg.name" class="mock__diff">
+              <div v-for="pkg in CHANGES" :key="pkg.name" class="mock__diff">
                 <p class="del"><code>- {{ pkg.name }}=={{ pkg.from }}</code></p>
                 <p class="add"><code>+ {{ pkg.name }}=={{ pkg.to }}</code></p>
               </div>
@@ -102,9 +112,8 @@ button strong { font-size: var(--fs-lead); }
 .mock__title { font-size: 1.15em; font-weight: 800; }
 .mock__file { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
 .mock__name { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--brand-tint); font-weight: 700; }
-.mock__name span, .mock__count, .mock__line > span { color: var(--ink-2); font-weight: 400; }
-.mock__line { display: flex; gap: 12px; padding: 4px 12px; }
-.mock__row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mock__line { padding: 4px 12px; }
+.mock__row { padding-top: 10px; border-top: 1px solid var(--line); }
 .mock__row p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .mock__row strong { overflow-wrap: anywhere; }
 .mock__row .tag { font-size: 0.9em; }

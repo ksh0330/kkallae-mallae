@@ -33,7 +33,7 @@ watch(projects, (list) => {
   </p>
   <div v-else class="form-row request">
     <div class="field">
-      <label for="request-project">이 패키지를 요청할 프로젝트</label>
+      <label for="request-project">요청할 프로젝트</label>
       <select
         id="request-project"
         v-model="projectId"
@@ -47,13 +47,26 @@ watch(projects, (list) => {
       class="btn btn--main"
       :to="{ name: 'project-detail', params: { projectId }, query: { request: name } }"
     >
-      <AppIcon name="plus" />이 패키지 요청하기
+      <AppIcon name="plus" />{{ projects.find(({ id }) => id === projectId)?.name }} 프로젝트에 {{ name }} 패키지 요청하기
     </RouterLink>
   </div>
 </template>
 
 <style scoped>
+/* 버튼에 프로젝트와 패키지 이름이 들어가 길어지므로 선택칸 아래에 둔다. */
 .request {
-  max-width: 480px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.request .field {
+  width: min(100%, 480px);
+}
+
+.request .btn {
+  height: auto;
+  min-height: var(--control);
+  padding-block: 8px;
+  white-space: normal;
 }
 </style>
