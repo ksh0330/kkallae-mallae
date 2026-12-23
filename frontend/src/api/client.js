@@ -27,7 +27,7 @@ apiClient.interceptors.request.use((config) => {
   }
   // AI를 부르는 요청(config.aiKey)에만 사용자의 키를 싣는다. 객체를 주면 저장 전의 값을 확인한다.
   const own = config.aiKey === true ? aiKey.value : config.aiKey
-  if (own) Object.assign(config.headers, aiKeyHeaders(own))
+  if (own) Object.assign(config.headers, aiKeyHeaders(own, config.baseURL))
   return config
 })
 

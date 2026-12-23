@@ -75,6 +75,7 @@ Remove-Item Env:DATABASE_URL
 | `DATABASE_URL` | PostgreSQL 연결 주소 |
 | `DJANGO_ALLOWED_HOSTS` | Render 주소는 자동으로 추가됨. 다른 도메인을 쓸 때만 입력 |
 | `CORS_ALLOWED_ORIGINS` | 화면 주소 |
+| `DJANGO_BEHIND_PROXY` | 기본값 `True`. 호스팅의 프록시가 알려 주는 HTTPS 표시를 믿음. 틀리면 본인 AI 키를 `AI_KEY_HTTPS`로 거절함 |
 | `GMS_API_KEY`, `GMS_MODEL`, `AI_EXPLANATION_ENABLED` | AI 설명을 쓸 때만 |
 | `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
 

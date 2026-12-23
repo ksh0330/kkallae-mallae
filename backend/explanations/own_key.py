@@ -7,6 +7,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+from django.http.request import split_domain_port
 from django.views.decorators.debug import sensitive_variables
 from rest_framework import status
 
@@ -16,6 +17,17 @@ from .providers import PROVIDERS
 
 _KEY = re.compile(r'[!-~]{8,400}')  # 공백과 제어 문자 없는 ASCII
 _sent = ContextVar('own_ai_key', default=None)
+_INSECURE = object()  # HTTPS가 아니어서 버린 키
+LOCAL_HOSTS = {'localhost', '127.0.0.1', '[::1]'}
+
+
+def _is_private(request):
+    """키가 오는 길에서 새지 않는지. HTTPS이거나, 이 컴퓨터 안에서 프록시 없이 온 요청이다."""
+    if request.is_secure():
+        return True
+    host = split_domain_port(request.META.get('HTTP_HOST') or request.META.get('SERVER_NAME', ''))[0]
+    return host in LOCAL_HOSTS and not any(
+        request.META.get(name) for name in ('HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED_PROTO', 'HTTP_FORWARDED'))
 
 
 @dataclass(frozen=True)
@@ -36,7 +48,8 @@ class OwnKeyMiddleware:
         key = request.META.pop('HTTP_X_AI_KEY', '').strip()
         provider = request.META.pop('HTTP_X_AI_PROVIDER', '').strip()
         model = request.META.pop('HTTP_X_AI_MODEL', '').strip()
-        token = _sent.set(OwnKey(provider, model, key) if key else None)
+        own = OwnKey(provider, model, key) if key else None
+        token = _sent.set(_INSECURE if own and not _is_private(request) else own)
         try:
             return self.get_response(request)
         finally:
@@ -44,10 +57,15 @@ class OwnKeyMiddleware:
 
 
 def current():
-    """이 요청에 실린 본인 키. 없으면 None, 형식이 틀리면 400."""
+    """이 요청에 실린 본인 키. 없으면 None, HTTPS가 아니거나 형식이 틀리면 400."""
     own = _sent.get()
     if own is None:
         return None
+    if own is _INSECURE:
+        raise AppAPIException(
+            '본인 AI 키는 HTTPS 주소에서만 쓸 수 있습니다. 주소가 https://로 시작하는지 확인해 주세요.',
+            code='AI_KEY_HTTPS', status_code=status.HTTP_400_BAD_REQUEST,
+        )
     if own.provider not in PROVIDERS or own.model not in PROVIDERS[own.provider].models or not _KEY.fullmatch(own.key):
         raise AppAPIException(
             '저장한 AI 키 설정을 쓸 수 없습니다. 내 정보에서 키를 다시 등록해 주세요.',

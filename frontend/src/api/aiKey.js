@@ -66,9 +66,18 @@ export function dropForeignAiKey() {
   if (aiKey.value && !isMine(aiKey.value)) removeAiKey()
 }
 
-// 보내기 직전에 부른다. 지금 로그인한 사람의 키가 아니면 지우고 요청을 멈춘다.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+const isPrivate = (url) => url.protocol === 'https:' || LOCAL_HOSTS.includes(url.hostname)
+
+// 보내기 직전에 부른다. 화면이나 서버 주소가 HTTPS가 아니면(이 컴퓨터 안은 제외) 키를 보내지 않는다.
+// 지금 로그인한 사람의 키가 아니면 지우고 요청을 멈춘다.
 // 키 없이 그대로 보내면 화면에는 "내 키"인데 하루 횟수가 줄어들기 때문이다.
-export function aiKeyHeaders(value) {
+export function aiKeyHeaders(value, apiUrl) {
+  const page = new URL(window.location.href)
+  if (![page, new URL(apiUrl, page)].every(isPrivate)) {
+    const notice = '본인 AI 키는 HTTPS 주소에서만 쓸 수 있습니다. 주소가 https://로 시작하는지 확인해 주세요.'
+    throw Object.assign(new Error(notice), { code: 'AI_KEY_HTTPS', notice })
+  }
   if (!isMine(value)) {
     removeAiKey()
     const notice = '로그인한 계정이 바뀌어 AI 키를 지우고 요청을 보내지 않았습니다. 다시 누르면 키 없이 하루 횟수를 씁니다.'
