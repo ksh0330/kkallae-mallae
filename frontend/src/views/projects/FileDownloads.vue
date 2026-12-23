@@ -14,7 +14,10 @@ const props = defineProps({
   runId: { type: Number, default: null },
   // 버튼 옆에 알릴 말. 없으면 빈 문자열
   warning: { type: String, default: '' },
+  // 창 안에서 분석을 시작할 수 있는 화면인지
+  canAnalyse: { type: Boolean, default: false },
 })
+const emit = defineEmits(['analyse'])
 
 const dialog = ref(null)
 const files = ref([])
@@ -26,6 +29,11 @@ const VISIBLE_WARNINGS = 3
 const source = ref({ converted: [], count: 1, edits: [] })
 let latest = 0
 
+const needsAnalysis = computed(() => props.canAnalyse && warnings.value.some(({ code }) => code === 'NOT_ANALYSED'))
+function analyse() {
+  dialog.value.close()
+  emit('analyse')
+}
 const ready = computed(() => files.value.filter((file) => file.content !== null))
 const baseName = computed(() => props.projectName.trim().replace(/[\\/:*?"<>|\s]+/g, '-'))
 
@@ -140,6 +148,9 @@ async function saveAll() {
         </ul>
       </details>
     </template>
+    <div v-if="!isLoading && needsAnalysis">
+      <button class="btn btn--small" type="button" @click="analyse"><AppIcon name="search" :size="16" />분석 시작</button>
+    </div>
     <div v-if="!isLoading && source.converted.length" class="small">
       <p><strong>{{ source.converted.join(', ') }}</strong> 파일은 직접 수정해야 합니다.</p>
       <ul v-if="source.edits.length" class="edits">

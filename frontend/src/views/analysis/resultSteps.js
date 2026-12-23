@@ -103,7 +103,7 @@ export function resultSteps(run) {
     const found = transitiveAffected(run)
     const names = found.slice(0, VISIBLE_PACKAGES).map((entry) => entry.package).join(', ')
     const unfixable = found.every((entry) => entry.findings.every((finding) => !finding.fixed_versions.length))
-    add('vulnerable', 'alert', unfixable ? '수정된 버전이 아직 없습니다' : '함께 설치되는 패키지 확인하기',
+    add('vulnerable', 'alert', unfixable ? '수정된 버전이 아직 없습니다' : '함께 설치되는 패키지의 취약점 확인하기',
       unfixable
         ? `파일에 없지만 함께 설치되는 ${names}의 취약점입니다. 새 버전을 기다리거나 대체 패키지를 검토하세요.`
         : `파일에 없지만 함께 설치되는 ${names}에 취약점이 있습니다.`,
