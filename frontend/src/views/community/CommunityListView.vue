@@ -116,10 +116,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
   <section class="stack">
     <div class="page-head">
       <h1 class="h1">커뮤니티</h1>
-      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main btn--cta" :to="writeLink">
+      <RouterLink v-if="authStore.isAuthenticated" class="btn btn--main write" :to="writeLink">
         <AppIcon name="edit" />글쓰기
       </RouterLink>
-      <button v-else class="btn btn--main btn--cta" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
+      <button v-else class="btn btn--main write" type="button" @click="loginDialog.open()"><AppIcon name="edit" />글쓰기</button>
     </div>
     <LoginDialog ref="loginDialog" text="글은 로그인하면 쓸 수 있습니다." :to="router.resolve(writeLink).fullPath" />
     <p class="lines muted">
@@ -207,9 +207,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
 </template>
 
 <style scoped>
+.write { min-height: var(--control); }
 .toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .sorts { display: flex; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-btn); }
-.sorts__item { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; background: var(--ground); color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.sorts__item { flex: 1 0 auto; min-height: calc(var(--control) - 2px); padding: 0 14px; border: 0; background: var(--ground); color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
 .sorts__item + .sorts__item { border-left: 1px solid var(--line); }
 .sorts__item:hover { background: var(--brand-tint); }
 .sorts__item[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
