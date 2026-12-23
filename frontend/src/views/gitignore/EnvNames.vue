@@ -5,6 +5,12 @@ import { showToast } from '@/composables/useToast'
 
 // .env.example에 넣을 환경 변수 이름을 고르거나 직접 더하고 뺀다. 값은 받지 않는다.
 const SERVICES = [
+  { key: 'service:kakao', label: '카카오' },
+  { key: 'service:naver', label: '네이버' },
+  { key: 'service:naver-map', label: '네이버 지도' },
+  { key: 'service:google-login', label: '구글 로그인' },
+  { key: 'service:google-maps', label: '구글 지도' },
+  { key: 'service:gms', label: 'GMS' },
   { key: 'openai', label: 'OpenAI' },
   { key: 'anthropic', label: 'Claude' },
   { key: 'google-genai', label: 'Gemini' },
