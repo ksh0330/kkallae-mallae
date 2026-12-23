@@ -3,6 +3,7 @@ import re
 from django.core.exceptions import ValidationError
 
 MAX_FILE_BYTES = 100 * 1024
+MAX_LOCK_BYTES = 2 * 1024 * 1024  # lock 파일에는 해시와 다운로드 주소가 들어 있어 크다
 MAX_FILE_LINES = 100
 SUPPORTED_PLATFORMS = ('windows', 'macos', 'linux')
 _PYTHON_VERSION = re.compile(r'(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}')
