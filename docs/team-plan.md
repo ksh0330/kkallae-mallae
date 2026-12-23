@@ -286,11 +286,12 @@ def evaluate_request(project, dependency_file, requirement): ...
 | PATCH, DELETE | `/api/community/posts/{id}/comments/{comment_id}/` | 김승현 | 작성자만. PATCH는 `{body}`이고 내용이 바뀌면 `is_edited`가 true. DELETE는 204. 답글이 있으면 내용만 지우고 `is_deleted: true`, `body: "삭제된 댓글입니다"`, `author: {id: null, username: ""}`로 남으며 `comment_count`에서 빠진다. 마지막 답글까지 지우면 함께 없어진다 |
 | PUT, DELETE | `/api/community/posts/{id}/like/` | 김승현 | 반복 호출해도 결과가 같음. `{is_liked, like_count}` 반환 |
 | POST | `/api/ai/explanations/` | 김승현 | 실패하면 503, 판정 화면은 정상 표시. 아래 참고 |
+| GET | `/api/ai/explanations/?target=&id=` | 하연주 | 저장된 설명만 조회. `{explanation}`이고 없으면 `null`. AI를 부르지 않고 횟수도 세지 않음. 팀원이 아니면 404 |
 | GET | `/api/ai/status/` | 김승현 | `{enabled, own_key_enabled}`. `enabled`가 `false`여도 `own_key_enabled`가 `true`이고 본인 키가 있으면 쓸 수 있음. 둘 다 아니면 화면에서 버튼을 숨김 |
 | POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 프로젝트를 만들지 않음. 답은 AI 호출 기록에 저장 |
 | GET, POST | `/api/ai/personal-ideas/` | 김승현 | GET은 추천 근거 `{projects[], interests[]}`(내 최근 프로젝트 이름 5개까지, 고를 수 있는 관심 분야)이며 AI를 부르지 않음. POST는 본문 `interests[]`(프로젝트가 있으면 쓰지 않음). `{ideas: [{name, why, description, features[], packages[]}]}` 최대 5개. 근거가 없으면 400 |
 | POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
-| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
+| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, resets_at, next_at, is_service_full}`. 매일 0시(Asia/Seoul)에 한도 전체를 초기화하고 `resets_at`은 다음 초기화 시각. `next_at`은 쓴 횟수가 있을 때만 같은 시각 |
 
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
 
@@ -299,8 +300,12 @@ def evaluate_request(project, dependency_file, requirement): ...
 ### AI 설명
 
 - 요청: `{"target": "analysis" 또는 "package_request", "id": 1}`. 근거는 받지 않고 서버가 저장된 판정을 읽습니다. 팀원이 아니면 404입니다.
-- 응답(200): `{target, id, summary, points[], next_steps[], created_at}`. 같은 근거의 설명은 저장한 것을 다시 씁니다.
-- 분석 설명의 `summary`는 분석 상세의 `recommendation`이 고른 안을 추천합니다. 다른 안을 추천하는 답은 버립니다. AI가 실패하면 화면은 `recommendation`의 `title`과 `reasons`를 보여 줍니다. 프롬프트와 실제 답: [`ai-plan-prompt.md`](ai-plan-prompt.md)
+- 응답(200): `{target, id, conclusion, packages[], package_count, cautions[], next_steps[], summary, points[], is_old_format, created_at}`. 같은 근거의 설명은 저장한 것을 다시 씁니다.
+- `packages[]`는 `{name, from, to, environments?, reason}`입니다. 이름과 버전은 서버가 고른 안과 똑같아야 하고 AI는 이유만 씁니다. `package_count`는 바뀌는 패키지 전체 수입니다.
+- `summary`는 `conclusion`, `points`는 `cautions`와 같습니다. 예전 화면을 위해 남겼습니다.
+- 형식이 틀리면 한 번만 다시 요청합니다. 그래도 틀리면 읽을 수 있는 글만 `summary`, `points`, `next_steps`로 주고 `conclusion`, `packages`, `cautions`는 넣지 않습니다. 이때와 예전에 저장한 설명은 화면이 글로 보여 줍니다. 예전 설명은 `is_old_format`이 `true`입니다.
+- 본인 키로 불러도 형식과 검사가 같습니다.
+- 분석 설명의 `conclusion`은 분석 상세의 `recommendation`이 고른 안을 추천합니다. 다른 안을 추천하는 답은 버립니다. AI가 실패하면 화면은 `recommendation`의 `title`과 `reasons`를 보여 줍니다. 프롬프트와 실제 답: [`ai-plan-prompt.md`](ai-plan-prompt.md)
 - 503의 `code`: `AI_DISABLED`, `AI_NOT_CONFIGURED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `AI_LIMIT_EXCEEDED`, `AI_IN_PROGRESS`
 - AI에는 판정, 이유 코드, 패키지와 버전, 취약점 ID 같은 정형 값만 보냅니다. 답변에 근거에 없는 취약점 ID나 버전이 있으면 그 항목을 버립니다.
 - `.env`의 `AI_EXPLANATION_ENABLED=True`일 때만 동작하며 기본값은 꺼짐입니다. 시간과 횟수 제한은 `AI_EXPLANATION_TIMEOUT_SECONDS`, `AI_EXPLANATION_USER_DAILY_LIMIT`, `AI_EXPLANATION_DAILY_LIMIT`, 모델은 `GMS_API_BASE_URL`, `GMS_MODEL`, `GMS_API_KEY`로 바꿉니다.

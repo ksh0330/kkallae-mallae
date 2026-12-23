@@ -1,4 +1,4 @@
-# Netlify에는 Vue 화면만 올린다. 순서와 이유는 docs/deployment.md에 있다.
+# Netlify에는 Vue 화면만 올린다. 순서와 이유는 docs/deploy.md에 있다.
 # 가입 규칙(backend/accounts/signup_rules.json)과 한국어 설명(backend/packages/plain_names.json)을 함께 읽으므로 frontend 폴더만 따로 올리면 빌드되지 않는다.
 [build]
   base = "frontend"

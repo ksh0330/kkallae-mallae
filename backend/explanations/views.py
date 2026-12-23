@@ -15,7 +15,8 @@ from projects.models import PackageRequest
 from . import gms, own_key, providers
 from .evidence import analysis_evidence, package_request_evidence
 from .ideas import INTERESTS, recent_projects, suggest_packages, suggest_personal, suggest_projects
-from .services import ensure_enabled, explain, is_available, own_key_failure, usage
+from .prompt import PROMPT_VERSION
+from .services import ensure_enabled, explain, find_explanation, is_available, own_key_failure, usage
 
 TARGETS = {
     'analysis': (AnalysisRun, analysis_evidence),
@@ -31,8 +32,8 @@ class ExplanationRequestSerializer(serializers.Serializer):
 
 
 class ExplanationView(APIView):
-    def post(self, request):
-        serializer = ExplanationRequestSerializer(data=request.data)
+    def _target(self, request, data):
+        serializer = ExplanationRequestSerializer(data=data)
         serializer.is_valid(raise_exception=True)
         target, pk = serializer.validated_data['target'], serializer.validated_data['id']
         model, build_evidence = TARGETS[target]
@@ -40,10 +41,23 @@ class ExplanationView(APIView):
         if instance is None:
             raise Http404
         get_project_or_404(request.user, instance.project_id)
-        explanation = explain(request.user, build_evidence(instance))
-        return Response({
-            'target': target, 'id': pk, **explanation.content, 'created_at': explanation.created_at,
-        })
+        return {'target': target, 'id': pk}, instance, build_evidence
+
+    def _answer(self, asked, explanation):
+        return {
+            **asked, **explanation.content, 'created_at': explanation.created_at,
+            'is_old_format': explanation.prompt_version != PROMPT_VERSION,
+        }
+
+    def get(self, request):
+        """저장된 설명만 찾는다. AI를 부르지 않고, 없으면 explanation이 null이다."""
+        asked, instance, build_evidence = self._target(request, request.query_params)
+        saved = find_explanation(build_evidence(instance), build_evidence(instance, old=True))
+        return Response({'explanation': self._answer(asked, saved) if saved else None})
+
+    def post(self, request):
+        asked, instance, build_evidence = self._target(request, request.data)
+        return Response(self._answer(asked, explain(request.user, build_evidence(instance))))
 
 
 class ExplanationStatusView(APIView):

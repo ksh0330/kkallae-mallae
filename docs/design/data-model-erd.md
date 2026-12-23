@@ -619,7 +619,7 @@ AI를 호출한 기록입니다. 분석 결과나 추가 요청 하나를 통째
 | `status` | Char(10), 기본 `pending` | `pending` / `succeeded` / `failed` |
 | `error_code` | Char(50) | |
 | `content` | JSON | 설명은 `summary`, `points`, `next_steps`. 프로젝트 제안과 맞춤 추천은 `ideas`(맞춤 추천에는 이유 `why`도 있음), 패키지 제안은 `packages` |
-| `created_at` | DateTime, index | 최근 24시간의 호출 횟수 계산에 사용 |
+| `created_at` | DateTime, index | 오늘(한국 시간 0시부터)의 호출 횟수 계산에 사용 |
 
 분석 결과나 추가 요청을 가리키는 FK는 없습니다. 근거가 같으면 `evidence_key`로 저장된 답을 찾아 다시 씁니다.
 
@@ -660,7 +660,7 @@ fixture를 만들 때 한글 Windows에서는 `PYTHONUTF8=1`을 설정해야 합
 
 `develop`에서 `loaddata catalog`로 새 DB를 채운 결과는 174,339건, 약 55초, DB 약 56MB입니다(2026-12-22, Windows, SQLite).
 
-**검증하지 않은 것:** 대응 상태 변경은 구현하지 않았습니다. PostgreSQL은 16에서 테스트와 적재만 확인했습니다([`deployment.md`](../deployment.md)).
+**검증하지 않은 것:** 대응 상태 변경은 구현하지 않았습니다. PostgreSQL은 16에서 테스트와 적재만 확인했습니다([`deploy.md`](../deploy.md)).
 
 ## 9. 나중에 추가할 수 있는 테이블
 

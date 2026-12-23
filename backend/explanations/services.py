@@ -12,10 +12,9 @@ from config.exceptions import AppAPIException
 
 from . import gms, own_key, providers
 from .models import AIExplanation
-from .prompt import PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer
+from .prompt import OLD_PROMPT_VERSION, PROMPT_VERSION, InvalidExplanation, build_messages, parse_answer, parse_text
 
 Status = AIExplanation.Status
-LIMIT_WINDOW = timedelta(hours=24)
 # 본인 키는 하루 한도가 없지만, 서버를 거쳐 가므로 짧은 시간에 몰아 부르지 못하게 한다.
 OWN_KEY_WINDOW, OWN_KEY_LIMIT = timedelta(minutes=1), 10
 
@@ -34,14 +33,22 @@ def _unavailable(code, message):
     return AppAPIException(message, code=code, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
-def _evidence_key(version, evidence, own=None):
-    model = f'{own.provider}/{own.model}' if own else settings.GMS_MODEL.strip()
+def _evidence_key(version, evidence, model):
     value = json.dumps([version, model, evidence], ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
+def _model(own=None):
+    return f'{own.provider}/{own.model}' if own else settings.GMS_MODEL.strip()
+
+
 def _find_saved(key):
     return AIExplanation.objects.filter(evidence_key=key, status=Status.SUCCEEDED).first()
+
+
+def _day_start(moment):
+    """횟수를 세기 시작하는 0시. TIME_ZONE(Asia/Seoul) 기준이다."""
+    return timezone.localtime(moment).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _reserve(user, key, version, fallback, own=None):
@@ -64,10 +71,11 @@ def _reserve(user, key, version, fallback, own=None):
                 if burst.count() > OWN_KEY_LIMIT:
                     raise _unavailable('AI_TOO_FAST', '짧은 시간에 AI를 너무 많이 불렀습니다. 1분 뒤에 다시 시도하세요.')
                 return row
-            recent = AIExplanation.objects.filter(created_at__gt=now - LIMIT_WINDOW, own_key=False)
-            if recent.filter(user=user).count() > settings.AI_EXPLANATION_USER_DAILY_LIMIT:
-                raise _unavailable('AI_LIMIT_EXCEEDED', f'최근 24시간 동안 쓸 수 있는 AI 횟수를 모두 썼습니다. {fallback}')
-            if recent.count() > settings.AI_EXPLANATION_DAILY_LIMIT:
+            # 0시를 넘기는 순간에도 이 행이 속한 날의 횟수를 센다.
+            today = AIExplanation.objects.filter(created_at__gte=_day_start(row.created_at), own_key=False)
+            if today.filter(user=user).count() > settings.AI_EXPLANATION_USER_DAILY_LIMIT:
+                raise _unavailable('AI_LIMIT_EXCEEDED', f'오늘 쓸 수 있는 AI 횟수를 모두 썼습니다. 매일 0시에 초기화됩니다. {fallback}')
+            if today.count() > settings.AI_EXPLANATION_DAILY_LIMIT:
                 raise _unavailable('AI_LIMIT_EXCEEDED', f'지금은 AI 사용이 많아 더 요청할 수 없습니다. {fallback}')
     except IntegrityError:
         return None
@@ -83,30 +91,44 @@ def _finish(row, new_status, *, error_code='', content=None):
 
 
 def usage(user):
-    """최근 24시간 동안 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
-    since, limit = timezone.now() - LIMIT_WINDOW, settings.AI_EXPLANATION_USER_DAILY_LIMIT
-    recent = AIExplanation.objects.filter(created_at__gt=since, own_key=False)
-    times = list(recent.filter(user=user).order_by('created_at').values_list('created_at', flat=True))
-    next_at = None
-    if times and limit > 0:
-        # 한도를 다 썼으면 다시 쓸 수 있게 되는 시각, 아니면 횟수가 하나 돌아오는 시각
-        next_at = times[max(0, len(times) - limit)] + LIMIT_WINDOW
+    """오늘 0시부터 이 계정이 AI를 쓴 횟수. 실패해도 세고, 서버가 다시 묻거나 저장된 답을 볼 때는 더 세지 않는다."""
+    since, limit = _day_start(timezone.now()), settings.AI_EXPLANATION_USER_DAILY_LIMIT
+    resets_at = since + timedelta(days=1)
+    today = AIExplanation.objects.filter(created_at__gte=since, own_key=False)
+    used = today.filter(user=user).count()
     return {
         'enabled': is_available(), 'own_key_enabled': settings.AI_EXPLANATION_ENABLED,
-        'limit': limit, 'used': len(times), 'remaining': max(0, limit - len(times)),
-        'next_at': next_at, 'is_service_full': recent.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
+        'limit': limit, 'used': used, 'remaining': max(0, limit - used), 'resets_at': resets_at,
+        # 쓴 횟수가 돌아오는 시각. 쓴 것이 없으면 null
+        'next_at': resets_at if used and limit > 0 else None,
+        'is_service_full': today.count() >= settings.AI_EXPLANATION_DAILY_LIMIT,
     }
 
 
-def _ask(messages, parse, own):
-    """검사를 통과한 답. 통과하지 못하면 한 번만 다시 묻는다. 호출이 실패하면 다시 묻지 않는다."""
-    def complete():
-        return providers.complete(own, messages) if own else gms.complete(messages)
+def _ask(messages, parse, own, rescue=None):
+    """검사를 통과한 답. 통과하지 못하면 한 번만 다시 묻는다. 첫 호출이 실패하면 다시 묻지 않는다.
+
+    다시 물어도 안 되면 rescue로 받은 답을 다르게 읽어 보고, 그것도 안 되면 실패로 끝낸다.
+    """
+    answers = []
+
+    def attempt():
+        answers.append(providers.complete(own, messages) if own else gms.complete(messages))
+        return parse(answers[-1])
 
     try:
-        return parse(complete())
+        return attempt()
     except InvalidExplanation:
-        return parse(complete())
+        pass
+    try:
+        return attempt()
+    except (InvalidExplanation, gms.GMSError):
+        for answer in reversed(answers) if rescue else []:
+            try:
+                return rescue(answer)
+            except InvalidExplanation:
+                continue
+        raise
 
 
 def own_key_failure(own, code):
@@ -122,7 +144,7 @@ def own_key_failure(own, code):
     return _unavailable(*known[code]) if code in known else None
 
 
-def generate(user, evidence, *, version, messages, parse, subject, fallback):
+def generate(user, evidence, *, version, messages, parse, subject, fallback, rescue=None):
     """AI의 답을 parse로 검사해 저장한 AIExplanation을 반환한다. 만들 수 없으면 503 예외를 낸다.
 
     subject는 오류 문구에 쓸 이름, fallback은 AI 없이 할 수 있는 일이다. 모든 AI 기능이 같은 횟수를 나눠 쓴다.
@@ -132,7 +154,7 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback):
     if not own and not gms.is_configured():
         raise _unavailable('AI_NOT_CONFIGURED', f'{subject}을 사용할 수 없습니다.')
 
-    key = _evidence_key(version, evidence, own)
+    key = _evidence_key(version, evidence, _model(own))
     saved = _find_saved(key)
     if saved:
         return saved
@@ -144,7 +166,7 @@ def generate(user, evidence, *, version, messages, parse, subject, fallback):
             return saved
         raise _unavailable('AI_IN_PROGRESS', f'{subject}을 만드는 중입니다. 잠시 후 다시 눌러 주세요.')
     try:
-        content = _ask(messages, parse, own)
+        content = _ask(messages, parse, own, rescue)
     except gms.GMSError as exc:
         _finish(row, Status.FAILED, error_code=exc.code)
         if own and (failure := own_key_failure(own, exc.code)):
@@ -167,5 +189,18 @@ def explain(user, evidence):
     return generate(
         user, evidence, version=PROMPT_VERSION, messages=build_messages(evidence),
         parse=lambda answer: parse_answer(answer, evidence),
-        subject='AI 설명', fallback='판정 결과는 그대로 볼 수 있습니다.',
+        rescue=lambda answer: parse_text(answer, evidence), subject='AI 설명', fallback='판정 결과는 그대로 볼 수 있습니다.',
     )
+
+
+def find_explanation(evidence, old_evidence):
+    """같은 근거로 이미 만든 설명. AI를 부르지 않고 횟수도 세지 않는다. 없으면 None.
+
+    새 형식을 먼저, 그다음 GMS로 만든 것을 먼저 고른다. 근거가 같으면 누가 어느 키로 만들었는지와 관계없이 쓸 수 있다.
+    """
+    models = [_model(), *(f'{name}/{model}' for name, provider in providers.PROVIDERS.items() for model in provider.models)]
+    keys = [
+        _evidence_key(version, data, model)
+        for version, data in ((PROMPT_VERSION, evidence), (OLD_PROMPT_VERSION, old_evidence)) for model in models]
+    saved = AIExplanation.objects.filter(evidence_key__in=keys, status=Status.SUCCEEDED)
+    return min(saved, key=lambda row: keys.index(row.evidence_key), default=None)

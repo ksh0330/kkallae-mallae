@@ -33,10 +33,10 @@ def _get_list(name: str, default: str = '') -> list[str]:
 
 DEBUG = _get_bool('DJANGO_DEBUG', default=True)
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not DEBUG and SECRET_KEY in ('', 'change-me'):
+    # 저장소에 공개된 값(.env.example의 예시 포함)으로 배포되지 않게 한다.
+    raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 직접 만든 값으로 설정해야 합니다.')
 if not SECRET_KEY:
-    if not DEBUG:
-        # 저장소에 공개된 개발용 값으로 배포되지 않게 한다.
-        raise ImproperlyConfigured('DJANGO_DEBUG=False이면 DJANGO_SECRET_KEY를 설정해야 합니다.')
     SECRET_KEY = 'django-insecure-dev-only-change-before-production'
 ALLOWED_HOSTS = _get_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 # Render가 서비스마다 자동으로 넣어 주는 주소
@@ -186,7 +186,7 @@ GMS_MODEL = os.getenv('GMS_MODEL', '')
 # 이 값을 받지 않는 모델도 있어, 정하지 않았으면 gpt-6 계열에만 low를 보낸다.
 GMS_REASONING_EFFORT = os.getenv('GMS_REASONING_EFFORT', 'low' if GMS_MODEL.startswith('gpt-6') else '')
 
-# AI 설명. 켜지 않으면 GMS를 호출하지 않는다. 횟수는 최근 24시간 기준이다.
+# AI 설명. 켜지 않으면 GMS를 호출하지 않는다. 횟수는 매일 0시(TIME_ZONE)에 초기화한다.
 AI_EXPLANATION_ENABLED = _get_bool('AI_EXPLANATION_ENABLED', default=False)
 AI_EXPLANATION_TIMEOUT_SECONDS = int(os.getenv('AI_EXPLANATION_TIMEOUT_SECONDS') or 30)
 AI_EXPLANATION_USER_DAILY_LIMIT = int(os.getenv('AI_EXPLANATION_USER_DAILY_LIMIT') or 50)

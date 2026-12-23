@@ -29,7 +29,7 @@ pip install -r backend/requirements.txt
 cp .env.example .env
 ```
 
-배포 서버에서는 `requirements-prod.txt`를 설치하고 `DATABASE_URL`로 PostgreSQL에 연결합니다. 순서와 환경 변수는 [배포 안내](../docs/deployment.md)에 있습니다.
+배포 서버에서는 `requirements-prod.txt`를 설치하고 `DATABASE_URL`로 PostgreSQL에 연결합니다. 순서와 환경 변수는 [배포 안내](../docs/deploy.md)에 있습니다.
 
 마이그레이션, 테스트 및 개발 서버 실행:
 

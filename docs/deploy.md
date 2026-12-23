@@ -1,6 +1,6 @@
 # 배포 안내
 
-> 2026-12-22 기준입니다. 코드와 설정은 준비했고 **실제로 배포하지는 않았습니다.** 요금과 제한은 그날 공식 문서에서 확인했으며 바뀔 수 있습니다.
+> 2026-12-23에 설정을 다시 점검했습니다. 요금과 제한은 2026-12-22 기준입니다. 코드와 설정은 준비했고 **실제로 배포하지는 않았습니다.** 요금과 제한은 공식 문서에서 확인했으며 바뀔 수 있습니다.
 
 ## 추천 구성
 
@@ -71,13 +71,23 @@ Remove-Item Env:DATABASE_URL
 | 변수 | 배포 값 |
 |---|---|
 | `DJANGO_DEBUG` | `False`. HTTPS 이동, 보안 쿠키, 정적 파일 제공, 오류 로그가 함께 켜짐 |
-| `DJANGO_SECRET_KEY` | Render가 자동으로 만듦. 없으면 서버가 시작하지 않음 |
+| `DJANGO_SECRET_KEY` | Render가 자동으로 만듦. 없거나 예시 값(`change-me`)이면 서버가 시작하지 않음 |
 | `DATABASE_URL` | PostgreSQL 연결 주소 |
 | `DJANGO_ALLOWED_HOSTS` | Render 주소는 자동으로 추가됨. 다른 도메인을 쓸 때만 입력 |
 | `CORS_ALLOWED_ORIGINS` | 화면 주소 |
+| `GMS_API_KEY`, `GMS_MODEL`, `AI_EXPLANATION_ENABLED` | AI 설명을 쓸 때만 |
 | `VITE_API_BASE_URL` | Netlify에 입력하는 API 주소. 브라우저에 공개됨 |
 
 나머지는 `.env.example`에 있습니다. 비밀값은 저장소가 아니라 각 서비스의 환경 변수 화면에만 넣습니다.
+
+## `check --deploy` 결과
+
+2026-12-23에 배포 설정으로 실행했습니다. 오류는 없고 경고 2개가 남습니다. 둘 다 일부러 켜지 않았습니다.
+
+| 경고 | 켜지 않은 이유 |
+|---|---|
+| W005 `SECURE_HSTS_INCLUDE_SUBDOMAINS` | 하위 주소까지 모두 HTTPS로 강제하는 설정. 우리 도메인을 따로 살 때 결정 |
+| W021 `SECURE_HSTS_PRELOAD` | 브라우저의 HTTPS 전용 목록에 등록할 때만 필요하고 되돌리기 어려움 |
 
 ## 데이터
 
@@ -88,6 +98,7 @@ Remove-Item Env:DATABASE_URL
 ## 확인한 것과 하지 않은 것
 
 - 확인: PostgreSQL 16에서 백엔드 테스트 통과, 빈 DB 적재와 정합성 검사, 리눅스에서 `gunicorn`으로 가입부터 분석까지 실행, HTTPS 이동, 허용하지 않은 주소 거부, 관리자 화면 CSS.
+- 로그인 실패 제한은 프록시가 보낸 접속 주소로 셉니다. 실제 서버에서 주소를 꾸며 피할 수 없는지는 배포한 뒤 확인해야 합니다.
 - 하지 않음: 실제 Render·Neon·Netlify 배포, `netlify.toml`과 `render.yaml`을 각 서비스가 읽는지, 여러 명이 동시에 쓰는 부하.
 
 ## 출처
