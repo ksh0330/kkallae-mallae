@@ -23,9 +23,12 @@ const { isPending, message, fields, submit } = useSubmit((status) => {
 
 <template>
   <form class="stack" @submit.prevent="submit($event.submitter.value)">
+    <p v-if="request.can_approve && request.verdict_detail?.resolved_version" class="small">
+      확인한 버전: <strong>{{ request.verdict_detail.resolved_version }}</strong>
+    </p>
     <FormField
       v-model="note"
-      label="결정 메모"
+      label="메모 (거절할 때 필수)"
       name="decision_note"
       rows="2"
       maxlength="1000"

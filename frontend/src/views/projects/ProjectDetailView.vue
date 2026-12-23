@@ -53,7 +53,7 @@ const reportRunId = computed(() => {
   return run && run.status !== 'failed' ? run.id : null
 })
 const downloadWarning = computed(() => {
-  if (!reportRunId.value) return '지금 파일은 아직 분석하지 않았어요.'
+  if (!reportRunId.value) return '지금 파일과 팀 환경으로는 아직 분석하지 않았어요.'
   if (!affectedRunId.value) return ''
   return analysis.value && isUnfixable(analysis.value)
     ? '고친 버전이 아직 없는 취약점이 남아 있어요.'
@@ -207,6 +207,7 @@ watch(() => props.projectId, load, { immediate: true })
           :key="`analyses-${projectId}`"
           :project-id="projectId"
           :latest-file="project.latest_dependency_file"
+          :project="project"
           @change="runs = $event"
           @running="isAnalysing = $event"
         />
