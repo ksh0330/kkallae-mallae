@@ -6,6 +6,7 @@ import { useSubmit } from '@/composables/useSubmit'
 import AiUse from '@/views/analysis/AiUse.vue'
 import { PLATFORM } from '@/views/analysis/labels'
 import AppIcon from './AppIcon.vue'
+import ExternalLink from './ExternalLink.vue'
 import SentenceLines from './SentenceLines.vue'
 import TaskProgress from './TaskProgress.vue'
 
@@ -16,6 +17,8 @@ const props = defineProps({
   target: { type: String, required: true },
   targetId: { type: Number, required: true },
 })
+
+const SEVERITY_TEXT = { CRITICAL: '매우 심각', HIGH: '심각도 높음', MODERATE: '심각도 보통', LOW: '심각도 낮음' }
 
 const isEnabled = ref(false)
 const isReady = ref(false)
@@ -73,6 +76,33 @@ onMounted(async () => {
       <div v-if="explanation && hasFormat" class="answer">
         <p class="conclusion"><SentenceLines :text="explanation.conclusion" /></p>
 
+        <section v-if="explanation.vulnerabilities?.length" class="part">
+          <h3 class="part__title">어떤 취약점인가요</h3>
+          <ul class="vulns">
+            <li v-for="item in explanation.vulnerabilities" :key="item.ids.join()" class="vuln">
+              <p class="vuln__head">
+                <strong>{{ item.package }}</strong>
+                <span class="info-tag">{{ SEVERITY_TEXT[item.severity] ?? '심각도 미확인' }}</span>
+                <span v-if="item.existing" class="info-tag">요청 전부터 있던 것</span>
+              </p>
+              <p><SentenceLines :text="item.problem" /></p>
+              <dl class="facts small">
+                <template v-if="item.when"><dt>언제 위험해요</dt><dd>{{ item.when }}</dd></template>
+                <template v-if="item.impact"><dt>생길 수 있는 일</dt><dd>{{ item.impact }}</dd></template>
+                <dt>고친 버전</dt>
+                <dd>{{ item.fixed_versions.length ? item.fixed_versions.join(', ') : '등록된 고친 버전이 없어요' }}</dd>
+              </dl>
+              <details class="more small">
+                <summary>번호와 원문</summary>
+                <p class="vuln__ids">
+                  <ExternalLink v-for="id in item.ids" :key="id" :href="`https://osv.dev/vulnerability/${encodeURIComponent(id)}`">{{ id }}</ExternalLink>
+                </p>
+              </details>
+            </li>
+          </ul>
+          <p v-if="explanation.more_vulnerabilities" class="small muted">덜 심각한 {{ explanation.more_vulnerabilities }}개는 패키지별 결과에서 볼 수 있어요.</p>
+        </section>
+
         <section v-if="explanation.packages.length" class="part">
           <h3 class="part__title">바꿀 패키지</h3>
           <table class="table table--cards changes">
@@ -112,6 +142,9 @@ onMounted(async () => {
           </ul>
         </section>
         <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다.</p>
+        <p v-if="isEnabled && explanation.is_old_format && !isPending">
+          <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />취약점 설명까지 다시 만들기<AiUse /></button>
+        </p>
       </div>
 
       <div v-else-if="explanation" class="panel stack plain">
@@ -136,6 +169,10 @@ onMounted(async () => {
 
 <style scoped>
 .answer { display: grid; gap: 24px; min-width: 0; }
+.vulns { display: grid; gap: 16px; max-width: 44em; margin: 0; padding: 0; list-style: none; }
+.vuln { display: grid; gap: 6px; padding-left: 12px; border-left: 3px solid var(--brand); overflow-wrap: anywhere; }
+.vuln__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.vuln__ids { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .conclusion { max-width: 34em; margin: 0; font-size: var(--fs-key); font-weight: 700; line-height: 1.45; }
 .part { display: grid; gap: 8px; min-width: 0; }
 .part__title { margin: 0; font-size: var(--fs-lead); font-weight: 700; }

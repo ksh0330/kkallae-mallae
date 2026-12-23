@@ -17,6 +17,7 @@ from .evidence import analysis_evidence, package_request_evidence
 from .ideas import INTERESTS, recent_projects, suggest_packages, suggest_personal, suggest_projects
 from .prompt import PROMPT_VERSION
 from .services import ensure_enabled, explain, find_explanation, is_available, own_key_failure, usage
+from .vulnerability_notes import vulnerability_notes
 
 TARGETS = {
     'analysis': (AnalysisRun, analysis_evidence),
@@ -57,7 +58,8 @@ class ExplanationView(APIView):
 
     def post(self, request):
         asked, instance, build_evidence = self._target(request, request.data)
-        return Response(self._answer(asked, explain(request.user, build_evidence(instance))))
+        notes = vulnerability_notes(asked['target'], instance)
+        return Response(self._answer(asked, explain(request.user, build_evidence(instance), notes)))
 
 
 class ExplanationStatusView(APIView):
