@@ -16,9 +16,14 @@ const router = createRouter({
     ...analysisRoutes,
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { title: '없는 페이지' } },
   ],
-  // 다른 화면이나 다른 쪽으로 가면 맨 위부터, 뒤로 가면 보던 위치부터 보여준다.
+  // 다른 화면이나 다른 쪽으로 가면 맨 위부터, 뒤로 가면 보던 위치부터, #이름이 있으면 그 구역부터 보여준다.
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
+    const target = to.hash && document.getElementById(to.hash.slice(1))
+    if (target) {
+      target.scrollIntoView()
+      return false
+    }
     return to.path !== from.path || to.query.page !== from.query.page ? { top: 0 } : undefined
   },
 })

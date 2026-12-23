@@ -2,6 +2,7 @@
 import { reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthImage from '@/components/AuthImage.vue'
+import AuthLead from '@/components/AuthLead.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useFocusInvalid } from '@/composables/useFocusInvalid'
@@ -26,11 +27,11 @@ const { formRef, send } = useFocusInvalid(submit)
     <div class="auth__body">
       <div class="stack">
         <h1 class="h1">로그인</h1>
-        <p class="muted auth__lead">
-          <span>깔기 전에 확인하세요.</span>
-          <span>우리 팀에 맞는 버전인지, 알려진 취약점은 없는지.</span>
+        <AuthLead />
+        <p v-if="authStore.isExpired" class="lines" role="status">
+          <span>로그인이 풀렸습니다. </span>
+          <span>다시 로그인하세요. </span>
         </p>
-        <p v-if="authStore.isExpired" role="status">로그인이 만료되었습니다. 다시 로그인하세요.</p>
       </div>
 
       <form ref="formRef" class="auth__form" @submit.prevent="send">

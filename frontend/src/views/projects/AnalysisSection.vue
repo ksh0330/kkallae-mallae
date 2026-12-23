@@ -2,11 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import { isTimeout, parseApiError } from '@/api/errors'
 import { listAnalyses, runAnalysis } from '@/api/projects'
+import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { useSubmit } from '@/composables/useSubmit'
-import { RUN_STATUS, runSummary } from '@/views/analysis/labels'
+import { RUN_STATUS, runErrorMessage } from '@/views/analysis/labels'
+import StatusTag from '@/views/packages/StatusTag.vue'
 import { formatDateTime } from './format'
+import { runSegments } from './nextSteps'
+import StatusBar from './StatusBar.vue'
 
 const PAGE_SIZE = 5
 
@@ -57,7 +62,7 @@ const { isPending, message, fields, submit } = useSubmit(async () => {
   } catch (error) {
     if (!isTimeout(error)) throw error
     notice.value =
-      '응답이 늦어지고 있습니다. 서버에서 분석이 끝났을 수 있어 목록을 다시 불러왔습니다. 결과가 없으면 잠시 후 새로고침하세요.'
+      '응답이 늦어 목록을 다시 불러왔습니다. 결과가 아직 없으면 잠시 후 새로고침하세요.'
   }
   page.value = 1
   await load()
@@ -76,20 +81,22 @@ load()
 <template>
   <section class="section stack">
     <h2 class="h2">취약점 분석</h2>
-    <p class="small muted">의존성 파일의 패키지에 알려진 보안 결함이 있는지 찾고, 바꿀 버전을 제안합니다.</p>
+    <p class="small muted">알려진 보안 결함이 있는 패키지를 찾고, 바꿀 버전을 제안합니다.</p>
     <p v-if="!latestFileId" class="state">의존성 파일을 올리면 분석할 수 있습니다.</p>
     <template v-else>
-      <p v-if="isOutdated">최신 의존성 파일은 아직 분석하지 않았습니다.</p>
+      <p v-if="isOutdated" class="info-tags">
+        <span class="info-tag"><AppIcon name="info" :size="16" />최신 의존성 파일은 아직 분석하지 않음</span>
+      </p>
       <div class="actions">
         <button class="btn btn--main" type="button" :disabled="isPending" @click="submit()">
-          {{ isPending ? '분석 중…' : '분석 실행' }}
+          <AppIcon name="search" />{{ isPending ? '분석 중…' : '분석 실행' }}
         </button>
       </div>
       <p v-if="isPending" class="lines small muted" role="status">
         <span>최신 의존성 파일을 분석하고 있습니다. </span>
-        <span>30초 넘게 걸릴 수 있습니다. </span>
+        <span>30초 이상 걸릴 수 있습니다. </span>
       </p>
-      <p v-else-if="notice" role="status">{{ notice }}</p>
+      <p v-else-if="notice" role="status"><SentenceLines :text="notice" /></p>
       <ErrorText v-if="message">{{ fields.dependency_file?.join(' ') || message }}</ErrorText>
     </template>
 
@@ -102,10 +109,19 @@ load()
       <h3>분석 결과 {{ runs.length }}개</h3>
       <ul>
         <li v-for="run in pageRuns" :key="run.id" class="reason">
-          <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
-            {{ formatDateTime(run.created_at) }} 결과 보기
-          </RouterLink>
-          <span>{{ RUN_STATUS[run.status]?.text ?? run.status }} · {{ runSummary(run) }}</span>
+          <p class="run">
+            <RouterLink :to="{ name: 'analysis-detail', params: { analysisId: run.id } }">
+              {{ formatDateTime(run.created_at) }} 결과 보기
+            </RouterLink>
+            <StatusTag :tone="RUN_STATUS[run.status]?.tone ?? 'unknown'">
+              {{ RUN_STATUS[run.status]?.text ?? run.status }}
+            </StatusTag>
+          </p>
+          <p v-if="run.status === 'failed'" class="small">{{ runErrorMessage(run.error_code) }}</p>
+          <template v-else>
+            <p class="small muted">패키지 {{ run.summary.items }}개</p>
+            <StatusBar :segments="runSegments(run.summary)" />
+          </template>
         </li>
       </ul>
       <AppPagination v-model:page="page" :total-pages="totalPages" label="분석 결과 페이지" />
@@ -113,3 +129,12 @@ load()
     <p v-else-if="latestFileId" class="state">아직 분석한 결과가 없습니다.</p>
   </section>
 </template>
+
+<style scoped>
+.run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+</style>

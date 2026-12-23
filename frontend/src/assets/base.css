@@ -53,15 +53,24 @@ body { margin: 0; }
 .pkg { font-variant-numeric: tabular-nums; }
 /* 한글은 코드 안에서도 본문 글꼴로 */
 .app :is(code, pre) { font-family: Consolas, Menlo, "Pretendard Variable", Pretendard, monospace; }
-/* 긴 설명: 의미 단위로 줄을 나눈다. 휴대폰에서는 너비에 맞춰 흐른다. */
-:where(.app) p { text-wrap: pretty; }
-@media (min-width: 768px) { .lines > span { display: block; } }
+/* 긴 설명: 문장마다 줄을 바꾼다. 홈의 글은 문장보다 잘게 나뉘어 있어서 휴대폰에서는 너비에 맞춰 흐르게 한다. */
+:where(.app) :is(p, dd, li) { text-wrap: pretty; }
+:where(.app) :is(h1, h2, h3) { text-wrap: balance; }
+.lines > span { display: block; }
+@media (max-width: 767px) { .home .lines > span { display: inline; } }
 .muted { color: var(--ink-2); }
 .small { font-size: 14px; }
 .h1 { font-size: clamp(26px, 2.4vw, 30px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
 .h2 { font-size: 19px; line-height: 1.4; font-weight: 700; letter-spacing: -0.01em; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .section { padding-block: 28px; border-top: 1px solid var(--line); }
+/* 주소의 #이름으로 이동할 때 위에 붙은 메뉴에 가리지 않게 한다. */
+.section[id] { scroll-margin-top: 72px; }
+/* 짧은 정보 하나. 판정이 아니므로 판정 색을 쓰지 않는다. */
+.info-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.info-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--ground); color: var(--ink-2); font-size: 14px; }
+/* 자세한 내용 펼치기 */
+.more > summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--brand); font-weight: 600; cursor: pointer; }
 /* 본문 링크는 색과 밑줄로 일반 글자와 구분 */
 .page a:not(.btn) { color: var(--brand); text-decoration: underline; }
 .page a:not(.btn):hover { color: var(--brand-hover); }
@@ -190,6 +199,7 @@ textarea.input { resize: vertical; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .nav a { transition: background-color .15s, border-color .15s, color .15s; }
+  details[open] > :not(summary) { animation: reveal .2s ease-out; }
 }
 
 /* 추가 요청 표의 열 너비 */
@@ -229,8 +239,6 @@ textarea.input { resize: vertical; }
 .auth { display: grid; gap: 28px; }
 .auth__img { display: block; width: 100%; height: 160px; object-fit: cover; object-position: 50% 48%; border-radius: var(--radius); }
 .auth__body { display: flex; flex-direction: column; justify-content: center; gap: 24px; width: 100%; max-width: 400px; margin-inline: auto; }
-/* 소개 문구는 문장마다 줄을 바꾼다 */
-.auth__lead span { display: block; }
 .auth__form { display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 768px) { .auth__img { height: 280px; } }
 @media (min-width: 1012px) {
@@ -252,4 +260,5 @@ textarea.input { resize: vertical; }
     .home-rise { animation: home-rise linear backwards; animation-timeline: view(); animation-range: entry 0% cover 28%; }
   }
 }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes home-rise { from { opacity: 0; transform: translateY(48px); } }

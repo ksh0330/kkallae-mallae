@@ -59,7 +59,7 @@ async function load() {
   } catch (error) {
     if (current !== latestLoad) return
     const parsed = parseApiError(error)
-    errorMessage.value = parsed.status === 404 ? '글이 없거나 삭제되었습니다.' : parsed.message
+    errorMessage.value = parsed.status === 404 ? '없거나 삭제된 글입니다.' : parsed.message
   } finally {
     if (current === latestLoad) isLoading.value = false
   }
@@ -92,7 +92,7 @@ watch(() => props.postId, load, { immediate: true })
         v-model="form.body"
         label="내용"
         name="body"
-        hint="비밀번호, 토큰, 회사 내부 주소는 적지 마세요. 누구나 볼 수 있습니다."
+        hint="누구나 볼 수 있습니다. 비밀번호, 토큰, 회사 내부 주소는 적지 마세요."
         rows="8"
         maxlength="10000"
         multiline

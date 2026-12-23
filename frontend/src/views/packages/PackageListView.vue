@@ -5,6 +5,7 @@ import { parseApiError } from '@/api/errors'
 import { listPackages } from '@/api/packages'
 import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { formatDate, historyText } from './labels'
 import { plainSummary } from './plainNames'
 
@@ -62,11 +63,15 @@ watch(
 
 <template>
   <section class="stack">
-    <h1 class="h1">패키지</h1>
-    <p class="lines muted">
-      <span>패키지는 다른 사람이 만들어 공개한 코드 묶음입니다. </span>
-      <span>Python 공개 저장소(PyPI)에서 많이 쓰는 패키지가 무엇을 하는지, 알려진 취약점이 있는지 찾아봅니다. </span>
-    </p>
+    <h1 class="h1">패키지 검색</h1>
+    <p class="muted">많이 쓰는 Python 패키지의 용도와 알려진 취약점을 찾아보세요.</p>
+    <details class="more small">
+      <summary>패키지가 뭔가요?</summary>
+      <p class="lines muted">
+        <span>다른 사람이 만들어 공개한 코드 묶음입니다. </span>
+        <span>여기서는 Python 공개 저장소(PyPI)에서 많이 쓰는 패키지를 보여 줍니다. </span>
+      </p>
+    </details>
 
     <form class="form-row search" role="search" @submit.prevent="search">
       <div class="field">
@@ -91,9 +96,11 @@ watch(
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
       <p v-else-if="!result?.count" class="state">
-        {{ query
-          ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
-          : '수집한 패키지가 아직 없습니다.' }}
+        <SentenceLines
+          :text="query
+            ? `'${query}'에 맞는 패키지가 수집한 목록에 없습니다. PyPI에 없다는 뜻은 아닙니다. 단어를 줄이거나 영어로 찾아보세요.`
+            : '아직 수집한 패키지가 없습니다.'"
+        />
       </p>
       <template v-else>
         <p class="small muted" role="status">
@@ -122,10 +129,13 @@ watch(
             </tr>
           </tbody>
         </table>
-        <p class="lines small muted">
-          <span>취약점 이력은 지난 버전까지 모두 합친 수라서, 수가 많아도 최신 버전에는 해당하지 않을 수 있습니다. </span>
-          <span>패키지 이름을 눌러 확인하세요. </span>
-        </p>
+        <details class="more small">
+          <summary>취약점 이력이 많으면 위험한가요?</summary>
+          <p class="lines muted">
+            <span>이력은 지난 버전까지 모두 합친 수입니다. </span>
+            <span>최신 버전에는 해당하지 않을 수 있으니 패키지 이름을 눌러 확인하세요. </span>
+          </p>
+        </details>
         <AppPagination :page="page" :total-pages="pageCount" :to="pageLink" label="패키지 목록 페이지" />
       </template>
     </section>

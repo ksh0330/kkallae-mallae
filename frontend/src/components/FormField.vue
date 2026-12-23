@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, useAttrs, useId, watch, watchEffect } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ErrorText from './ErrorText.vue'
+import SentenceLines from './SentenceLines.vue'
 
 // 입력 규칙은 미리 늘어놓지 않고, 맞지 않는 값을 넣었을 때 무엇이 틀렸는지 입력란 아래에 보여준다.
 // 문제가 있으면 브라우저의 폼 검증에도 알려서 폼마다 따로 확인하지 않아도 제출되지 않는다.
@@ -117,8 +118,8 @@ const describedBy = computed(() => {
         <AppIcon :name="isPasswordShown ? 'eye-off' : 'eye'" />
       </button>
     </div>
-    <p v-if="hint" :id="`${id}-hint`" class="small muted">{{ hint }}</p>
-    <ErrorText v-if="shownError" :id="`${id}-error`" class="small">{{ shownError }}</ErrorText>
+    <p v-if="hint" :id="`${id}-hint`" class="small muted"><SentenceLines :text="hint" /></p>
+    <ErrorText v-if="shownError" :id="`${id}-error`" class="small"><SentenceLines :text="shownError" /></ErrorText>
   </div>
 </template>
 

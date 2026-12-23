@@ -30,10 +30,10 @@ const { isPending, message, fields, submit } = useSubmit((status) =>
     />
     <p v-if="request.verdict === 'block'" class="small">차단된 요청은 거절만 할 수 있습니다.</p>
     <p v-else-if="!request.can_approve" class="small">
-      내가 올린 요청은 다른 팀원이 승인해야 합니다.
+      내가 올린 요청은 다른 팀원만 승인할 수 있습니다.
     </p>
     <p v-else-if="request.verdict === 'unknown'" class="small">
-      확인하지 못한 항목이 있는 상태로 승인하게 됩니다.
+      확인하지 못한 항목이 있습니다. 승인하기 전에 이유를 살펴보세요.
     </p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">

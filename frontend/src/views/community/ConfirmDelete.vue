@@ -34,7 +34,10 @@ async function cancel() {
     <AppIcon name="trash" :size="small ? 18 : 20" />{{ target }} 삭제
   </button>
   <div v-else class="stack confirm" role="group" :aria-label="`${target} 삭제 확인`">
-    <p>이 {{ target }}을 삭제할까요? 되돌릴 수 없습니다.</p>
+    <p class="lines">
+      <span>이 {{ target }}을 삭제할까요? </span>
+      <span>삭제하면 되돌릴 수 없습니다. </span>
+    </p>
     <ErrorText v-if="message">{{ message }}</ErrorText>
     <div class="actions actions--end">
       <button ref="cancelButton" class="btn" type="button" :disabled="isPending" @click="cancel">취소</button>

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { getAiUsage } from '@/api/ai'
 import { parseApiError } from '@/api/errors'
 import AppIcon from '@/components/AppIcon.vue'
+import SentenceLines from '@/components/SentenceLines.vue'
 import { formatDateTime } from './projects/format'
 
 const usage = ref(null)
@@ -24,6 +25,12 @@ const FREE = [
   ['패키지 검색과 자동완성', '이름이나 용도로 찾기'],
   ['이미 만든 설명과 제안 다시 보기', '같은 내용이면 저장한 답을 다시 표시'],
 ]
+const QUESTIONS = [
+  ['횟수는 언제 다시 생기나요?', 'AI를 쓰고 24시간이 지날 때마다 1번씩 다시 생깁니다. 자정에 한꺼번에 생기지는 않습니다.'],
+  ['답을 받지 못해도 횟수가 줄어드나요?', '네. AI에 요청을 보냈다면 답을 받지 못했어도 1번으로 셉니다.'],
+  ['한도를 늘릴 수 있나요?', '지금은 늘릴 수 없습니다. 이 서비스에는 결제나 유료 기능이 없습니다.'],
+  ['한도가 남았는데 쓸 수 없다고 나와요.', '서비스 전체에도 하루 한도가 있습니다. 사용이 많은 날에는 시간이 지난 뒤 다시 시도해 주세요.'],
+]
 
 async function load() {
   isLoading.value = true
@@ -44,8 +51,8 @@ onMounted(load)
   <section class="stack">
     <h1 class="h1">AI 사용 한도</h1>
     <p class="lines muted">
-      <span>여러 사람이 함께 쓸 수 있도록 계정마다 AI를 쓰는 횟수를 정해 두었습니다. </span>
-      <span>모든 계정의 한도가 같습니다. </span>
+      <span>여러 사람이 함께 쓰는 서비스라 계정마다 AI 사용 횟수에 한도가 있습니다. </span>
+      <span>한도는 모든 계정이 같습니다. </span>
     </p>
 
     <p v-if="isLoading" class="state" role="status">사용량을 불러오는 중…</p>
@@ -67,7 +74,7 @@ onMounted(load)
         <span>다른 기능은 모두 쓸 수 있습니다. </span>
       </p>
       <p v-if="usage.next_at" class="small muted">
-        {{ formatDateTime(usage.next_at) }}에 {{ usage.remaining ? '1번이 다시 채워집니다.' : '다시 쓸 수 있습니다.' }}
+        {{ formatDateTime(usage.next_at) }}에 {{ usage.remaining ? '1번을 더 쓸 수 있습니다.' : '다시 쓸 수 있습니다.' }}
       </p>
     </section>
 
@@ -95,17 +102,13 @@ onMounted(load)
     </div>
 
     <section class="section stack">
-      <h2 class="h2">알아 두세요</h2>
-      <dl class="notes">
-        <dt>횟수는 언제 채워지나요?</dt>
-        <dd>자정에 한꺼번에 채워지지 않고, AI를 쓴 지 24시간이 지날 때마다 1번씩 채워집니다.</dd>
-        <dt>답을 받지 못해도 횟수가 줄어드나요?</dt>
-        <dd>네. AI에 요청을 보냈다면 답을 받지 못했어도 1번으로 셉니다.</dd>
-        <dt>한도를 늘릴 수 있나요?</dt>
-        <dd>지금은 늘릴 수 없습니다. 이 서비스에는 결제나 유료 기능이 없습니다.</dd>
-        <dt>한도가 남았는데 쓸 수 없다고 나와요.</dt>
-        <dd>서비스 전체에도 하루 한도가 있습니다. 사용이 많은 날에는 시간이 지난 뒤 다시 시도해 주세요.</dd>
-      </dl>
+      <h2 class="h2">자주 묻는 질문</h2>
+      <div>
+        <details v-for="[question, answer] in QUESTIONS" :key="question" class="more">
+          <summary>{{ question }}</summary>
+          <p class="answer muted"><SentenceLines :text="answer" /></p>
+        </details>
+      </div>
     </section>
   </section>
 </template>
@@ -161,14 +164,9 @@ onMounted(load)
   display: block;
 }
 
-.notes dt {
-  font-weight: 600;
-}
-
-.notes dd {
+.answer {
   max-width: 44em;
-  margin-bottom: 16px;
-  color: var(--ink-2);
+  padding-bottom: 12px;
 }
 
 @media (min-width: 768px) {

@@ -43,9 +43,9 @@ async function cancel() {
       <button ref="openButton" class="btn" type="button" @click="open"><AppIcon name="trash" />프로젝트 삭제</button>
     </div>
     <div v-else class="panel stack" role="group" aria-labelledby="delete-question">
-      <p id="delete-question">
-        ‘{{ project.name }}’ 프로젝트를 삭제할까요? 팀원 목록과 등록한 파일도 함께 지워지며 되돌릴 수
-        없습니다.
+      <p id="delete-question" class="lines">
+        <span>‘{{ project.name }}’ 프로젝트를 삭제할까요? </span>
+        <span>팀원 목록과 등록한 파일도 함께 지워지고, 되돌릴 수 없습니다. </span>
       </p>
       <ErrorText v-if="message">{{ message }}</ErrorText>
       <div class="actions actions--end">
