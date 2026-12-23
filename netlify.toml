@@ -1,11 +1,11 @@
 # Netlify에는 Vue 화면만 올린다. 순서와 이유는 docs/deployment.md에 있다.
-# 가입 규칙(backend/accounts/signup_rules.json)을 함께 읽으므로 frontend 폴더만 따로 올리면 빌드되지 않는다.
+# 가입 규칙(backend/accounts/signup_rules.json)과 한국어 설명(backend/packages/plain_names.json)을 함께 읽으므로 frontend 폴더만 따로 올리면 빌드되지 않는다.
 [build]
   base = "frontend"
   command = "npm run build:deploy"
   publish = "dist"
-  # base 밖의 가입 규칙만 바뀌어도 다시 빌드한다.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../backend/accounts/signup_rules.json"
+  # base 밖의 두 파일만 바뀌어도 다시 빌드한다.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../backend/accounts/signup_rules.json ../backend/packages/plain_names.json"
 
 [build.environment]
   NODE_VERSION = "24"

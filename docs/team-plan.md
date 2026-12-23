@@ -141,7 +141,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | `CONFLICT` | 하나 이상의 팀 환경에서 조합이 성립하지 않음 | `review` |
 | `VULNERABLE` | 이 요청으로 조합에 알려진 취약점이 생김. 요청한 패키지 자체의 취약점은 항상 포함 | `review` |
 | `TOO_NEW` | 배포 후 7일 미만 | `review` |
-| `SIMILAR_NAME` | 인기 패키지와 한 글자 차이이고 상위 15,000위 밖 | `review` |
+| `SIMILAR_NAME` | 인기 패키지와 한 글자 차이이거나 이웃한 두 글자의 순서가 바뀌었고 상위 15,000위 밖 | `review` |
 | `NO_WHEEL` | wheel이 없어 계산할 수 없음 | `unknown` |
 | `LOOKUP_FAILED` | 외부 조회 실패 | `unknown` |
 
