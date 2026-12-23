@@ -31,6 +31,8 @@ const single = (value) => (typeof value === 'string' ? value : '')
 const packageName = computed(() => single(route.query.package))
 const writeLink = computed(() => ({ name: 'community-new', query: packageName.value ? { package: packageName.value } : {} }))
 const query = computed(() => single(route.query.q).trim())
+// 내 정보의 "내가 쓴 글"
+const isMine = computed(() => route.query.author === 'me')
 // 관련도는 검색어가 있을 때만 뜻이 있다. 고르지 않았으면 서버의 기본 순서와 같다.
 const sorts = computed(() => (query.value ? SORTS : SORTS.slice(1)))
 const defaultSort = computed(() => sorts.value[0].value)
@@ -77,6 +79,7 @@ async function load() {
     const { data } = await listPosts({
       q: query.value || undefined,
       package: packageName.value || undefined,
+      author: isMine.value ? 'me' : undefined,
       sort: sort.value,
       page: page.value,
     })
@@ -103,13 +106,14 @@ function pageLink(number, { q = query.value, name = packageName.value, by = sort
     query: {
       ...(q && { q }),
       ...(name && { package: name }),
+      ...(isMine.value && { author: 'me' }),
       ...(by !== defaultSort.value && { sort: by }),
       ...(number > 1 && { page: number }),
     },
   }
 }
 
-watch([query, packageName, sort, page], load, { immediate: true })
+watch([query, packageName, isMine, sort, page], load, { immediate: true })
 </script>
 
 <template>
@@ -151,6 +155,10 @@ watch([query, packageName, sort, page], load, { immediate: true })
         <button class="btn btn--main" type="submit"><AppIcon name="search" />검색</button>
       </form>
     </div>
+    <p v-if="isMine">
+      내가 쓴 글만 보고 있습니다.
+      <RouterLink :to="{ name: 'community-list' }">모든 글 보기</RouterLink>
+    </p>
     <p v-if="packageName">
       <strong>{{ packageName }}</strong> 글만 보고 있습니다.
       <RouterLink :to="pageLink(1, { name: '' })">모든 패키지의 글 보기</RouterLink>
