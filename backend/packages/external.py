@@ -1,10 +1,13 @@
 """PyPI·OSV 공통 요청. 실패를 빈 결과로 바꾸지 않고 항상 ExternalAPIError로 알린다."""
 
+import hashlib
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 from requests.adapters import HTTPAdapter
 
 from config.exceptions import AppAPIException
@@ -33,11 +36,21 @@ class ExternalAPIError(AppAPIException):
         super().__init__(details={'reason': reason, 'detail': detail})
 
 
+def _cache_key(method, url, body):
+    raw = json.dumps([method, url, body], sort_keys=True)
+    return 'external:' + hashlib.sha256(raw.encode()).hexdigest()
+
+
 def request_json(method, url, *, body=None, not_found_ok=False, deadline=None):
     """JSON 객체를 돌려준다. not_found_ok이면 404는 None.
 
     deadline(time.monotonic 기준)이 지나면 요청하지 않는다. 일시적인 오류만 한 번 재시도한다.
+    성공한 응답은 EXTERNAL_CACHE_SECONDS 동안 다시 쓴다. 실패와 404는 저장하지 않는다.
     """
+    seconds = settings.EXTERNAL_CACHE_SECONDS
+    key = _cache_key(method, url, body) if seconds > 0 else None
+    if key and (saved := cache.get(key)) is not None:
+        return saved
     error = ExternalAPIError(TIMEOUT, 'deadline')
     for attempt in range(ATTEMPTS):
         if attempt:
@@ -65,6 +78,8 @@ def request_json(method, url, *, body=None, not_found_ok=False, deadline=None):
                 raise ExternalAPIError(FAILED, 'invalid JSON') from None
             if not isinstance(payload, dict):
                 raise ExternalAPIError(FAILED, 'unexpected response')
+            if key:
+                cache.set(key, payload, seconds)
             return payload
         error = ExternalAPIError(FAILED, f'HTTP {status}')
         if status != 429 and status < 500:

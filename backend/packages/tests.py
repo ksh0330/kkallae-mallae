@@ -7,8 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import requests
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -55,6 +56,33 @@ class PackageModelTests(TestCase):
     def test_defaults_do_not_claim_anything_was_checked(self):
         self.assertEqual(self.package.osv_status, 'not_queried')
         self.assertEqual(self.add('1.0').dependency_status, 'not_collected')
+
+
+@override_settings(EXTERNAL_CACHE_SECONDS=60)
+class ResponseCacheTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_success_is_reused_but_failure_and_404_are_not(self):
+        with patch('packages.external.session.request') as sent, patch('packages.external.RETRY_WAIT', 0):
+            sent.return_value = response(200, {'ok': 1})
+            for _ in range(2):
+                self.assertEqual(request_json('POST', 'https://example.com/q', body={'a': 1}), {'ok': 1})
+            self.assertEqual(sent.call_count, 1)
+            request_json('POST', 'https://example.com/q', body={'a': 2})
+            self.assertEqual(sent.call_count, 2)
+
+            sent.return_value = response(404, {})
+            for _ in range(2):
+                self.assertIsNone(request_json('GET', 'https://example.com/x', not_found_ok=True))
+            self.assertEqual(sent.call_count, 4)
+
+            sent.return_value = response(500, {})
+            for _ in range(2):
+                with self.assertRaises(ExternalAPIError):
+                    request_json('GET', 'https://example.com/y')
+            self.assertEqual(sent.call_count, 8)
 
 
 class RequestJsonTests(SimpleTestCase):

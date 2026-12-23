@@ -1,6 +1,7 @@
 """Django settings for DepVerdict backend."""
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -159,6 +160,14 @@ REST_FRAMEWORK = {
 PYPI_BASE_URL = os.getenv('PYPI_BASE_URL', 'https://pypi.org')
 OSV_API_BASE_URL = os.getenv('OSV_API_BASE_URL', 'https://api.osv.dev')
 EXTERNAL_API_TIMEOUT_SECONDS = int(os.getenv('EXTERNAL_API_TIMEOUT_SECONDS', '10'))
+# PyPI·OSV의 성공한 응답을 서버 메모리에 두고 다시 쓰는 시간(초). 0이면 매번 조회한다.
+# 테스트는 앞 테스트의 가짜 응답이 남지 않도록 기본으로 끈다.
+EXTERNAL_CACHE_SECONDS = int(os.getenv('EXTERNAL_CACHE_SECONDS') or (0 if sys.argv[1:2] == ['test'] else 300))
+# PyPI 응답은 수 MB일 수 있어 보관 개수를 제한한다.
+CACHES = {'default': {
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'OPTIONS': {'MAX_ENTRIES': 100},
+}}
 
 GMS_API_KEY = os.getenv('GMS_API_KEY', '')
 GMS_API_BASE_URL = os.getenv('GMS_API_BASE_URL', '')
