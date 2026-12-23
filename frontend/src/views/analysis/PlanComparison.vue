@@ -110,7 +110,6 @@ const usable = (plan) => plan.environments.every((environment) => environment.st
       {{ isResolved ? '바꿀 수 있는 버전이 없어요.' : '같이 설치되는 조합을 확인하지 못해 바꿀 버전을 정하지 못했어요.' }}
     </p>
     <template v-else>
-    <p class="small muted">계산한 후보이며 설치해 본 결과는 아닙니다.</p>
     <div v-if="recommended" class="pick">
       <p class="pick__title">
         <span class="badge">추천</span>

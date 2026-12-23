@@ -91,11 +91,11 @@ onMounted(async () => {
         <p class="conclusion"><SentenceLines :text="explanation.conclusion" /></p>
 
         <section v-if="groups.length" class="part">
-          <h3 class="part__title">취약점</h3>
+          <h3 class="part__title">{{ explanation.more_vulnerabilities ? `심각한 순서로 ${explanation.vulnerabilities.length}개` : '취약점' }}</h3>
           <div v-for="group in groups" :key="group.key" class="group">
             <p class="group__head">
               <strong>{{ group.name }}</strong>
-              <span class="info-tag">{{ group.items.length }}개</span>
+              <span v-if="!explanation.more_vulnerabilities" class="info-tag">{{ group.items.length }}개</span>
               <span v-if="group.existing" class="info-tag">요청 전부터 있음</span>
             </p>
             <table class="table table--cards vulns">
@@ -130,7 +130,7 @@ onMounted(async () => {
               </tbody>
             </table>
           </div>
-          <p v-if="explanation.more_vulnerabilities" class="small muted">덜 심각한 {{ explanation.more_vulnerabilities }}개는 패키지별 결과에 있어요.</p>
+          <p v-if="explanation.more_vulnerabilities" class="small muted">나머지 {{ explanation.more_vulnerabilities }}개를 포함한 전체는 패키지별 결과에 있어요.</p>
         </section>
 
         <section v-if="explanation.packages.length" class="part">
@@ -167,14 +167,12 @@ onMounted(async () => {
             </li>
           </ul>
         </section>
-        <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다.</p>
         <p v-if="isEnabled && explanation.is_old_format && !isPending">
           <button class="btn btn--text" type="button" @click="submit()"><AppIcon name="refresh" />취약점 설명까지 다시 만들기<AiUse /></button>
         </p>
       </div>
 
       <div v-else-if="explanation" class="panel stack plain">
-        <p class="small muted">AI가 쓴 설명이라 틀릴 수 있습니다.</p>
         <p><SentenceLines :text="explanation.summary" /></p>
         <ul v-if="explanation.points.length" class="rows">
           <li v-for="(point, index) in explanation.points" :key="index" class="row row--warn"><AppIcon name="info" :size="18" /><span><SentenceLines :text="point" /></span></li>

@@ -22,7 +22,7 @@ import AnalysisItemList from './AnalysisItemList.vue'
 import PinAdvice from './PinAdvice.vue'
 import PlanComparison from './PlanComparison.vue'
 import { ANALYSIS_STEPS, PLATFORM, advisoriesInPlans, countAdvisories, formatTime, runErrorMessage, unpinnedLines } from './labels'
-import { resultSegments, resultStatus, resultSteps } from './resultSteps'
+import { installStatus, resultSegments, resultStatus, resultSteps } from './resultSteps'
 
 const props = defineProps({
   analysisId: {
@@ -153,10 +153,17 @@ watch(() => props.analysisId, load, { immediate: true })
     <p v-if="changed" class="stale" role="status">
       <AppIcon name="clock" />지난 분석이에요. 그 뒤에 {{ changed }}이 바뀌었어요.
     </p>
-    <p class="result">
-      <StatusTag v-if="resultStatus(run).tone" :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag>
-      <strong v-else>{{ resultStatus(run).text }}</strong>
-    </p>
+    <div class="result">
+      <p>
+        <span class="small muted">취약점</span>
+        <StatusTag v-if="resultStatus(run).tone" :tone="resultStatus(run).tone">{{ resultStatus(run).text }}</StatusTag>
+        <strong v-else>{{ resultStatus(run).text }}</strong>
+      </p>
+      <p v-if="installStatus(run)">
+        <span class="small muted">버전 충돌</span>
+        <StatusTag :tone="installStatus(run).tone">{{ installStatus(run).text }}</StatusTag>
+      </p>
+    </div>
     <StatusBar :segments="resultSegments(run)" large />
     <p v-if="headline"><SentenceLines :text="headline" /></p>
     <p class="info-tags">
@@ -197,8 +204,7 @@ watch(() => props.analysisId, load, { immediate: true })
     </div>
 
     <section v-if="run.items.length" class="group" aria-labelledby="confirmed-title">
-      <h2 id="confirmed-title" class="group__title">확인된 결과</h2>
-      <p class="small muted">PyPI와 OSV로 확인했습니다. 찾지 못했다고 안전하다는 뜻은 아닙니다.</p>
+      <h2 id="confirmed-title" class="group__title">결과</h2>
       <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" :run="run" :readonly="Boolean(changed)" />
       <AnalysisItemList
         :items="run.items"
@@ -222,7 +228,7 @@ watch(() => props.analysisId, load, { immediate: true })
 </template>
 
 <style scoped>
-/* 확인된 결과와 AI 추천을 제목과 바탕으로 나눈다. */
+/* 결과와 AI 추천을 제목과 바탕으로 나눈다. */
 .group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -262,6 +268,18 @@ watch(() => props.analysisId, load, { immediate: true })
     width: 32px;
     height: 32px;
   }
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+}
+
+.result p {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 
 .stale {
