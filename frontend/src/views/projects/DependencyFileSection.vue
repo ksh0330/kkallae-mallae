@@ -48,7 +48,6 @@ watch(file, (next) => {
 <template>
   <section class="section stack">
     <h2 class="h2">의존성 파일</h2>
-    <p v-if="!latest" class="small muted">프로젝트가 쓰는 패키지와 버전을 적은 목록입니다.</p>
     <p v-if="isUploaded" class="done" role="status">
       <AppIcon name="check" />파일을 저장했습니다.
     </p>
@@ -91,7 +90,9 @@ watch(file, (next) => {
         <p class="lines muted">
           <span>파일은 읽기만 하고 실행하지 않습니다. </span>
           <span>읽은 패키지는 requirements.txt로 바꿔 저장합니다. </span>
+          <span>인터넷 주소에 든 아이디와 비밀번호는 가리고 저장합니다. </span>
         </p>
+        <p v-if="latest" class="muted">지금 파일의 확인값(SHA-256): <code>{{ latest.content_sha256 }}</code></p>
       </details>
       <ErrorText v-if="message && !fields.file">{{ message }}</ErrorText>
       <div class="actions">
@@ -99,8 +100,6 @@ watch(file, (next) => {
           <span v-if="isPending" class="spinner" aria-hidden="true" /><AppIcon v-else name="upload" />{{ isPending ? '올리는 중' : '올리고 분석하기' }}
         </button>
       </div>
-      <p class="small muted">인터넷 주소에 든 아이디와 비밀번호는 가리고 저장합니다.</p>
-      <p v-if="latest" class="small muted">지금 파일의 확인값(SHA-256): <code>{{ latest.content_sha256 }}</code></p>
     </form>
     </component>
   </section>

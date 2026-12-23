@@ -145,7 +145,7 @@ watch(() => props.analysisId, load, { immediate: true })
       <button v-if="run.status !== 'failed'" class="btn" type="button" :disabled="report.isPending.value" @click="report.submit()">
         <span v-if="report.isPending.value" class="spinner" aria-hidden="true" /><AppIcon v-else name="download" />{{ report.isPending.value ? '받는 중' : '보고서 받기' }}
       </button>
-      <RouterLink v-if="run.previous_run" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
+      <RouterLink v-if="run.previous_run" class="btn" :to="{ name: 'analysis-detail', params: { analysisId: run.previous_run } }">
         지난 분석 보기
       </RouterLink>
     </div>
@@ -162,10 +162,7 @@ watch(() => props.analysisId, load, { immediate: true })
 
     <section v-if="run.items.length" class="group" aria-labelledby="confirmed-title">
       <h2 id="confirmed-title" class="group__title">확인된 결과</h2>
-      <p class="lines small muted">
-        <span>PyPI와 공개된 취약점 목록(OSV)에서 조회하고 정해진 규칙으로 판정했습니다. </span>
-        <span>찾지 못했다고 해서 안전하다는 뜻은 아닙니다. </span>
-      </p>
+      <p class="small muted">PyPI와 OSV로 확인했습니다. 찾지 못했다고 안전하다는 뜻은 아닙니다.</p>
       <PlanComparison v-if="run.plans.length" :plans="run.plans" :items="run.items" :run="run" />
       <AnalysisItemList
         :items="run.items"
@@ -183,7 +180,7 @@ watch(() => props.analysisId, load, { immediate: true })
 
     <section v-if="isAnalysed && (hasUnpinned || hasAi)" id="ai" class="group group--ai" aria-labelledby="ai-title">
       <h2 id="ai-title" class="group__title"><AppIcon name="spark" :size="32" />AI 추천</h2>
-      <p class="small muted">AI의 제안은 틀릴 수 있습니다. 결정은 팀이 합니다.</p>
+      <p class="small muted">AI의 제안은 틀릴 수 있습니다.</p>
       <PinAdvice v-if="canPin" :key="run.id" :run="run" />
       <p v-else-if="hasUnpinned">취약점을 먼저 해결하면 고정할 버전을 추천받을 수 있습니다.</p>
       <AiExplanation :key="run.id" target="analysis" :target-id="run.id" />
@@ -238,6 +235,6 @@ watch(() => props.analysisId, load, { immediate: true })
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px;
 }
 </style>

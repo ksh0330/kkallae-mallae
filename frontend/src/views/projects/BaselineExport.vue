@@ -24,7 +24,6 @@ const { isPending, message, submit } = useSubmit(async (type) => {
 <template>
   <section class="section stack">
     <h2 class="h2">팀 버전 파일 받기</h2>
-    <p class="muted">최신 의존성 파일로 팀원과 AI 도구가 함께 쓸 버전 기준을 만듭니다.</p>
     <p v-if="isVulnerable" class="warn"><AppIcon name="alert" />최신 분석에서 취약한 패키지가 나왔습니다. 버전을 바꾼 뒤 내보내는 것을 권합니다.</p>
     <div class="actions files">
       <button class="btn" type="button" :disabled="isPending" @click="submit('constraints')">

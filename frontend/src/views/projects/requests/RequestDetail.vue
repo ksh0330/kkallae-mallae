@@ -7,7 +7,7 @@ import SentenceLines from '@/components/SentenceLines.vue'
 import StatusTag from '@/views/packages/StatusTag.vue'
 import { plainSummary } from '@/views/packages/plainNames'
 import { formatDateTime } from '../format'
-import { packagesInBaseline } from '../pickedPackages'
+import { packageKey, packagesInBaseline } from '../pickedPackages'
 import { platformLabels } from '../platforms'
 import EvidenceIds from './EvidenceIds.vue'
 import RequestDecision from './RequestDecision.vue'
@@ -38,6 +38,8 @@ const isOutdated = computed(() => {
 
 // 이미 쓰는 패키지를 새로 추가하라고 하지 않는다. 파일을 읽지 못했으면 표시하지 않는다.
 const used = ref([])
+// 이미 쓰는 패키지의 버전을 바꾸는 요청이면 다른 패키지를 권하는 목록은 접어 둔다.
+const isUpgrade = computed(() => used.value.includes(packageKey(props.request.requirement)))
 async function loadUsed() {
   if (!alternatives.value.length || !props.project.latest_dependency_file) return
   try {
@@ -80,8 +82,9 @@ onMounted(() => {
           </ul>
         </template>
 
-        <template v-if="alternatives.length">
-          <h4 class="sub">대신 쓸 만한 후보</h4>
+        <component :is="isUpgrade ? 'details' : 'div'" v-if="alternatives.length" :class="isUpgrade ? 'more' : 'stack'">
+          <summary v-if="isUpgrade">대신 쓸 만한 후보 {{ alternatives.length }}개</summary>
+          <h4 v-else class="sub">대신 쓸 만한 후보</h4>
           <ul class="alternatives">
             <li v-for="name in alternatives" :key="name" class="alternative">
               <span>
@@ -89,12 +92,12 @@ onMounted(() => {
                 <span v-if="plainSummary(name)" class="small muted plain">{{ plainSummary(name) }}</span>
               </span>
               <span v-if="used.includes(name)" class="info-tag"><AppIcon name="check" :size="16" />이미 쓰고 있음</span>
-              <button v-else class="btn btn--small" type="button" :aria-label="`${name} 패키지 추가 요청`" @click="emit('request', name)">
-                패키지 추가 요청
+              <button v-else class="btn btn--small" type="button" :disabled="request.requirement === name" @click="emit('request', name)">
+                {{ name }} 요청하기
               </button>
             </li>
           </ul>
-        </template>
+        </component>
       </div>
 
       <div class="side stack decision">
@@ -215,6 +218,11 @@ onMounted(() => {
 
 .plain {
   display: block;
+}
+
+/* 옆에 놓일 때도 상자의 위쪽 테두리를 남긴다. */
+.split > .decision {
+  border-top: 1px solid var(--line);
 }
 
 .decision {

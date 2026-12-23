@@ -21,12 +21,11 @@ const { overviews, steps } = useProjectOverviews(projects)
 const START_STEPS = [
   { icon: 'upload', title: '파일 올리기', text: '쓰는 패키지와 버전을 읽습니다.' },
   { icon: 'search', title: '분석', text: '알려진 취약점을 찾습니다.' },
-  { icon: 'alert', title: '취약점 대응', text: '바꿀 버전을 비교하고 AI 추천을 받습니다.' },
-  { icon: 'users', title: '팀 결정', text: '팀원이 요청을 보고 승인합니다.' },
+  { icon: 'alert', title: '취약점 대응', text: '바꿀 버전을 적용하거나 승인을 요청합니다.' },
 ]
 const FIRST_STEP = [{
   key: 'create', kind: 'create', icon: 'plus', title: '첫 프로젝트 만들기',
-  text: '팀이 쓰는 환경을 정해야 같이 설치되는 버전을 찾을 수 있습니다.',
+  text: '혼자서도, 팀으로도 쓸 수 있습니다.',
   button: '프로젝트 만들기', to: { name: 'project-list', query: { new: '1' } },
 }]
 // 다른 화면에서도 /projects?new=1로 만들기 폼을 바로 열 수 있다.
@@ -89,14 +88,14 @@ watch(isCreating, focusForm, { flush: 'post' })
 
     <NextSteps v-if="!isCreating" :steps="steps" show-project />
 
-    <section class="section" aria-label="프로젝트 목록">
+    <section v-if="!isCreating" class="section" aria-label="프로젝트 목록">
       <AppSkeleton v-if="isLoading" kind="cards" :rows="4" />
       <div v-else-if="errorMessage" class="state state--error stack" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="btn" type="button" @click="load">다시 시도</button>
       </div>
       <div v-else-if="!projects.length" class="empty">
-        <NextSteps v-if="!isCreating" :steps="FIRST_STEP" />
+        <NextSteps :steps="FIRST_STEP" />
         <h2 class="h2">만든 뒤에는 이렇게 진행합니다</h2>
         <StepFlow :steps="START_STEPS" />
         <p class="small muted">이미 있는 프로젝트에 들어가려면 팀원에게 내 사용자명을 알려 주고 추가를 부탁하세요.</p>

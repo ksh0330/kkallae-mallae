@@ -155,8 +155,7 @@ watch(
 
 <template>
   <section class="section stack">
-    <h2 class="h2">팀 결정</h2>
-    <p class="small muted">새 패키지나 바꿀 버전을 요청하면 취약점과 설치 여부를 판정하고, 팀원이 보고 승인합니다.</p>
+    <h2 class="h2">요청 승인</h2>
     <p v-if="isFileChanged" class="changed" role="status">
       <AppIcon name="check" />승인한 내용으로 의존성 파일을 바꿨습니다.
       <button class="btn btn--main" type="button" @click="analyse"><AppIcon name="search" />바뀐 파일 분석 시작</button>
@@ -205,7 +204,8 @@ watch(
               :aria-expanded="request.id === selectedId"
               @click="selectedId = request.id"
             >
-              {{ request.requirement }}
+              <span>{{ request.requirement }}</span>
+              <AppIcon name="chevron-right" :size="18" />
             </button>
             <span class="narrow-only small muted">{{ request.requester?.username ?? '탈퇴한 사용자' }}</span>
           </td>
@@ -266,7 +266,9 @@ watch(
 }
 
 .open {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   max-width: 100%;
   min-height: 44px;
   padding: 0;
@@ -275,9 +277,16 @@ watch(
   color: inherit;
   font: inherit;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 4px;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.open:hover {
+  color: var(--brand);
+}
+
+.open .app-icon {
+  flex: none;
+  color: var(--ink-2);
 }
 </style>
