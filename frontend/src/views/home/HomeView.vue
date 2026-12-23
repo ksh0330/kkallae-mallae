@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import StepFlow from '@/components/StepFlow.vue'
 import { vReveal } from '@/composables/reveal'
 import DependencyStory from './DependencyStory.vue'
+import HomeSection from './HomeSection.vue'
 import ResultPreview from './ResultPreview.vue'
 
 const HOW_STEPS = [
@@ -14,12 +15,29 @@ const HOW_STEPS = [
   { icon: 'users', title: '공유하기', text: ['정한 버전을 파일로', '팀과 AI 도구에 전합니다.'] },
 ]
 
+// 기능마다 한 줄씩만 적는다.
+const FEATURES = [
+  { icon: 'search', title: '패키지 검색', text: '이름이나 용도로 찾고 취약점 기록을 봅니다.' },
+  { icon: 'upload', title: '의존성 파일 분석', text: 'requirements.txt, pyproject.toml, uv.lock 등을 읽습니다.' },
+  { icon: 'refresh', title: '버전 변경안', text: '함께 설치되는 버전 후보를 계산합니다.' },
+  { icon: 'spark', title: 'AI 추천과 설명', text: '패키지를 추천하고 결과를 쉽게 풀어 줍니다.' },
+  { icon: 'users', title: '팀 승인', text: '새 패키지는 판정을 보고 함께 정합니다.' },
+  { icon: 'file', title: '버전 파일 내보내기', text: 'constraints.txt와 AGENTS.md를 만듭니다.' },
+  { icon: 'check', title: '.gitignore 만들기', text: '올리면 안 되는 파일 목록을 만듭니다.' },
+  { icon: 'comment', title: '커뮤니티', text: '설치하고 대응한 경험을 나눕니다.' },
+]
+const WAYS = [
+  { icon: 'user', title: '혼자 쓸 때', steps: ['프로젝트를 만들고 파일을 올립니다.', '취약한 패키지를 확인합니다.', '바꿀 버전을 골라 적용합니다.'] },
+  { icon: 'users', title: '팀과 함께 쓸 때', steps: ['사용자명이나 이메일로 팀원을 초대합니다.', '새 패키지는 요청하고 승인합니다.', '정한 버전을 파일로 나눠 씁니다.'] },
+]
+
 // 첫 화면 아래에 붙는 구역 메뉴. 보고 있는 구역에 밑줄을 긋는다.
 const SECTIONS = [
   { id: 'story', label: '예시' },
   { id: 'how', label: '사용 방법' },
+  { id: 'features', label: '기능' },
+  { id: 'team', label: '혼자 또는 팀' },
   { id: 'result', label: '분석 결과' },
-  { id: 'share', label: '파일 내보내기' },
 ]
 const current = ref('')
 const root = useTemplateRef('root')
@@ -53,16 +71,8 @@ const go = (id) => root.value.querySelector(`#${id}`).scrollIntoView({
       </picture>
       <div class="hero__text">
         <h1>깔까 말까<br />고민될 때</h1>
-        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및 보안 취약점 대응 플랫폼</p>
-        <p class="lines">
-          <span>Python 프로젝트를 함께 만드는 팀이 </span>
-          <span>패키지를 고르고, 점검하고, 고치는 곳입니다. </span>
-        </p>
-        <!-- 로그인과 회원가입은 상단에만 둔다. -->
-        <div class="home-go">
-          <!-- 로그인하지 않았으면 로그인한 뒤 이어서 간다. -->
-          <RouterLink class="btn" :to="{ name: 'project-list' }"><AppIcon name="search" />내 프로젝트 분석하기</RouterLink>
-        </div>
+        <p class="hero__topic">AI 기반 오픈소스 의존성 분석 및<br class="wide" /> 보안 취약점 대응 플랫폼</p>
+        <p class="hero__lead">Python 패키지를 넣기 전에 확인하고,<br />넣은 뒤에는 취약점을 찾아 고칩니다.</p>
       </div>
     </section>
 
@@ -72,26 +82,43 @@ const go = (id) => root.value.querySelector(`#${id}`).scrollIntoView({
 
     <div id="story" class="anchor"><DependencyStory /></div>
 
-    <section id="how" class="say how">
-      <h2 v-reveal>고르기부터 공유까지</h2>
-      <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
-    </section>
+    <div id="how" class="anchor">
+      <HomeSection title="고르기부터 공유까지" lead="패키지를 고르는 순간부터 팀에 나누는 일까지 한곳에서 합니다.">
+        <StepFlow v-reveal="120" :steps="HOW_STEPS" cards />
+      </HomeSection>
+    </div>
 
-    <div id="result" class="anchor"><ResultPreview /></div>
+    <div id="features" class="anchor">
+      <HomeSection title="할 수 있는 일" lead="판정은 AI가 아니라 PyPI와 OSV의 데이터로 합니다." tint>
+        <ul class="features">
+          <li v-for="(feature, index) in FEATURES" :key="feature.title" v-reveal="(index % 4) * 100">
+            <span class="features__icon"><AppIcon :name="feature.icon" :size="26" /></span>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.text }}</p>
+          </li>
+        </ul>
+      </HomeSection>
+    </div>
 
-    <section id="share" class="say anchor">
-      <h2 v-reveal><span>팀에서 정한 버전,</span> <span>파일로 나눠 쓰세요</span></h2>
-      <ul class="exports">
-        <li v-reveal="100">
-          <AppIcon name="users" :size="28" />
-          <span><strong>팀원에게는 constraints.txt</strong> 승인한 버전대로 설치하는 기준 파일입니다.</span>
-        </li>
-        <li v-reveal="250">
-          <AppIcon name="spark" :size="28" />
-          <span><strong>AI 코딩 도구에는 AGENTS.md</strong> 팀의 버전 기준을 알려 주는 안내문입니다.</span>
-        </li>
-      </ul>
-    </section>
+    <div id="team" class="anchor">
+      <HomeSection title="혼자서도, 팀과 함께도" lead="팀원을 초대하지 않아도 모든 분석을 쓸 수 있습니다.">
+        <div class="ways">
+          <article v-for="(way, index) in WAYS" :key="way.title" v-reveal="index * 150">
+            <span class="features__icon"><AppIcon :name="way.icon" :size="30" /></span>
+            <h3>{{ way.title }}</h3>
+            <ol>
+              <li v-for="step in way.steps" :key="step">{{ step }}</li>
+            </ol>
+          </article>
+        </div>
+      </HomeSection>
+    </div>
+
+    <div id="result" class="anchor">
+      <HomeSection title="무엇을 바꿔야 하는지 보입니다" lead="취약점이 있는 패키지와 바꿀 버전 후보를 나란히 보여 줍니다." tint>
+        <ResultPreview />
+      </HomeSection>
+    </div>
   </div>
 </template>
 
@@ -126,18 +153,17 @@ const go = (id) => root.value.querySelector(`#${id}`).scrollIntoView({
 .hero__topic { max-width: 20em; font-size: clamp(22px, calc(22px + (100vw - 768px) * 0.017), 36px); line-height: 1.35; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
 .hero :focus-visible { outline-color: var(--on-brand); }
 
-.say { max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter); display: grid; gap: 24px; }
-.say { font-size: var(--fs-lead); }
-.say h2 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.22; font-weight: 800; letter-spacing: -0.045em; }
-.say h2 span { display: block; }
-.say p, .exports { color: var(--ink-2); }
-.exports { display: grid; gap: 20px; }
-.exports li { display: flex; gap: 14px; }
-.exports .app-icon, .exports strong { color: var(--brand); }
-.exports strong { display: block; }
+.hero__lead { margin: 0; color: #dfe3fb; }
+.hero__text p { margin: 0; }
+@media (max-width: 599px) { .hero__topic .wide { display: none; } }
 
-.how { gap: 32px; padding-bottom: 0; scroll-margin-top: var(--home-head); }
-
+.features, .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; margin: 0; padding: 0; }
+.features li, .ways article { display: grid; justify-items: center; align-content: start; gap: 10px; padding: 28px 20px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ground); text-align: center; }
+.features__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); }
+.features h3, .ways h3 { margin: 0; font-size: var(--fs-lead); }
+.features p { margin: 0; color: var(--ink-2); text-wrap: balance; }
+.ways { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); width: min(100%, 880px); margin-inline: auto; }
+.ways ol { display: grid; gap: 8px; margin: 0; padding: 0; color: var(--ink-2); }
 
 .subnav {
   position: sticky; top: 0; z-index: 10; display: flex; justify-content: safe center; height: var(--subnav); overflow-x: auto;

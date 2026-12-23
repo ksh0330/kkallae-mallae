@@ -1,49 +1,43 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue'
 import { vReveal } from '@/composables/reveal'
+
+// 실제 서비스가 계산한 값이다 (2026-12-23, PyPI와 OSV). 화면 캡처 대신 글자로 그려 확대해도 흐려지지 않는다.
+const rows = [
+  { name: 'django', now: '5.2.9', next: '5.2.20' },
+  { name: 'requests', now: '2.32.3', next: '2.33.0' },
+  { name: 'urllib3', now: '2.5.0', next: '2.8.0' },
+]
 </script>
 
 <template>
-  <section class="preview">
-    <div v-reveal class="preview__text">
-      <h2 class="home-title">취약점이 있는 패키지를 찾고, 바꿀 버전을 비교합니다</h2>
-      <p class="lines">
-        <span>의존성 파일(requirements.txt 등)을 올리면 알려진 취약점이 있는 패키지를 찾습니다. </span>
-        <span>팀이 쓰는 환경에서 같이 설치되는 버전도 계산해 보여 줍니다. </span>
-      </p>
-    </div>
-    <!-- 실제 서비스의 분석 결과 화면에서 핵심 부분만 잘랐다 (2026-12-23, 예시 프로젝트). -->
-    <div class="preview__screens">
-      <figure v-reveal>
-        <img
-          src="/images/home-result.webp"
-          width="1600"
-          height="386"
-          loading="lazy"
-          alt="분석 결과. 패키지 4개 중 3개에서 알려진 취약점을 찾았고, 1개에서는 찾지 못했다."
-        />
-      </figure>
-      <figure v-reveal="150">
-        <img
-          src="/images/home-plans.webp"
-          width="1600"
-          height="716"
-          loading="lazy"
-          alt="버전 변경 두 가지 안. django 5.2.9는 5.2.20, requests 2.32.3은 2.33.0, urllib3 2.5.0은 2.8.0이 후보다."
-        />
-      </figure>
-      <p>계산해서 찾은 후보입니다. 코드가 그대로 동작하는지는 테스트로 확인하세요.</p>
-    </div>
-  </section>
+  <figure v-reveal class="result">
+    <figcaption class="result__head">
+      <AppIcon name="alert" />패키지 3개에서 알려진 취약점 발견
+    </figcaption>
+    <table>
+      <thead>
+        <tr><th scope="col">패키지</th><th scope="col">지금 버전</th><th scope="col">바꿀 버전 후보</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.name">
+          <th scope="row">{{ row.name }}</th>
+          <td class="result__now">{{ row.now }}</td>
+          <td class="result__next">{{ row.next }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="result__note">후보 버전에서 코드가 그대로 동작하는지는 테스트로 확인해야 합니다.</p>
+  </figure>
 </template>
 
 <style scoped>
-.preview { display: grid; gap: 40px; max-width: var(--frame); margin-inline: auto; padding: clamp(80px, 7vw, 120px) var(--gutter) 0; font-size: var(--fs-lead); }
-.preview__text { display: grid; gap: 20px; }
-.preview__text p { color: var(--ink-2); }
-.preview__screens {
-  display: grid; gap: clamp(10px, 1.6vw, 24px); padding: clamp(10px, 2vw, 32px);
-  border-radius: clamp(16px, 2.2vw, 32px); background: #d6dcf3; font-size: var(--fs-small);
-}
-.preview figure { margin: 0; overflow: hidden; border-radius: 10px; background: var(--ground); }
-.preview img { display: block; width: 100%; height: auto; }
+.result { width: min(100%, 760px); margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ground); text-align: center; }
+.result__head { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; background: var(--block-bg); color: var(--block); font-weight: 700; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 14px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+thead th { color: var(--ink-2); font-size: var(--fs-small); }
+.result__now { background: #ffebe9; }
+.result__next { background: #dafbe1; font-weight: 800; }
+.result__note { margin: 0; padding: 12px; color: var(--ink-2); font-size: var(--fs-small); }
 </style>
