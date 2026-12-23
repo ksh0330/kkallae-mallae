@@ -1,6 +1,7 @@
 # 최종 컬럼 및 ERD 확정안 (F1205)
 
 - 상태: **v3 (2026-12-22).** 모든 테이블이 구현됨. 3절과 7절의 컬럼은 `develop`의 `models.py`와 마이그레이션에 맞춤. 1절의 "합의 대상"과 10절은 설계 당시의 기록
+- 2026-12-23: DependencyFile에 `format`, `python_version`, `unread` 추가(!100, !107)
 - 근거: 2026-12-22 PyPI·OSV 실제 응답과 수집 데이터(`data/processed/`) 전수 실측
 - 설계 검증: 구현 전에 임시 Django 5.2 + SQLite 프로젝트에 모델을 만들어 전체 데이터를 적재하고 27개 시험을 실행(8절)
 
@@ -58,7 +59,8 @@
 | `community` | Post, Comment, PostLike | 김승현 |
 | `explanations` | AIExplanation | 김승현 |
 
-`recommendations`에는 모델이 없습니다. 추천은 조회할 때 계산합니다. Django와 DRF가 만드는 테이블(인증 토큰, 권한, 세션 등)은 그리지 않았습니다.
+담당은 테이블을 만든 사람입니다. 2026-12-23부터 backend는 모두 하연주가 맡습니다.
+`recommendations`, `reports`, `gitignore`에는 모델이 없습니다. 추천, 보고서, `.gitignore`는 조회할 때 만듭니다. Django와 DRF가 만드는 테이블(인증 토큰, 권한, 세션 등)은 그리지 않았습니다.
 
 ```mermaid
 erDiagram
@@ -197,6 +199,9 @@ erDiagram
         text raw_content
         varchar content_sha256
         varchar source
+        varchar format
+        varchar python_version
+        json unread
         datetime created_at
     }
     PackageRequest {
@@ -552,9 +557,12 @@ Django `AbstractUser`에 `email`(필수, UNIQUE)만 바꿔 씁니다. `password`
 | 컬럼 | 타입 | 비고 |
 |---|---|---|
 | `project` | FK CASCADE | |
-| `raw_content` | Text | URL의 인증 정보를 가린 내용. 수정하지 않고 새 행으로 추가 |
+| `raw_content` | Text | URL의 인증 정보를 가린 내용. 다른 형식의 파일은 requirements 줄로 바꿔 저장. 수정하지 않고 새 행으로 추가 |
 | `content_sha256` | Char(64) | `raw_content`의 해시. 같은 내용을 다시 올릴 수 있어 UNIQUE가 아님 |
 | `source` | Char(10), 기본 `upload` | `upload` / `request`(추가 요청 승인으로 생성) |
+| `format` | Char(30) | 바꾸기 전 형식(예: `uv.lock`). requirements.txt이면 빈 값 |
+| `python_version` | Char(20) | Dockerfile에 적힌 Python 버전. 없으면 빈 값. 분석은 프로젝트의 버전으로 함 |
+| `unread` | JSON, 기본 `[]` | 읽지 못한 항목. 형식은 [`team-plan.md`](../team-plan.md) 5절 |
 | `created_at` | DateTime | |
 
 ### PackageRequest — `projects` 앱
