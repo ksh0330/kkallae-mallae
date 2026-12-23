@@ -290,7 +290,7 @@ def evaluate_request(project, dependency_file, requirement): ...
 | POST | `/api/ai/project-ideas/` | 김승현 | 본문 `text`(2~500자). `{ideas: [{name, description, features[], packages[]}]}` 최대 3개. 프로젝트를 만들지 않음. 답은 AI 호출 기록에 저장 |
 | GET, POST | `/api/ai/personal-ideas/` | 김승현 | GET은 추천 근거 `{projects[], interests[]}`(내 최근 프로젝트 이름 5개까지, 고를 수 있는 관심 분야)이며 AI를 부르지 않음. POST는 본문 `interests[]`(프로젝트가 있으면 쓰지 않음). `{ideas: [{name, why, description, features[], packages[]}]}` 최대 5개. 근거가 없으면 400 |
 | POST | `/api/ai/package-ideas/` | 김승현 | 본문 `text`, `project`(선택). `{packages[]}`. 프로젝트를 주면 이미 쓰는 패키지는 뺌 |
-| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, next_at, is_service_full}`. 최근 24시간 기준 |
+| GET | `/api/ai/usage/` | 김승현 | 내 사용량 `{enabled, own_key_enabled, limit, used, remaining, resets_at, next_at, is_service_full}`. 매일 0시(Asia/Seoul)에 한도 전체를 초기화하고 `resets_at`은 다음 초기화 시각. `next_at`은 쓴 횟수가 있을 때만 같은 시각 |
 
 승인 규칙: 팀원이 2명 이상이면 요청자 본인은 승인할 수 없고, 혼자면 본인이 승인합니다. `block`은 승인할 수 없습니다.
 

@@ -62,7 +62,7 @@ export const createExplanation = (target, id) =>
 export const getSavedExplanation = (target, id) =>
   apiClient.get('/ai/explanations/', { params: { target, id } }).then(({ data }) => data.explanation)
 
-// 최근 24시간 동안 내가 AI를 쓴 횟수와 한도
+// 오늘(한국 시간 0시부터) 내가 AI를 쓴 횟수와 한도
 export const getAiUsage = () => apiClient.get('/ai/usage/')
 
 // 상단과 AI 버튼 옆이 함께 보는 남은 횟수
