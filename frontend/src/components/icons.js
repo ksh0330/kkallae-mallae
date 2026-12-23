@@ -38,6 +38,8 @@ export const icons = {
   ],
   'chevron-left': ['M14.5 6l-6 6 6 6'],
   'chevron-right': ['M9.5 6l6 6-6 6'],
+  'chevrons-left': ['M12 6l-6 6 6 6', 'M18 6l-6 6 6 6'],
+  'chevrons-right': ['M6 6l6 6-6 6', 'M12 6l6 6-6 6'],
   'chevron-down': ['M6 9.5l6 6 6-6'],
   'chevron-up': ['M6 14.5l6-6 6 6'],
   copy: [

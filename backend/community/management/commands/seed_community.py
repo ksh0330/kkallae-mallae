@@ -47,34 +47,29 @@ class Command(BaseCommand):
         author = users[data['author']]
         day, hour, minute = data['at']
         written = datetime(2026, 12, day, hour, minute, tzinfo=KST)
-        post = Post.objects.filter(author=author, title=data['title']).order_by('pk').first()
+        post = Post.objects.filter(author=author, created_at=written).order_by('pk').first()
         legacy = None if post else Post.objects.filter(
             author=author, title=LEGACY_TITLE + data.get('legacy_title', data['title']),
             body__endswith=LEGACY_NOTE,
         ).order_by('pk').first()
-        if post is None:
-            package = Package.objects.filter(normalized_name=data.get('package', '')).first()
-            fields = {
-                'author': author, 'title': data['title'], 'body': data['body'], 'outcome': data['outcome'],
-                'package': package,
-                'package_version': data.get('package_version', '') if package else '',
-                'vulnerability': Vulnerability.objects.filter(pk=data.get('vulnerability', '')).first(),
-                'python_version': data.get('python_version', ''),
-                'platform': ','.join(data.get('platforms', [])),
-            }
-            if legacy:
-                Post.objects.filter(pk=legacy.pk).update(**fields)
-                post = legacy
-            else:
-                post = Post.objects.create(**fields)
-            # auto_now 필드는 update로 적는다.
-            Post.objects.filter(pk=post.pk).update(created_at=written, updated_at=written)
+        package = Package.objects.filter(normalized_name=data.get('package', '')).first()
+        fields = {
+            'title': data['title'], 'body': data['body'], 'outcome': data['outcome'],
+            'package': package,
+            'package_version': data.get('package_version', '') if package else '',
+            'vulnerability': Vulnerability.objects.filter(pk=data.get('vulnerability', '')).first(),
+            'python_version': data.get('python_version', ''),
+            'platform': ','.join(data.get('platforms', [])),
+        }
+        post = post or legacy or Post.objects.create(author=author, **fields)
+        # auto_now 필드는 update로 적는다.
+        Post.objects.filter(pk=post.pk).update(created_at=written, updated_at=written, **fields)
 
         for index, (who, body, after, replies) in enumerate(data['comments']):
             old = post.comments.filter(
                 author=users[who], parent=None, body__endswith=LEGACY_COMMENT).first() if index == 0 else None
             if old:
-                Comment.objects.filter(pk=old.pk).update(body=body, created_at=written + timedelta(minutes=after))
+                Comment.objects.filter(pk=old.pk).update(created_at=written + timedelta(minutes=after))
             comment = self.comment(post, users[who], body, written + timedelta(minutes=after))
             for reply_who, reply_body, reply_after in replies:
                 self.comment(post, users[reply_who], reply_body, written + timedelta(minutes=reply_after), comment)
@@ -89,8 +84,8 @@ class Command(BaseCommand):
              if (key := f'seed-{n}') not in seeded])
 
     def comment(self, post, author, body, written, parent=None):
-        comment = Comment.objects.filter(post=post, author=author, body=body).first()
+        comment = Comment.objects.filter(post=post, author=author, created_at=written).first()
         if comment is None:
             comment = Comment.objects.create(post=post, author=author, body=body, parent=parent)
-            Comment.objects.filter(pk=comment.pk).update(created_at=written)
+        Comment.objects.filter(pk=comment.pk).update(created_at=written, body=body)
         return comment

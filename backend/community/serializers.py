@@ -3,6 +3,7 @@ from packaging.utils import canonicalize_name
 from rest_framework import serializers
 
 from community.models import Comment, Post
+from config.banned_words import check_banned_words
 from packages.models import Package
 from packages.versions import parse_version
 from projects.serializers import MemberUserSerializer
@@ -74,6 +75,7 @@ class CommentSerializer(serializers.ModelSerializer):
     """댓글 수정에는 이 serializer를 쓴다. 답글의 위치(parent)는 처음 쓸 때만 정한다."""
 
     author = MemberUserSerializer(read_only=True)
+    body = serializers.CharField(max_length=2000, validators=[check_banned_words])
     is_edited = serializers.SerializerMethodField()
     is_deleted = serializers.SerializerMethodField(help_text='답글 때문에 자리만 남은 댓글')
 
@@ -138,6 +140,8 @@ class PostListSerializer(serializers.ModelSerializer):
 
 
 class PostDetailSerializer(PostListSerializer):
+    title = serializers.CharField(max_length=200, validators=[check_banned_words])
+    body = serializers.CharField(max_length=10000, validators=[check_banned_words])
     python_version = serializers.CharField(
         required=False, allow_blank=True,
         validators=[RegexValidator(r'\A3\.\d{1,2}(\.\d{1,2})?\Z', '3.11 또는 3.11.9처럼 입력하세요.')],

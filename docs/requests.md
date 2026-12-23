@@ -142,7 +142,7 @@ python manage.py load_catalog
 python manage.py seed_demo
 ```
 
-- 로그인: `demo-leader@example.com`(소유자), `demo-mate@example.com`(팀원). 비밀번호는 위에서 정한 값입니다.
+- 로그인: `demo-leader@example.com`(하연주, 소유자), `demo-mate@example.com`(김승현, 팀원). 비밀번호는 위에서 정한 값입니다.
 - 처음 상태로 되돌리려면 `여행 일정 공유` 프로젝트를 지우고 `seed_demo`를 다시 실행합니다. 나머지 4개는 `seed_demo --reset`으로 지우고 다시 만듭니다.
 - 시연 흐름 점검: 새 DB에서 검색, 업로드, 분석, 두 가지 안, 재분석 비교, 보고서, AGENTS.md, AI 설명을 API로 실행했고 고칠 백엔드 오류는 없었습니다.
 - 목록의 취약점 수(!131): F1에 적었습니다.

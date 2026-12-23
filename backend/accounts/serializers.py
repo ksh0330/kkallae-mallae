@@ -6,6 +6,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
 from accounts.validators import PASSWORD_RULES, USERNAME_RULES
+from config.banned_words import check_banned_words
 
 User = get_user_model()
 
@@ -52,6 +53,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                 'validators': [
                     RegexValidator(r'\A[\w.@+-]+\Z', '한글, 영문, 숫자와 . _ - @ + 기호만 쓸 수 있습니다.'),
                     UniqueValidator(User.objects.all(), message='이미 사용 중인 사용자명입니다.'),
+                    check_banned_words,
                 ],
             },
             # 자동으로 붙는 중복 검사 대신 validate_email의 문구를 쓴다.
