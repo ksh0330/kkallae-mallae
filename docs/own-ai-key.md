@@ -1,8 +1,8 @@
 # 본인 AI 키 (데이터 흐름)
 
-(2026-12-23)
+(2026-12-24)
 
-사용자는 내 정보 화면에서 GMS, OpenAI, Claude(Anthropic), Gemini 키를 넣고 바꾸고 지운다. 키가 없으면 지금처럼 서버의 GMS 키와 하루 50회를 쓴다.
+사용자는 내 정보 화면에서 GMS, OpenAI, Claude(Anthropic), Gemini 키를 넣고 바꾸고 지운다. 회사와 모델은 목록에서 고른다. 키가 없으면 서버의 GMS 키로 하루 50회까지 쓴다. 배포 사이트(https://kkallae-mallae.netlify.app)에는 서버 키가 없어 본인 키를 등록해야 AI를 쓸 수 있다.
 
 ## 키를 두는 곳과 보내는 곳
 
@@ -61,13 +61,13 @@ DB, 로그, 오류 메시지, 응답에는 키를 남기지 않는다(`explanati
 - AI에 보내는 근거와 답을 검사하는 규칙은 GMS와 같다. 바뀌는 것은 부르는 곳뿐이다.
 - 하루 한도(사용자 50회, 전체 500회)에서 빼지 않는다. 남용을 막기 위해 계정마다 1분에 10번까지만 부른다(연결 확인도 1분에 10번).
 - 저장한 답은 회사와 모델이 같고 근거가 같을 때만 다시 쓴다.
-- "연결 확인"은 모델 정보를 읽는 요청이라 비용이 들지 않는다. GMS만 그런 주소가 없어 아주 짧은 질문을 한 번 보내고, 사용량이 조금 든다. 그래서 잔액 부족은 실제로 AI를 쓸 때 알 수 있다.
+- "연결 확인"은 모델 정보를 읽는 요청이라 비용이 들지 않는다. GMS만 그런 주소가 없어 아주 짧은 질문을 한 번 보내고, 사용량이 조금 든다. 다른 회사의 잔액 부족은 실제로 AI를 쓸 때 알 수 있다.
 - 서버에 GMS 키가 없어도 본인 키가 있으면 AI를 쓸 수 있다. `/api/ai/status/`와 `/api/ai/usage/`의 `own_key_enabled`가 `true`인지 보고 화면이 정한다.
 - `AI_EXPLANATION_ENABLED`를 끄면 본인 키도 쓰지 않는다. AI 호출과 "연결 확인" 모두 외부로 요청을 보내지 않고 `AI_DISABLED`로 답한다.
 
 ## 모델
 
-2026-12-23에 공식 문서에서 확인했다. 바꿀 때는 `explanations/providers.py`와 `frontend/src/api/aiKey.js`를 함께 고친다.
+OpenAI, Claude, Gemini는 2026-12-23에 공식 문서에서 확인했다. 바꿀 때는 `explanations/providers.py`와 `frontend/src/api/aiKey.js`를 함께 고친다.
 
 - https://developers.openai.com/api/docs/models
 - https://platform.claude.com/docs/en/models/overview
@@ -75,4 +75,4 @@ DB, 로그, 오류 메시지, 응답에는 키를 남기지 않는다(`explanati
 
 GMS는 2026-12-24에 직접 호출해 답이 온 모델(`gpt-6-luna`, `gpt-6-sol`, `gpt-6.1-sol`, `gpt-6-astra`)만 넣었다.
 
-실제 키로 하는 확인은 아직 하지 않았다. 테스트는 가짜 키와 가짜 응답을 쓴다(서버 `python manage.py test explanations`, 화면 `npm test`).
+OpenAI, Claude, Gemini는 실제 키로 아직 확인하지 않았다. 테스트는 가짜 키와 가짜 응답을 쓴다(서버 `python manage.py test explanations`, 화면 `npm test`).

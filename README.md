@@ -17,7 +17,7 @@
 
 ![깔래말래 홈 화면](docs/images/screen-home.jpg)
 
-> 첫 접속은 서버가 깨어나는 데 1분쯤 걸릴 수 있습니다. 배포 사이트의 AI 기능은 [본인 API 키](docs/own-ai-key.md)를 등록해야 쓸 수 있습니다.
+> 첫 접속은 서버가 깨어나는 데 1분쯤 걸릴 수 있습니다. 배포 사이트의 AI 기능은 "내 정보"에서 [본인 API 키](docs/own-ai-key.md)(GMS, OpenAI, Claude, Gemini)를 등록해야 쓸 수 있습니다. 키는 서버에 저장하지 않고, 탭을 닫으면 지워집니다.
 
 ## 할 수 있는 일
 
@@ -77,7 +77,7 @@ npm ci
 npm run dev
 ```
 
-macOS와 Linux에서는 `.venv/bin/python`을 씁니다. AI 기능은 화면의 "내 정보"에서 본인 키를 등록해 씁니다.
+macOS와 Linux에서는 `.venv/bin/python`을 씁니다. AI 기능은 화면의 "내 정보"에서 회사와 모델을 고르고 본인 키를 등록해 씁니다.
 
 ## 더 보기
 

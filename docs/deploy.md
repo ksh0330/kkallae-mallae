@@ -1,6 +1,8 @@
 # 배포 안내
 
 > 2026-12-24에 Netlify, Render, Neon 무료 플랜으로 배포했습니다. 화면 주소는 https://kkallae-mallae.netlify.app 입니다. 요금과 제한은 2026-12-22 기준이며 바뀔 수 있습니다.
+>
+> 배포는 이 저장소의 `deploy` 브랜치를 씁니다. `main`에만 올리면 배포되지 않습니다.
 
 ## 추천 구성
 
@@ -19,12 +21,12 @@
 
 가입, 결제, 비밀값 입력은 팀원이 직접 합니다.
 
-1. **저장소 복사본 만들기.** Netlify는 학교 GitLab 같은 자체 호스팅 GitLab 연결을 Enterprise에서만 지원하고, Render 문서에는 지원 여부가 없습니다. GitHub나 gitlab.com에 **비공개** 저장소를 만들어 올립니다. 외부에 올려도 되는지 먼저 학교 규정을 확인하세요.
+1. **저장소 복사본 만들기.** Netlify는 학교 GitLab 같은 자체 호스팅 GitLab 연결을 Enterprise에서만 지원하고, Render 문서에는 지원 여부가 없습니다. GitHub나 gitlab.com에 저장소를 만들어 올립니다(지금은 공개 GitHub 저장소를 씁니다). 외부에 올려도 되는지 먼저 학교 규정을 확인하세요.
 2. **Neon.** 프로젝트를 만들 때 지역을 Singapore로 고릅니다(나중에 바꿀 수 없음). 연결 주소(`postgresql://...`)를 복사합니다.
 3. **Render.** New → Blueprint에서 저장소를 고르면 `render.yaml`을 읽습니다. 물어보는 값을 입력합니다.
    - `DATABASE_URL`: 2번의 주소
    - `CORS_ALLOWED_ORIGINS`: 화면 주소. 아직 모르면 `https://example.com`을 넣고 5번에서 바꿉니다.
-   - GMS 키는 넣지 않습니다. `AI_EXPLANATION_ENABLED=True`라서 본인 AI 키를 등록한 사람만 AI를 씁니다.
+   - GMS 키는 넣지 않습니다. `AI_EXPLANATION_ENABLED=True`라서 본인 AI 키(GMS, OpenAI, Claude, Gemini)를 등록한 사람만 AI를 씁니다.
    - 빌드가 테이블을 만들고 카탈로그와 커뮤니티 시연 글을 넣습니다. 시연 글의 글쓴이 계정은 비밀번호가 없어 로그인할 수 없고, 다시 배포해도 글이 늘거나 가입자의 자료가 지워지지 않습니다. `https://<API 주소>/api/health/`에 `ok`가 나오면 끝입니다.
 4. **Netlify.** 같은 저장소를 연결하고 환경 변수 `VITE_API_BASE_URL`에 `https://<API 주소>/api`를 넣어 배포합니다. 빠뜨리면 빌드가 멈춥니다.
 5. **주소 연결.** Render의 `CORS_ALLOWED_ORIGINS`를 Netlify 주소로 바꿉니다. `https://`를 포함하고 끝에 `/`는 붙이지 않습니다.
