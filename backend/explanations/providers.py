@@ -1,6 +1,7 @@
-"""본인 키로 OpenAI, Anthropic, Gemini를 부른다. 주소는 각 회사의 공식 주소로 고정한다.
+"""본인 키로 GMS, OpenAI, Anthropic, Gemini를 부른다. 주소는 각 회사의 공식 주소로 고정한다.
 
 모델 이름과 요청 형식은 각 회사의 공식 문서에서 2026-12-23에 확인했다(docs/own-ai-key.md).
+GMS는 2026-12-24에 직접 호출해 되는 모델만 넣었다.
 키와 원본 오류는 예외에도 로그에도 남기지 않는다.
 """
 
@@ -26,6 +27,8 @@ class Provider:
 
 # 화면의 목록(frontend/src/api/aiKey.js)과 같아야 한다.
 PROVIDERS = {
+    'gms': Provider('GMS', 'https://gms.ssafy.io/gmsapi/api.openai.com/v1', (
+        'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6-astra')),
     'openai': Provider('OpenAI', 'https://api.openai.com/v1', ('gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra')),
     'anthropic': Provider(
         'Claude', 'https://api.anthropic.com/v1', ('claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6')),
@@ -54,7 +57,8 @@ def _failure(provider, response):
         return 'auth'
     if code == 429:
         return 'quota'
-    if code == 404:
+    # GMS는 쓸 수 없는 모델을 400으로 알린다.
+    if code == 404 or (provider == 'gms' and code == 400 and 'is not available' in body):
         return 'model'
     return f'http_{code}'
 
@@ -111,7 +115,7 @@ def complete(own, messages, on_tokens=lambda tokens: None):
         response = _send('POST', own, '/messages', timeout=timeout, json=body)
     else:
         body = {'model': own.model, 'messages': messages}
-        if own.provider == 'openai':
+        if own.provider in ('gms', 'openai'):
             body['reasoning_effort'] = 'low'
         response = _send('POST', own, '/chat/completions', timeout=timeout, json=body)
     try:
@@ -133,5 +137,12 @@ def complete(own, messages, on_tokens=lambda tokens: None):
 @keeps_secrets
 @sensitive_variables()
 def check(own):
-    """키로 고른 모델을 볼 수 있는지 확인한다. 답을 만들지 않아 비용이 들지 않고, 남은 잔액은 알 수 없다."""
+    """키로 고른 모델을 볼 수 있는지 확인한다. 답을 만들지 않아 비용이 들지 않고, 남은 잔액은 알 수 없다.
+
+    GMS에는 모델 정보를 읽는 주소가 없어 아주 짧은 질문을 한 번 보낸다. 사용량이 조금 든다.
+    """
+    if own.provider == 'gms':
+        body = {'model': own.model, 'messages': [{'role': 'user', 'content': 'Reply OK'}], 'reasoning_effort': 'low'}
+        _send('POST', own, '/chat/completions', timeout=CHECK_TIMEOUT_SECONDS, json=body)
+        return
     _send('GET', own, f'/models/{own.model}', timeout=CHECK_TIMEOUT_SECONDS)

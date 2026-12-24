@@ -67,6 +67,8 @@ class OwnKeyTest(ProjectAPITestCase):
 
     def test_each_provider_is_called_at_its_fixed_address(self):
         expected = {
+            'gms': (
+                'https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions', 'Authorization', f'Bearer {SECRET}'),
             'openai': ('https://api.openai.com/v1/chat/completions', 'Authorization', f'Bearer {SECRET}'),
             'anthropic': ('https://api.anthropic.com/v1/messages', 'x-api-key', SECRET),
             'gemini': (
@@ -85,7 +87,7 @@ class OwnKeyTest(ProjectAPITestCase):
                 if provider == 'anthropic':
                     self.assertTrue(body['system'])
                     self.assertEqual([m['role'] for m in body['messages']], ['user'])
-        self.assertEqual(AIExplanation.objects.filter(own_key=True).count(), 3)
+        self.assertEqual(AIExplanation.objects.filter(own_key=True).count(), 4)
 
     def test_answers_are_checked_the_same_way(self):
         for provider in PROVIDERS:
@@ -276,8 +278,19 @@ class OwnKeyTest(ProjectAPITestCase):
             with self.subTest(provider=provider), mock.patch(CALL, return_value=response()) as sent:
                 result = self.client.post('/api/ai/key-check/', **headers(provider))
                 self.assertEqual(result.data, {'ok': True})
+                if provider == 'gms':  # 모델 정보를 읽는 주소가 없다
+                    self.assertEqual(sent.call_args.args[0], 'POST')
+                    self.assertTrue(sent.call_args.args[1].endswith('/chat/completions'))
+                    continue
                 self.assertEqual(sent.call_args.args[0], 'GET')
                 self.assertTrue(sent.call_args.args[1].endswith(f'/models/{PROVIDERS[provider].models[0]}'))
+        for status, message, code in [
+            (401, 'Invalid or expired GMS key', 'AI_KEY_INVALID'),
+            (400, 'Model gpt-6-luna is not available in Model', 'AI_KEY_MODEL'),
+        ]:
+            with self.subTest(code=code), mock.patch(CALL, return_value=response(status, {'message': message})):
+                result = self.client.post('/api/ai/key-check/', **headers('gms'))
+                self.assertEqual(result.data['error']['code'], code)
         with mock.patch(CALL, return_value=response(401)):
             result = self.client.post('/api/ai/key-check/', **headers('openai'))
         self.assertEqual(result.data['error']['code'], 'AI_KEY_INVALID')
