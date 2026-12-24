@@ -8,6 +8,16 @@ const STORAGE_KEY = 'depverdict_ai_key'
 // 서버의 목록(backend/explanations/providers.py)과 같아야 한다. 각 회사의 첫 모델이 기본값이다.
 export const AI_PROVIDERS = [
   {
+    value: 'gms',
+    label: 'GMS',
+    models: [
+      { value: 'gpt-6-luna', label: 'GPT-6 Luna (빠름)' },
+      { value: 'gpt-6-sol', label: 'GPT-6 Sol' },
+      { value: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
+      { value: 'gpt-6-astra', label: 'GPT-6 Astra (정교함)' },
+    ],
+  },
+  {
     value: 'openai',
     label: 'OpenAI',
     models: [

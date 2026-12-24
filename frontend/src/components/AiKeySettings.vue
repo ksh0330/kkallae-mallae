@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 
 // 본인의 AI 키 등록, 바꾸기, 지우기. 저장한 키는 끝 4자리만 보여준다.
 const authStore = useAuthStore()
-const form = reactive({ provider: 'openai', model: AI_PROVIDERS[0].models[0].value, key: '' })
+const form = reactive({ provider: AI_PROVIDERS[0].value, model: AI_PROVIDERS[0].models[0].value, key: '' })
 const isEditing = ref(!aiKey.value)
 const isChecking = ref(false)
 const result = ref(null)
