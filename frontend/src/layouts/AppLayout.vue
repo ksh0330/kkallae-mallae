@@ -3,6 +3,7 @@ import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { aiUsage } from '@/api/ai'
 import AppToast from '@/components/AppToast.vue'
+import ServerWaking from '@/components/ServerWaking.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
@@ -154,5 +155,6 @@ async function logout() {
     </footer>
     <LoginDialog ref="loginDialog" text="프로젝트는 로그인하면 만들고 볼 수 있습니다." to="/projects" />
     <AppToast />
+    <ServerWaking />
   </div>
 </template>
